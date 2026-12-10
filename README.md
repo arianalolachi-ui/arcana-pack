@@ -24,16 +24,17 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 ## First steps on the PC
 
 1. Install **JDK 25** and (optional) Blockbench. Open this folder in your editor.
-2. Compare `gradle.properties` with the `26.3` branch of FabricMC/fabric-example-mod (Loader, Loom, Fabric API
-   versions). Loom is set to `1.19-SNAPSHOT`, Fabric API `0.166.2+26.3` (matches your mods folder), Loader `0.20.1`.
+2. Versions in `gradle.properties` match the `26.3` branch of FabricMC/fabric-example-mod (checked 2026-12-10):
+   Loom `1.19-SNAPSHOT`, Loader `0.20.1`, Fabric API `0.169.0+26.3`, Gradle 9.8.2. To play a built jar in your own
+   game, update Fabric API in its mods folder to 0.169.0 or newer (it has 0.166.2).
 3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 59 checks, 0 failures`.
    ```
    javac -d /tmp/arcana-out staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/test/java/dev/arcana/staves/engine/EngineSelfTest.java
    java -cp /tmp/arcana-out dev.arcana.staves.engine.EngineSelfTest
    ```
    (or `./gradlew :staves:engineSelfTest`)
-4. `./gradlew :staves:build`. The Java compiles against 26.3 already; if Gradle or Loom complains, it will be the
-   build setup (versions in `gradle.properties`).
+4. `./gradlew build`. Builds `staves/build/libs/arcana-staves-<version>.jar` and runs the engine self-test.
+   GitHub Actions runs the same build on every push.
 5. `./gradlew :staves:runClient`, make a world, then:
    ```
    /give @s arcana_staves:apprentice_staff
@@ -55,9 +56,14 @@ from your Minecraft install. That caught and fixed: `displayClientMessage` (now 
 `Permissions`, `Vec3`, `indirectMagic`/`hurtServer`/`igniteForSeconds`, `CustomModelData` and the Fabric event packages,
 matched.
 
-Still unverified (needs a real build or game run):
-- The Gradle/Loom build itself (`loom_version=1.19-SNAPSHOT` comes from the Fabric example mod's `26.3` branch)
-- The `engineSelfTest` Gradle task
+On 2026-12-10 the **Gradle/Loom build passed** on the first try (Gradle 9.8.2, Loom 1.19-SNAPSHOT, Fabric API
+0.169.0+26.3, JDK 25): main and client source sets compile with no errors, `engineSelfTest` runs inside `./gradlew build`
+(59 checks, 0 failures), and the jar contains the expanded `fabric.mod.json`, both entrypoints and all assets.
+`./gradlew :staves:runClient` reaches the title screen in under a minute with `arcana_staves 0.1.0` loaded, its
+initializer run, its resources in the resource reload, and no errors or model/texture warnings in the log (the only
+warning, about an empty `staves/build/resources/client` folder, is harmless: the client side has no resources).
+
+Still unverified (needs a game run):
 - The hold pose (the "display" transforms were copied from memory of vanilla's handheld model)
 - The `select` / `custom_model_data` item-definition format used for skins (written by `generate_assets.py`)
 - Runtime behaviour: bolts, the `/staff` commands

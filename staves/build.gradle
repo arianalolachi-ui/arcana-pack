@@ -28,10 +28,11 @@ dependencies {
 }
 
 processResources {
-	inputs.property "version", project.version
+	def version = project.version
+	inputs.property "version", version
 
 	filesMatching("fabric.mod.json") {
-		expand "version": inputs.properties.version
+		expand "version": version
 	}
 }
 
@@ -52,4 +53,15 @@ tasks.register('engineSelfTest', JavaExec) {
 	description = 'Runs the spell engine self-test.'
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'dev.arcana.staves.engine.EngineSelfTest'
+}
+
+// `./gradlew build` runs `check`, so a failing engine rule fails the build (locally and in CI).
+tasks.named('check') {
+	dependsOn 'engineSelfTest'
+}
+
+// The engine self-test is a plain main (above), not JUnit, so the standard test task finds nothing to run.
+// Gradle 9 treats that as an error; allow it until the first JUnit test is added.
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
 }

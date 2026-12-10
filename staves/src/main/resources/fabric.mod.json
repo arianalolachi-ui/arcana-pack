@@ -3,10 +3,13 @@
   "id": "arcana_staves",
   "version": "${version}",
   "name": "Arcana: Staves",
-  "description": "Tiered magic staves that cast a whole row of spells in sequence, each with its own mana pool.",
+  "description": "Tiered magic staves with a row of spell slots and their own mana. Each trigger pull fires the next shot in the row; hold to keep firing.",
   "authors": [
     "Arcana contributors"
   ],
+  "contact": {
+    "sources": "https://github.com/arianalolachi-ui/arcana-pack"
+  },
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {

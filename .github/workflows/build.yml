@@ -1,0 +1,32 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # Validates the Gradle wrapper jar and caches Gradle and Loom downloads between runs.
+      - uses: gradle/actions/setup-gradle@v6
+
+      # `build` runs `check`, which runs the engine self-test.
+      - run: ./gradlew build --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arcana-staves-jar
+          path: staves/build/libs/*.jar
+          if-no-files-found: error

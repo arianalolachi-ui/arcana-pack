@@ -59,6 +59,9 @@ Use a temp folder outside the repo for `javac` output.
 
 ## Environment notes
 
-- Windows 11, JDK 25, Python 3 with Pillow. Noita (Steam) is installed; Minecraft 26.3 with Fabric API 0.166.2.
+- Windows 11, JDK 25, Python 3 with Pillow. Noita (Steam) is installed; the user's own Minecraft 26.3 has Fabric API
+  0.166.2 in its mods folder, while the dev build uses 0.169.0 (`gradle.properties`).
+- `gh` is installed and signed in but may not be on PATH in Claude's shells: use `C:\Program Files\GitHub CLI\gh.exe`.
+- `./gradlew build` builds the jar and runs the engine self-test; CI (`.github/workflows/build.yml`) runs the same.
 - This folder is on an **exFAT** drive with 1 MB clusters: every small file costs 1 MB of disk. Keep bulky
   many-file outputs (unpacked data, caches) on `C:`; `build/` and `run/` here will look much bigger than they are.

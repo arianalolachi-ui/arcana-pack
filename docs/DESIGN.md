@@ -14,9 +14,9 @@ placeholders and can be renamed with a search-and-replace.
 
 ## 2. Target version
 
-- Minecraft Java **26.3**, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, Java 25, Loom `1.19-SNAPSHOT`
-  (non-remapping, Mojang names). Compare these numbers with the `26.3` branch of FabricMC/fabric-example-mod before
-  the first build.
+- Minecraft Java **26.3**, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3, Java 25, Loom `1.19-SNAPSHOT`, Gradle 9.8.2
+  (non-remapping, Mojang names). These match the `26.3` branch of FabricMC/fabric-example-mod (checked 2026-12-10);
+  compare again before bumping.
 - **Porting to 26.4:** the engine (pure Java) is unaffected. The Minecraft glue is small and isolated in
   `cast/`, `component/`, `registry/`, `item/`, `command/`. Expect renamed methods, not redesigns. 26.4 makes
   Vulkan the default graphics API, which matters for shaders (section 8).
@@ -202,9 +202,8 @@ place. This is what the engine and item now do (section 3).
 
 ## 10. Known gaps (Phase 1)
 
-- The Minecraft glue **compiles with javac against the real 26.3 client jar and Fabric API 0.166.2** (checked
-  2026-12-03), and the engine passes its 59 checks. The per-shot casting update (2026-12-08) was compiled the same way. It has **not**
-  been built with Gradle/Loom or run in game yet.
+- The mod **builds with Gradle/Loom** (2026-12-10, Fabric API 0.169.0+26.3) and the engine passes its 59 checks
+  inside the build. It has **not** been played in game yet (Phase 1, M2).
 - Not checked in game: that holding right-click really repeats at the cast delay (client use state, `onUseTick`), that
   the re-equip dip is gone, and that the held staff does not slow or stop sprinting.
 - Hold-pose transforms and the `custom_model_data` item-definition format are unverified in game.

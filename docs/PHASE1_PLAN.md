@@ -42,13 +42,14 @@ Sizes: S (an evening), M (a few sessions), L (a week of sessions). "You" = needs
 
 ### M1. Build and boot (Claude, S–M). Blocks everything in game
 
-1. Compare `gradle.properties` with the `26.3` branch of FabricMC/fabric-example-mod (Loom `1.19-SNAPSHOT`,
-   Loader `0.20.1`, Fabric API `0.166.2+26.3`, Gradle 9.6.0 wrapper); bump if newer.
-2. `./gradlew :staves:build` until green. Fix compile errors in the glue only (the engine is known-good).
-3. Hook `engineSelfTest` into `check`, so `./gradlew build` runs it.
-4. GitHub Actions workflow: JDK 25, Gradle cache, `./gradlew build` on push and pull request.
-5. Small fixes: `fabric.mod.json` description still says the staff casts "a whole row in sequence"; it now fires one
-   shot per trigger pull. Mark `gradlew` executable in git.
+1. [x] Versions now match the example mod's `26.3` branch: Fabric API 0.166.2 → 0.169.0, Gradle 9.6.0 → 9.8.2,
+   configuration cache on (2026-12-10).
+2. [x] `./gradlew build` is green. The glue compiled with no changes.
+3. [x] `engineSelfTest` runs as part of `check`; the empty JUnit `test` task no longer fails the build.
+4. [x] GitHub Actions workflow (`.github/workflows/build.yml`): JDK 25, Gradle cache, `./gradlew build`, uploads the
+   jar.
+5. [x] `fabric.mod.json` description fixed; `gradlew` executable in git.
+6. [x] `runClient` reaches the title screen with the mod loaded and a clean log (2026-12-10).
 
 **Done when** CI is green and `runClient` reaches the title screen with the mod listed.
 
