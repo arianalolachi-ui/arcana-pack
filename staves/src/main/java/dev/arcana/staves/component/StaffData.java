@@ -1,0 +1,105 @@
+package dev.arcana.staves.component;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.arcana.staves.engine.ShotResult;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.engine.WandState;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Everything one staff remembers, stored on the item stack as a data component.
+ *
+ * @param spells      spell ids by slot; "" is an empty slot. May be shorter than the staff's capacity.
+ * @param mana        mana at {@code manaTick}, or {@link #FULL} (-1) meaning "never used, treat as full"
+ * @param manaTick    game time at which {@code mana} was recorded; regeneration is computed lazily from it
+ * @param pos         where the staff is in its spell row (index among the filled slots); 0 = the start
+ * @param rechargeAcc recharge changes collected from spells drawn so far in this pass (see engine.Shot)
+ * @param readyTick   game time from which the staff may fire again (cast delay or recharge)
+ */
+public record StaffData(List<String> spells, double mana, long manaTick,
+                        int pos, int rechargeAcc, long readyTick) {
+    public static final double FULL = -1.0;
+    public static final StaffData EMPTY = new StaffData(List.of(), FULL, 0L, 0, 0, 0L);
+
+    public static final Codec<StaffData> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.listOf().optionalFieldOf("spells", List.of()).forGetter(StaffData::spells),
+            Codec.DOUBLE.optionalFieldOf("mana", FULL).forGetter(StaffData::mana),
+            Codec.LONG.optionalFieldOf("mana_tick", 0L).forGetter(StaffData::manaTick),
+            Codec.INT.optionalFieldOf("pos", 0).forGetter(StaffData::pos),
+            Codec.INT.optionalFieldOf("recharge_acc", 0).forGetter(StaffData::rechargeAcc),
+            Codec.LONG.optionalFieldOf("ready_tick", 0L).forGetter(StaffData::readyTick)
+    ).apply(i, StaffData::new));
+
+    public static final StreamCodec<ByteBuf, StaffData> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), StaffData::spells,
+            ByteBufCodecs.DOUBLE, StaffData::mana,
+            ByteBufCodecs.VAR_LONG, StaffData::manaTick,
+            ByteBufCodecs.VAR_INT, StaffData::pos,
+            ByteBufCodecs.VAR_INT, StaffData::rechargeAcc,
+            ByteBufCodecs.VAR_LONG, StaffData::readyTick,
+            StaffData::new);
+
+    public StaffData {
+        spells = List.copyOf(spells);
+    }
+
+    /** Mana right now, after regenerating since it was last recorded. */
+    public double manaNow(StaffStats stats, long gameTime) {
+        if (mana < 0) {
+            return stats.manaMax();
+        }
+        double elapsed = Math.max(0L, gameTime - manaTick);
+        return Math.min(stats.manaMax(), mana + stats.manaChargePerTick() * elapsed);
+    }
+
+    /** Where the staff is in its row, in the engine's terms. */
+    public WandState wandState() {
+        return new WandState(pos, rechargeAcc);
+    }
+
+    /** True once the cast delay or recharge from the last shot is over. */
+    public boolean isReady(long gameTime) {
+        return gameTime >= readyTick;
+    }
+
+    /**
+     * The staff after a shot: new mana, new position, and the next allowed fire time. The wait is at
+     * least one tick so a staff never fires twice in the same tick.
+     */
+    public StaffData afterShot(ShotResult result, long gameTime) {
+        WandState next = result.next();
+        return new StaffData(spells, result.manaLeft(), gameTime, next.pos(), next.rechargeAcc(),
+                gameTime + Math.max(1, result.waitTicks()));
+    }
+
+    /** Changes the mana only (used by /staff refill). */
+    public StaffData withMana(double newMana, long gameTime) {
+        return new StaffData(spells, newMana, gameTime, pos, rechargeAcc, readyTick);
+    }
+
+    /** New spell row. The staff goes back to the start of the row and forgets collected recharge. */
+    public StaffData withSpells(List<String> newSpells) {
+        return new StaffData(newSpells, mana, manaTick, 0, 0, readyTick);
+    }
+
+    /** Sets one slot (0-based). The caller checks the index against the staff's capacity. */
+    public StaffData withSlot(int index, String spellId, int capacity) {
+        List<String> list = new ArrayList<>(spells);
+        while (list.size() < capacity) {
+            list.add("");
+        }
+        list.set(index, spellId);
+        return withSpells(list);
+    }
+
+    /** Back to the start of the row, ready to fire now (used by /staff reset). */
+    public StaffData reset() {
+        return new StaffData(spells, mana, manaTick, 0, 0, 0L);
+    }
+}

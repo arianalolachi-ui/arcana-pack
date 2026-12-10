@@ -1,0 +1,25 @@
+package dev.arcana.staves.registry;
+
+import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.component.StaffData;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+public final class ModComponents {
+    // Pattern from the Fabric docs for 26.2: persistent(Codec) + networkSynchronized(StreamCodec).
+    public static final DataComponentType<StaffData> STAFF_DATA = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            ArcanaStaves.id("staff_data"),
+            DataComponentType.<StaffData>builder()
+                    .persistent(StaffData.CODEC)
+                    .networkSynchronized(StaffData.STREAM_CODEC)
+                    .build());
+
+    private ModComponents() {
+    }
+
+    /** Touching this class registers the component; the method itself can stay empty. */
+    public static void init() {
+    }
+}

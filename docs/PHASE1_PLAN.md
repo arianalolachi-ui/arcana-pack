@@ -1,0 +1,145 @@
+# Phase 1: first playable slice
+
+**Board:** [Arcana board](https://claude.ai/artifact/HVEdPd3juZotSWq9QKF6RL) (claude.ai artifact, private to the
+owner; page source in `tools/kanban/index.html`, cards stored in the artifact's database).
+**Written:** 2026-12-10. **Starting point:** staff engine done and self-tested (59 checks); Minecraft glue written
+and compiled with `javac` against the 26.3 jar, but never built with Gradle or run in game; materials, world,
+bestiary and perks not started.
+
+## Goal
+
+By the end of Phase 1, two players can join one world, each hold a staff, arrange spells with `/staff`, see their
+mana, and fire Noita-style spell rows that behave as `docs/DESIGN.md` section 3 says, **verified in game**. We also
+know, with measured numbers, whether falling-sand materials are feasible in Minecraft blocks. That answer decides how
+the rest of the pack (materials, world) is built.
+
+Phase 1 is about **proving the core**, not adding content. The spell-arranging GUI, spell items, the Descent world,
+enemies, perks and shops are Phase 2 or later.
+
+## Exit criteria (all must be true)
+
+1. `./gradlew build` passes locally and in GitHub Actions, including the engine self-test.
+2. Every item on the in-game checklist (M2) is ticked, or has a card on the board with a decision.
+3. The engine implements payload wrap-around, and the self-test covers it.
+4. The cast-delay vs recharge question is settled by a test in Noita and recorded in DESIGN section 9.
+5. A mana/cooldown HUD shows the held staff's state, correctly, for both players.
+6. The materials prototype has been measured with 1 and 2 players, and a **go / adjust / rethink** decision is
+   recorded in DESIGN section 7 with the numbers.
+7. README "What has been verified" is up to date.
+
+## Milestones
+
+Sizes: S (an evening), M (a few sessions), L (a week of sessions). "You" = needs the game or a decision from you;
+"Claude" = code and docs.
+
+### M0. Project setup (done 2026-12-10)
+
+- [x] Workspace: `CLAUDE.md`, `.gitignore` with guards against committing Noita files.
+- [x] `noita-reference` skill: unpacks `data.wak` to `%USERPROFILE%\Noita Reference`, looks up spells, perks,
+      translations and the biome map.
+- [x] Kanban board.
+- [x] Public GitHub repo: https://github.com/arianalolachi-ui/arcana-pack
+
+### M1. Build and boot (Claude, S–M). Blocks everything in game
+
+1. Compare `gradle.properties` with the `26.3` branch of FabricMC/fabric-example-mod (Loom `1.19-SNAPSHOT`,
+   Loader `0.20.1`, Fabric API `0.166.2+26.3`, Gradle 9.6.0 wrapper); bump if newer.
+2. `./gradlew :staves:build` until green. Fix compile errors in the glue only (the engine is known-good).
+3. Hook `engineSelfTest` into `check`, so `./gradlew build` runs it.
+4. GitHub Actions workflow: JDK 25, Gradle cache, `./gradlew build` on push and pull request.
+5. Small fixes: `fabric.mod.json` description still says the staff casts "a whole row in sequence"; it now fires one
+   shot per trigger pull. Mark `gradlew` executable in git.
+
+**Done when** CI is green and `runClient` reaches the title screen with the mod listed.
+
+### M2. In-game verification (You test, Claude fixes, M)
+
+In a creative test world, with `/give @s arcana_staves:apprentice_staff`:
+
+- [ ] `/staff set`, `remove`, `clear`, `info`, `reset`, `spells`, `refill`, `skin` all work and give clear messages.
+- [ ] Tap = exactly one shot; the staff moves to the next spell.
+- [ ] Hold = repeats at the cast delay; after the last spell it waits for the recharge, then starts over.
+- [ ] Modifier applies only to its shot; double/triple spell fire together; trigger bolt casts its payload where it
+      hits.
+- [ ] Out of mana: the unaffordable spell is skipped with an "out of mana" message; mana regenerates over time,
+      also while the staff is in a chest or another slot.
+- [ ] No re-equip dip on each shot; holding does not slow walking or stop sprinting.
+- [ ] Hold pose looks right in first and third person; animated gem animates in hand, in inventory and on the ground.
+- [ ] `/staff skin crescent` switches the model; the other tiers still look right.
+- [ ] 300-bolt cap: spam triple spell with a full row; no lag spike or errors in the log.
+- [ ] Fire bolt ignites; bolts don't hurt the caster or other players with friendly fire off.
+
+Each failure becomes a card. Expect fixes in `StaffItem` (use/hold), the item definitions (`select` /
+`custom_model_data`), and the display transforms.
+
+### M3. Engine parity with Noita (Claude + You, M)
+
+1. **Payload wrap-around** (confirmed rule, DESIGN 9): when a modifier or trigger at the end of the row needs one
+   more spell, it takes it from the start of the row instead of doing nothing. Add self-test cases for modifier-last,
+   trigger-last and multicast-last.
+2. **Cast delay vs recharge.** The Lua doesn't decide this; the engine does. Test it in Noita with a small local
+   test-bench mod (in `Noita/mods/`, never published, never in this repo) that hands you two wands: long cast delay +
+   short recharge, and the reverse. Time the gap after the last spell. Record the result in DESIGN 9 and change
+   `WandState` if the answer is "they add".
+3. ~~Record the **biome order** in DESIGN 9.~~ Done 2026-12-10 with `noita_query.py biomes`.
+4. Use the skill to collect, for later phases, the *shape* of wand stats by depth (`gun_procedural.lua`) and the
+   spell spawn levels. Use it to sanity-check our tier table, not to copy numbers.
+
+### M4. Staff HUD (Claude, S–M)
+
+- Mana bar for the held staff, plus a cast-delay/recharge indicator and the next slot to fire, drawn with Fabric's
+  `HudElementRegistry` from the synced item component.
+- Recompute mana on the client from `(mana, mana_tick)` and the game time, so the bar moves smoothly without
+  per-tick item writes.
+- **Done when** the bar matches `/staff info` during tap, hold, out-of-mana and recharge, for both players.
+
+### M5. Materials feasibility prototype (Claude builds, You test, L). The go/no-go
+
+The riskiest assumption in the whole pack (DESIGN 7). Build the smallest thing that answers it:
+
+1. New Gradle subproject `materials` (`arcana_materials`), same layout as `staves`.
+2. Two test materials as our own blocks: a **powder** (falls, piles at an angle) and a **liquid** (falls, spreads
+   sideways, sinks under powder). Not vanilla sand/water: vanilla falling blocks are entities and vanilla fluids have
+   their own tick rules.
+3. Simulation: a server-side cellular automaton that only updates **active cells** (a dirty set) inside a radius
+   around players, with a fixed **budget of cell updates per tick**, processed in chunk-sized slices. Block changes
+   use client-only update flags (no neighbour updates).
+4. Test arena: `/arcana testcave <size>` builds a closed box with pockets of powder and liquid and a floor you can
+   blow holes in with a test spell.
+5. Measure: tick time (MSPT) with `/tick query` and the spark profiler, cells updated per tick, and network traffic,
+   for 1 and 2 players, at 2–3 arena sizes. Put the numbers in a table in DESIGN 7.
+6. Decide:
+   - **Go**: block-based materials hold 20 TPS with headroom (target MSPT under 25 ms with 2 players).
+   - **Adjust**: holds only with a smaller radius, a lower update rate or fewer active cells; write the limits down.
+   - **Rethink**: neither works; write up the alternative (a sub-block simulation layer with its own renderer)
+     for Phase 2.
+
+### M6. Co-op smoke test (You + a friend, S)
+
+`./gradlew :staves:runServer` (or a LAN world) with two clients: both cast; both see each other's bolts and
+particles; friendly fire off works; the HUD is right for both; the M5 arena measured with two players.
+
+## Order
+
+```
+M0 (done) ─► M1 ─► M2 ─┬─► M3 ─┐
+               │       └─► M4 ─┼─► M6 ─► Phase 1 review
+               └─► M5 ─────────┘
+```
+
+M5 needs only M1 (a working build), so it can run in parallel with M2–M4.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| Loom `1.19-SNAPSHOT` or 26.3 mappings break the build | Check the example mod's 26.3 branch first; pin a release Loom if one exists |
+| Hold-to-fire behaves differently on a real client (use state resets, server/client tick mismatch) | Fall back to a client-sent "trigger held" packet, server-side fire timer |
+| Falling-sand cost is too high | That is what M5 is for; the plan has "adjust" and "rethink" exits |
+| Accidental copying from Noita | Reference lives outside the repo; `.gitignore` guards; rules in `CLAUDE.md` and the skill |
+| exFAT drive (1 MB clusters) makes `build/`, `run/` and `.git` use far more disk than their size | Fine for now (600 GB free); move the repo to an NTFS drive if it becomes a problem |
+
+## Phase 2 preview (not in scope)
+
+Spell-arranging GUI and spell items you find or buy; first Descent dimension slice (biome stack, Holy Mountain
+rooms); materials module proper (if M5 says go); first enemies (reskinned vanilla mobs); recipes for staff tiers.

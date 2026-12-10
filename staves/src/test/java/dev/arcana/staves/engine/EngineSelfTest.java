@@ -1,0 +1,284 @@
+package dev.arcana.staves.engine;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Plain-Java checks for the spell engine. No JUnit, no Minecraft.
+ * Run from the repo root (any JDK 21+):
+ *   javac -d /tmp/arcana-out staves/src/main/java/dev/arcana/staves/engine/*.java \
+ *         staves/src/test/java/dev/arcana/staves/engine/EngineSelfTest.java
+ *   java -cp /tmp/arcana-out dev.arcana.staves.engine.EngineSelfTest
+ */
+public final class EngineSelfTest {
+    private static int checks = 0;
+    private static int failures = 0;
+
+    private static void check(boolean ok, String what) {
+        checks++;
+        if (!ok) {
+            failures++;
+            System.out.println("FAIL: " + what);
+        }
+    }
+
+    private record Step(int tick, ShotResult result) {
+    }
+
+    /** What happened while someone held the fire button until the row ran out (or maxTicks passed). */
+    private static final class Run {
+        final List<Step> shots = new ArrayList<>();
+        int readyAgainAt = -1;
+        double totalSpent;
+        double manaLeft;
+        WandState finalState = WandState.START;
+
+        List<Integer> ticks() {
+            return shots.stream().map(Step::tick).toList();
+        }
+
+        List<Integer> sizes() {
+            return shots.stream().map(s -> s.result().emissions().size()).toList();
+        }
+    }
+
+    /**
+     * Holds the button: fires whenever the wait is over (at most once per tick), regenerating mana
+     * every tick, and stops after the shot that reloads the staff. {@code readyAgainAt} is the tick
+     * the staff could fire again.
+     */
+    private static Run hold(StaffStats stats, List<SpellDef> deck, double startMana, int maxTicks) {
+        Run r = new Run();
+        WandState state = WandState.START;
+        double mana = Math.min(startMana, stats.manaMax());
+        int nextReady = 0;
+        for (int t = 0; t < maxTicks; t++) {
+            if (t > 0) {
+                mana = Math.min(stats.manaMax(), mana + stats.manaChargePerTick());
+            }
+            if (t < nextReady) {
+                continue;
+            }
+            ShotResult res = Shot.fire(stats, deck, state, mana);
+            r.shots.add(new Step(t, res));
+            r.totalSpent += res.manaSpent();
+            mana = res.manaLeft();
+            state = res.next();
+            nextReady = t + Math.max(1, res.waitTicks());
+            if (res.reloaded() || deck.isEmpty()) {
+                r.readyAgainAt = nextReady;
+                break;
+            }
+        }
+        r.manaLeft = mana;
+        r.finalState = state;
+        return r;
+    }
+
+    private static List<SpellDef> deck(String... ids) {
+        return Spells.deck(List.of(ids));
+    }
+
+    private static final StaffStats BASE = new StaffStats(8, 100, 0, 10, 30, 0);
+
+    public static void main(String[] args) {
+        // (a) Timing: three sparks, delay 10, recharge 30. Holding fires one per delay, then reloads.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "spark_bolt", "spark_bolt"), 100, 500);
+            check(r.ticks().equals(List.of(0, 10, 20)), "a: shots at ticks 0,10,20 but got " + r.ticks());
+            check(r.readyAgainAt == 50, "a: ready again at 50 (last shot + max(delay, recharge)) but got " + r.readyAgainAt);
+            check(Math.abs(r.totalSpent - 15) < 1e-9, "a: spends 15 mana but spent " + r.totalSpent);
+            check(r.sizes().equals(List.of(1, 1, 1)), "a: one spell per shot: " + r.sizes());
+        }
+        // (b) Multicast draws two spells in one shot, the leftover goes on the next shot.
+        {
+            Run r = hold(BASE, deck("double_spell", "spark_bolt", "spark_bolt", "spark_bolt"), 100, 500);
+            check(r.sizes().equals(List.of(2, 1)), "b: emissions per shot 2,1 but got " + r.sizes());
+            check(r.ticks().equals(List.of(0, 12)), "b: second shot after delay 10+2 but got " + r.ticks());
+            check(Math.abs(r.totalSpent - 17) < 1e-9, "b: spends 17 mana but spent " + r.totalSpent);
+            check(r.readyAgainAt == 42, "b: ready again at 42 but got " + r.readyAgainAt);
+        }
+        // (c) A modifier applies to the next spell and adds its delay, all inside one shot.
+        {
+            Run r = hold(BASE, deck("damage_plus", "spark_bolt"), 100, 500);
+            check(r.sizes().equals(List.of(1)), "c: one shot, one emission");
+            Emission e = r.shots.get(0).result().emissions().get(0);
+            check(e.spell().id().equals("spark_bolt") && e.mods().damageAdd() == 3.0, "c: spark gets +3 damage");
+            check(r.readyAgainAt == 30, "c: ready again at 30 but got " + r.readyAgainAt);
+        }
+        // (d) Modifier before a multicast applies to every spell it draws.
+        {
+            Run r = hold(BASE, deck("speed_up", "double_spell", "spark_bolt", "spark_bolt"), 100, 500);
+            List<Emission> es = r.shots.get(0).result().emissions();
+            check(r.shots.size() == 1 && es.size() == 2, "d: one shot, two emissions");
+            check(es.stream().allMatch(e -> e.mods().speedMult() == 2.0), "d: both sparks have speed x2");
+        }
+        // (e) Trigger spell draws the next spell as its payload.
+        {
+            Run r = hold(BASE, deck("spark_bolt_trigger", "fire_bolt"), 100, 500);
+            Emission e = r.shots.get(0).result().emissions().get(0);
+            check(r.shots.size() == 1 && e.payload().size() == 1, "e: one shot with one payload spell");
+            check(e.payload().get(0).spell().id().equals("fire_bolt"), "e: payload is the fire bolt");
+            check(Math.abs(r.totalSpent - 22) < 1e-9, "e: spends 22 mana but spent " + r.totalSpent);
+            check(r.readyAgainAt == 30, "e: ready again at 30 but got " + r.readyAgainAt);
+        }
+        // (f) Modifiers before a trigger do not leak into its payload.
+        {
+            Run r = hold(BASE, deck("damage_plus", "spark_bolt_trigger", "spark_bolt"), 100, 500);
+            Emission e = r.shots.get(0).result().emissions().get(0);
+            check(e.mods().damageAdd() == 3.0, "f: trigger bolt has +3 damage");
+            check(e.payload().get(0).mods().damageAdd() == 0.0, "f: payload spark has no bonus");
+        }
+        // (g) Not enough mana for the last spell: it is skipped and the shot produces nothing.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "spark_bolt"), 7, 500);
+            check(r.sizes().equals(List.of(1, 0)), "g: second shot produces nothing: " + r.sizes());
+            check(r.shots.get(1).result().fizzles() == 1, "g: second shot reports one fizzle");
+            check(Math.abs(r.totalSpent - 5) < 1e-9, "g: only 5 mana spent");
+            check(Math.abs(r.manaLeft - 2) < 1e-9, "g: 2 mana left but got " + r.manaLeft);
+        }
+        // (g2) An unaffordable spell is skipped and the next spell takes its place in the same shot
+        //      (Noita's gun script does this: the skipped card goes to the discard pile).
+        {
+            Run r = hold(BASE, deck("arcane_orb", "spark_bolt"), 10, 500);
+            check(r.sizes().equals(List.of(1)), "g2: one shot with the spark: " + r.sizes());
+            check(r.shots.get(0).result().fizzles() == 1, "g2: reports the skipped orb");
+            check(r.shots.get(0).result().emissions().get(0).spell().id().equals("spark_bolt"), "g2: the spark fired");
+            check(Math.abs(r.totalSpent - 5) < 1e-9, "g2: only 5 mana spent");
+        }
+        // (h) Regeneration between shots lets the second spell through.
+        {
+            StaffStats regen = new StaffStats(8, 100, 20, 10, 30, 0); // 1 mana per tick
+            Run r = hold(regen, deck("spark_bolt", "spark_bolt"), 5, 500);
+            check(r.sizes().equals(List.of(1, 1)), "h: both shots succeed with regen: " + r.sizes());
+        }
+        // (i) Empty deck does nothing and keeps its mana.
+        {
+            ShotResult res = Shot.fire(BASE, List.of(), WandState.START, 100);
+            check(res.emissions().isEmpty() && !res.reloaded() && res.manaLeft() == 100, "i: empty deck never fires");
+        }
+        // (j) A modifier at the end of the row has nothing to modify and must not crash.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "damage_plus"), 100, 500);
+            check(r.sizes().equals(List.of(1, 0)), "j: trailing modifier yields an empty shot: " + r.sizes());
+            check(r.shots.get(1).result().fizzles() == 0, "j: and is not counted as a fizzle");
+        }
+        // (k) Negative delays clamp at zero: the next shot is allowed on the very next tick.
+        {
+            StaffStats quick = new StaffStats(8, 100, 0, 1, 5, 0);
+            Run r = hold(quick, deck("speed_up", "spark_bolt", "spark_bolt"), 100, 500);
+            check(r.ticks().equals(List.of(0, 1)), "k: shots at 0 and 1 but got " + r.ticks());
+            check(r.readyAgainAt == 6, "k: ready again at 6 but got " + r.readyAgainAt);
+            check(r.shots.get(0).result().waitTicks() == 0, "k: engine reports a clamped wait of 0");
+        }
+        // (l) Modifier stacking and reset between shots.
+        {
+            Run r = hold(BASE, deck("speed_up", "speed_up", "spark_bolt", "spark_bolt"), 100, 500);
+            check(r.ticks().equals(List.of(0, 6)), "l: second shot after 10-2-2=6 ticks but got " + r.ticks());
+            check(r.shots.get(0).result().emissions().get(0).mods().speedMult() == 4.0, "l: first spark speed x4");
+            check(r.shots.get(1).result().emissions().get(0).mods().speedMult() == 1.0, "l: second spark back to x1");
+        }
+        // (m) Deck building skips empty and unknown slots.
+        {
+            check(Spells.deck(List.of("spark_bolt", "", "nope")).size() == 1, "m: only the known spell is kept");
+        }
+        // (n) Nested triggers.
+        {
+            Run r = hold(BASE, deck("spark_bolt_trigger", "spark_bolt_trigger", "fire_bolt"), 100, 500);
+            Emission outer = r.shots.get(0).result().emissions().get(0);
+            Emission inner = outer.payload().get(0);
+            check(inner.spell().id().equals("spark_bolt_trigger") && inner.payload().get(0).spell().id().equals("fire_bolt"),
+                    "n: trigger payload can itself be a trigger with its own payload");
+        }
+        // (o) Multicast asking for more spells than remain.
+        {
+            Run r = hold(BASE, deck("triple_spell", "spark_bolt"), 100, 500);
+            check(r.sizes().equals(List.of(1)), "o: triple with one spell left fires just that one");
+        }
+        // (q) Tier table sanity: higher tiers are strictly better in the ways we promise.
+        {
+            StaffTier[] t = StaffTier.values();
+            boolean ok = true;
+            for (int i = 1; i < t.length; i++) {
+                StaffStats a = t[i - 1].stats();
+                StaffStats b = t[i].stats();
+                ok &= b.capacity() > a.capacity() && b.manaMax() > a.manaMax()
+                        && b.manaChargePerSec() > a.manaChargePerSec()
+                        && b.castDelayTicks() < a.castDelayTicks()
+                        && b.rechargeTicks() < a.rechargeTicks()
+                        && b.spreadDeg() <= a.spreadDeg();
+            }
+            check(ok, "q: every tier improves on the one before it");
+        }
+
+        // ---- New with one-shot-per-pull casting ----
+
+        // (r) A single pull fires exactly one spell and the staff remembers where it is.
+        {
+            List<SpellDef> d = deck("spark_bolt", "fire_bolt", "arcane_orb");
+            ShotResult s1 = Shot.fire(BASE, d, WandState.START, 100);
+            check(s1.emissions().size() == 1 && s1.emissions().get(0).spell().id().equals("spark_bolt"), "r: first pull fires slot 1 only");
+            check(s1.next().pos() == 1 && !s1.reloaded(), "r: staff now sits at slot 2");
+            ShotResult s2 = Shot.fire(BASE, d, s1.next(), s1.manaLeft());
+            check(s2.emissions().get(0).spell().id().equals("fire_bolt") && s2.next().pos() == 2, "r: second pull fires slot 2");
+            ShotResult s3 = Shot.fire(BASE, d, s2.next(), s2.manaLeft());
+            check(s3.emissions().get(0).spell().id().equals("arcane_orb") && s3.reloaded() && s3.next().pos() == 0,
+                    "r: third pull fires slot 3, reloads and goes back to the start");
+        }
+        // (s) Modifiers affect only the shot they are drawn in, not later pulls.
+        {
+            List<SpellDef> d = deck("damage_plus", "spark_bolt", "fire_bolt");
+            ShotResult s1 = Shot.fire(BASE, d, WandState.START, 100);
+            check(s1.emissions().size() == 1 && s1.emissions().get(0).mods().damageAdd() == 3.0, "s: the modifier and its spell fire together");
+            check(s1.next().pos() == 2, "s: the staff moved past both");
+            ShotResult s2 = Shot.fire(BASE, d, s1.next(), s1.manaLeft());
+            check(s2.emissions().get(0).mods().damageAdd() == 0.0, "s: the next pull starts with no modifiers");
+        }
+        // (t) Recharge changes from spells collect over the pass and are applied when the row runs out.
+        {
+            SpellDef slow = SpellDef.bolt("slow_test", "Slow Test", 1,
+                    new BoltParams(1.0, 10, 1.0, 0.0, 0, "spark")).delays(0, 15);
+            List<SpellDef> d = List.of(slow, slow, Spells.SPARK_BOLT);
+            ShotResult s1 = Shot.fire(BASE, d, WandState.START, 100);
+            check(s1.next().rechargeAcc() == 15, "t: first pull stores +15 recharge");
+            ShotResult s2 = Shot.fire(BASE, d, s1.next(), s1.manaLeft());
+            check(s2.next().rechargeAcc() == 30, "t: second pull stores +30 in total");
+            ShotResult s3 = Shot.fire(BASE, d, s2.next(), s2.manaLeft());
+            check(s3.reloaded() && s3.waitTicks() == 30 + 30, "t: reload waits base 30 + collected 30 but got " + s3.waitTicks());
+            check(s3.next().equals(WandState.START), "t: the collected recharge resets after the reload");
+            ShotResult again = Shot.fire(BASE, d, s3.next(), s3.manaLeft());
+            check(again.next().rechargeAcc() == 15, "t: the next pass starts counting from zero");
+        }
+        // (u) Reloading waits for the longer of the cast delay and the recharge time.
+        {
+            StaffStats slowCast = new StaffStats(8, 100, 0, 40, 10, 0);
+            ShotResult res = Shot.fire(slowCast, deck("spark_bolt"), WandState.START, 100);
+            check(res.reloaded() && res.waitTicks() == 40, "u: cast delay 40 beats recharge 10: " + res.waitTicks());
+        }
+        // (v) A shot can draw more than one spell when asked to.
+        {
+            List<SpellDef> d = deck("spark_bolt", "fire_bolt", "arcane_orb");
+            ShotResult res = Shot.fire(BASE, d, WandState.START, 100, 2);
+            check(res.emissions().size() == 2 && res.next().pos() == 2, "v: draw count 2 fires two spells per pull");
+        }
+        // (w) Editing the row so the saved position falls off the end starts the pass over.
+        {
+            ShotResult res = Shot.fire(BASE, deck("spark_bolt", "fire_bolt"), new WandState(7, 99), 100);
+            check(res.emissions().size() == 1 && res.emissions().get(0).spell().id().equals("spark_bolt"), "w: stale position restarts at slot 1");
+            check(res.next().rechargeAcc() == 0, "w: stale recharge is dropped too");
+        }
+        // (x) If nothing left in the row is affordable the pull fizzles and the staff reloads.
+        {
+            ShotResult res = Shot.fire(BASE, deck("arcane_orb", "arcane_orb"), WandState.START, 10);
+            check(res.emissions().isEmpty() && res.fizzles() == 2 && res.reloaded(), "x: all skipped, nothing fires, staff reloads");
+        }
+        // (y) A fizzled pull does not spend mana.
+        {
+            ShotResult res = Shot.fire(BASE, deck("arcane_orb"), WandState.START, 10);
+            check(res.manaSpent() == 0.0 && res.manaLeft() == 10.0, "y: no mana is spent on a skipped spell");
+        }
+
+        System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+}

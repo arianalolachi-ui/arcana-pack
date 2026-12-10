@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "cases": [
+      {
+        "when": "crescent",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/skin_crescent"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "arcana_staves:item/archmage_staff"
+    }
+  }
+}

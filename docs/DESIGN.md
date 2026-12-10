@@ -1,0 +1,211 @@
+# Arcana: design notes
+
+A set of Fabric mods that turns Minecraft Java into a 3D take on Noita, for two players (co-op), on a
+mid-range gaming laptop. Names ("Arcana", `arcana_staves`, `dev.arcana`) are
+placeholders and can be renamed with a search-and-replace.
+
+## 1. Fidelity policy
+
+- **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
+  bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
+  are our own.
+- Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
+  it). The list of things to check is in section 9.
+
+## 2. Target version
+
+- Minecraft Java **26.3**, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, Java 25, Loom `1.19-SNAPSHOT`
+  (non-remapping, Mojang names). Compare these numbers with the `26.3` branch of FabricMC/fabric-example-mod before
+  the first build.
+- **Porting to 26.4:** the engine (pure Java) is unaffected. The Minecraft glue is small and isolated in
+  `cast/`, `component/`, `registry/`, `item/`, `command/`. Expect renamed methods, not redesigns. 26.4 makes
+  Vulkan the default graphics API, which matters for shaders (section 8).
+
+## 3. Staff rules (Phase 1, implemented)
+
+A staff fires **one shot per trigger pull**, like a Noita wand. A tap fires one shot. Holding right-click keeps
+pulling the trigger, one shot every time the wait is over. The staff remembers its place in the row between shots.
+
+1. A shot draws the next spell from the row (normally 1). A **projectile** fires. A **modifier** draws one more spell
+   and applies to it. A **multicast** draws N more, all in the same shot. A **"with trigger"** projectile draws one
+   payload that is fired where the bolt hits (the payload gets fresh modifiers). Modifiers only affect the shot they
+   are drawn in; the next shot starts clean.
+2. The staff then sits at the next spell. Pull again (or keep holding) and that spell is next. Empty slots are skipped.
+3. Each spell costs its **mana** when it is drawn, and adds its **cast-delay** delta to the staff's base cast delay
+   (never below 0). The wait before the next shot is that delay (at least one tick, so a staff never fires twice
+   in one tick).
+4. When a shot draws the last spell the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
+   goes back to the first spell. Recharge changes from spells (a spell can add or remove recharge time) are summed over
+   the whole pass and applied here, then reset. **Assumption:** the longer of cast delay and recharge wins (section 9).
+5. A spell that cannot be afforded is **skipped** (the action bar says "out of mana") and the next spell in the row
+   takes its place in the same shot. If nothing left in the row is affordable the shot fires nothing and the staff
+   recharges. This matches Noita (section 9).
+6. Mana lives on the staff, regenerates over time, and is stored lazily as `(mana, mana_tick)` in the item
+   component. It is recomputed from the game clock when needed. The position in the row, the collected recharge and
+   the next allowed fire time are stored in the same component, one small write per shot.
+7. Non-shuffle only. A shuffle staff is a later variant of the same engine.
+8. Changing the spell row (`/staff set`, `remove`, `clear`) sends the staff back to its first spell.
+9. The engine can draw more than one spell per shot (`drawCount`). Every tier uses 1 for now; a tier stat or a perk
+   could raise it later.
+
+### Tiers (placeholders, not Noita values)
+
+| Tier | Slots | Mana | Regen/s | Cast delay | Recharge | Spread |
+|---|---|---|---|---|---|---|
+| Apprentice | 3 | 60 | 12 | 12 t | 40 t | 5° |
+| Adept | 4 | 100 | 20 | 10 t | 30 t | 4° |
+| Master | 6 | 160 | 35 | 8 t | 22 t | 3° |
+| Archmage | 8 | 260 | 60 | 6 t | 16 t | 2° |
+| Celestial | 12 | 450 | 110 | 4 t | 10 t | 0° |
+
+Recipes are decided later; higher tiers need rarer materials.
+
+### Spells (placeholders)
+
+| id | Kind | Mana | Notes |
+|---|---|---|---|
+| spark_bolt | projectile | 5 | fast, light damage |
+| fire_bolt | projectile | 12 | +3 delay, ignites for 4 s, slight gravity |
+| arcane_orb | projectile | 30 | +6 delay, heavy |
+| spark_bolt_trigger | trigger | 10 | spark bolt that casts the next spell on hit |
+| fire_bolt_trigger | trigger | 20 | fire bolt that casts the next spell on hit |
+| speed_up | modifier | 3 | −2 delay, ×2 speed |
+| damage_plus | modifier | 5 | +2 delay, +3 damage |
+| heavy_shot | modifier | 7 | +3 delay, +5 damage, ×0.6 speed |
+| piercing_shot | modifier | 8 | +2 delay, +2 pierce |
+| reduce_spread | modifier | 1 | −1 delay, −6° spread |
+| extended_range | modifier | 1 | +1 delay, ×2 lifetime |
+| double_spell | multicast | 2 | +2 delay, draws 2 |
+| triple_spell | multicast | 5 | +4 delay, draws 3 |
+
+Later kinds already in the engine's enum: area effects, utility, summoning.
+
+## 3a. Engine and Minecraft glue
+
+- `engine/` is **pure Java** with no Minecraft types: spell definitions, `Shot` (one trigger pull), `WandState`, tier table. It has a
+  self-test (59 checks) that runs without Minecraft: see README.
+- **Bolts are not entities.** `cast/Bolt` is simulated each server tick (block clip + entity sweep) and drawn with
+  vanilla particles. No entity registration, no custom renderer, nothing for Minecraft's rendering changes to
+  break, and nothing but particles to sync to clients.
+- `CastManager.tryFire` takes one shot for a player's staff and turns the result into bolts; it also steps every live
+  bolt each tick. There is no per-player session state: the staff item holds its own position and wait. Hard cap:
+  300 bolts.
+- `StaffItem` starts "using" the staff on right-click (fires the first shot) and fires again from `onUseTick` while the
+  button is held. It uses the infinite use duration, the `NONE` use animation and a `USE_EFFECTS` component so holding
+  does not slow or stop sprinting, and it turns off the re-equip dip that would otherwise play on every shot.
+- `/staff` commands stand in for the spell-arranging screen until Phase 2 (a GUI).
+
+## 4. Staff models and skins
+
+- Built-in tier models: axis-aligned boxes laid on the up-right diagonal (same orientation as vanilla tools), no
+  element rotations, 25 to 47 parts each. Higher tiers add parts and an **animated gem** (vertical strip +
+  `.png.mcmeta`), plus ambient particles for Master and above.
+- **Skins** are extra models drawn by you: a front and a side picture become a 3D model
+  (`tools/drawing_to_model.py`, see `drawings/README.md`). A skin changes looks only. It is chosen with
+  `/staff skin <name>` (stored as `custom_model_data`) and matched in the staff's item definition.
+- The converter intersects the two silhouettes, so it reproduces exactly what both pictures show. It cannot invent
+  hidden detail. A skin is capped at 400 parts.
+- The hold pose ("display" transforms) was copied from memory of vanilla's handheld model. Check in game, adjust in
+  Blockbench if needed.
+
+## 5. Performance (mid-range gaming laptop)
+
+- Light by design: no entities for bolts, particles scale with travel distance, ambient particles every 6 ticks,
+  bolt cap, no per-tick item edits, modest model part counts.
+- Give Minecraft about 4 to 6 GB of heap (the launcher's JVM arguments) and leave the rest to the OS and shader pack.
+  This is a suggestion, to be confirmed by profiling.
+- The expensive parts later will be the **world** (section 7) and **materials physics**, not the staves. Budget
+  them from the start: active region only, chunk-sized work slices per tick, and a profiler run per phase.
+
+## 6. Pack roadmap
+
+| Module | Purpose | Notes |
+|---|---|---|
+| `core` (later) | shared helpers, config, networking | split out when a second mod needs it |
+| `staves` | staff and spell engine, 3D models, skins | Phase 1 done (uncompiled glue) |
+| `materials` | liquids, gases, fire, destructible terrain | falling-sand style, see 7 |
+| `world` | "Descent": the seeded, Noita-like dimension | biome stack, structures, secrets |
+| `bestiary` | enemies and bosses | start with reskinned vanilla mobs, then custom |
+| `perks` | perks, shops, altars, progression per run | |
+
+Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt players unless
+`FRIENDLY_FIRE` is turned on.
+
+### Staves phases
+
+1. **Done:** engine, tiers, projectile/modifier/multicast/trigger spells, commands, models, skins.
+2. HUD (mana and cooldown bar via `HudElementRegistry`), spell-arranging GUI, spell items you find or buy.
+3. Area, utility and summon spells. Shuffle staves. Always-cast spells. Recipes.
+
+## 7. The Noita map in Minecraft: how hard, and the plan
+
+- **Biome stack and per-run seeds: feasible.** A custom dimension with a fixed vertical order of biomes whose
+  contents (rooms, hazards, loot, secrets, enemy placement) are randomised from the run seed. Shared by both
+  players because the server holds the seed. Per-run means a new world/dimension per run, started with a command.
+- **Enemies, easter eggs and bosses: feasible**, as content work. Start by reskinning vanilla mobs with new
+  behaviour, then add custom entities and models.
+- **The hard part: falling-sand physics** (every pixel a material: sand, water, oil, lava, gas, fire,
+  explosions that dig). Minecraft's blocks are 1 m cubes, so this means a cellular automaton over blocks in an
+  **active region around players**, with a strict per-tick budget. It will not match Noita's pixel-level feel.
+  **Do an early vertical-slice prototype** before committing: one cave with sand and water in a 3D box, measure
+  ticks per second with two players. If it holds, the rest of the plan stands.
+- Terrain should be generated as a 2.5D-friendly world (wide caves, limited depth) so the "side-on" Noita
+  layout stays readable in 3D.
+
+## 8. Shaders
+
+- **Iris** loads OptiFine-style shader packs and has builds for 26.1, 26.2 and 26.3, on the **OpenGL** backend.
+  It does **not** support Vulkan.
+- **26.4 makes Vulkan the default** graphics API. So on 26.4, either switch the Graphics API setting back to OpenGL
+  to keep using Iris, or use a Vulkan-capable option. **Aperture** is a Vulkan-capable shader mod still in development (discussed on the Iris Shaders Discord); **Vitrail** and
+  **Vulcade** are experimental. Staying on 26.3 with Iris is the safe choice while shaders matter.
+- A mid-range laptop GPU runs a good shader pack, but heavier packs cost frame rate; pick a mid-weight pack. Laptop
+  cooling and RAM are the limits to watch. Shader choice is independent of our mods: they use only vanilla particles and blocks/items.
+
+## 9. Checked against the real Noita (your install, 2026-12-03)
+
+Read from the game's casting script and its modding documentation, in my own words. Nothing from Noita's files is
+copied into the mod: these are rules, and all names, numbers, art and text here are our own.
+
+**Confirmed, and the engine now matches:**
+- **Mana is checked per spell as it is drawn**, and each spell (modifiers and multicasts too) pays its own cost.
+  An unaffordable spell is **skipped** (put aside until the next reload) and the next spell is tried in its place.
+  It does not use up the slot. (Fixed in this version.) A spell with no cost set defaults to 10.
+- **Modifiers draw one more spell** after themselves; multicasts draw N. Both feed the same shot.
+- **Trigger payloads are a new shot with fresh modifiers.** If the deck is empty when a payload is drawn, the
+  payload wraps around to the start of the deck. (The engine does not wrap yet; a modifier or trigger at the very end
+  of the row just does nothing extra.)
+- **Recharge is summed over the whole pass:** each spell can add or remove recharge time, and the total is applied when
+  the deck runs out. The default extra per drawn spell is 0.
+- Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
+  cast, shuffle flag, spread. Our tiers use the same set (minus shuffle and spells per cast).
+
+**Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
+place. This is what the engine and item now do (section 3).
+
+**Still open (the Lua does not settle these; the game engine does):**
+- [ ] Cast delay vs recharge at the end of a pass: the engine keeps two separate "next usable" timers, which suggests
+  **the longer one wins** (what we do), but test it in game: a wand with long cast delay and no recharge, and the reverse.
+- [ ] Exact starting and regeneration numbers for each wand level (we use placeholder tiers).
+- [x] **Biome order (read from the game's biome map, 2026-12-10, `noita-reference` skill: `noita_query.py biomes`).**
+  The world is a fixed grid of biome cells (each 512 px square); in a normal run the layout does not change per seed
+  (New Game+ builds its own). Down the main shaft: surface and mountain entrance, then seven themed layers, each
+  followed by a rest room (the Holy Mountain: perks, shop, healing; the last one is a closing wall): mines, coal
+  pits, snowy depths, a fortified base, underground jungle (fungal caves beside it), a vault, a temple, then
+  lava and the end at the bottom. Side areas sit off the
+  shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
+  plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
+- [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
+- [ ] Enemy roster per biome, bosses and where they sit.
+- [ ] Secrets/easter eggs worth recreating (as original content).
+- [ ] Perk and shop rules.
+
+## 10. Known gaps (Phase 1)
+
+- The Minecraft glue **compiles with javac against the real 26.3 client jar and Fabric API 0.166.2** (checked
+  2026-12-03), and the engine passes its 59 checks. The per-shot casting update (2026-12-08) was compiled the same way. It has **not**
+  been built with Gradle/Loom or run in game yet.
+- Not checked in game: that holding right-click really repeats at the cast delay (client use state, `onUseTick`), that
+  the re-equip dip is gone, and that the held staff does not slow or stop sprinting.
+- Hold-pose transforms and the `custom_model_data` item-definition format are unverified in game.
+- Payload wrap-around (section 9) is not implemented.

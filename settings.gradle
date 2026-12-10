@@ -1,0 +1,15 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'arcana'
+
+// One folder per mod. Add new mods here as they are created (e.g. include 'core', include 'materials').
+include 'staves'

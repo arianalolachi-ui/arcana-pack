@@ -1,0 +1,55 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = '0.1.0'
+group = 'dev.arcana'
+
+base {
+	archivesName = 'arcana-staves'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"arcana_staves" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	// Versions live in the root gradle.properties.
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Runs the pure-Java spell engine checks (no Minecraft needed): ./gradlew :staves:engineSelfTest
+tasks.register('engineSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'Runs the spell engine self-test.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.staves.engine.EngineSelfTest'
+}

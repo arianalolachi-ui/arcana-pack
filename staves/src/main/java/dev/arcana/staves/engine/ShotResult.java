@@ -1,0 +1,19 @@
+package dev.arcana.staves.engine;
+
+import java.util.List;
+
+/**
+ * What one pull of the trigger did. Produced by {@link Shot#fire}.
+ *
+ * @param emissions the things to fire now (may be empty)
+ * @param fizzles   spells skipped because there was not enough mana
+ * @param manaSpent mana spent by this shot
+ * @param manaLeft  mana remaining after this shot
+ * @param waitTicks game ticks before the staff may fire again (cast delay, or the recharge time
+ *                  when this shot ran the row out)
+ * @param reloaded  true if this shot ran the row out, so the staff is back at the start of its row
+ * @param next      the staff's position for the following shot; save it
+ */
+public record ShotResult(List<Emission> emissions, int fizzles, double manaSpent, double manaLeft,
+                         int waitTicks, boolean reloaded, WandState next) {
+}

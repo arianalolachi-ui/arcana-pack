@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcana board</title>
+<meta name="claude:search" content="A kanban board for a Noita-style Minecraft mod pack, with Backlog, Up next, In progress and Done columns. Cards are tagged by area (staves, materials, world, bestiary, perks, research, build, art), phase and milestone, and can be dragged, moved with arrow buttons, edited and filtered. Phase 1 milestones show as slots on a staff that fill as their cards are done. Dark cave colours with pixel lettering; a task board or project tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool with a game's flavour
+   IDEA a wand-editing inventory: columns are staves, cards are spell tiles framed in their area's colour
+   PICTURE the board itself, topped by the Phase 1 staff: milestones as slots whose gems fill as cards finish
+   COLOUR fixed cave night (one visual world): ground #120f18, panels #1b1623, ink #efe8da, ember #ffb347, area hues
+   TYPE Pixelify Sans for titles and labels, Figtree for text
+   LAYOUT title left, staff right on laptops; filters; 4 columns, 2 at tablet width, 1 on phones (arrows move cards) */
+:root{color-scheme:dark;--bg:#120f18;--panel:#1b1623;--panel2:#221c2c;--line:#3a3147;--ink:#efe8da;--dim:#b4aabd;--ember:#ffb347;--wood:#7a5236;--wood2:#a8774f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:"Pixelify Sans",Figtree,monospace;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;max-width:1400px;margin:0 auto;padding-bottom:12px}
+h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.sum{margin:0;color:var(--dim);max-width:46ch}
+.sum b{color:var(--ink)}
+.status{margin:6px 0 0;color:var(--ember);min-height:1.5em;font-size:15px}
+.staff{position:relative;display:flex;gap:10px;align-items:center;padding:10px 0 10px 8px}
+.staff::before{content:"";position:absolute;left:0;right:34px;top:50%;height:12px;margin-top:-6px;border-radius:6px;background:linear-gradient(var(--wood2),var(--wood) 55%,#4e3322);box-shadow:0 3px 0 #0007}
+.orb{position:relative;width:34px;height:34px;flex:none;transform:rotate(45deg);border:2px solid #ffd79a;background:radial-gradient(circle at 35% 35%,#fff6,transparent 60%),var(--ember);box-shadow:0 0 calc(var(--glow,0)*28px + 4px) var(--ember);opacity:calc(.45 + var(--glow,0)*.55)}
+.slot{position:relative;width:70px;height:88px;flex:none;border:2px solid #5a4b6c;border-radius:6px;background:#15111c;display:grid;align-content:end;justify-items:center;padding:6px 2px;overflow:hidden;text-align:center}
+.slot .fill{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p)*100%);background:linear-gradient(color-mix(in srgb,var(--ember) 55%,transparent),color-mix(in srgb,var(--ember) 25%,transparent))}
+.slot b,.slot span,.slot small{position:relative}
+.slot b{font-family:"Pixelify Sans",monospace;font-size:18px;line-height:1}
+.slot span{font-size:13px;line-height:1.2}
+.slot small{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.slot[aria-pressed=true]{border-color:var(--ember);box-shadow:0 0 0 2px #ffb34755}
+.slot.full{border-color:#ffd79a}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;max-width:1400px;margin:0 auto 14px}
+.search{flex:1 1 220px;max-width:340px;height:44px;padding:0 12px;font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{height:44px;padding:0 12px;background:var(--panel);border:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:#3a2f48;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:36px;padding:0 10px;border-radius:18px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:transparent;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.chip i,.area i{width:9px;height:9px;background:var(--c);display:inline-block;flex:none}
+.chip[aria-pressed=true]{background:color-mix(in srgb,var(--c) 26%,var(--panel));border-color:var(--c);color:#fff}
+.clear{height:36px;padding:0 10px;background:none;border:0;color:var(--ember);text-decoration:underline}
+.add{height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ember);background:var(--ember);color:#1a1208;font-weight:700}
+.add:disabled{opacity:.4;cursor:not-allowed}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1400px;margin:0 auto;align-items:start}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:220px}
+.col.over{border-color:var(--ember);background:#231c2d}
+.col header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:2px 4px 10px}
+.col h2{font-size:20px;margin:0;font-weight:700}
+.col header small{color:var(--dim);font-variant-numeric:tabular-nums}
+.list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.card{--c:#9aa7b8;background:color-mix(in srgb,var(--c) 9%,var(--panel2));border:1px solid color-mix(in srgb,var(--c) 42%,transparent);border-radius:6px;padding:10px 10px 6px 12px;cursor:grab}
+.card:hover{border-color:var(--c)}
+.card.drag{opacity:.4}
+.card.ro{cursor:default}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px}
+.area{display:inline-flex;align-items:center;gap:6px;color:color-mix(in srgb,var(--c) 70%,#fff)}
+.tag{color:var(--dim);white-space:nowrap}
+.hot{margin-left:auto;color:var(--ember);font-size:14px}
+.card h3{font-size:16px;line-height:1.3;margin:6px 0 2px;font-weight:600}
+.notes{margin:0;color:var(--dim);font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.who{font-size:13px;color:var(--dim)}
+.mv{width:36px;height:36px;border:0;background:none;border-radius:4px;color:var(--dim);font-size:18px}
+.mv:hover{background:#ffffff14;color:#fff}
+.empty{color:var(--dim);font-size:14px;padding:10px 4px;margin:0}
+.newin{width:100%;height:40px;margin-top:8px;border:1px dashed var(--line);background:none;border-radius:6px;color:var(--dim)}
+.newin:hover{border-color:var(--ember);color:var(--ink)}
+.veil{position:fixed;inset:0;background:#07050bcc;display:none;place-items:center;padding:16px;z-index:5}
+.veil.on{display:grid}
+.ed{width:min(560px,100%);max-height:calc(100% - 16px);overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:20px}
+.ed h2{margin:0 0 14px;font-size:24px}
+.ed label{display:block;font-size:14px;color:var(--dim);margin:10px 0 4px}
+.ed input[type=text],.ed textarea,.ed select{width:100%;font-size:16px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.ed textarea{min-height:96px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.check{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;margin-top:14px!important}
+.check input{width:20px;height:20px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.acts .sp{flex:1}
+.btn{height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
+.btn.pri{background:var(--ember);border-color:var(--ember);color:#1a1208;font-weight:700}
+.btn.del{color:#ff8a94;border-color:#6b2f37}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#2b2336;border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:12px;z-index:6;max-width:calc(100% - 32px)}
+.toast.on{display:flex}
+.toast button{height:36px;padding:0 12px;border:0;border-radius:4px;background:var(--ember);color:#1a1208;font-weight:700}
+@media(max-width:999px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.top{grid-template-columns:1fr}.staff{flex-wrap:wrap}.staff::before{display:none}}
+@media(max-width:600px){.board{grid-template-columns:1fr}.slot{width:calc(25% - 8px);height:78px}.orb{display:none}.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.slot .fill{transition:height .5s ease}}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>Arcana board</h1>
+      <p class="sum" id="sum">Phase 1, the first playable slice.</p>
+      <p class="status" id="status" role="status">Loading the board…</p>
+    </div>
+    <div class="staff" id="staff" aria-label="Phase 1 milestones"></div>
+  </div>
+  <div class="bar">
+    <input class="search" id="q" type="search" placeholder="Search cards" aria-label="Search cards">
+    <div class="seg" id="phase" role="group" aria-label="Phase"></div>
+    <div class="chips" id="chips" role="group" aria-label="Areas"></div>
+    <button class="clear" id="clear" type="button">Clear filters</button>
+    <button class="add" id="add" type="button" disabled>Add card</button>
+  </div>
+  <main class="board" id="board"></main>
+</div>
+<div class="veil" id="veil">
+  <form class="ed" id="ed" aria-labelledby="edh">
+    <h2 id="edh">Edit card</h2>
+    <label for="f-title">Title</label>
+    <input type="text" id="f-title" required maxlength="140">
+    <label for="f-notes">Notes</label>
+    <textarea id="f-notes" maxlength="2000"></textarea>
+    <div class="grid2">
+      <div><label for="f-col">Column</label><select id="f-col"></select></div>
+      <div><label for="f-area">Area</label><select id="f-area"></select></div>
+      <div><label for="f-phase">Phase</label><select id="f-phase"><option value="1">Phase 1</option><option value="2">Phase 2</option><option value="3">Phase 3</option></select></div>
+      <div><label for="f-ms">Milestone</label><select id="f-ms"></select></div>
+      <div><label for="f-who">Who</label><select id="f-who"></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="f-hot"> High priority</label>
+    <div class="acts">
+      <button class="btn del" type="button" id="f-del">Delete</button>
+      <span class="sp"></span>
+      <button class="btn" type="button" id="f-cancel">Cancel</button>
+      <button class="btn pri" type="submit">Save</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button type="button" id="tundo">Undo</button></div>
+<script>
+{
+const AREAS={staves:["Staves","#b48cff"],materials:["Materials","#ff9a3c"],world:["World","#63c77d"],bestiary:["Bestiary","#ff6b78"],perks:["Perks & shops","#f2c94c"],research:["Noita research","#4cc9f0"],infra:["Build & infra","#9aa7b8"],art:["Art & names","#ff7ac0"]};
+const COLS=[["backlog","Backlog"],["next","Up next"],["doing","In progress"],["done","Done"]];
+const MS=[["M0","Setup"],["M1","Build"],["M2","Verify"],["M3","Parity"],["M4","HUD"],["M5","Materials"],["M6","Co-op"]];
+const WHO={you:"You",claude:"Claude",together:"Together"};
+const KEY="arcana-board-filters-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cards=[],coll=null,ready=false,canWrite=false,undo=null,editing=null,dragId=null,toastT=0;
+let filt={areas:[],phase:"all",ms:"",q:""};
+try{Object.assign(filt,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(filt))}catch(e){}};
+const norm=(id,d)=>({id,title:String(d.title||"Untitled"),notes:String(d.notes||""),col:COLS.some(c=>c[0]===d.col)?d.col:"backlog",area:AREAS[d.area]?d.area:"infra",phase:[1,2,3].includes(+d.phase)?+d.phase:1,ms:MS.some(m=>m[0]===d.ms)?d.ms:"",who:WHO[d.who]?d.who:"together",hot:!!d.hot,order:Number.isFinite(+d.order)?+d.order:0});
+const body=c=>({title:c.title,notes:c.notes,col:c.col,area:c.area,phase:c.phase,ms:c.ms,who:c.who,hot:c.hot,order:c.order});
+const inCol=k=>cards.filter(c=>c.col===k).sort((a,b)=>a.order-b.order);
+const status=t=>{$("#status").textContent=t};
+const filtering=()=>filt.areas.length||filt.phase!=="all"||filt.ms||filt.q;
+function shows(c){
+  if(filt.areas.length&&!filt.areas.includes(c.area))return false;
+  if(filt.phase!=="all"&&c.phase!==+filt.phase)return false;
+  if(filt.ms&&c.ms!==filt.ms)return false;
+  if(filt.q&&!(c.title+" "+c.notes).toLowerCase().includes(filt.q.toLowerCase()))return false;
+  return true;
+}
+function renderTop(){
+  const p1=cards.filter(c=>c.phase===1),d1=p1.filter(c=>c.col==="done").length;
+  $("#sum").innerHTML=cards.length?`Phase 1, the first playable slice: <b>${d1} of ${p1.length}</b> cards done.`:"Phase 1, the first playable slice.";
+  $("#staff").style.setProperty("--glow",p1.length?(d1/p1.length).toFixed(2):0);
+  $("#staff").innerHTML=MS.map(([m,n])=>{
+    const l=p1.filter(c=>c.ms===m),d=l.filter(c=>c.col==="done").length,p=l.length?d/l.length:0;
+    return `<button type="button" class="slot${l.length&&p===1?" full":""}" data-ms="${m}" aria-pressed="${filt.ms===m}" style="--p:${p}" title="${m} ${n}: ${d} of ${l.length} done. Click to filter."><span class="fill"></span><b>${m}</b><span>${n}</span><small>${d}/${l.length}</small></button>`;
+  }).join("")+`<div class="orb" aria-hidden="true"></div>`;
+}
+function renderBar(){
+  $("#phase").innerHTML=[["all","All"],["1","Phase 1"],["2","Phase 2"],["3","Phase 3"]].map(([v,n])=>`<button type="button" data-ph="${v}" aria-pressed="${filt.phase===v}">${n}</button>`).join("");
+  $("#chips").innerHTML=Object.entries(AREAS).map(([k,[n,c]])=>`<button type="button" class="chip" data-area="${k}" style="--c:${c}" aria-pressed="${filt.areas.includes(k)}"><i></i>${n}</button>`).join("");
+  $("#clear").style.visibility=filtering()?"visible":"hidden";
+  if($("#q").value!==filt.q)$("#q").value=filt.q;
+  $("#add").disabled=!canWrite;
+}
+function cardHtml(c,i){
+  const [an,ac]=AREAS[c.area];
+  const tag=`P${c.phase}${c.ms?" "+c.ms:""}`;
+  const mv=canWrite?`<span>${i>0?`<button type="button" class="mv" data-mv="-1" aria-label="Move left">&#8592;</button>`:""}${i<3?`<button type="button" class="mv" data-mv="1" aria-label="Move right">&#8594;</button>`:""}</span>`:"";
+  return `<li class="card${canWrite?"":" ro"}" data-id="${esc(c.id)}" draggable="${canWrite}" style="--c:${ac}" tabindex="0">
+<div class="meta"><span class="area"><i></i>${an}</span><span class="tag">${tag}</span>${c.hot?`<span class="hot" title="High priority" aria-label="High priority">&#9670;</span>`:""}</div>
+<h3>${esc(c.title)}</h3>${c.notes?`<p class="notes">${esc(c.notes)}</p>`:""}
+<div class="foot"><span class="who">${WHO[c.who]}</span>${mv}</div></li>`;
+}
+function renderBoard(){
+  $("#board").innerHTML=COLS.map(([k,n],i)=>{
+    const all=inCol(k),vis=all.filter(shows);
+    const count=filtering()?`${vis.length} of ${all.length}`:`${all.length}`;
+    const empty=ready?(all.length&&filtering()?"Nothing here matches the filters.":"Nothing here yet."):"";
+    return `<section class="col" data-col="${k}" aria-label="${n}"><header><h2>${n}</h2><small>${count}</small></header>
+<ul class="list">${vis.map(c=>cardHtml(c,i)).join("")}</ul>${vis.length?"":`<p class="empty">${empty}</p>`}
+${canWrite&&k!=="done"?`<button type="button" class="newin" data-new="${k}">+ Add to ${n.toLowerCase()}</button>`:""}</section>`;
+  }).join("");
+}
+function render(){renderTop();renderBar();renderBoard()}
+function toast(msg,u){
+  undo=u||null;$("#tmsg").textContent=msg;$("#tundo").style.display=u?"":"none";
+  $("#toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").classList.remove("on"),7000);
+}
+const chains={};
+function write(id,data){
+  const ref=coll.doc(id);
+  const run=()=>data?ref.set(data):ref.delete();
+  chains[id]=(chains[id]||Promise.resolve()).then(run,run);
+  return chains[id].catch(e=>{
+    if(e&&e.code==="invalid_argument"){canWrite=false;render();toast("You can view this board but not change it.")}
+    else toast("Couldn't save that change ("+(e&&e.code||"error")+"). Try again.");
+    throw e;
+  });
+}
+async function save(id,patch,msg){
+  const before=cards.find(c=>c.id===id);if(!before||!canWrite)return;
+  const next={...body(before),...patch};
+  try{await write(id,next);if(msg)toast(msg,{id,data:body(before)})}catch(e){}
+}
+function endOrder(k){const l=inCol(k);return l.length?l[l.length-1].order+1:1}
+function move(id,dir){
+  const c=cards.find(x=>x.id===id);if(!c)return;
+  const i=COLS.findIndex(x=>x[0]===c.col)+dir;if(i<0||i>=COLS.length)return;
+  save(id,{col:COLS[i][0],order:endOrder(COLS[i][0])},`Moved “${c.title}” to ${COLS[i][1]}.`);
+}
+function openEd(id,col){
+  if(!canWrite)return;
+  const c=id?cards.find(x=>x.id===id):{title:"",notes:"",col:col||"backlog",area:"staves",phase:1,ms:"",who:"together",hot:false};
+  if(!c)return;editing=id||null;
+  $("#edh").textContent=id?"Edit card":"New card";
+  $("#f-col").innerHTML=COLS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  $("#f-area").innerHTML=Object.entries(AREAS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join("");
+  $("#f-ms").innerHTML=`<option value="">None</option>`+MS.map(([m,n])=>`<option value="${m}">${m} ${n}</option>`).join("");
+  $("#f-who").innerHTML=Object.entries(WHO).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  $("#f-title").value=c.title;$("#f-notes").value=c.notes;$("#f-col").value=c.col;$("#f-area").value=c.area;
+  $("#f-phase").value=String(c.phase);$("#f-ms").value=c.ms;$("#f-who").value=c.who;$("#f-hot").checked=c.hot;
+  $("#f-del").style.display=id?"":"none";$("#f-del").textContent="Delete";$("#f-del").dataset.sure="";
+  $("#veil").classList.add("on");$("#f-title").focus();
+}
+const closeEd=()=>{$("#veil").classList.remove("on");editing=null};
+$("#ed").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const title=$("#f-title").value.trim();if(!title){$("#f-title").focus();return}
+  const f={title,notes:$("#f-notes").value.trim(),col:$("#f-col").value,area:$("#f-area").value,phase:+$("#f-phase").value,ms:$("#f-ms").value,who:$("#f-who").value,hot:$("#f-hot").checked};
+  const id=editing;closeEd();
+  if(id){
+    const old=cards.find(c=>c.id===id);
+    if(!old)return;
+    await save(id,{...f,order:old.col!==f.col?endOrder(f.col):old.order},"Saved.");
+  }else{
+    const l=inCol(f.col),ref=coll.doc();
+    try{await write(ref.id,{...f,order:l.length?l[0].order-1:1});toast(`Added “${title}”.`,{id:ref.id,data:null})}catch(e){}
+  }
+});
+$("#f-cancel").addEventListener("click",closeEd);
+$("#veil").addEventListener("click",e=>{if(e.target.id==="veil")closeEd()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#veil").classList.contains("on"))closeEd()});
+$("#f-del").addEventListener("click",async e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Really delete?";return}
+  const c=cards.find(x=>x.id===editing);closeEd();if(!c)return;
+  try{await write(c.id,null);toast(`Deleted “${c.title}”.`,{id:c.id,data:body(c)})}catch(e){}
+});
+$("#tundo").addEventListener("click",async()=>{
+  const u=undo;undo=null;$("#toast").classList.remove("on");if(!u||!canWrite)return;
+  try{await write(u.id,u.data);toast("Undone.")}catch(e){}
+});
+$("#board").addEventListener("click",e=>{
+  const nb=e.target.closest("[data-new]");if(nb){openEd(null,nb.dataset.new);return}
+  const card=e.target.closest(".card");if(!card)return;
+  const mv=e.target.closest(".mv");
+  if(mv){move(card.dataset.id,+mv.dataset.mv);return}
+  openEd(card.dataset.id);
+});
+$("#board").addEventListener("keydown",e=>{const card=e.target.closest(".card");if(card&&e.target===card&&e.key==="Enter")openEd(card.dataset.id)});
+$("#board").addEventListener("dragstart",e=>{const card=e.target.closest(".card");if(!card||!canWrite)return;dragId=card.dataset.id;card.classList.add("drag");e.dataTransfer.setData("text/plain",dragId);e.dataTransfer.effectAllowed="move"});
+$("#board").addEventListener("dragend",()=>{dragId=null;document.querySelectorAll(".drag,.over").forEach(n=>n.classList.remove("drag","over"))});
+$("#board").addEventListener("dragover",e=>{const col=e.target.closest(".col");if(!col||!dragId)return;e.preventDefault();document.querySelectorAll(".over").forEach(n=>n!==col&&n.classList.remove("over"));col.classList.add("over")});
+$("#board").addEventListener("drop",e=>{
+  const col=e.target.closest(".col");if(!col||!dragId)return;e.preventDefault();
+  const k=col.dataset.col,id=dragId,c=cards.find(x=>x.id===id);if(!c)return;
+  const l=inCol(k).filter(x=>x.id!==id),tEl=e.target.closest(".card"),t=tEl&&l.find(x=>x.id===tEl.dataset.id);
+  let order;
+  if(t){const i=l.indexOf(t);order=i>0?(l[i-1].order+t.order)/2:t.order-1}else order=l.length?l[l.length-1].order+1:1;
+  if(c.col===k&&c.order===order)return;
+  save(id,{col:k,order},c.col===k?"":`Moved “${c.title}” to ${COLS.find(x=>x[0]===k)[1]}.`);
+});
+$("#staff").addEventListener("click",e=>{const s=e.target.closest(".slot");if(!s)return;filt.ms=filt.ms===s.dataset.ms?"":s.dataset.ms;if(filt.ms)filt.phase="all";keep();render()});
+$("#phase").addEventListener("click",e=>{const b=e.target.closest("[data-ph]");if(!b)return;filt.phase=b.dataset.ph;keep();render()});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-area]");if(!b)return;const a=b.dataset.area;filt.areas=filt.areas.includes(a)?filt.areas.filter(x=>x!==a):[...filt.areas,a];keep();render()});
+$("#q").addEventListener("input",e=>{filt.q=e.target.value;keep();renderBoard();renderBar()});
+$("#clear").addEventListener("click",()=>{filt={areas:[],phase:"all",ms:"",q:""};keep();render()});
+$("#add").addEventListener("click",()=>openEd(null,"backlog"));
+render();
+(async()=>{
+  const timer=setTimeout(()=>status(cards.length?"Can't reach the saved board right now; what you see may be out of date.":"Can't reach the saved board yet."),10000);
+  const db=window.claude&&window.claude.use?await window.claude.use("db"):null;
+  if(!db){clearTimeout(timer);status("Saving isn't available in this view, so the board can't load here.");return}
+  coll=db.collection("cards");
+  coll.onSnapshot(snap=>{
+    cards=snap.docs.filter(d=>d.exists).map(d=>norm(d.id,d.data()));
+    if(!snap.metadata.fromCache&&!ready){ready=true;canWrite=true;clearTimeout(timer);status("")}
+    render();
+  },err=>{
+    clearTimeout(timer);canWrite=false;
+    status(err.code==="revoked"?"The board lost its connection. Reload the page to reconnect.":"Couldn't load the board ("+err.code+").");
+    render();
+  });
+})();
+}
+</script>
+</body>
+</html>

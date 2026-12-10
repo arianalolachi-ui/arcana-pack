@@ -1,0 +1,237 @@
+package dev.arcana.staves.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.registry.ModComponents;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions; // checked against the 26.3 jar
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+
+import java.util.List;
+
+/**
+ * Phase 1 stand-in for the spell-arranging screen. Works on the staff in your main hand.
+ *
+ * <pre>
+ * /staff info                  tier stats, mana and the spell in each slot
+ * /staff spells                every spell with its mana cost
+ * /staff set  &lt;slot&gt; &lt;spell&gt;   put a spell in a slot (1 = first cast)
+ * /staff remove &lt;slot&gt;         empty a slot
+ * /staff clear                 empty every slot
+ * /staff refill                fill the staff's mana
+ * /staff reset                 go back to the first slot and clear any wait
+ * /staff skin &lt;name&gt;          change the staff's look to a drawn skin ("default" resets)
+ * </pre>
+ * Get a staff with /give @s arcana_staves:apprentice_staff (adept_staff, master_staff, archmage_staff, celestial_staff).
+ */
+public final class StaffCommands {
+    private static final SuggestionProvider<CommandSourceStack> SPELL_SUGGESTIONS =
+            (ctx, builder) -> SharedSuggestionProvider.suggest(Spells.ids(), builder);
+
+    private record Held(ServerPlayer player, ItemStack stack, StaffItem item) {
+    }
+
+    private StaffCommands() {
+    }
+
+    public static void init() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+    }
+
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("staff")
+                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+                .then(Commands.literal("info").executes(StaffCommands::info))
+                .then(Commands.literal("spells").executes(StaffCommands::listSpells))
+                .then(Commands.literal("clear").executes(StaffCommands::clear))
+                .then(Commands.literal("refill").executes(StaffCommands::refill))
+                .then(Commands.literal("reset").executes(StaffCommands::reset))
+                .then(Commands.literal("skin")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .executes(StaffCommands::skin)))
+                .then(Commands.literal("set")
+                        .then(Commands.argument("slot", IntegerArgumentType.integer(1, 12))
+                                .then(Commands.argument("spell", StringArgumentType.word())
+                                        .suggests(SPELL_SUGGESTIONS)
+                                        .executes(StaffCommands::set))))
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("slot", IntegerArgumentType.integer(1, 12))
+                                .executes(StaffCommands::remove))));
+    }
+
+    /** The staff in the player's main hand, or null (after telling the player) if there is none. */
+    private static Held held(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ItemStack stack = player.getMainHandItem();
+        if (stack.getItem() instanceof StaffItem item) {
+            return new Held(player, stack, item);
+        }
+        ctx.getSource().sendFailure(Component.literal("Hold a staff in your main hand."));
+        return null;
+    }
+
+    private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        StaffStats s = h.item().tier().stats();
+        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        long now = h.player().level().getGameTime();
+        StringBuilder sb = new StringBuilder();
+        sb.append(h.item().tier().displayName())
+                .append(": ").append(s.capacity()).append(" slots, mana ")
+                .append(Math.round(d.manaNow(s, now))).append('/').append(Math.round(s.manaMax()))
+                .append(" (+").append(Math.round(s.manaChargePerSec())).append("/s), cast delay ")
+                .append(s.castDelayTicks()).append("t, recharge ").append(s.rechargeTicks()).append("t");
+        List<String> ids = d.spells();
+        // The staff's position counts filled slots only, so find which slot number is next.
+        int nextSlot = -1;
+        int filled = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            if (Spells.get(ids.get(i)) != null) {
+                if (filled == d.pos()) {
+                    nextSlot = i + 1;
+                }
+                filled++;
+            }
+        }
+        if (nextSlot < 0 && filled > 0) {
+            nextSlot = 1; // saved position is past the end; the staff starts over
+        }
+        for (int i = 0; i < s.capacity(); i++) {
+            SpellDef def = i < ids.size() ? Spells.get(ids.get(i)) : null;
+            sb.append("\n  ").append(i + 1).append(": ").append(def == null ? "(empty)" : def.displayName())
+                    .append(i + 1 == nextSlot ? "   <- next" : "");
+        }
+        long wait = d.readyTick() - now;
+        if (wait > 0) {
+            sb.append("\n  ready in ").append(wait).append(" ticks");
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+        return 1;
+    }
+
+    private static int listSpells(CommandContext<CommandSourceStack> ctx) {
+        StringBuilder sb = new StringBuilder("Spells (id - name - mana):");
+        for (SpellDef def : Spells.all()) {
+            sb.append("\n  ").append(def.id()).append(" - ").append(def.displayName())
+                    .append(" - ").append(def.manaCost());
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+        return 1;
+    }
+
+    private static int set(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        String id = StringArgumentType.getString(ctx, "spell");
+        int capacity = h.item().tier().stats().capacity();
+        SpellDef def = Spells.get(id);
+        if (slot > capacity) {
+            ctx.getSource().sendFailure(Component.literal("This staff only has " + capacity + " slots."));
+            return 0;
+        }
+        if (def == null) {
+            ctx.getSource().sendFailure(Component.literal("Unknown spell '" + id + "'. Try /staff spells."));
+            return 0;
+        }
+        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        h.stack().set(ModComponents.STAFF_DATA, d.withSlot(slot - 1, id, capacity));
+        ctx.getSource().sendSuccess(() -> Component.literal("Slot " + slot + ": " + def.displayName()), false);
+        return 1;
+    }
+
+    private static int remove(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        int capacity = h.item().tier().stats().capacity();
+        if (slot > capacity) {
+            ctx.getSource().sendFailure(Component.literal("This staff only has " + capacity + " slots."));
+            return 0;
+        }
+        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        h.stack().set(ModComponents.STAFF_DATA, d.withSlot(slot - 1, "", capacity));
+        ctx.getSource().sendSuccess(() -> Component.literal("Slot " + slot + " emptied."), false);
+        return 1;
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        h.stack().set(ModComponents.STAFF_DATA, d.withSpells(List.of()));
+        ctx.getSource().sendSuccess(() -> Component.literal("Staff cleared."), false);
+        return 1;
+    }
+
+    /**
+     * Changes how the staff looks. A skin is a model made from your drawings
+     * (tools/drawing_to_model.py); "default" goes back to the tier's own model. The name is stored as
+     * the item's custom_model_data string, which the item definition matches (see generate_assets.py).
+     * A name that matches no skin simply shows the default model.
+     */
+    private static int skin(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        String name = StringArgumentType.getString(ctx, "name");
+        if (name.equals("default")) {
+            h.stack().remove(DataComponents.CUSTOM_MODEL_DATA);
+            ctx.getSource().sendSuccess(() -> Component.literal("Staff skin reset."), false);
+        } else {
+            // Checked against the 26.3 jar: CustomModelData(List floats, List flags, List strings, List colors).
+            h.stack().set(DataComponents.CUSTOM_MODEL_DATA,
+                    new CustomModelData(List.of(), List.of(), List.of(name), List.of()));
+            ctx.getSource().sendSuccess(() -> Component.literal("Staff skin: " + name), false);
+        }
+        return 1;
+    }
+
+    private static int reset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        h.stack().set(ModComponents.STAFF_DATA, d.reset());
+        ctx.getSource().sendSuccess(() -> Component.literal("Staff reset to its first slot."), false);
+        return 1;
+    }
+
+    private static int refill(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        h.stack().set(ModComponents.STAFF_DATA, d.withMana(StaffData.FULL, 0L));
+        ctx.getSource().sendSuccess(() -> Component.literal("Mana refilled."), false);
+        return 1;
+    }
+}

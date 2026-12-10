@@ -1,0 +1,30 @@
+# Gradle / Loom
+.gradle/
+build/
+run/
+out/
+*.log
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Claude Code: personal settings stay local (shared skills in .claude/skills are committed)
+.claude/settings.local.json
+
+# Noita game files must never be committed (Modding Agreement + docs/DESIGN.md section 1).
+# The unpacked reference lives outside the repo (%USERPROFILE%\Noita Reference); these are guards.
+*.wak
+Noita Reference/
+noita-data/
+reference/

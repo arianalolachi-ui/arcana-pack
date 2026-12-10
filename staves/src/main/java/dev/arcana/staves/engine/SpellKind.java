@@ -1,0 +1,15 @@
+package dev.arcana.staves.engine;
+
+/**
+ * What a spell does when the staff draws it.
+ * Phase 1 implements PROJECTILE, MODIFIER and MULTICAST. The rest are reserved so the
+ * engine and saved data do not need to change when they arrive (see docs/DESIGN.md).
+ */
+public enum SpellKind {
+    PROJECTILE,
+    MODIFIER,
+    MULTICAST,
+    UTILITY,
+    AREA,
+    SUMMON
+}

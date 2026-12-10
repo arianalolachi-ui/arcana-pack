@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_staves",
+  "version": "${version}",
+  "name": "Arcana: Staves",
+  "description": "Tiered magic staves that cast a whole row of spells in sequence, each with its own mana pool.",
+  "authors": [
+    "Arcana contributors"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.arcana.staves.ArcanaStaves"
+    ],
+    "client": [
+      "dev.arcana.staves.client.ArcanaStavesClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

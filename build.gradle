@@ -1,0 +1,5 @@
+// Root build file. The Loom plugin is declared here (apply false) so every mod subproject can
+// apply it without repeating the version. See each mod's own build.gradle.
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
