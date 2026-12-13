@@ -4,16 +4,16 @@ import dev.arcana.staves.cast.StaffGeometry;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.item.StaffItem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.DustParticleOptions;
+import dev.arcana.staves.registry.ModParticles;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The faint sparkle around a held staff's crystal (Master, Archmage and Celestial tiers), spawned on each client
+ * Small stars falling off a held staff's crystal (every tier, in the crystal's colour; client/StaffStarParticle), spawned on each client
  * (no server packets) at where the crystal is drawn:
  * <ul>
  *   <li>your own staff in first person: the crystal's place on screen, worked out from the staff's first-person hold
@@ -34,18 +34,21 @@ public final class StaffAmbient {
     private static final double TP_SPREAD = 0.10;
 
     /** Celestial: a small white glow (much smaller than the end-rod sparkle it replaces). */
-    private static final ParticleOptions CELESTIAL_GLOW = new DustParticleOptions(0xF4F8FF, 0.35f);
 
     private StaffAmbient() {
     }
 
+    /** Star colour per tier: each staff's crystal colour, lightened (tools/blender/build_staves.py palettes). */
     private static ParticleOptions particle(StaffTier tier) {
-        return switch (tier) {
-            case APPRENTICE, ADEPT -> null;
-            case MASTER -> ParticleTypes.ENCHANT;
-            case ARCHMAGE -> ParticleTypes.WITCH;
-            case CELESTIAL -> CELESTIAL_GLOW;
+        int rgb = switch (tier) {
+            case APPRENTICE -> 0x9CCBFF;
+            case ADEPT -> 0x9CFFBE;
+            case MASTER -> 0xDDA8FF;
+            case ARCHMAGE -> 0xFFB08A;
+            case CELESTIAL -> 0xD8FFFF;
         };
+        return ColorParticleOption.create(ModParticles.STAFF_STAR,
+                (rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f);
     }
 
     public static void tick(Minecraft mc) {
@@ -70,7 +73,7 @@ public final class StaffAmbient {
                     at.x + (r.nextDouble() - 0.5) * 2 * spread,
                     at.y + (r.nextDouble() - 0.5) * 2 * spread,
                     at.z + (r.nextDouble() - 0.5) * 2 * spread,
-                    0.0, 0.004, 0.0);
+                    (r.nextDouble() - 0.5) * 0.02, -0.005, (r.nextDouble() - 0.5) * 0.02); // drift down and out
         }
     }
 }

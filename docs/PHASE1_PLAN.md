@@ -66,7 +66,7 @@ In a creative test world, with `/give @s arcana_staves:apprentice_staff`:
       also while the staff is in a chest or another slot.
 - [ ] No re-equip dip on each shot; holding does not slow walking or stop sprinting.
 - [ ] Hold pose looks right in first and third person; animated gem animates in hand, in inventory and on the ground.
-- [ ] `/staff skin crescent` switches the model; the other tiers still look right.
+- [ ] `/staff skin <name>` switches the model (needs a skin made from drawings); the other tiers still look right.
 - [ ] 300-bolt cap: spam triple spell with a full row; no lag spike or errors in the log.
 - [ ] Fire bolt ignites; bolts don't hurt the caster or other players with friendly fire off.
 

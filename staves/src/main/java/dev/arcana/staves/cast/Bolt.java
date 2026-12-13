@@ -29,7 +29,6 @@ import java.util.concurrent.ThreadLocalRandom;
  * and there is no renderer to keep in step with Minecraft's rendering changes.
  */
 final class Bolt {
-    private static final double TRAIL_SPACING = 0.6;
 
     private final ServerLevel level;
     private final UUID casterId;
@@ -186,8 +185,9 @@ final class Bolt {
         ParticleOptions particle = McUtil.particle(params.particle());
         ParticleOptions accent = McUtil.accent(params.particle());
         Vec3 seg = to.subtract(from);
-        int steps = Math.max(1, (int) Math.ceil(seg.length() / TRAIL_SPACING));
-        for (int i = 0; i <= steps; i++) {
+        int steps = Math.max(1, (int) Math.ceil(seg.length() / McUtil.trailSpacing(params.particle())));
+        // From 1: the start point was this bolt's end point last tick, already drawn.
+        for (int i = 1; i <= steps; i++) {
             Vec3 pt = from.add(seg.scale(i / (double) steps));
             level.sendParticles(particle, McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.02, 0.02, 0.02, 0.0);
             if (accent != null && i % 2 == 0) {
@@ -202,7 +202,7 @@ final class Bolt {
             return;
         }
         level.sendParticles(McUtil.particle(params.particle()),
-                McUtil.x(at), McUtil.y(at), McUtil.z(at), 10, 0.2, 0.2, 0.2, 0.06);
+                McUtil.x(at), McUtil.y(at), McUtil.z(at), McUtil.impactCount(params.particle()), 0.2, 0.2, 0.2, 0.06);
         ParticleOptions accent = McUtil.accent(params.particle());
         if (accent != null) {
             level.sendParticles(accent, McUtil.x(at), McUtil.y(at), McUtil.z(at), 8, 0.25, 0.25, 0.25, 0.15);

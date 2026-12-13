@@ -34,7 +34,8 @@ BLEND_DIR = os.path.join(ROOT, "art", "staves")
 
 CRYSTAL_HEIGHT = 0.99  # MeshStaffRenderer.CRYSTAL_HEIGHT
 MAX_TRIS = 3000
-TEX = 32               # texture size; four 8-pixel colour columns, each a dark-to-light gradient
+TEX = 32               # texture size; four 8-pixel colour columns, each a dark-to-light gradient;
+                       # the bottom row is white, for the crystal glints (MeshStaffRenderer)
 COLUMNS = ("body", "trim", "crystal", "gem")
 
 # Our own tier palettes: (dark, light) per column, sRGB 0-255.
@@ -297,6 +298,8 @@ def make_texture(tier):
             i = (y * TEX + x) * 4
             for ch in range(3):
                 px[i + ch] = min(1.0, (dark[ch] + (light[ch] - dark[ch]) * t) / 255.0 * jitter)
+            if y == 0:
+                px[i:i + 3] = [1.0, 1.0, 1.0]  # highlight row: crystal glints sample this white (no UV uses it)
             px[i + 3] = 1.0
     img.pixels = px
     os.makedirs(TEX_DIR, exist_ok=True)

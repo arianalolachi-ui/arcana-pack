@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns a front drawing and a side drawing of a staff into a 3D item model (a "skin").
 
-    python3 tools/drawing_to_model.py crescent          # reads drawings/crescent_front.png + crescent_side.png
+    python3 tools/drawing_to_model.py <name>            # reads drawings/<name>_front.png + <name>_side.png
     python3 tools/drawing_to_model.py --all             # every *_front.png / *_side.png pair in drawings/
 
 How it works (a "visual hull"): a point is solid when it lies inside the silhouette of the front

@@ -2,8 +2,7 @@
 
 Two pictures per staff: a **front** view and a **side** view. The converter
 (`python3 tools/drawing_to_model.py <name>`) turns them into a 3D model, a "skin" you can put on any staff
-with `/staff skin <name>`. `crescent_front.png` and `crescent_side.png` here are a working example
-(made by `tools/make_example_drawings.py`); open them side by side before drawing your own.
+with `/staff skin <name>`.
 
 ## The rules
 
@@ -45,9 +44,9 @@ two drawings next to the model.
 ## Using it
 
 ```
-python3 tools/drawing_to_model.py crescent      # convert one staff   (or: --all)
+python3 tools/drawing_to_model.py <name>        # convert one staff   (or: --all)
 python3 tools/generate_assets.py                # re-writes the staff item definitions to include every skin
 ```
-In game: hold a staff, `/staff skin crescent`, `/staff skin default` to go back.
+In game: hold a staff, `/staff skin <name>`, `/staff skin default` to go back.
 
 A skin only changes how the staff looks. Stats, spell slots and mana still come from its tier.

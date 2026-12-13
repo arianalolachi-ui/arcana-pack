@@ -36,8 +36,8 @@ import java.util.function.Consumer;
  * origin, its crystal {@link #CRYSTAL_HEIGHT} up. {@link #PLACE} lays it along the item model's diagonal, where the box
  * models had it, so hold transforms and the crystal position (cast/StaffGeometry) still match.
  *
- * <p>Materials: names starting with {@code glow} are drawn full-bright; names containing {@code crystal} also
- * spin slowly around the staff's axis and bob along it.
+ * <p>Materials: names starting with {@code glow} are drawn full-bright; names containing {@code crystal} are
+ * see-through glass with a light band sweeping over them, and spin slowly around the staff's axis and bob along it.
  *
  * <p>Cost: the mesh is read once per resource reload; each frame writes its vertices once per visible staff (staff
  * meshes are kept to a few thousand triangles, tools/blender/build_staves.py checks the budget).
@@ -60,8 +60,34 @@ public final class MeshStaffRenderer implements NoDataSpecialModelRenderer {
     private static final float BOB_PERIOD_SEC = 2.6f;
     private static final int FULL_BRIGHT = 0xF000F0;
 
+    /** Crystal glass: opacity, brightness between glints, glint speed (radians/s) and bands along the height. */
+    private static final float GLASS_ALPHA = 0.5f;
+    private static final float SHIMMER_BASE = 0.82f;
+    private static final float SHIMMER_SPEED = 1.8f;
+    private static final float SHIMMER_BANDS = 30f;
+
+    /** Facet glints: a light up and to the left; the half-vector toward a viewer looking along -Z in view space. */
+    private static final float HALF_X, HALF_Y, HALF_Z;
+    static {
+        Vector3f half = new Vector3f(-0.35f, 0.75f, 0.55f).normalize().add(0, 0, 1).normalize();
+        HALF_X = half.x;
+        HALF_Y = half.y;
+        HALF_Z = half.z;
+    }
+    private static final float GLINT_POWER = 18f;     // higher: smaller, sharper flashes
+    private static final float GLINT_STRENGTH = 0.95f;
+    private static final float TWINKLE_SPEED = 2.3f;  // radians/s per facet, each facet with its own phase
+    private static final float TWINKLE_POWER = 60f;   // brief twinkles
+    private static final float TWINKLE_STRENGTH = 0.8f;
+    private static final float FACET_TINT_MIN = 0.78f; // facets differ in brightness from this to 1
+    private static final float GLINT_LIFT = 0.0015f;  // blocks
+    /** V of the white bottom row of a staff texture (32 pixels high), see tools/blender/build_staves.py. */
+    private static final float HIGHLIGHT_V = 1f - 0.5f / 32f;
+
     private final ObjMesh mesh;
     private final RenderType renderType;
+    private final RenderType glassType;
+    private final boolean hasCrystal;
     /** Per triangle: true when it belongs to a spinning crystal. */
     private final boolean[] crystal;
     /** Spin pivot (mesh space x, z): centre of the crystal triangles' bounds. */
@@ -71,6 +97,12 @@ public final class MeshStaffRenderer implements NoDataSpecialModelRenderer {
         this.mesh = mesh;
         this.crystal = mesh.crystal;
         this.renderType = RenderTypes.entityCutout(texture);
+        this.glassType = RenderTypes.entityTranslucent(texture);
+        boolean any = false;
+        for (boolean b : mesh.crystal) {
+            any |= b;
+        }
+        this.hasCrystal = any;
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
         for (int t = 0; t < mesh.triangles; t++) {
             if (!crystal[t]) {
@@ -98,37 +130,104 @@ public final class MeshStaffRenderer implements NoDataSpecialModelRenderer {
         double sec = Util.getMillis() / 1000.0;
         float spin = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC) % 360.0);
         float bob = (float) (Math.sin(sec * 2 * Math.PI / BOB_PERIOD_SEC) * BOB_BLOCKS);
+        float shimmerPhase = (float) ((sec * SHIMMER_SPEED) % (2 * Math.PI));
+        collector.submitCustomGeometry(poseStack, renderType,
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, bob, shimmerPhase, sec));
+        if (hasCrystal) {
+            // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
+            collector.submitCustomGeometry(poseStack, glassType,
+                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, bob, shimmerPhase, sec));
+            collector.submitCustomGeometry(poseStack, glassType,
+                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, bob, shimmerPhase, sec));
+        }
+    }
+
+    private static final int SOLID = 0, GLASS = 1, GLINT = 2;
+
+    /**
+     * Writes one pass: the solid triangles; the crystal triangles as tinted glass with the shimmer band; or the
+     * crystal triangles again as white glints, bright on the facets that mirror the light toward the viewer and on
+     * the occasional twinkling facet, skipped where there is no glint.
+     */
+    private void draw(PoseStack.Pose pose, VertexConsumer vc, int pass, int light, int overlay, float spin,
+                      float bob, float shimmerPhase, double sec) {
+        boolean glass = pass != SOLID;
+        Matrix4f m = new Matrix4f(pose.pose()).mul(PLACE);
+        Matrix3f n = new Matrix3f(pose.normal()).mul(new Matrix3f(PLACE).normal());
+        Vector3f p = new Vector3f();
+        Vector3f q = new Vector3f();
         float cos = (float) Math.cos(spin), sin = (float) Math.sin(spin);
-        collector.submitCustomGeometry(poseStack, renderType, (pose, vc) -> {
-            Matrix4f m = new Matrix4f(pose.pose()).mul(PLACE);
-            Matrix3f n = new Matrix3f(pose.normal()).mul(new Matrix3f(PLACE).normal());
-            Vector3f p = new Vector3f();
-            Vector3f q = new Vector3f();
-            float[] d = mesh.data;
-            for (int t = 0; t < mesh.triangles; t++) {
-                boolean spinning = crystal[t];
-                int lightHere = mesh.glow[t] ? FULL_BRIGHT : light;
-                int base = t * 3 * ObjMesh.STRIDE;
-                // Triangles go out as quads with the last corner repeated (entity render types draw quads).
-                for (int c = 0; c < 4; c++) {
-                    int i = base + Math.min(c, 2) * ObjMesh.STRIDE;
-                    float x = d[i], y = d[i + 1], z = d[i + 2];
-                    float nx = d[i + 5], ny = d[i + 6], nz = d[i + 7];
-                    if (spinning) {
-                        float rx = x - pivotX, rz = z - pivotZ;
-                        x = pivotX + rx * cos - rz * sin;
-                        z = pivotZ + rx * sin + rz * cos;
-                        y += bob;
-                        float tnx = nx * cos - nz * sin;
-                        nz = nx * sin + nz * cos;
-                        nx = tnx;
-                    }
-                    m.transformPosition(x, y, z, p);
-                    n.transform(nx, ny, nz, q).normalize();
-                    vc.addVertex(p.x, p.y, p.z, 0xFFFFFFFF, d[i + 3], d[i + 4], overlay, lightHere, q.x, q.y, q.z);
+        float[] d = mesh.data;
+        for (int t = 0; t < mesh.triangles; t++) {
+            boolean spinning = crystal[t];
+            if (spinning != glass) {
+                continue;
+            }
+            int lightHere = mesh.glow[t] ? FULL_BRIGHT : light;
+            int base = t * 3 * ObjMesh.STRIDE;
+            int glintAlpha = 0;
+            float facetTint = 1f;
+            if (glass) {
+                int h = t * 0x9E3779B1;
+                facetTint = FACET_TINT_MIN + (1 - FACET_TINT_MIN) * ((h >>> 8 & 0xFF) / 255f);
+            }
+            if (pass == GLINT) {
+                // Facet normal (crystal facets are flat-shaded), spun, then into view space.
+                float fnx = d[base + 5], fny = d[base + 6], fnz = d[base + 7];
+                float snx = fnx * cos - fnz * sin, snz = fnx * sin + fnz * cos;
+                n.transform(snx, fny, snz, q).normalize();
+                float spec = Math.max(0f, q.x * HALF_X + q.y * HALF_Y + q.z * HALF_Z);
+                spec = (float) Math.pow(spec, GLINT_POWER);
+                int h = t * 0x85EBCA6B;
+                double phase = (h >>> 8 & 0xFFFF) / 65535.0 * 2 * Math.PI;
+                float twinkle = (float) Math.pow(Math.max(0, Math.sin(sec * TWINKLE_SPEED + phase)), TWINKLE_POWER);
+                float g = Math.min(1f, spec * GLINT_STRENGTH + twinkle * TWINKLE_STRENGTH);
+                glintAlpha = (int) (255 * g);
+                if (glintAlpha < 8) {
+                    continue;
                 }
             }
-        });
+            // Triangles go out as quads with the last corner repeated (entity render types draw quads).
+            for (int c = 0; c < 4; c++) {
+                int i = base + Math.min(c, 2) * ObjMesh.STRIDE;
+                float x = d[i], y = d[i + 1], z = d[i + 2];
+                float nx = d[i + 5], ny = d[i + 6], nz = d[i + 7];
+                int color = 0xFFFFFFFF;
+                float u = d[i + 3], v = d[i + 4];
+                if (pass == GLINT) {
+                    color = glintAlpha << 24 | 0xFFFFFF;
+                    v = HIGHLIGHT_V; // the texture's white bottom row
+                } else if (spinning) {
+                    // Shimmer: a band of light running up and around the crystal (in its own, unspun frame,
+                    // so the band travels across the facets as the crystal turns).
+                    float around = (float) Math.atan2(z - pivotZ, x - pivotX);
+                    float wave = (float) Math.sin(shimmerPhase + (y - CRYSTAL_HEIGHT) * SHIMMER_BANDS + around);
+                    float glint = Math.max(0f, wave);
+                    glint = glint * glint * glint; // narrow, bright band
+                    int rgb = (int) (255 * facetTint * (SHIMMER_BASE + (1 - SHIMMER_BASE) * glint));
+                    int alpha = (int) (255 * (GLASS_ALPHA + (1 - GLASS_ALPHA) * 0.6f * glint));
+                    color = alpha << 24 | rgb << 16 | rgb << 8 | rgb;
+                }
+                if (spinning) {
+                    float rx = x - pivotX, rz = z - pivotZ;
+                    x = pivotX + rx * cos - rz * sin;
+                    z = pivotZ + rx * sin + rz * cos;
+                    y += bob;
+                    float tnx = nx * cos - nz * sin;
+                    nz = nx * sin + nz * cos;
+                    nx = tnx;
+                    if (pass == GLINT) {
+                        // A hair outside the glass, so the glint never fights it for depth.
+                        x += nx * GLINT_LIFT;
+                        y += ny * GLINT_LIFT;
+                        z += nz * GLINT_LIFT;
+                    }
+                }
+                m.transformPosition(x, y, z, p);
+                n.transform(nx, ny, nz, q).normalize();
+                vc.addVertex(p.x, p.y, p.z, color, u, v, overlay, lightHere, q.x, q.y, q.z);
+            }
+        }
     }
 
     @Override

@@ -15,7 +15,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
-| `drawings/` | Your drawings go here (example: `crescent`) |
+| `drawings/` | Your drawings go here |
 | `docs/DESIGN.md` | Staff rules, tiers, spells, roadmap, Noita-check list |
 | `docs/PHASE1_PLAN.md` | Phase 1 goal, milestones, exit criteria |
 | `tools/kanban/` | Source of the project's kanban board page (a claude.ai artifact) |
@@ -45,7 +45,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
    ```
    Tap right-click: one shot per tap, the staff moves to the next spell. Hold right-click: it keeps firing, one shot per
    cast delay, then recharges after the last spell. Also try `/staff info` (shows the next slot), `/staff reset`,
-   `/staff spells`, `/staff skin crescent`.
+   `/staff spells`.
 6. Check the **hold pose** and the **animated gem** in hand, in the inventory and on the ground.
 
 ### Staff screen and cast swing

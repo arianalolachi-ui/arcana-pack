@@ -46,6 +46,16 @@ final class McUtil {
      * A second particle scattered around the path for character (the spark bolt's crackling static), or null.
      * It is sent with a little spread and speed so it jitters off the line.
      */
+    /** Blocks between trail particles: flames are bright and large, so fire bolts get a sparse trail. */
+    static double trailSpacing(String key) {
+        return "flame".equals(key) ? 1.6 : 0.6;
+    }
+
+    /** Particles in an impact burst. */
+    static int impactCount(String key) {
+        return "flame".equals(key) ? 4 : 10;
+    }
+
     static ParticleOptions accent(String key) {
         return switch (key) {
             case "spark" -> ParticleTypes.ELECTRIC_SPARK;

@@ -20,6 +20,7 @@ public class ArcanaStavesClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(StaffSwing::tickTrails);
         ClientTickEvents.END_CLIENT_TICK.register(StaffAmbient::tick);
         SparkArcs.init(); // spark bolts drawn as small lightning
+        StaffStarParticle.init(); // stars falling off held staves
         dev.arcana.staves.client.mesh.MeshStaffRenderer.init(); // staves drawn from Blender meshes
         StaffHud.init(); // mana, wait and slot row for the held staff, top right
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

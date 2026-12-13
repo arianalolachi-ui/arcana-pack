@@ -1,24 +1,11 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "cases": [
-      {
-        "when": "crescent",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/skin_crescent"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:special",
-      "base": "arcana_staves:item/apprentice_staff",
-      "model": {
-        "type": "arcana_staves:mesh",
-        "mesh": "arcana_staves:apprentice_staff",
-        "texture": "arcana_staves:textures/item/mesh/apprentice_staff.png"
-      }
+    "type": "minecraft:special",
+    "base": "arcana_staves:item/apprentice_staff",
+    "model": {
+      "type": "arcana_staves:mesh",
+      "mesh": "arcana_staves:apprentice_staff",
+      "texture": "arcana_staves:textures/item/mesh/apprentice_staff.png"
     }
   }
 }

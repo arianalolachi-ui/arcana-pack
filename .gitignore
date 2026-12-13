@@ -28,3 +28,6 @@ desktop.ini
 Noita Reference/
 noita-data/
 reference/
+
+# Blender backup files
+*.blend1
