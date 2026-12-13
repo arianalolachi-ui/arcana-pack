@@ -100,24 +100,41 @@ Each failure becomes a card. Expect fixes in `StaffItem` (use/hold), the item de
 
 ### M5. Materials feasibility prototype (Claude builds, You test, L). The go/no-go
 
-The riskiest assumption in the whole pack (DESIGN 7). Build the smallest thing that answers it:
+The riskiest assumption in the whole pack (DESIGN 7). Build the smallest thing that answers it. The design below is
+built to be cheap from the start (updated 2026-12-12): Minecraft's own block updates are what's slow, not the
+simulation math, so most of the work never touches them.
 
 1. New Gradle subproject `materials` (`arcana_materials`), same layout as `staves`.
 2. Two test materials as our own blocks: a **powder** (falls, piles at an angle) and a **liquid** (falls, spreads
    sideways, sinks under powder). Not vanilla sand/water: vanilla falling blocks are entities and vanilla fluids have
    their own tick rules.
-3. Simulation: a server-side cellular automaton that only updates **active cells** (a dirty set) inside a radius
-   around players, with a fixed **budget of cell updates per tick**, processed in chunk-sized slices. Block changes
-   use client-only update flags (no neighbour updates).
-4. Test arena: `/arcana testcave <size>` builds a closed box with pockets of powder and liquid and a floor you can
-   blow holes in with a test spell.
-5. Measure: tick time (MSPT) with `/tick query` and the spark profiler, cells updated per tick, and network traffic,
-   for 1 and 2 players, at 2–3 arena sizes. Put the numbers in a table in DESIGN 7.
-6. Decide:
+3. **Simulate in our own grid, not in the world.** A compact material grid (one byte per block) for each active
+   16x16x16 section, server side. The automaton runs on the grid; changed cells are written to the world once per
+   tick, straight into the chunk section, with one batched section-update packet per changed section. No
+   per-block `setBlock` (that costs neighbour updates, lighting, heightmaps and a packet each).
+4. **Only moving cells cost anything.** Settled cells sleep and wake when a neighbour changes. Each section keeps a
+   small dirty box around its awake cells (Noita's approach); sections with none are skipped.
+5. **Fixed budget per tick.** A cap on cell updates per tick, round-robin over awake sections, so a big spill slows
+   the material, never the server. The cap adapts: it shrinks when tick time (MSPT) rises, and grows back.
+6. **Update rate by material.** Powders every tick, liquids every 2, gases (later) every 4. Liquids store a fill
+   level (0-8) in the grid instead of moving whole blocks, with a capped sideways spread.
+7. **Client cost.** Changes are batched per section, and a busy section is re-sent at most every 2 ticks, so clients
+   don't re-mesh the same section every tick. Test materials neither emit nor block light (light updates are very
+   expensive); fine detail (dust, splashes) comes from particles, not blocks.
+8. **Shallow world.** The test arena is wide and tall but only 8-16 blocks deep (the 2.5D layout of DESIGN 7):
+   about a tenth of the cells of a full 3D cave, and closer to Noita's side-on view.
+9. Test arena: `/arcana testcave <size>` builds a closed box with pockets of powder and liquid and a floor you can
+   blow holes in with a test spell. The hole is carved in one batch; only a few blocks become falling debris.
+10. **Debug readout** (dev only): awake cells, cell updates and ms per tick, sections and packets sent per tick.
+11. Measure: MSPT with `/tick query` and the spark profiler, plus the readout, for 1 and 2 players, at 2-3 arena
+    sizes. Put the numbers in a table in DESIGN 7.
+12. Decide:
    - **Go**: block-based materials hold 20 TPS with headroom (target MSPT under 25 ms with 2 players).
    - **Adjust**: holds only with a smaller radius, a lower update rate or fewer active cells; write the limits down.
    - **Rethink**: neither works; write up the alternative (a sub-block simulation layer with its own renderer)
      for Phase 2.
+   - In reserve if the numbers are close: run sections on worker threads in four checkerboard passes so neighbours
+     never clash (Noita's scheme), applying results on the server thread. Measure single-threaded first.
 
 ### M6. Co-op smoke test (You + a friend, S)
 
