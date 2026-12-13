@@ -37,6 +37,7 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
+./gradlew :staves:runLoadCheck       # headless server makes a world with the mod and exits (catches load crashes)
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
 ```

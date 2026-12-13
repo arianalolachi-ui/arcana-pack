@@ -98,6 +98,10 @@ errors in the log.
 On 2026-12-12 the project moved to **Minecraft 26.4**: `./gradlew build` passes (self-test 78/0) and the dev client
 reaches the title screen on the Vulkan backend with the mod loaded and no errors from it. The three client mixins'
 target methods were checked against the 26.4 jar. Everything seen in game before that date was seen on 26.3.
+26.4 refuses Brigadier's plain argument types, suggestion lambdas and permission lambdas in commands (only when a
+world loads), so `/staff` now uses `IntegerArgument`, `StringArgument`, `SuggestionProviders.serverOnly` and
+`Commands.hasPermission`. `./gradlew :staves:runLoadCheck` starts Fabric's headless game-test server, which creates a
+world with the mod and exits: run it after any change to commands, registration or join handlers.
 
 Still unverified (needs a game run):
 - The dev test staff given on join, and the spark bolt's static filaments (plasma-globe crackle)

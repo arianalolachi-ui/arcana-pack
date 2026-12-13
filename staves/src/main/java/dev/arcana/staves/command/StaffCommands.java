@@ -1,8 +1,8 @@
 package dev.arcana.staves.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -16,11 +16,12 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
-import net.minecraft.server.permissions.Permissions; // checked against the 26.3 jar
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 
@@ -42,8 +43,9 @@ import java.util.List;
  * Get a staff with /give @s arcana_staves:apprentice_staff (adept_staff, master_staff, archmage_staff, celestial_staff).
  */
 public final class StaffCommands {
-    private static final SuggestionProvider<CommandSourceStack> SPELL_SUGGESTIONS =
-            (ctx, builder) -> SuggestionContext.suggest(Spells.ids(), builder);
+    // 26.4: custom suggestions must be wrapped in a vanilla CustomSuggestion (a bare lambda is refused on load).
+    private static final SuggestionProvider<CommandSourceStack> SPELL_SUGGESTIONS = SuggestionProviders.serverOnly(
+            (server, ctx, builder) -> SuggestionContext.suggest(Spells.ids(), builder));
 
     private record Held(ServerPlayer player, ItemStack stack, StaffItem item) {
     }
@@ -64,15 +66,15 @@ public final class StaffCommands {
                 .then(Commands.literal("refill").executes(StaffCommands::refill))
                 .then(Commands.literal("reset").executes(StaffCommands::reset))
                 .then(Commands.literal("skin")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", StringArgument.word())
                                 .executes(StaffCommands::skin)))
                 .then(Commands.literal("set")
-                        .then(Commands.argument("slot", IntegerArgumentType.integer(1, 12))
-                                .then(Commands.argument("spell", StringArgumentType.word())
+                        .then(Commands.argument("slot", IntegerArgument.integer(1, 12))
+                                .then(Commands.argument("spell", StringArgument.word())
                                         .suggests(SPELL_SUGGESTIONS)
                                         .executes(StaffCommands::set))))
                 .then(Commands.literal("remove")
-                        .then(Commands.argument("slot", IntegerArgumentType.integer(1, 12))
+                        .then(Commands.argument("slot", IntegerArgument.integer(1, 12))
                                 .executes(StaffCommands::remove))));
     }
 
@@ -144,8 +146,8 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        int slot = IntegerArgumentType.getInteger(ctx, "slot");
-        String id = StringArgumentType.getString(ctx, "spell");
+        int slot = IntegerArgument.getInteger(ctx, "slot");
+        String id = StringArgument.getString(ctx, "spell");
         int capacity = h.item().tier().stats().capacity();
         SpellDef def = Spells.get(id);
         if (slot > capacity) {
@@ -167,7 +169,7 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        int slot = IntegerArgument.getInteger(ctx, "slot");
         int capacity = h.item().tier().stats().capacity();
         if (slot > capacity) {
             ctx.getSource().sendFailure(Component.literal("This staff only has " + capacity + " slots."));
@@ -201,7 +203,7 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        String name = StringArgumentType.getString(ctx, "name");
+        String name = StringArgument.getString(ctx, "name");
         if (name.equals("default")) {
             h.stack().remove(DataComponents.CUSTOM_MODEL_DATA);
             ctx.getSource().sendSuccess(() -> Component.literal("Staff skin reset."), false);

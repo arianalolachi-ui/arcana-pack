@@ -18,6 +18,18 @@ loom {
 			sourceSet sourceSets.client
 		}
 	}
+
+	runs {
+		// Headless load check: Fabric's game-test server creates a fresh world, loads the mod (commands, payloads,
+		// components, join handlers) and exits; it fails if anything throws while a world loads.
+		// ./gradlew :staves:runLoadCheck   (no EULA needed: game-test mode does not run a real server)
+		loadCheck {
+			server()
+			name "Load check (game-test server)"
+			vmArg "-Dfabric-api.gametest"
+			runDir "build/loadcheck"
+		}
+	}
 }
 
 dependencies {
