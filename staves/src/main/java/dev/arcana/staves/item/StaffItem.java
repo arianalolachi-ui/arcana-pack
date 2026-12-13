@@ -45,14 +45,20 @@ public class StaffItem extends Item implements FabricItem {
         StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
         if (Spells.deck(data.spells()).isEmpty()) {
             if (!level.isClientSide()) {
-                player.sendOverlayMessage(Component.literal("This staff has no spells. Use /staff set <slot> <spell>."));
+                player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
             }
             return InteractionResult.FAIL;
         }
         // Both sides start using the item, so the client keeps sending "still holding" to the server.
         player.startUsingItem(hand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            CastManager.tryFire(serverPlayer, stack, tier);
+            String blocked = CastManager.blockedReason(data, level.getGameTime());
+            if (blocked != null) {
+                // Still waiting: say why (red line + click). Holding on keeps trying, so it fires once ready.
+                CastManager.refuse(serverPlayer, blocked);
+            } else {
+                CastManager.tryFire(serverPlayer, stack, tier);
+            }
         }
         return InteractionResult.CONSUME;
     }

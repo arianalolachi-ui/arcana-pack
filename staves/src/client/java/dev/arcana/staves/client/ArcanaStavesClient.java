@@ -1,11 +1,36 @@
 package dev.arcana.staves.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.client.dev.DevTools;
+import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.network.chat.Component;
 
 public class ArcanaStavesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        // Phase 2: the spell-arranging screen and a mana bar (HudElementRegistry).
-        // Nothing is needed on the client for Phase 1: bolts are drawn with vanilla particles.
+        // I (rebindable under Controls, "Arcana") opens the staff screen for the staff in the main hand.
+        KeyMapping.Category category = KeyMapping.Category.register(ArcanaStaves.id("main"));
+        KeyMapping openStaff = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.arcana_staves.open_staff", InputConstants.KEY_I, category));
+        ClientTickEvents.END_CLIENT_TICK.register(StaffSwing::tickTrails);
+        StaffHud.init(); // mana, wait and slot row for the held staff, top right
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (openStaff.consumeClick()) {
+                if (mc.player == null || mc.gui.screen() != null) {
+                    continue;
+                }
+                if (mc.player.getMainHandItem().getItem() instanceof StaffItem) {
+                    mc.gui.setScreen(new StaffScreen(openStaff));
+                } else {
+                    mc.player.sendOverlayMessage(Component.literal("Hold a staff in your main hand to edit it."));
+                }
+            }
+        });
+        DevTools.init(); // dev client only: K opens the test menu
     }
 }

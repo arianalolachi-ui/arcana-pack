@@ -14,12 +14,14 @@ placeholders and can be renamed with a search-and-replace.
 
 ## 2. Target version
 
-- Minecraft Java **26.3**, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3, Java 25, Loom `1.19-SNAPSHOT`, Gradle 9.8.2
-  (non-remapping, Mojang names). These match the `26.3` branch of FabricMC/fabric-example-mod (checked 2026-12-10);
-  compare again before bumping.
-- **Porting to 26.4:** the engine (pure Java) is unaffected. The Minecraft glue is small and isolated in
-  `cast/`, `component/`, `registry/`, `item/`, `command/`. Expect renamed methods, not redesigns. 26.4 makes
-  Vulkan the default graphics API, which matters for shaders (section 8).
+- Minecraft Java **26.4** ("Deep Freeze", released 2026-12-08), Fabric Loader 0.20.1, Fabric API 0.169.3+26.4,
+  Java 25, Loom `1.19-SNAPSHOT`, Gradle 9.8.2 (non-remapping, Mojang names). These match the `26.4` branch of
+  FabricMC/fabric-example-mod (checked 2026-12-12); compare again before bumping.
+- **Ported from 26.3 on 2026-12-12.** What changed for us: `SharedSuggestionProvider` became
+  `commands.suggestions.SuggestionContext`; `RenderPipelines.GUI_TEXTURED` became `GuiPipeline.TEXTURED`;
+  `Screen.extractRenderState` and Fabric's `HudElement` lost their mouse/partial-tick arguments (read them from the
+  `GuiGraphicsExtractor`: `mouseX()`, `mouseY()`, `partialTicks()`, `deltaTracker()`). The three client mixin targets
+  were unchanged. 26.4 runs on **Vulkan** by default (shaders: section 8).
 
 ## 3. Staff rules (Phase 1, implemented)
 
@@ -34,7 +36,7 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 3. Each spell costs its **mana** when it is drawn, and adds its **cast-delay** delta to the staff's base cast delay
    (never below 0). The wait before the next shot is that delay (at least one tick, so a staff never fires twice
    in one tick).
-4. When a shot draws the last spell the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
+4. When a shot draws the last spell (or wraps, rule 10) the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
    goes back to the first spell. Recharge changes from spells (a spell can add or remove recharge time) are summed over
    the whole pass and applied here, then reset. **Assumption:** the longer of cast delay and recharge wins (section 9).
 5. A spell that cannot be afforded is **skipped** (the action bar says "out of mana") and the next spell in the row
@@ -44,9 +46,17 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
    component. It is recomputed from the game clock when needed. The position in the row, the collected recharge and
    the next allowed fire time are stored in the same component, one small write per shot.
 7. Non-shuffle only. A shuffle staff is a later variant of the same engine.
-8. Changing the spell row (`/staff set`, `remove`, `clear`) sends the staff back to its first spell.
+8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
+   first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
+   spells) before saving.
 9. The engine can draw more than one spell per shot (`drawCount`). Every tier uses 1 for now; a tier stat or a perk
    could raise it later.
+10. **Wrap-around.** When a modifier, multicast or trigger needs another spell and the row has run out, it draws from
+    the start of the row instead: the spells used earlier in this pass (and any skipped for mana), in slot order,
+    each paying its mana again. Spells already in the current shot are not available, so a spell never draws itself
+    (a lone modifier fires nothing). A wrap ends the pass: the staff recharges after that shot even if it left spells
+    undrawn. Two fine points match Noita: the shot's own draw never wraps (only draws that spells ask for do), and
+    after a spell is skipped for mana, the search for a replacement stops at the end of the row instead of wrapping.
 
 ### Tiers (placeholders, not Noita values)
 
@@ -83,7 +93,7 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
 ## 3a. Engine and Minecraft glue
 
 - `engine/` is **pure Java** with no Minecraft types: spell definitions, `Shot` (one trigger pull), `WandState`, tier table. It has a
-  self-test (59 checks) that runs without Minecraft: see README.
+  self-test (78 checks) that runs without Minecraft: see README.
 - **Bolts are not entities.** `cast/Bolt` is simulated each server tick (block clip + entity sweep) and drawn with
   vanilla particles. No entity registration, no custom renderer, nothing for Minecraft's rendering changes to
   break, and nothing but particles to sync to clients.
@@ -158,7 +168,8 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
   It does **not** support Vulkan.
 - **26.4 makes Vulkan the default** graphics API. So on 26.4, either switch the Graphics API setting back to OpenGL
   to keep using Iris, or use a Vulkan-capable option. **Aperture** is a Vulkan-capable shader mod still in development (discussed on the Iris Shaders Discord); **Vitrail** and
-  **Vulcade** are experimental. Staying on 26.3 with Iris is the safe choice while shaders matter.
+  **Vulcade** are experimental. **We moved to 26.4 on 2026-12-12 (your call)**: for Iris shaders, set the Graphics
+  API option to OpenGL.
 - A mid-range laptop GPU runs a good shader pack, but heavier packs cost frame rate; pick a mid-weight pack. Laptop
   cooling and RAM are the limits to watch. Shader choice is independent of our mods: they use only vanilla particles and blocks/items.
 
@@ -173,8 +184,16 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   It does not use up the slot. (Fixed in this version.) A spell with no cost set defaults to 10.
 - **Modifiers draw one more spell** after themselves; multicasts draw N. Both feed the same shot.
 - **Trigger payloads are a new shot with fresh modifiers.** If the deck is empty when a payload is drawn, the
-  payload wraps around to the start of the deck. (The engine does not wrap yet; a modifier or trigger at the very end
-  of the row just does nothing extra.)
+  payload wraps around to the start of the deck.
+- **Wrap-around, in detail** (re-read 2026-12-12, `draw_action`, `draw_actions`, `_handle_reload` in
+  `data/scripts/gun/gun.lua`; confirmed from the scripts, still worth one look in game). Every draw that a spell asks
+  for (modifier, multicast, trigger payload) allows a refill; the shot's own first draw does not. When such a draw
+  finds the deck empty, the discard pile (cards used earlier in the pass, plus any skipped for mana) goes back into
+  the deck in slot order, and the wand is flagged to reload. Cards in the current shot's hand are not in the discard
+  pile yet, so they can't be drawn again. At the end of the shot the flag forces a reload even though the deck now
+  has cards in it, and those cards are gathered back up. After a card is skipped for mana, the loop that looks for a
+  replacement only runs while the deck has cards, so it never triggers a refill itself. Engine: section 3 rule 10,
+  self-test cases j and z1 to z9.
 - **Recharge is summed over the whole pass:** each spell can add or remove recharge time, and the total is applied when
   the deck runs out. The default extra per drawn spell is 0.
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
@@ -186,7 +205,22 @@ place. This is what the engine and item now do (section 3).
 **Still open (the Lua does not settle these; the game engine does):**
 - [ ] Cast delay vs recharge at the end of a pass: the engine keeps two separate "next usable" timers, which suggests
   **the longer one wins** (what we do), but test it in game: a wand with long cast delay and no recharge, and the reverse.
-- [ ] Exact starting and regeneration numbers for each wand level (we use placeholder tiers).
+  *Test bench ready 2026-12-12:* a throwaway local mod, `Noita/mods/arcana_timing_bench` (our own Lua, not in this
+  repo, never published), drops two wands with two plain bolts each: A (cast delay 90 frames, recharge 60) and B
+  (60, 90). It prints the frame gap between shots. About 90 after the last shot for both means "longer wins"; about
+  150 means "they add". Enable it in Noita's Mods menu, start a new run, fire each wand.
+- [x] **How wand stats scale with depth (shape only, 2026-12-12, `gun_procedural.lua`, `get_gun_data` and
+  `apply_random_variable`; confirmed from the scripts).** Mana max and mana charge grow roughly linearly with the wand
+  level, and a wand can roll a "slow charger" (much more mana, much slower charge) or a "fast charger" (the reverse).
+  Every other stat is bought from one **point budget** that grows with level: shorter recharge, shorter cast delay,
+  tighter spread, more slots, no shuffle and more spells per cast each spend points, in a random order, so wands at
+  the same depth trade stats against each other (a big-capacity wand tends to be slow, and so on). Slots are clamped
+  to a small range, and unshuffled wands pay a lot for each slot. **Check against our tiers:** our five fixed tiers
+  improve every stat at once, which is fine for Phase 1 test staves; their mana-to-charge ratio (about 4 to 5 seconds
+  to refill) is in the same range as Noita's. For staves found in the world (Phase 3), use the budget idea, with our
+  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants.
+- [ ] Exact starting and regeneration numbers for each wand level (we use placeholder tiers; see the budget note
+  above for the approach).
 - [x] **Biome order (read from the game's biome map, 2026-12-10, `noita-reference` skill: `noita_query.py biomes`).**
   The world is a fixed grid of biome cells (each 512 px square); in a normal run the layout does not change per seed
   (New Game+ builds its own). Down the main shaft: surface and mountain entrance, then seven themed layers, each
@@ -202,9 +236,8 @@ place. This is what the engine and item now do (section 3).
 
 ## 10. Known gaps (Phase 1)
 
-- The mod **builds with Gradle/Loom** (2026-12-10, Fabric API 0.169.0+26.3) and the engine passes its 59 checks
-  inside the build. It has **not** been played in game yet (Phase 1, M2).
+- The mod **builds with Gradle/Loom** (2026-12-10, Fabric API 0.169.0+26.3) and the engine passes its checks
+  inside the build (78 since wrap-around, 2026-12-12). It has **not** been played in game yet (Phase 1, M2).
 - Not checked in game: that holding right-click really repeats at the cast delay (client use state, `onUseTick`), that
   the re-equip dip is gone, and that the held staff does not slow or stop sprinting.
 - Hold-pose transforms and the `custom_model_data` item-definition format are unverified in game.
-- Payload wrap-around (section 9) is not implemented.

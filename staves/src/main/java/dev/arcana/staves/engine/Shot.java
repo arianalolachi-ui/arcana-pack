@@ -1,5 +1,6 @@
 package dev.arcana.staves.engine;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,23 +18,33 @@ import java.util.List;
  *   <li>A trigger spell draws its payload from the following spells, with fresh modifiers.</li>
  *   <li>Each spell costs mana from the staff's own pool when it is drawn. A spell that cannot be
  *       afforded is skipped (it "fizzles") and the next spell is drawn in its place.</li>
+ *   <li><b>Wrap-around.</b> When a modifier, multicast or trigger needs another spell and the row has
+ *       run out, it draws from the start of the row instead: the spells used earlier in this pass (and
+ *       any skipped for mana), in slot order. Spells already in the current shot are not available, so
+ *       a spell can never draw itself. A wrap ends the pass: the staff recharges after that shot even
+ *       if spells were left over. The shot's own first draw never wraps. After a skipped spell, the
+ *       replacement search does not wrap either; only a fresh draw that finds the row empty does.</li>
  *   <li>The wait after a shot is the staff's cast delay plus every drawn spell's delay change,
  *       never below zero.</li>
- *   <li>Recharge changes from spells collect across the whole pass. When a shot runs the row out,
- *       the staff reloads: the wait is the larger of the cast delay and the recharge time (base plus
- *       collected changes), and the staff is back at the start. The larger-wins rule is an
+ *   <li>Recharge changes from spells collect across the whole pass. When a shot runs the row out (or
+ *       wraps), the staff reloads: the wait is the larger of the cast delay and the recharge time (base
+ *       plus collected changes), and the staff is back at the start. The larger-wins rule is an
  *       assumption, see docs/DESIGN.md.</li>
  * </ul>
  *
- * <p>Not implemented yet: wrap-around (a modifier or trigger at the very end of the row reaching
- * back to the start of the next pass). Such a spell currently does nothing extra.
+ * <p>Inside a shot the row is handled as three groups of slot numbers, like Noita's deck, discard pile
+ * and hand: {@code drawPile} (still to come this pass, in order), {@code used} (drawn in earlier shots
+ * of this pass, or skipped for mana) and the slots played in this shot (in neither list). Between
+ * shots only the position is saved: without a wrap the draw pile is always the tail of the row.
  *
  * <p>No Minecraft types here, so it can be tested with plain Java.
  */
 public final class Shot {
 
-    private final List<SpellDef> deck;
-    private int pos;
+    private final List<SpellDef> row;
+    private final ArrayDeque<Integer> drawPile = new ArrayDeque<>();
+    private final List<Integer> used = new ArrayList<>();
+    private boolean wrapped;
     private double mana;
 
     private int castDelay;
@@ -41,10 +52,16 @@ public final class Shot {
     private int fizzles;
     private final List<Emission> emissions = new ArrayList<>();
 
-    private Shot(List<SpellDef> deck, int pos, double mana) {
-        this.deck = deck;
-        this.pos = pos;
+    private Shot(List<SpellDef> row, int pos, double mana) {
+        this.row = row;
         this.mana = mana;
+        for (int slot = 0; slot < row.size(); slot++) {
+            if (slot < pos) {
+                used.add(slot);
+            } else {
+                drawPile.addLast(slot);
+            }
+        }
     }
 
     /** One spell per shot. */
@@ -67,10 +84,10 @@ public final class Shot {
         Shot shot = new Shot(List.copyOf(deck), from.pos(), Math.max(0.0, mana));
         shot.castDelay = stats.castDelayTicks();
         shot.rechargeAcc = from.rechargeAcc();
-        shot.drawWith(Math.max(1, drawCount), new Mods[]{Mods.NONE}, shot.emissions);
+        shot.draw(Math.max(1, drawCount), false, new Mods[]{Mods.NONE}, shot.emissions);
 
         int delay = Math.max(0, shot.castDelay);
-        boolean reloaded = shot.pos >= shot.deck.size();
+        boolean reloaded = shot.drawPile.isEmpty() || shot.wrapped;
         int wait;
         WandState next;
         if (reloaded) {
@@ -78,7 +95,7 @@ public final class Shot {
             next = WandState.START;
         } else {
             wait = delay;
-            next = new WandState(shot.pos, shot.rechargeAcc);
+            next = new WandState(shot.drawPile.peekFirst(), shot.rechargeAcc);
         }
         return new ShotResult(List.copyOf(shot.emissions), shot.fizzles, Math.max(0.0, mana) - shot.mana,
                 shot.mana, wait, reloaded, next);
@@ -86,21 +103,43 @@ public final class Shot {
 
     /**
      * Draws {@code n} spells, adding what they produce to {@code out}. A spell that cannot be afforded is
-     * skipped and the next one is tried in its place. {@code mods} is a one-element holder so that a
-     * modifier drawn here changes what later draws in the same shot see.
+     * skipped and the following ones are tried in its place. {@code mods} is a one-element holder so that
+     * a modifier drawn here changes what later draws in the same shot see. {@code canWrap} is false only
+     * for the shot's own draw.
      */
-    private void drawWith(int n, Mods[] mods, List<Emission> out) {
+    private void draw(int n, boolean canWrap, Mods[] mods, List<Emission> out) {
         for (int i = 0; i < n; i++) {
-            while (pos < deck.size()) {
-                SpellDef s = deck.get(pos++);
-                if (s.manaCost() > mana) {
-                    fizzles++;
-                    continue;
+            if (!drawOne(canWrap, mods, out)) {
+                while (!drawPile.isEmpty() && !drawOne(canWrap, mods, out)) {
+                    // keep trying the next spell until one is affordable or the row runs out
                 }
-                play(s, mods, out);
-                break;
             }
         }
+    }
+
+    /** @return false if the drawn spell was skipped for mana (so a replacement should be tried) */
+    private boolean drawOne(boolean canWrap, Mods[] mods, List<Emission> out) {
+        if (drawPile.isEmpty()) {
+            if (!canWrap) {
+                return true;
+            }
+            used.sort(null);
+            drawPile.addAll(used);
+            used.clear();
+            wrapped = true;
+            if (drawPile.isEmpty()) {
+                return true;
+            }
+        }
+        int slot = drawPile.pollFirst();
+        SpellDef s = row.get(slot);
+        if (s.manaCost() > mana) {
+            fizzles++;
+            used.add(slot);
+            return false;
+        }
+        play(s, mods, out);
+        return true;
     }
 
     private void play(SpellDef s, Mods[] mods, List<Emission> out) {
@@ -110,9 +149,9 @@ public final class Shot {
         switch (s.kind()) {
             case MODIFIER -> {
                 mods[0] = s.modifier().apply(mods[0]);
-                drawWith(1, mods, out);
+                draw(1, true, mods, out);
             }
-            case MULTICAST -> drawWith(s.draw(), mods, out);
+            case MULTICAST -> draw(s.draw(), true, mods, out);
             default -> {
                 List<Emission> payload = drawPayload(s);
                 out.add(new Emission(s, mods[0], payload));
@@ -125,7 +164,7 @@ public final class Shot {
             return List.of();
         }
         List<Emission> child = new ArrayList<>();
-        drawWith(Math.max(1, s.draw()), new Mods[]{Mods.NONE}, child);
+        draw(Math.max(1, s.draw()), true, new Mods[]{Mods.NONE}, child);
         return List.copyOf(child);
     }
 }

@@ -1,6 +1,6 @@
 # Arcana: a Noita-style mod pack for Minecraft
 
-Fabric mods for Minecraft Java 26.3 that turn the game into a 3D, co-op take on Noita: wand-like staves with a
+Fabric mods for Minecraft Java 26.4 that turn the game into a 3D, co-op take on Noita: wand-like staves with a
 spell row, then falling-sand materials, a seeded descent world, enemies, perks and shops. Names (`Arcana`,
 `arcana_staves`, `dev.arcana`) are placeholders.
 
@@ -31,13 +31,13 @@ New mods are new Gradle subprojects: add `include '<name>'` to `settings.gradle`
 ## Commands
 
 ```
-# Engine self-test without Gradle (fast; expected: "59 checks, 0 failures" or more)
+# Engine self-test without Gradle (fast; expected: "78 checks, 0 failures" or more)
 javac -d <tmp> staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/test/java/dev/arcana/staves/engine/EngineSelfTest.java
 java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
-./gradlew :staves:runClient          # dev client; /give @s arcana_staves:apprentice_staff, then /staff ...
+./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
 ```
 
@@ -52,15 +52,16 @@ Use a temp folder outside the repo for `javac` output.
 3. To check how Noita does something, use the **`noita-reference` skill**. Write findings in your own words in
    `docs/DESIGN.md` section 9, with the source file, the date, and whether it still needs an in-game test.
 4. Keep `engine/` free of Minecraft imports and keep the self-test green; add a check for every rule change.
-5. The Minecraft glue was written against 26.3 Mojang names (Loom non-remapping). When something is verified in a
+5. The Minecraft glue was written against 26.3 Mojang names and ported to 26.4 on 2026-12-12 (Loom non-remapping). When something is verified in a
    real build or game run, move it from "Still unverified" to "What has been verified" in `README.md`.
 6. Bolts are simulated, not entities; per-tick work must stay bounded (bolt cap, active regions, tick budgets).
    Performance target: two players on a mid-range gaming laptop.
 
 ## Environment notes
 
-- Windows 11, JDK 25, Python 3 with Pillow. Noita (Steam) is installed; the user's own Minecraft 26.3 has Fabric API
-  0.166.2 in its mods folder, while the dev build uses 0.169.0 (`gradle.properties`).
+- Windows 11, JDK 25, Python 3 with Pillow. Noita (Steam) is installed. The dev build targets Minecraft 26.4 with
+  Fabric API 0.169.3+26.4 (`gradle.properties`); the user's own game was on 26.3 and needs 26.4 + that Fabric API to
+  play a built jar.
 - `gh` is installed and signed in but may not be on PATH in Claude's shells: use `C:\Program Files\GitHub CLI\gh.exe`.
 - `./gradlew build` builds the jar and runs the engine self-test; CI (`.github/workflows/build.yml`) runs the same.
 - This folder is on an **exFAT** drive with 1 MB clusters: every small file costs 1 MB of disk. Keep bulky

@@ -3,5 +3,9 @@
   "item.arcana_staves.adept_staff": "Adept Staff",
   "item.arcana_staves.master_staff": "Master Staff",
   "item.arcana_staves.archmage_staff": "Archmage Staff",
-  "item.arcana_staves.celestial_staff": "Celestial Staff"
+  "item.arcana_staves.celestial_staff": "Celestial Staff",
+  "key.category.arcana_staves.main": "Arcana",
+  "key.arcana_staves.open_staff": "Edit held staff",
+  "key.category.arcana_staves.dev": "Arcana (dev)",
+  "key.arcana_staves.dev_tests": "Open test menu"
 }

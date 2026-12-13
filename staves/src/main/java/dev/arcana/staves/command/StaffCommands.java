@@ -15,10 +15,11 @@ import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions; // checked against the 26.3 jar
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
@@ -42,7 +43,7 @@ import java.util.List;
  */
 public final class StaffCommands {
     private static final SuggestionProvider<CommandSourceStack> SPELL_SUGGESTIONS =
-            (ctx, builder) -> SharedSuggestionProvider.suggest(Spells.ids(), builder);
+            (ctx, builder) -> SuggestionContext.suggest(Spells.ids(), builder);
 
     private record Held(ServerPlayer player, ItemStack stack, StaffItem item) {
     }
@@ -56,7 +57,7 @@ public final class StaffCommands {
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("staff")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_MODERATOR))) // 26.4: must be a vanilla PermissionProviderCheck, not a lambda
                 .then(Commands.literal("info").executes(StaffCommands::info))
                 .then(Commands.literal("spells").executes(StaffCommands::listSpells))
                 .then(Commands.literal("clear").executes(StaffCommands::clear))

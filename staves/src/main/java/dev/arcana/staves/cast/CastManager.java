@@ -12,11 +12,16 @@ import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -73,6 +78,11 @@ public final class CastManager {
         StaffStats stats = tier.stats();
         ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now));
         stack.set(ModComponents.STAFF_DATA, data.afterShot(result, now));
+        if (result.emissions().isEmpty()) {
+            // Every spell this pull reached was skipped for lack of mana: the staff moved on but nothing flew.
+            refuse(player, "Not enough mana (" + Math.round(result.manaLeft()) + "/" + Math.round(stats.manaMax()) + ")");
+            return true;
+        }
 
         Vec3 look = player.getLookAngle();
         Vec3 origin = player.getEyePosition().add(look.scale(1.0)).add(0.0, -0.25, 0.0);
@@ -82,8 +92,34 @@ public final class CastManager {
         }
         BOLTS.addAll(fresh);
 
+        // The swing on each cast needs nothing here: afterShot() counts the cast and stamps its time on the
+        // staff, the item component reaches every client, and the client plays the next of three swings
+        // (client/StaffSwing).
+
         player.sendOverlayMessage(Component.literal(status(stats, deck, result)));
         return true;
+    }
+
+    /**
+     * Why a right-click press can't fire right now, or null if it can. Called on the press only (not every tick of
+     * a hold), so the message and click come once per press.
+     */
+    public static String blockedReason(StaffData data, long now) {
+        if (data.isReady(now)) {
+            return null;
+        }
+        String secs = String.format(java.util.Locale.ROOT, "%.1f s", (data.readyTick() - now) / 20.0);
+        // After the last spell the staff goes back to its first slot and waits out the recharge; any other wait is
+        // the cast delay between spells.
+        return data.pos() == 0 ? "Recharging: " + secs : "Cast delay: " + secs;
+    }
+
+    /** A refused pull: a red line where the mana line shows, and a short dull click only this player hears. */
+    public static void refuse(ServerPlayer player, String reason) {
+        player.sendOverlayMessage(Component.literal(reason).withStyle(ChatFormatting.RED));
+        player.connection.send(new ClientboundSoundPacket(
+                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.DISPENSER_FAIL), SoundSource.PLAYERS,
+                player.getX(), player.getY(), player.getZ(), 0.35f, 1.7f, player.getRandom().nextLong()));
     }
 
     /** "Mana 45/100 | next: Fire Bolt", with "(out of mana)" or "(recharging)" where it applies. */
@@ -102,6 +138,7 @@ public final class CastManager {
     }
 
     private static void tick(MinecraftServer server) {
+        Bolt.filamentsThisTick = 0;
         List<Bolt> spawned = new ArrayList<>();
         Iterator<Bolt> bolts = BOLTS.iterator();
         while (bolts.hasNext()) {

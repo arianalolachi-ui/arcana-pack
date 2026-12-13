@@ -1,4 +1,4 @@
-# Arcana (working title): a Noita-style mod pack for Minecraft Java 26.3 (Fabric)
+# Arcana (working title): a Noita-style mod pack for Minecraft Java 26.4 (Fabric)
 
 Full design: `docs/DESIGN.md`. Current phase and milestones: `docs/PHASE1_PLAN.md`. Drawing your own staves:
 `drawings/README.md`. Working with Claude Code: `CLAUDE.md`.
@@ -24,10 +24,10 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 ## First steps on the PC
 
 1. Install **JDK 25** and (optional) Blockbench. Open this folder in your editor.
-2. Versions in `gradle.properties` match the `26.3` branch of FabricMC/fabric-example-mod (checked 2026-12-10):
-   Loom `1.19-SNAPSHOT`, Loader `0.20.1`, Fabric API `0.169.0+26.3`, Gradle 9.8.2. To play a built jar in your own
-   game, update Fabric API in its mods folder to 0.169.0 or newer (it has 0.166.2).
-3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 59 checks, 0 failures`.
+2. Versions in `gradle.properties` match the `26.4` branch of FabricMC/fabric-example-mod (checked 2026-12-12):
+   Loom `1.19-SNAPSHOT`, Loader `0.20.1`, Fabric API `0.169.3+26.4`, Gradle 9.8.2. To play a built jar in your own
+   game, it needs Minecraft 26.4 and Fabric API 0.169.3+26.4 in its mods folder.
+3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 78 checks, 0 failures`.
    ```
    javac -d /tmp/arcana-out staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/test/java/dev/arcana/staves/engine/EngineSelfTest.java
    java -cp /tmp/arcana-out dev.arcana.staves.engine.EngineSelfTest
@@ -48,6 +48,32 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
    `/staff spells`, `/staff skin crescent`.
 6. Check the **hold pose** and the **animated gem** in hand, in the inventory and on the ground.
 
+### Staff screen and cast swing
+
+Hold a staff and press **I** for the staff screen. Its stats (slots, mana, mana charge, cast delay, recharge,
+spread) are on the left, its row of spell slots on the right, and every spell below. Click a spell and then a slot,
+or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
+it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. For
+now the spell list is unlimited; later phases limit it to spells you have found.
+
+Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
+left to top right. A trail of sparks follows each swing's arc, with a sword-style sweep at its middle. Other
+players see the same swing and trail.
+
+### Dev test menu
+
+In the dev client (`runClient` only; players never get it), press **K** in a world to open a menu of labeled buttons
+that run the test commands for you: give any staff tier, load a ready-made test row into the held staff (with what to
+expect in each button's tooltip), staff info, refill, back to slot 1, clear, Creative mode, and spawn or remove a
+target. Each button sends normal commands as you, then closes the menu so the results show in chat. The world needs
+commands allowed (a Creative world has them on). Rebind it under Controls, "Arcana (dev)". To add a test, add a
+button to `columns()` in `staves/src/client/java/dev/arcana/staves/client/dev/DevTestScreen.java`. To get the menu in
+a normal install, start the game with `-Darcana.devtools=true`.
+
+Each time you join a world in the dev client you are also handed a **Test Staff (all spells)**: a Celestial staff in
+hotbar slot 1, selected, holding every projectile spell (triggers included) in the order they are registered, with
+no modifiers or multicasts. The previous one is removed first. Code: `staves/src/main/java/dev/arcana/staves/dev/DevTestStaff.java`.
+
 ## What has been verified
 
 On 2026-12-03 (and again on 2026-12-08 for the per-shot casting update) the code was compiled with `javac` against the real **26.3 client jar** and **Fabric API 0.166.2+26.3**
@@ -58,22 +84,39 @@ matched.
 
 On 2026-12-10 the **Gradle/Loom build passed** on the first try (Gradle 9.8.2, Loom 1.19-SNAPSHOT, Fabric API
 0.169.0+26.3, JDK 25): main and client source sets compile with no errors, `engineSelfTest` runs inside `./gradlew build`
-(59 checks, 0 failures), and the jar contains the expanded `fabric.mod.json`, both entrypoints and all assets.
+(59 checks then, 0 failures), and the jar contains the expanded `fabric.mod.json`, both entrypoints and all assets.
 `./gradlew :staves:runClient` reaches the title screen in under a minute with `arcana_staves 0.1.0` loaded, its
 initializer run, its resources in the resource reload, and no errors or model/texture warnings in the log (the only
 warning, about an empty `staves/build/resources/client` folder, is harmless: the client side has no resources).
 
+On 2026-12-12 a dev-client run (driven through computer use) checked: the staff screen opens with I, shows the
+staff's stats, the spell icons and the tooltips, and places spells by click-then-click (after fixing 26.3's mouse
+button numbers: SDL numbering, left = 1, right = 3). Casting swings the staff (the diagonal and the sweep were seen),
+the sparkle trail follows the arc, and spark bolts fly with the blue glow and kill a slime. The world loaded with no
+errors in the log.
+
+On 2026-12-12 the project moved to **Minecraft 26.4**: `./gradlew build` passes (self-test 78/0) and the dev client
+reaches the title screen on the Vulkan backend with the mod loaded and no errors from it. The three client mixins'
+target methods were checked against the 26.4 jar. Everything seen in game before that date was seen on 26.3.
+
 Still unverified (needs a game run):
+- The dev test staff given on join, and the spark bolt's static filaments (plasma-globe crackle)
+- Refused pulls: pressing right-click while the staff waits (cast delay or recharge), or a pull where every spell
+  is skipped for lack of mana, shows a red reason line where the mana line goes and plays a quiet click for that
+  player only; staves no longer dip out of view on each right-click (client mixin `HandsItemUsedMixin`)
+- The staff HUD (top right while holding a staff: mana bar, cast-delay/recharge bar, slot row with the next spell
+  outlined): it builds, but has not been seen in game or checked against `/staff info`
 - The hold pose (the "display" transforms were copied from memory of vanilla's handheld model)
 - The `select` / `custom_model_data` item-definition format used for skins (written by `generate_assets.py`)
 - Runtime behaviour: bolts, the `/staff` commands
+- The dev test menu (K): compiles against 26.3 and is in the jar, not opened in game yet
+- The swing angles and trail size are first guesses to tune by eye
 - Hold-to-fire: that holding right-click repeats at the cast delay, that there is no re-equip dip on each shot, and that
   holding does not slow you down (all three were written against the 26.3 jar but never run)
 
 ## Known limits (Phase 1)
 
-- No spell GUI yet: spells are set with `/staff`. The HUD (mana bar) is Phase 2.
-- A modifier or trigger at the very end of a staff's row does not wrap around to the start of the next pass yet.
+- The staff screen offers every spell for free (no spell items yet).
 - All spell and tier numbers are placeholders.
 
 ## Verify against the real Noita (you own it)

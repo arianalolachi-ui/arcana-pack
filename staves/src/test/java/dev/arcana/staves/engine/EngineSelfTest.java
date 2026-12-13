@@ -157,11 +157,14 @@ public final class EngineSelfTest {
             ShotResult res = Shot.fire(BASE, List.of(), WandState.START, 100);
             check(res.emissions().isEmpty() && !res.reloaded() && res.manaLeft() == 100, "i: empty deck never fires");
         }
-        // (j) A modifier at the end of the row has nothing to modify and must not crash.
+        // (j) A modifier at the end of the row wraps around to slot 1 (see the wrap-around checks below).
         {
             Run r = hold(BASE, deck("spark_bolt", "damage_plus"), 100, 500);
-            check(r.sizes().equals(List.of(1, 0)), "j: trailing modifier yields an empty shot: " + r.sizes());
-            check(r.shots.get(1).result().fizzles() == 0, "j: and is not counted as a fizzle");
+            check(r.sizes().equals(List.of(1, 1)), "j: trailing modifier wraps to the spark: " + r.sizes());
+            Emission e = r.shots.get(1).result().emissions().get(0);
+            check(e.spell().id().equals("spark_bolt") && e.mods().damageAdd() == 3.0, "j: the wrapped spark gets +3 damage");
+            check(r.shots.get(1).result().fizzles() == 0, "j: and nothing is counted as a fizzle");
+            check(r.readyAgainAt == 40, "j: second shot at 10, then recharge 30: ready at 40 but got " + r.readyAgainAt);
         }
         // (k) Negative delays clamp at zero: the next shot is allowed on the very next tick.
         {
@@ -276,6 +279,83 @@ public final class EngineSelfTest {
         {
             ShotResult res = Shot.fire(BASE, deck("arcane_orb"), WandState.START, 10);
             check(res.manaSpent() == 0.0 && res.manaLeft() == 10.0, "y: no mana is spent on a skipped spell");
+        }
+
+        // ---- Wrap-around (Noita's gun script: draw_action refills an empty deck from the discard pile
+        //      for draws that spells ask for, and a refill ends the pass) ----
+
+        // (z1) Modifier last: wraps to slot 1, and the pass ends even though slot 2 was not drawn again.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "fire_bolt", "damage_plus"), 100, 500);
+            check(r.sizes().equals(List.of(1, 1, 1)), "z1: three shots of one spell: " + r.sizes());
+            ShotResult last = r.shots.get(2).result();
+            Emission e = last.emissions().get(0);
+            check(e.spell().id().equals("spark_bolt") && e.mods().damageAdd() == 3.0, "z1: the modifier powers up the wrapped spark");
+            check(last.reloaded() && last.next().equals(WandState.START), "z1: the wrap ends the pass and the staff goes back to slot 1");
+            check(Math.abs(r.totalSpent - 27) < 1e-9, "z1: the wrapped spark costs mana again: 27 spent but got " + r.totalSpent);
+        }
+        // (z2) Trigger last: its payload wraps to slot 1.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "spark_bolt_trigger"), 100, 500);
+            ShotResult last = r.shots.get(1).result();
+            Emission e = last.emissions().get(0);
+            check(e.spell().id().equals("spark_bolt_trigger") && e.payload().size() == 1
+                    && e.payload().get(0).spell().id().equals("spark_bolt"), "z2: the trigger's payload is the wrapped spark");
+            check(last.reloaded(), "z2: and the staff recharges");
+        }
+        // (z3) Multicast last: draws both earlier spells.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "fire_bolt", "double_spell"), 100, 500);
+            List<String> ids = r.shots.get(2).result().emissions().stream().map(x -> x.spell().id()).toList();
+            check(ids.equals(List.of("spark_bolt", "fire_bolt")), "z3: double spell at the end fires slots 1 and 2: " + ids);
+        }
+        // (z4) Multicast near the end: takes what is left, then wraps for the rest.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "fire_bolt", "double_spell", "arcane_orb"), 100, 500);
+            List<String> ids = r.shots.get(2).result().emissions().stream().map(x -> x.spell().id()).toList();
+            check(ids.equals(List.of("arcane_orb", "spark_bolt")), "z4: the orb, then the wrapped spark: " + ids);
+            check(r.shots.size() == 3 && r.shots.get(2).result().reloaded(), "z4: that shot ends the pass");
+        }
+        // (z5) A spell never draws itself or anything else already in the same shot.
+        {
+            ShotResult m = Shot.fire(BASE, deck("damage_plus"), WandState.START, 100);
+            check(m.emissions().isEmpty() && m.fizzles() == 0 && m.reloaded(), "z5: a lone modifier fires nothing");
+            ShotResult d = Shot.fire(BASE, deck("double_spell", "spark_bolt"), WandState.START, 100);
+            check(d.emissions().size() == 1, "z5: double spell + spark fires the spark once, not twice: " + d.emissions().size());
+        }
+        // (z6) The shot's own draw never wraps (draw count 2 with one spell left).
+        {
+            List<SpellDef> d = deck("spark_bolt", "fire_bolt", "arcane_orb");
+            ShotResult s1 = Shot.fire(BASE, d, WandState.START, 100, 2);
+            ShotResult s2 = Shot.fire(BASE, d, s1.next(), s1.manaLeft(), 2);
+            check(s2.emissions().size() == 1 && s2.emissions().get(0).spell().id().equals("arcane_orb") && s2.reloaded(),
+                    "z6: second pull fires only the orb and recharges");
+        }
+        // (z7) A spell skipped for mana earlier in the same shot comes back with the wrap (and is skipped again).
+        {
+            Run r = hold(BASE, deck("spark_bolt", "double_spell", "arcane_orb"), 12, 500);
+            ShotResult s2 = r.shots.get(1).result();
+            List<String> ids = s2.emissions().stream().map(x -> x.spell().id()).toList();
+            check(ids.equals(List.of("spark_bolt")), "z7: the double spell's second draw wraps to the spark: " + ids);
+            check(s2.fizzles() == 1 && Math.abs(s2.manaLeft()) < 1e-9, "z7: one skip (the orb), all 12 mana used");
+        }
+        // (z8) After a skip, the search for a replacement does not wrap.
+        {
+            Run r = hold(BASE, deck("spark_bolt", "damage_plus", "arcane_orb"), 15, 500);
+            ShotResult s2 = r.shots.get(1).result();
+            check(s2.emissions().isEmpty() && s2.fizzles() == 1 && s2.reloaded(),
+                    "z8: modifier, unaffordable orb, no wrap: nothing fires and the staff recharges");
+            check(Math.abs(s2.manaLeft() - 5) < 1e-9, "z8: 5 mana left but got " + s2.manaLeft());
+        }
+        // (z9) Recharge changes of wrapped spells count toward the recharge that follows.
+        {
+            SpellDef slow = SpellDef.bolt("slow_test", "Slow Test", 1,
+                    new BoltParams(1.0, 10, 1.0, 0.0, 0, "spark")).delays(0, 15);
+            List<SpellDef> d = List.of(slow, Spells.DAMAGE_PLUS);
+            ShotResult s1 = Shot.fire(BASE, d, WandState.START, 100);
+            ShotResult s2 = Shot.fire(BASE, d, s1.next(), s1.manaLeft());
+            check(s2.reloaded() && s2.waitTicks() == 30 + 15 + 15,
+                    "z9: base 30 + 15 (first pull) + 15 (wrapped) = 60 but got " + s2.waitTicks());
         }
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");

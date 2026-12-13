@@ -75,16 +75,18 @@ Each failure becomes a card. Expect fixes in `StaffItem` (use/hold), the item de
 
 ### M3. Engine parity with Noita (Claude + You, M)
 
-1. **Payload wrap-around** (confirmed rule, DESIGN 9): when a modifier or trigger at the end of the row needs one
+1. [x] **Payload wrap-around** (confirmed rule, DESIGN 9): when a modifier or trigger at the end of the row needs one
    more spell, it takes it from the start of the row instead of doing nothing. Add self-test cases for modifier-last,
-   trigger-last and multicast-last.
+   trigger-last and multicast-last. *Done 2026-12-12: DESIGN 3 rule 10; self-test cases j and z1 to z9 (78 checks).*
 2. **Cast delay vs recharge.** The Lua doesn't decide this; the engine does. Test it in Noita with a small local
    test-bench mod (in `Noita/mods/`, never published, never in this repo) that hands you two wands: long cast delay +
    short recharge, and the reverse. Time the gap after the last spell. Record the result in DESIGN 9 and change
    `WandState` if the answer is "they add".
+   *2026-12-12: bench mod written (`Noita/mods/arcana_timing_bench`, local only); waiting on your test, see DESIGN 9.*
 3. ~~Record the **biome order** in DESIGN 9.~~ Done 2026-12-10 with `noita_query.py biomes`.
-4. Use the skill to collect, for later phases, the *shape* of wand stats by depth (`gun_procedural.lua`) and the
+4. [x] Use the skill to collect, for later phases, the *shape* of wand stats by depth (`gun_procedural.lua`) and the
    spell spawn levels. Use it to sanity-check our tier table, not to copy numbers.
+   *Done 2026-12-12 for wand stats (DESIGN 9: the point-budget shape); spell spawn levels wait for Phase 3 loot.*
 
 ### M4. Staff HUD (Claude, S–M)
 
@@ -93,6 +95,8 @@ Each failure becomes a card. Expect fixes in `StaffItem` (use/hold), the item de
 - Recompute mana on the client from `(mana, mana_tick)` and the game time, so the bar moves smoothly without
   per-tick item writes.
 - **Done when** the bar matches `/staff info` during tap, hold, out-of-mana and recharge, for both players.
+- *2026-12-12: built (`client/StaffHud.java`): mana bar with number, cast-delay/recharge bar, slot row with the next
+  spell outlined, top right. Needs your in-game check against `/staff info`, and a two-player check.*
 
 ### M5. Materials feasibility prototype (Claude builds, You test, L). The go/no-go
 
@@ -134,7 +138,7 @@ M5 needs only M1 (a working build), so it can run in parallel with M2–M4.
 
 | Risk | What we do |
 |---|---|
-| Loom `1.19-SNAPSHOT` or 26.3 mappings break the build | Check the example mod's 26.3 branch first; pin a release Loom if one exists |
+| Loom `1.19-SNAPSHOT` or Minecraft names break the build | Check the example mod's branch for our version first (26.4 since 2026-12-12); pin a release Loom if one exists |
 | Hold-to-fire behaves differently on a real client (use state resets, server/client tick mismatch) | Fall back to a client-sent "trigger held" packet, server-side fire timer |
 | Falling-sand cost is too high | That is what M5 is for; the plan has "adjust" and "rethink" exits |
 | Accidental copying from Noita | Reference lives outside the repo; `.gitignore` guards; rules in `CLAUDE.md` and the skill |

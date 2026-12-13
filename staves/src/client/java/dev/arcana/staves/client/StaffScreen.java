@@ -1,0 +1,433 @@
+package dev.arcana.staves.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.engine.SpellKind;
+import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.engine.TriggerKind;
+import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.network.SetStaffSpellsPayload;
+import dev.arcana.staves.registry.ModComponents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * The staff screen, laid out like a Noita wand panel: the held staff's stats on the left, its row of spell
+ * slots on the right, and every spell below to drag onto the row.
+ *
+ * <p>Click a spell to pick it up and click a slot to drop it there, or drag it straight on. Picking up a spell
+ * from a slot and dropping it on another slot moves it (swapping with what was there). Dropping it anywhere
+ * else takes it off the staff. Right-click a slot to empty it. Every change is sent to the server at once
+ * ({@link SetStaffSpellsPayload}), which checks it and saves it; the staff then starts from its first slot.
+ *
+ * <p>Phase 1: the spell list below is unlimited (every spell, as many copies as you like). Later phases replace
+ * it with the spells the player has actually found.
+ */
+public final class StaffScreen extends Screen {
+
+    private static final int S = 20;      // tile size
+    private static final int PITCH = 22;  // tile size plus gap
+    private static final int STATS_W = 128;
+    private static final int MAX_ROW = 12;
+
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int GREY = 0xFFA8A8A8;
+    private static final int GOLD = 0xFFFFC857;
+    private static final int PANEL = 0xC0101018;
+    private static final int SLOT_BG = 0xFF2A2A36;
+    private static final int SLOT_EDGE = 0xFF6A6A80;
+
+    private final KeyMapping openKey;
+    private final List<String> slots = new ArrayList<>();
+    private List<String> lastSent;
+    private final List<SpellDef> palette = List.copyOf(Spells.all());
+
+    private String held;       // spell id on the cursor, or null
+    private int heldFrom = -1; // slot it was picked up from, or -1 if it came from the spell list
+    private double pressX;
+    private double pressY;
+
+    // Layout, worked out in init().
+    private int left;
+    private int top;
+    private int rowX;
+    private int rowY;
+    private int palX;
+    private int palY;
+    private int palCols;
+    private int panelW;
+    private int panelH;
+
+    public StaffScreen(KeyMapping openKey) {
+        super(Component.literal("Staff"));
+        this.openKey = openKey;
+    }
+
+    private ItemStack staffStack() {
+        return minecraft.player == null ? ItemStack.EMPTY : minecraft.player.getMainHandItem();
+    }
+
+    private StaffItem staff() {
+        return staffStack().getItem() instanceof StaffItem s ? s : null;
+    }
+
+    private int capacity() {
+        StaffItem s = staff();
+        return s == null ? 0 : s.tier().stats().capacity();
+    }
+
+    @Override
+    protected void init() {
+        StaffItem s = staff();
+        if (s == null) {
+            onClose();
+            return;
+        }
+        if (lastSent == null) {
+            StaffData data = staffStack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+            slots.clear();
+            for (int i = 0; i < capacity(); i++) {
+                slots.add(i < data.spells().size() && Spells.get(data.spells().get(i)) != null ? data.spells().get(i) : "");
+            }
+            lastSent = trimmed();
+        }
+        int rowCols = Math.min(MAX_ROW, capacity());
+        int rowLines = (capacity() + MAX_ROW - 1) / MAX_ROW;
+        int rowW = rowCols * PITCH;
+        palCols = Math.max(rowCols, Math.min(MAX_ROW, palette.size()));
+        int palLines = (palette.size() + palCols - 1) / palCols;
+        panelW = STATS_W + 12 + Math.max(rowW, palCols * PITCH) + 16;
+        int statsH = 8 * 11 + 4;
+        int upperH = Math.max(statsH, 14 + rowLines * PITCH);
+        panelH = 26 + upperH + 14 + 14 + palLines * PITCH + 18;
+        left = (width - panelW) / 2;
+        top = Math.max(4, (height - panelH) / 2);
+        rowX = left + 8 + STATS_W + 12;
+        rowY = top + 26 + 14;
+        palX = left + 8;
+        palY = top + 26 + upperH + 14 + 14;
+    }
+
+    // ---- hit testing ----
+
+    private int slotAt(double x, double y) {
+        for (int i = 0; i < slots.size(); i++) {
+            int sx = rowX + (i % MAX_ROW) * PITCH;
+            int sy = rowY + (i / MAX_ROW) * PITCH;
+            if (x >= sx && x < sx + S && y >= sy && y < sy + S) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int paletteAt(double x, double y) {
+        for (int i = 0; i < palette.size(); i++) {
+            int px = palX + (i % palCols) * PITCH;
+            int py = palY + (i / palCols) * PITCH;
+            if (x >= px && x < px + S && y >= py && y < py + S) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // ---- editing ----
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
+        int slot = slotAt(x, y);
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (held != null) {
+                cancelHeld();
+            } else if (slot >= 0 && !slots.get(slot).isEmpty()) {
+                slots.set(slot, "");
+                sync();
+            }
+            return true;
+        }
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            return super.mouseClicked(event, doubleClick);
+        }
+        pressX = x;
+        pressY = y;
+        if (held != null) {
+            dropAt(x, y);
+            return true;
+        }
+        if (slot >= 0 && !slots.get(slot).isEmpty()) {
+            held = slots.get(slot);
+            heldFrom = slot;
+            slots.set(slot, "");
+            return true;
+        }
+        int p = paletteAt(x, y);
+        if (p >= 0) {
+            held = palette.get(p).id();
+            heldFrom = -1;
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        // A drag (press, move, release) drops where the mouse is let go; a plain click keeps the spell on the
+        // cursor so a second click can place it.
+        // Only a release over a different slot counts as a drop: anywhere else the spell stays on the cursor.
+        int slot = slotAt(event.x(), event.y());
+        if (held != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && slot >= 0 && slot != heldFrom
+                && Math.abs(event.x() - pressX) + Math.abs(event.y() - pressY) > 4) {
+            dropAt(event.x(), event.y());
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    /** Drops the held spell: onto a slot (swapping when it came from another slot), or off the staff. */
+    private void dropAt(double x, double y) {
+        int slot = slotAt(x, y);
+        if (slot >= 0) {
+            String prev = slots.get(slot);
+            slots.set(slot, held);
+            if (heldFrom >= 0 && heldFrom != slot && !prev.isEmpty()) {
+                slots.set(heldFrom, prev);
+            }
+        }
+        held = null;
+        heldFrom = -1;
+        sync();
+    }
+
+    /** Puts a spell picked up from a slot back where it was (right-click or closing the screen). */
+    private void cancelHeld() {
+        if (heldFrom >= 0 && slots.get(heldFrom).isEmpty()) {
+            slots.set(heldFrom, held);
+        }
+        held = null;
+        heldFrom = -1;
+        sync();
+    }
+
+    private List<String> trimmed() {
+        List<String> out = new ArrayList<>(slots);
+        while (!out.isEmpty() && out.getLast().isEmpty()) {
+            out.removeLast();
+        }
+        return out;
+    }
+
+    private void sync() {
+        List<String> now = trimmed();
+        if (!now.equals(lastSent)) {
+            ClientPlayNetworking.send(new SetStaffSpellsPayload(now));
+            lastSent = now;
+        }
+    }
+
+    @Override
+    public void onClose() {
+        if (held != null) {
+            cancelHeld();
+        }
+        super.onClose();
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (openKey.matches(event)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void tick() {
+        if (staff() == null || capacity() != slots.size()) {
+            onClose(); // the staff left the main hand
+        }
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    // ---- drawing ----
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        // 26.4: the mouse position and frame time come from the extractor, not as arguments.
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        super.extractRenderState(g);
+        StaffItem s = staff();
+        if (s == null) {
+            return;
+        }
+        StaffStats st = s.tier().stats();
+        StaffData data = staffStack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        long now = minecraft.level == null ? 0L : minecraft.level.getGameTime();
+
+        g.fill(left, top, left + panelW, top + panelH, PANEL);
+        g.outline(left, top, panelW, panelH, SLOT_EDGE);
+        g.text(font, s.tier().displayName(), left + 8, top + 8, GOLD);
+
+        int y = top + 26;
+        int x = left + 8;
+        stat(g, x, y, "Slots", Integer.toString(st.capacity()));
+        stat(g, x, y += 11, "Mana", Math.round(data.manaNow(st, now)) + " / " + Math.round(st.manaMax()));
+        stat(g, x, y += 11, "Mana charge", Math.round(st.manaChargePerSec()) + " /s");
+        stat(g, x, y += 11, "Cast delay", seconds(st.castDelayTicks()));
+        stat(g, x, y += 11, "Recharge", seconds(st.rechargeTicks()));
+        stat(g, x, y += 11, "Spread", String.format(Locale.ROOT, "%.1f°", st.spreadDeg()));
+        stat(g, x, y += 11, "Spells/cast", "1");
+        stat(g, x, y += 11, "Shuffle", "No");
+
+        g.text(font, "Spell row (casts left to right)", rowX, rowY - 12, GREY);
+        int next = nextSlot(data);
+        for (int i = 0; i < slots.size(); i++) {
+            int sx = rowX + (i % MAX_ROW) * PITCH;
+            int sy = rowY + (i / MAX_ROW) * PITCH;
+            g.fill(sx, sy, sx + S, sy + S, SLOT_BG);
+            g.outline(sx, sy, S, S, i == next && held == null ? GOLD : SLOT_EDGE);
+            SpellDef def = Spells.get(slots.get(i));
+            if (def != null) {
+                tile(g, def, sx, sy);
+            }
+        }
+
+        g.text(font, "Spells (click or drag onto a slot)", palX, palY - 12, GREY);
+        for (int i = 0; i < palette.size(); i++) {
+            tile(g, palette.get(i), palX + (i % palCols) * PITCH, palY + (i / palCols) * PITCH);
+        }
+        g.text(font, "Click a slot to pick its spell up, right-click to empty it. Changes save at once.",
+                left + 8, top + panelH - 12, GREY);
+
+        if (held != null) {
+            SpellDef def = Spells.get(held);
+            if (def != null) {
+                tile(g, def, mouseX - S / 2, mouseY - S / 2);
+            }
+        } else {
+            int slot = slotAt(mouseX, mouseY);
+            int p = paletteAt(mouseX, mouseY);
+            SpellDef hover = slot >= 0 ? Spells.get(slots.get(slot)) : p >= 0 ? palette.get(p) : null;
+            if (hover != null) {
+                g.setTooltipForNextFrame(font, tooltip(hover), Optional.empty(), mouseX, mouseY);
+            }
+        }
+    }
+
+    private void stat(GuiGraphicsExtractor g, int x, int y, String name, String value) {
+        g.text(font, name, x, y, GREY);
+        g.text(font, value, x + STATS_W - font.width(value), y, WHITE);
+    }
+
+    private static String seconds(int ticks) {
+        return String.format(Locale.ROOT, "%.2f s", ticks / 20.0);
+    }
+
+    /** The slot the next pull fires (the staff's position counts filled slots only), or -1. */
+    private int nextSlot(StaffData data) {
+        if (!slots.equals(padded(data.spells()))) {
+            return -1; // just edited; the server sends the staff back to its first slot
+        }
+        int filled = 0;
+        int first = -1;
+        for (int i = 0; i < slots.size(); i++) {
+            if (!slots.get(i).isEmpty()) {
+                if (first < 0) {
+                    first = i;
+                }
+                if (filled == data.pos()) {
+                    return i;
+                }
+                filled++;
+            }
+        }
+        return first;
+    }
+
+    private List<String> padded(List<String> saved) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < slots.size(); i++) {
+            out.add(i < saved.size() && Spells.get(saved.get(i)) != null ? saved.get(i) : "");
+        }
+        return out;
+    }
+
+    private void tile(GuiGraphicsExtractor g, SpellDef def, int x, int y) {
+        g.fill(x + 1, y + 1, x + S - 1, y + S - 1, colour(def));
+        g.outline(x, y, S, S, 0xFF000000);
+        // Our own 16x16 icon (tools/generate_spell_icons.py), stitched into the GUI atlas as arcana_staves:spell/<id>.
+        g.blitSprite(GuiPipeline.TEXTURED, ArcanaStaves.id("spell/" + def.id()), x + 2, y + 2, 16, 16);
+    }
+
+    private static int colour(SpellDef def) {
+        if (def.trigger() != TriggerKind.NONE) {
+            return 0xFF2F7A3E; // projectile with a trigger
+        }
+        return switch (def.kind()) {
+            case PROJECTILE -> 0xFF9A3A26;
+            case MODIFIER -> 0xFF34539A;
+            case MULTICAST -> 0xFF9A7A22;
+            default -> 0xFF6A3E8E;
+        };
+    }
+
+    private static String kindName(SpellDef def) {
+        if (def.trigger() != TriggerKind.NONE) {
+            return "Projectile with trigger";
+        }
+        return switch (def.kind()) {
+            case PROJECTILE -> "Projectile";
+            case MODIFIER -> "Modifier";
+            case MULTICAST -> "Multicast";
+            default -> def.kind().name().charAt(0) + def.kind().name().substring(1).toLowerCase(Locale.ROOT);
+        };
+    }
+
+    private static List<Component> tooltip(SpellDef def) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.literal(def.displayName()));
+        lines.add(Component.literal(kindName(def)).withColor(GREY));
+        lines.add(Component.literal("Mana: " + def.manaCost()));
+        if (def.kind() == SpellKind.MULTICAST) {
+            lines.add(Component.literal("Casts " + def.draw() + " spells at once"));
+        } else if (def.kind() == SpellKind.MODIFIER) {
+            lines.add(Component.literal("Changes the next spell"));
+        } else if (def.trigger() != TriggerKind.NONE) {
+            lines.add(Component.literal("Casts the next spell where it hits"));
+        }
+        if (def.castDelayDelta() != 0) {
+            lines.add(Component.literal("Cast delay: " + signed(def.castDelayDelta() / 20.0) + " s"));
+        }
+        if (def.rechargeDelta() != 0) {
+            lines.add(Component.literal("Recharge: " + signed(def.rechargeDelta() / 20.0) + " s"));
+        }
+        return lines;
+    }
+
+    private static String signed(double v) {
+        return String.format(Locale.ROOT, "%+.2f", v);
+    }
+}

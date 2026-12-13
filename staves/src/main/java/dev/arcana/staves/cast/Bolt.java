@@ -176,18 +176,71 @@ final class Bolt {
         }
     }
 
+    /** Static filaments drawn this server tick, across all bolts; reset by CastManager each tick (rule 6: bounded). */
+    static int filamentsThisTick = 0;
+    private static final int FILAMENT_BUDGET = 48;
+    private static final int FILAMENT_SEGMENTS = 5;
+
+    /**
+     * Plasma-globe static: one or two jagged filaments reaching out from the bolt in random directions, each a few
+     * short kinked segments of thin pale dust with a brighter tip, sometimes forking. Drawn fresh every tick at the
+     * bolt's new position, so they flicker as it flies. Shared per-tick budget keeps a screen full of sparks cheap.
+     */
+    private void crackle(Vec3 at) {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        int count = r.nextInt(3) == 0 ? 2 : 1;
+        for (int f = 0; f < count && filamentsThisTick < FILAMENT_BUDGET; f++) {
+            filamentsThisTick++;
+            Vec3 dir = randomUnit(r);
+            double len = 0.35 + r.nextDouble() * 0.4;
+            Vec3 pt = at;
+            for (int s = 1; s <= FILAMENT_SEGMENTS; s++) {
+                // Each segment kinks away from the main direction, like an arc wandering through the gas.
+                Vec3 kink = dir.add(randomUnit(r).scale(0.75)).normalize();
+                pt = pt.add(kink.scale(len / FILAMENT_SEGMENTS));
+                boolean tip = s == FILAMENT_SEGMENTS;
+                level.sendParticles(tip ? McUtil.STATIC_TIP : McUtil.STATIC_STRAND,
+                        McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.0, 0.0, 0.0, 0.0);
+                if (s == 3 && r.nextInt(3) == 0) {
+                    // A short fork off the middle of the strand.
+                    Vec3 fork = pt.add(dir.add(randomUnit(r)).normalize().scale(len * 0.3));
+                    level.sendParticles(McUtil.STATIC_TIP, McUtil.x(fork), McUtil.y(fork), McUtil.z(fork), 1, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+        }
+    }
+
+    private static Vec3 randomUnit(ThreadLocalRandom r) {
+        Vec3 v;
+        do {
+            v = new Vec3(r.nextDouble() * 2 - 1, r.nextDouble() * 2 - 1, r.nextDouble() * 2 - 1);
+        } while (v.lengthSqr() > 1.0 || v.lengthSqr() < 1.0e-4);
+        return v.normalize();
+    }
+
     private void trail(Vec3 from, Vec3 to) {
         ParticleOptions particle = McUtil.particle(params.particle());
+        ParticleOptions accent = McUtil.accent(params.particle());
         Vec3 seg = to.subtract(from);
         int steps = Math.max(1, (int) Math.ceil(seg.length() / TRAIL_SPACING));
         for (int i = 0; i <= steps; i++) {
             Vec3 pt = from.add(seg.scale(i / (double) steps));
             level.sendParticles(particle, McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.02, 0.02, 0.02, 0.0);
+            if (accent != null && i % 2 == 0) {
+                level.sendParticles(accent, McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.08, 0.08, 0.08, 0.06);
+            }
+        }
+        if (McUtil.crackles(params.particle())) {
+            crackle(to);
         }
     }
 
     private void impact(Vec3 at) {
         level.sendParticles(McUtil.particle(params.particle()),
                 McUtil.x(at), McUtil.y(at), McUtil.z(at), 10, 0.2, 0.2, 0.2, 0.06);
+        ParticleOptions accent = McUtil.accent(params.particle());
+        if (accent != null) {
+            level.sendParticles(accent, McUtil.x(at), McUtil.y(at), McUtil.z(at), 8, 0.25, 0.25, 0.25, 0.15);
+        }
     }
 }

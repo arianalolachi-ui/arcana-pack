@@ -2,6 +2,7 @@ package dev.arcana.staves;
 
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.command.StaffCommands;
+import dev.arcana.staves.network.SetStaffSpellsPayload;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
@@ -23,6 +24,8 @@ public class ArcanaStaves implements ModInitializer {
         ModItems.init();
         StaffCommands.init();
         CastManager.init();
+        SetStaffSpellsPayload.init();
+        dev.arcana.staves.dev.DevTestStaff.init(); // dev client: a staff with every spell on each join
         LOGGER.info("Arcana: Staves loaded");
     }
 }
