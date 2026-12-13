@@ -12,8 +12,13 @@
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "arcana_staves:item/master_staff"
+      "type": "minecraft:special",
+      "base": "arcana_staves:item/master_staff",
+      "model": {
+        "type": "arcana_staves:mesh",
+        "mesh": "arcana_staves:master_staff",
+        "texture": "arcana_staves:textures/item/mesh/master_staff.png"
+      }
     }
   }
 }

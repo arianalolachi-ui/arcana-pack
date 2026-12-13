@@ -12,8 +12,13 @@
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "arcana_staves:item/apprentice_staff"
+      "type": "minecraft:special",
+      "base": "arcana_staves:item/apprentice_staff",
+      "model": {
+        "type": "arcana_staves:mesh",
+        "mesh": "arcana_staves:apprentice_staff",
+        "texture": "arcana_staves:textures/item/mesh/apprentice_staff.png"
+      }
     }
   }
 }

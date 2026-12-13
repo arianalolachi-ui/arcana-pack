@@ -24,6 +24,7 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
+| `art/staves/` | Editable Blender sources of the staff meshes (`*.blend`), built by `tools/blender/build_staves.py` |
 | `.claude/skills/noita-reference/` | Skill + scripts to unpack and query Noita's game files on this PC |
 
 New mods are new Gradle subprojects: add `include '<name>'` to `settings.gradle`, mirror `staves/build.gradle`.
@@ -40,6 +41,7 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod and exits (catches load crashes)
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
+blender -b --factory-startup -P tools/blender/build_staves.py   # rebuild staff meshes (OBJ + texture + .blend)
 ```
 
 Use a temp folder outside the repo for `javac` output.
@@ -67,3 +69,7 @@ Use a temp folder outside the repo for `javac` output.
 - `./gradlew build` builds the jar and runs the engine self-test; CI (`.github/workflows/build.yml`) runs the same.
 - This folder is on an **exFAT** drive with 1 MB clusters: every small file costs 1 MB of disk. Keep bulky
   many-file outputs (unpacked data, caches) on `C:`; `build/` and `run/` here will look much bigger than they are.
+- The dev client's game folder (worlds, options, logs) can live outside the repo: set `arcana.runDir=<absolute path>`
+  in your personal `~/.gradle/gradle.properties` (never in this repo); `staves/build.gradle` picks it up. On this PC it
+  points to a folder on `C:`, because Minecraft creates and deletes a test folder in `saves/` on every keystroke of a
+  new world's name, which took ~375 ms per key on the exFAT drive.

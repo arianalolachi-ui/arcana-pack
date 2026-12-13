@@ -70,6 +70,10 @@ commands allowed (a Creative world has them on). Rebind it under Controls, "Arca
 button to `columns()` in `staves/src/client/java/dev/arcana/staves/client/dev/DevTestScreen.java`. To get the menu in
 a normal install, start the game with `-Darcana.devtools=true`.
 
+The dev client keeps its worlds, options and logs in `staves/run` unless you set `arcana.runDir` (an absolute path)
+in your personal `~/.gradle/gradle.properties`. Put it on a fast drive: Minecraft touches the `saves` folder on every
+keystroke while you name a new world.
+
 Each time you join a world in the dev client you are also handed a **Test Staff (all spells)**: a Celestial staff in
 hotbar slot 1, selected, holding every projectile spell (triggers included) in the order they are registered, with
 no modifiers or multicasts. The previous one is removed first. Code: `staves/src/main/java/dev/arcana/staves/dev/DevTestStaff.java`.
@@ -104,7 +108,13 @@ world loads), so `/staff` now uses `IntegerArgument`, `StringArgument`, `Suggest
 world with the mod and exits: run it after any change to commands, registration or join handlers.
 
 Still unverified (needs a game run):
-- The dev test staff given on join, and the spark bolt's static filaments (plasma-globe crackle)
+- The dev test staff given on join; spark bolts drawn as small lightning on each client (`SparkArcPayload` +
+  `client/SparkArcs`); the held-staff sparkle placed at the crystal (`client/StaffAmbient`); the slimmer staff models
+  (`SLIM` in `tools/generate_assets.py`)
+- Staves drawn from Blender meshes (`client/mesh/MeshStaffRenderer`, a `minecraft:special` item model type
+  `arcana_staves:mesh`): smooth lighting, glowing crystals that slowly spin and bob, in hand, third person, inventory
+  and on the ground. The client loads them without errors; not yet seen in game. Bolts now leave from the crystal
+  (`cast/StaffGeometry`) and head for the crosshair target
 - Refused pulls: pressing right-click while the staff waits (cast delay or recharge), or a pull where every spell
   is skipped for lack of mana, shows a red reason line where the mana line goes and plays a quiet click for that
   player only; staves no longer dip out of view on each right-click (client mixin `HandsItemUsedMixin`)

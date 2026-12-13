@@ -84,11 +84,12 @@ public final class CastManager {
             return true;
         }
 
-        Vec3 look = player.getLookAngle();
-        Vec3 origin = player.getEyePosition().add(look.scale(1.0)).add(0.0, -0.25, 0.0);
+        // Bolts leave the staff's crystal and head for what the crosshair is on (StaffGeometry).
+        Vec3 origin = StaffGeometry.castOrigin(player);
+        Vec3 aim = StaffGeometry.aimFrom(player, origin);
         List<Bolt> fresh = new ArrayList<>();
         for (Emission e : result.emissions()) {
-            Bolt.spawn(level, player, origin, look, e, stats.spreadDeg(), fresh);
+            Bolt.spawn(level, player, origin, aim, e, stats.spreadDeg(), fresh);
         }
         BOLTS.addAll(fresh);
 
@@ -138,7 +139,6 @@ public final class CastManager {
     }
 
     private static void tick(MinecraftServer server) {
-        Bolt.filamentsThisTick = 0;
         List<Bolt> spawned = new ArrayList<>();
         Iterator<Bolt> bolts = BOLTS.iterator();
         while (bolts.hasNext()) {
@@ -148,25 +148,8 @@ public final class CastManager {
         }
         BOLTS.addAll(spawned);
 
-        ambient(server);
+        // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }
 
     /** Sparkles around a held high-tier staff. Every 6 ticks, a handful of particles per player. */
-    private static void ambient(MinecraftServer server) {
-        if (server.getTickCount() % 6 != 0) {
-            return;
-        }
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!(player.getMainHandItem().getItem() instanceof StaffItem staff)) {
-                continue;
-            }
-            ParticleOptions particle = McUtil.ambient(staff.tier());
-            if (particle == null) {
-                continue;
-            }
-            Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(0.0, -0.45, 0.0);
-            player.level().sendParticles(particle,
-                    McUtil.x(at), McUtil.y(at), McUtil.z(at), 2, 0.25, 0.25, 0.25, 0.01);
-        }
-    }
 }

@@ -108,6 +108,10 @@ def c(k, s=0.0):
     return (X0 + k - s, Y0 + k + s)
 
 
+SLIM = 0.8      # cross-section scale for every staff piece (1.0 = the original, bulkier look)
+SLIM_MAX = 5.0  # pieces at least this long along an axis keep that length (frame bars)
+
+
 class Model:
     def __init__(self):
         self.elements = []
@@ -115,6 +119,11 @@ class Model:
     def box(self, center, size, z=(7.0, 9.0), tex="shaft", shade=True):
         cx, cy = center
         sx, sy = (size, size) if isinstance(size, (int, float)) else size
+        # Slimmer staves: thin every cross-section (sizes under SLIM_MAX, and depth) around its own centre. Long
+        # pieces such as frame bars keep their length, so the layout and the gem's position don't change.
+        sx = sx * SLIM if sx < SLIM_MAX else sx
+        sy = sy * SLIM if sy < SLIM_MAX else sy
+        z = (8 - (8 - z[0]) * SLIM, 8 + (z[1] - 8) * SLIM)
         frm = [cx - sx / 2, cy - sy / 2, z[0]]
         to = [cx + sx / 2, cy + sy / 2, z[1]]
         self.elements.append(self._element(frm, to, tex, shade, len(self.elements)))
@@ -254,11 +263,40 @@ def gui_fit(model, target=15.0):
     return {"rotation": [0, 0, 0], "translation": [tx, ty, 0], "scale": [s, s, s]}
 
 
+FACE_NUDGE = 0.05  # pixels; far too small to see, enough to keep faces off each other's plane
+
+
+def separate_faces(m):
+    """Stop z-fighting (flashing): when two overlapping pieces have a face on the same plane facing the same way,
+    push the later piece's face outward a hair. Repeats until no such pair is left."""
+    def overlaps(a, b, ax):
+        return all(min(a["to"][k], b["to"][k]) - max(a["from"][k], b["from"][k]) > 1e-6 for k in range(3) if k != ax)
+
+    els = m.elements
+    for _ in range(50):
+        moved = False
+        for j, b in enumerate(els):
+            for a in els[:j]:
+                for ax in range(3):
+                    if not overlaps(a, b, ax):
+                        continue
+                    if abs(a["from"][ax] - b["from"][ax]) < 1e-6:
+                        b["from"][ax] = round(b["from"][ax] - FACE_NUDGE, 3)
+                        moved = True
+                    if abs(a["to"][ax] - b["to"][ax]) < 1e-6:
+                        b["to"][ax] = round(b["to"][ax] + FACE_NUDGE, 3)
+                        moved = True
+        if not moved:
+            return
+    raise RuntimeError("separate_faces did not settle")
+
+
 def build_all():
     models = []
     for tier, builder in zip(TIERS, BUILDERS):
         m = Model()
         builder(m)
+        separate_faces(m)
         models.append(m)
     return models
 
@@ -278,6 +316,12 @@ def item_definition(item):
     the tier's own model. UNVERIFIED against 26.3: the select / custom_model_data format is the
     one introduced in 1.21.4."""
     default = {"type": "minecraft:model", "model": f"{MOD}:item/{item}"}
+    if os.path.exists(os.path.join(ASSETS, "meshes", f"{item}.obj")):
+        # Drawn from the Blender mesh (tools/blender/build_staves.py, client/mesh/MeshStaffRenderer); the box model
+        # stays as the base for hold transforms, the inventory fit and the break particles.
+        default = {"type": "minecraft:special", "base": f"{MOD}:item/{item}",
+                   "model": {"type": f"{MOD}:mesh", "mesh": f"{MOD}:{item}",
+                             "texture": f"{MOD}:textures/item/mesh/{item}.png"}}
     skins = skin_names()
     if not skins:
         return {"model": default}
@@ -319,7 +363,14 @@ def write_assets(models):
         write_json(os.path.join(ASSETS, "models", "item", f"{item}.json"), model)
         write_json(os.path.join(ASSETS, "items", f"{item}.json"), item_definition(item))
         lang[f"item.{MOD}.{item}"] = tier["name"]
-    write_json(os.path.join(ASSETS, "lang", "en_us.json"), lang)
+    # Merge, don't replace: the lang file also holds keys written by hand (key bindings, messages).
+    lang_path = os.path.join(ASSETS, "lang", "en_us.json")
+    if os.path.exists(lang_path):
+        with open(lang_path, encoding="utf-8") as f:
+            existing = json.load(f)
+        existing.update(lang)
+        lang = existing
+    write_json(lang_path, lang)
 
 
 # --------------------------------------------------------------------------- preview

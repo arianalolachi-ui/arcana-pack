@@ -1,6 +1,5 @@
 package dev.arcana.staves.cast;
 
-import dev.arcana.staves.engine.StaffTier;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,12 +26,8 @@ final class McUtil {
     /** Light blue glow along a spark bolt's path. */
     private static final ParticleOptions SPARK_GLOW = new DustParticleOptions(0x7FD8FF, 0.7f);
 
-    /** Thin pale filaments of a spark bolt's static: the strand, and its brighter forked tips. */
-    static final ParticleOptions STATIC_STRAND = new DustParticleOptions(0xB8ECFF, 0.32f);
-    static final ParticleOptions STATIC_TIP = new DustParticleOptions(0xF2FBFF, 0.45f);
-
-    /** True for bolts that crackle with plasma-globe static filaments (see Bolt#crackle). */
-    static boolean crackles(String key) {
+    /** True for bolts drawn as small lightning by the clients (client/SparkArcs) instead of particles. */
+    static boolean lightning(String key) {
         return "spark".equals(key);
     }
 
@@ -55,16 +50,6 @@ final class McUtil {
         return switch (key) {
             case "spark" -> ParticleTypes.ELECTRIC_SPARK;
             default -> null;
-        };
-    }
-
-    /** Ambient sparkle around a held staff; null for tiers that have none. */
-    static ParticleOptions ambient(StaffTier tier) {
-        return switch (tier) {
-            case APPRENTICE, ADEPT -> null;
-            case MASTER -> ParticleTypes.ENCHANT;
-            case ARCHMAGE -> ParticleTypes.WITCH;
-            case CELESTIAL -> ParticleTypes.END_ROD;
         };
     }
 }

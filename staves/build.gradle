@@ -20,6 +20,14 @@ loom {
 	}
 
 	runs {
+		// Optional: put the dev client's game folder (worlds, options, logs) somewhere else, e.g. on a faster drive.
+		// Set arcana.runDir in your personal ~/.gradle/gradle.properties (never in this repo). Default: staves/run.
+		def customRunDir = project.findProperty('arcana.runDir')
+		if (customRunDir) {
+			client {
+				runDir customRunDir.toString()
+			}
+		}
 		// Headless load check: Fabric's game-test server creates a fresh world, loads the mod (commands, payloads,
 		// components, join handlers) and exits; it fails if anything throws while a world loads.
 		// ./gradlew :staves:runLoadCheck   (no EULA needed: game-test mode does not run a real server)
