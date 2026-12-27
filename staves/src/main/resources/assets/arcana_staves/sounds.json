@@ -1,0 +1,58 @@
+{
+  "spell.spark_cast": {
+    "subtitle": "subtitles.arcana_staves.spell.spark_cast",
+    "sounds": [
+      "arcana_staves:spell/spark_cast_0",
+      "arcana_staves:spell/spark_cast_1",
+      "arcana_staves:spell/spark_cast_2"
+    ]
+  },
+  "spell.spark_impact": {
+    "subtitle": "subtitles.arcana_staves.spell.spark_impact",
+    "sounds": [
+      "arcana_staves:spell/spark_impact_0",
+      "arcana_staves:spell/spark_impact_1",
+      "arcana_staves:spell/spark_impact_2"
+    ]
+  },
+  "spell.fire_cast": {
+    "subtitle": "subtitles.arcana_staves.spell.fire_cast",
+    "sounds": [
+      "arcana_staves:spell/fire_cast_0",
+      "arcana_staves:spell/fire_cast_1",
+      "arcana_staves:spell/fire_cast_2"
+    ]
+  },
+  "spell.fire_impact": {
+    "subtitle": "subtitles.arcana_staves.spell.fire_impact",
+    "sounds": [
+      "arcana_staves:spell/fire_impact_0",
+      "arcana_staves:spell/fire_impact_1",
+      "arcana_staves:spell/fire_impact_2"
+    ]
+  },
+  "spell.arcane_cast": {
+    "subtitle": "subtitles.arcana_staves.spell.arcane_cast",
+    "sounds": [
+      "arcana_staves:spell/arcane_cast_0",
+      "arcana_staves:spell/arcane_cast_1",
+      "arcana_staves:spell/arcane_cast_2"
+    ]
+  },
+  "spell.arcane_impact": {
+    "subtitle": "subtitles.arcana_staves.spell.arcane_impact",
+    "sounds": [
+      "arcana_staves:spell/arcane_impact_0",
+      "arcana_staves:spell/arcane_impact_1",
+      "arcana_staves:spell/arcane_impact_2"
+    ]
+  },
+  "spell.staff_swing": {
+    "subtitle": "subtitles.arcana_staves.spell.staff_swing",
+    "sounds": [
+      "arcana_staves:spell/staff_swing_0",
+      "arcana_staves:spell/staff_swing_1",
+      "arcana_staves:spell/staff_swing_2"
+    ]
+  }
+}

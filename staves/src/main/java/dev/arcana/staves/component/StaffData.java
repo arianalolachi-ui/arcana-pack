@@ -23,11 +23,14 @@ import java.util.List;
  * @param readyTick   game time from which the staff may fire again (cast delay or recharge)
  * @param swings      shots that fired something, ever; picks which of the swing animations plays (client)
  * @param swingTick   game time of the last such shot; the client times the swing animation from it
+ * @param castSlots   row positions (among filled slots) the last shot that fired played; the HUD highlights them
  */
 public record StaffData(List<String> spells, double mana, long manaTick,
-                        int pos, int rechargeAcc, long readyTick, int swings, long swingTick) {
+                        int pos, int rechargeAcc, long readyTick, int swings, long swingTick,
+                        List<Integer> castSlots) {
     public static final double FULL = -1.0;
-    public static final StaffData EMPTY = new StaffData(List.of(), FULL, 0L, 0, 0, 0L, 0, Long.MIN_VALUE / 2);
+    public static final StaffData EMPTY = new StaffData(List.of(), FULL, 0L, 0, 0, 0L, 0, Long.MIN_VALUE / 2,
+            List.of());
 
     public static final Codec<StaffData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.listOf().optionalFieldOf("spells", List.of()).forGetter(StaffData::spells),
@@ -37,7 +40,8 @@ public record StaffData(List<String> spells, double mana, long manaTick,
             Codec.INT.optionalFieldOf("recharge_acc", 0).forGetter(StaffData::rechargeAcc),
             Codec.LONG.optionalFieldOf("ready_tick", 0L).forGetter(StaffData::readyTick),
             Codec.INT.optionalFieldOf("swings", 0).forGetter(StaffData::swings),
-            Codec.LONG.optionalFieldOf("swing_tick", Long.MIN_VALUE / 2).forGetter(StaffData::swingTick)
+            Codec.LONG.optionalFieldOf("swing_tick", Long.MIN_VALUE / 2).forGetter(StaffData::swingTick),
+            Codec.INT.listOf().optionalFieldOf("cast_slots", List.of()).forGetter(StaffData::castSlots)
     ).apply(i, StaffData::new));
 
     public static final StreamCodec<ByteBuf, StaffData> STREAM_CODEC = StreamCodec.composite(
@@ -49,10 +53,12 @@ public record StaffData(List<String> spells, double mana, long manaTick,
             ByteBufCodecs.VAR_LONG, StaffData::readyTick,
             ByteBufCodecs.VAR_INT, StaffData::swings,
             ByteBufCodecs.LONG, StaffData::swingTick,
+            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), StaffData::castSlots,
             StaffData::new);
 
     public StaffData {
         spells = List.copyOf(spells);
+        castSlots = List.copyOf(castSlots);
     }
 
     /** Mana right now, after regenerating since it was last recorded. */
@@ -83,17 +89,17 @@ public record StaffData(List<String> spells, double mana, long manaTick,
         boolean fired = !result.emissions().isEmpty();
         return new StaffData(spells, result.manaLeft(), gameTime, next.pos(), next.rechargeAcc(),
                 gameTime + Math.max(1, result.waitTicks()),
-                fired ? swings + 1 : swings, fired ? gameTime : swingTick);
+                fired ? swings + 1 : swings, fired ? gameTime : swingTick, fired ? result.castSlots() : castSlots);
     }
 
     /** Changes the mana only (used by /staff refill). */
     public StaffData withMana(double newMana, long gameTime) {
-        return new StaffData(spells, newMana, gameTime, pos, rechargeAcc, readyTick, swings, swingTick);
+        return new StaffData(spells, newMana, gameTime, pos, rechargeAcc, readyTick, swings, swingTick, castSlots);
     }
 
     /** New spell row. The staff goes back to the start of the row and forgets collected recharge. */
     public StaffData withSpells(List<String> newSpells) {
-        return new StaffData(newSpells, mana, manaTick, 0, 0, readyTick, swings, swingTick);
+        return new StaffData(newSpells, mana, manaTick, 0, 0, readyTick, swings, swingTick, List.of());
     }
 
     /** Sets one slot (0-based). The caller checks the index against the staff's capacity. */
@@ -108,6 +114,6 @@ public record StaffData(List<String> spells, double mana, long manaTick,
 
     /** Back to the start of the row, ready to fire now (used by /staff reset). */
     public StaffData reset() {
-        return new StaffData(spells, mana, manaTick, 0, 0, 0L, swings, swingTick);
+        return new StaffData(spells, mana, manaTick, 0, 0, 0L, swings, swingTick, List.of());
     }
 }

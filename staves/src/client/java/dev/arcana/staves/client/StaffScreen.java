@@ -154,6 +154,10 @@ public final class StaffScreen extends Screen {
         double x = event.x();
         double y = event.y();
         int slot = slotAt(x, y);
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && held == null && overControls(x, y)) {
+            ControlOptions.setLeftClickCasts(!ControlOptions.leftClickCasts());
+            return true;
+        }
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (held != null) {
                 cancelHeld();
@@ -290,6 +294,14 @@ public final class StaffScreen extends Screen {
         g.fill(left, top, left + panelW, top + panelH, PANEL);
         g.outline(left, top, panelW, panelH, SLOT_EDGE);
         g.text(font, s.tier().displayName(), left + 8, top + 8, GOLD);
+        String controls = controlsLabel();
+        int cw = font.width(controls);
+        ctlX = left + panelW - 8 - cw;
+        ctlY = top + 6;
+        ctlW = cw + 4;
+        boolean overCtl = overControls(mouseX, mouseY);
+        g.fill(ctlX - 2, ctlY - 1, ctlX + ctlW - 2, ctlY + 11, overCtl ? 0x60FFFFFF : 0x30FFFFFF);
+        g.text(font, controls, ctlX, ctlY + 1, overCtl ? WHITE : GREY);
 
         int y = top + 26;
         int x = left + 8;
@@ -335,6 +347,22 @@ public final class StaffScreen extends Screen {
                 g.setTooltipForNextFrame(font, tooltip(hover), Optional.empty(), mouseX, mouseY);
             }
         }
+    }
+
+    // ---- controls toggle (header, top right) ----
+
+    private int ctlX;
+    private int ctlY;
+    private int ctlW;
+
+    private static String controlsLabel() {
+        return ControlOptions.leftClickCasts()
+                ? "Cast: left click | Aim: right click  [swap]"
+                : "Cast: right click | Aim: left click  [swap]";
+    }
+
+    private boolean overControls(double x, double y) {
+        return ctlW > 0 && x >= ctlX - 2 && x < ctlX + ctlW - 2 && y >= ctlY - 1 && y < ctlY + 11;
     }
 
     private void stat(GuiGraphicsExtractor g, int x, int y, String name, String value) {
@@ -395,6 +423,9 @@ public final class StaffScreen extends Screen {
     }
 
     private static String kindName(SpellDef def) {
+        if (def.trigger() == TriggerKind.TIMER) {
+            return "Projectile with timer";
+        }
         if (def.trigger() != TriggerKind.NONE) {
             return "Projectile with trigger";
         }
@@ -415,8 +446,13 @@ public final class StaffScreen extends Screen {
             lines.add(Component.literal("Casts " + def.draw() + " spells at once"));
         } else if (def.kind() == SpellKind.MODIFIER) {
             lines.add(Component.literal("Changes the next spell"));
+        } else if (def.trigger() == TriggerKind.TIMER) {
+            lines.add(Component.literal("Casts the next spell a moment after it's cast"));
         } else if (def.trigger() != TriggerKind.NONE) {
             lines.add(Component.literal("Casts the next spell where it hits"));
+        }
+        if (!def.description().isEmpty()) {
+            lines.add(Component.literal(def.description()).withColor(GREY));
         }
         if (def.castDelayDelta() != 0) {
             lines.add(Component.literal("Cast delay: " + signed(def.castDelayDelta() / 20.0) + " s"));

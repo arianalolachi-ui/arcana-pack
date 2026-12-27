@@ -27,6 +27,8 @@ public class ArcanaStaves implements ModInitializer {
         SetStaffSpellsPayload.init();
         dev.arcana.staves.network.SparkArcPayload.init();
         dev.arcana.staves.registry.ModParticles.init();
+        dev.arcana.staves.registry.ModSounds.init();
+        dev.arcana.staves.network.CastPayload.init();
         dev.arcana.staves.dev.DevTestStaff.init(); // dev client: a staff with every spell on each join
         LOGGER.info("Arcana: Staves loaded");
     }

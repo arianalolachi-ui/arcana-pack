@@ -46,6 +46,10 @@ public final class StaffCommands {
     // 26.4: custom suggestions must be wrapped in a vanilla CustomSuggestion (a bare lambda is refused on load).
     private static final SuggestionProvider<CommandSourceStack> SPELL_SUGGESTIONS = SuggestionProviders.serverOnly(
             (server, ctx, builder) -> SuggestionContext.suggest(Spells.ids(), builder));
+    /** Skins the item definitions know (tools/generate_assets.py writes their cases); "default" resets. */
+    public static final List<String> SKINS = List.of("default", "vaelen");
+    private static final SuggestionProvider<CommandSourceStack> SKIN_SUGGESTIONS = SuggestionProviders.serverOnly(
+            (server, ctx, builder) -> SuggestionContext.suggest(SKINS, builder));
 
     private record Held(ServerPlayer player, ItemStack stack, StaffItem item) {
     }
@@ -67,6 +71,7 @@ public final class StaffCommands {
                 .then(Commands.literal("reset").executes(StaffCommands::reset))
                 .then(Commands.literal("skin")
                         .then(Commands.argument("name", StringArgument.word())
+                                .suggests(SKIN_SUGGESTIONS)
                                 .executes(StaffCommands::skin)))
                 .then(Commands.literal("set")
                         .then(Commands.argument("slot", IntegerArgument.integer(1, 12))
@@ -203,7 +208,8 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        String name = StringArgument.getString(ctx, "name");
+        // Skin names in the item definitions are lower case; "Vaelen" and "vaelen" are the same skin.
+        String name = StringArgument.getString(ctx, "name").toLowerCase(java.util.Locale.ROOT);
         if (name.equals("default")) {
             h.stack().remove(DataComponents.CUSTOM_MODEL_DATA);
             ctx.getSource().sendSuccess(() -> Component.literal("Staff skin reset."), false);

@@ -185,6 +185,19 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
 - **Modifiers draw one more spell** after themselves; multicasts draw N. Both feed the same shot.
 - **Trigger payloads are a new shot with fresh modifiers.** If the deck is empty when a payload is drawn, the
   payload wraps around to the start of the deck.
+- **Spell sounds** (checked 2026-12-13 in the spark and fire bolt projectile files). Each projectile type has its own
+  sound group (an `AudioComponent` with an event root in a compiled sound bank); the engine plays events from it
+  when the projectile is created and when it hits or dies. The audio itself is in the bank and was not opened. Ours
+  copies only the structure: a cast and an impact sound per spell family, synthesized from scratch by
+  `tools/generate_sounds.py` (`registry/ModSounds`). Which events Noita plays exactly (flight loops?) still needs an
+  in-game listen.
+- **Where a trigger's payload goes** (checked 2026-12-13, `add_projectile_trigger_hit_world` in
+  `data/scripts/gun/gun.lua`, and the spark/fire bolt projectile files). The scripts only say that the payload is a
+  fresh shot drawn when the bolt is made; where it appears and which way it flies are decided in the compiled engine.
+  We assume it starts where the bolt hit and keeps the bolt's direction. Both bolts die on any collision and never
+  bounce, so a payload released at a wall hits the same wall at once. Still needs an in-game test (add it to the
+  timing bench mod). Ours: `cast/Bolt.firePayload`; a flash, a burst in the payload's colour and a chime mark the
+  release, so the payload stays visible even when it dies at once.
 - **Wrap-around, in detail** (re-read 2026-12-12, `draw_action`, `draw_actions`, `_handle_reload` in
   `data/scripts/gun/gun.lua`; confirmed from the scripts, still worth one look in game). Every draw that a spell asks
   for (modifier, multicast, trigger payload) allows a refill; the shot's own first draw does not. When such a draw
@@ -241,3 +254,14 @@ place. This is what the engine and item now do (section 3).
 - Not checked in game: that holding right-click really repeats at the cast delay (client use state, `onUseTick`), that
   the re-equip dip is gone, and that the held staff does not slow or stop sprinting.
 - Hold-pose transforms and the `custom_model_data` item-definition format are unverified in game.
+
+- **Second spell batch (2026-12-13, from `data/scripts/gun/gun_actions.lua`, confirmed from the scripts; numbers are
+  ours).** Add Trigger / Add Timer (`ADD_TRIGGER`, `ADD_TIMER`): look ahead past modifiers to the next projectile,
+  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours is a
+  modifier that gives the next projectile a trigger and is used up by it; same outcome for ordinary rows. Not
+  checked: whether Noita charges the skipped projectile's mana. Scatter spells (`SCATTER_2`...) are multicasts that
+  also add spread. Add Mana (`MANA_REDUCE`) is a modifier with negative mana cost and a little cast delay. Chainsaw
+  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, by our reading; needs an in-game
+  check) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
+  knowledge, not found in the scripts; needs a check). Bounce adds bounces; Explosive Projectile adds explosion
+  radius and slows the shot; Accelerating Shot starts slow and speeds up.

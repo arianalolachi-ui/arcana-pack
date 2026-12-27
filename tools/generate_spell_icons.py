@@ -201,6 +201,202 @@ def triple_spell(img):
     bolts(img, 3)
 
 
+
+def timer_mark(img):
+    """A small clock in the bottom-right corner: 'casts the next spell a moment later'."""
+    for x, y in [(12, 10), (13, 10), (14, 11), (14, 12), (14, 13), (13, 14), (12, 14), (11, 13), (11, 12), (11, 11)]:
+        put(img, [(x, y)], rgb(0xFFD27A))
+    put(img, [(12, 11), (12, 12), (13, 12)], rgb(0xFFFFFF))
+
+
+@icon
+def spark_bolt_timer(img):
+    spark(img, -1, 0, 0.92)
+    timer_mark(img)
+
+
+@icon
+def magic_arrow(img):
+    line(img, 2, 13, 12, 3, rgb(0xDDEBFF), 1)
+    line(img, 3, 13, 13, 3, rgb(0xFFFFFF), 1)
+    put(img, [(13, 2), (12, 2), (14, 2), (13, 3), (13, 4), (11, 2)], rgb(0xFFFFFF))
+    put(img, [(10, 3), (13, 6)], rgb(0xA8C8FF))
+    for x, y in [(2, 11), (1, 12), (4, 14), (5, 13), (2, 14)]:
+        put(img, [(x, y)], rgb(0x7FA8FF))
+
+
+@icon
+def bouncing_burst(img):
+    col = rgb(0xC8FF5A)
+    pts = [(1, 3), (5, 12), (9, 4), (12, 11)]
+    for a, b in zip(pts, pts[1:]):
+        line(img, *a, *b, rgb(0x6E9A2A))
+    for x, y in pts[1:3]:
+        put(img, [(x, y)], rgb(0xFFFFFF))
+    disc(img, 12.5, 11, 2.2, col)
+    put(img, [(12, 10)], rgb(0xFFFFFF))
+
+
+@icon
+def bomb(img):
+    disc(img, 7, 9, 5, rgb(0x2E2E3A))
+    disc(img, 6, 8, 3, rgb(0x4A4A5C))
+    put(img, [(5, 7), (5, 6)], rgb(0x8A8AA0))
+    line(img, 9, 4, 11, 2, rgb(0xB08850))
+    put(img, [(12, 1), (13, 2), (12, 2)], rgb(0xFFB040))
+    put(img, [(13, 1)], rgb(0xFFF0A0))
+
+
+@icon
+def chainsaw(img):
+    for x in range(2, 14):
+        put(img, [(x, 6), (x, 9)], rgb(0xB8BCC8))
+        put(img, [(x, 7), (x, 8)], rgb(0x7A7E8A))
+    for x in range(2, 14, 2):
+        put(img, [(x, 5), (x + 1, 10)], rgb(0xFFFFFF))
+    for x in range(0, 3):
+        put(img, [(x, 6), (x, 7), (x, 8), (x, 9)], rgb(0xD84A2A))
+    put(img, [(14, 7), (14, 8)], rgb(0xB8BCC8))
+
+
+@icon
+def digging_bolt(img):
+    for y in range(9, 15):
+        for x in range(0, 16):
+            if (x + y) % 5:
+                put(img, [(x, y)], rgb(0x8A6A3A if (x * 3 + y) % 7 else 0x6A4E2A))
+    disc(img, 8, 10, 2.6, (0, 0, 0, 0))
+    line(img, 8, 1, 8, 8, rgb(0xE8C890), 2)
+    put(img, [(7, 9), (8, 9), (9, 9)], rgb(0xFFF0C0))
+    for x, y in [(4, 7), (12, 6), (5, 5), (11, 8)]:
+        put(img, [(x, y)], rgb(0xB08850))
+
+
+@icon
+def teleport_bolt(img):
+    disc(img, 8, 8, 6, rgb(0x3A1A6A))
+    disc(img, 8, 8, 4.6, rgb(0x6A3AC0))
+    disc(img, 8, 8, 3, rgb(0x9B5CFF))
+    disc(img, 8, 8, 1.5, rgb(0x1A0A30))
+    put(img, [(3, 5), (12, 11), (5, 12), (11, 3)], rgb(0xE0C8FF))
+
+
+@icon
+def bounce(img):
+    line(img, 0, 13, 15, 13, rgb(0x8A6A3A))
+    pts = [(1, 2), (6, 12), (11, 4)]
+    for a, b in zip(pts, pts[1:]):
+        line(img, *a, *b, rgb(0xC8FF5A))
+    put(img, [(6, 12)], rgb(0xFFFFFF))
+    arrow_right(img, 4, 11, 14, rgb(0xC8FF5A), 2)
+
+
+@icon
+def homing(img):
+    for x, y in [(11, 2), (12, 3), (13, 4), (13, 5), (12, 6), (11, 7), (10, 6), (9, 5), (9, 4), (10, 3)]:
+        put(img, [(x, y)], rgb(0xFF6A6A))
+    put(img, [(11, 4), (11, 5)], rgb(0xFFFFFF))
+    pts = [(1, 14), (2, 10), (5, 8), (8, 6)]
+    for a, b in zip(pts, pts[1:]):
+        line(img, *a, *b, rgb(0x9BE4FF))
+    put(img, [(8, 6), (9, 6)], rgb(0xFFFFFF))
+
+
+@icon
+def accelerating_shot(img):
+    for i, col in enumerate((0x3A6A8A, 0x4F95B8, 0x6CC4E6, 0x9BE4FF)):
+        x = 1 + i * 3
+        line(img, x, 7, x + i, 7, rgb(col))
+        line(img, x, 8, x + i, 8, rgb(col))
+    for i in range(4):
+        put(img, [(12 + i // 2, 4 + i), (12 + i // 2, 11 - i)], rgb(0xFFFFFF))
+
+
+@icon
+def explosive_projectile(img):
+    pts = [(8, 1), (9, 5), (13, 3), (11, 7), (15, 8), (11, 9), (13, 13), (9, 11), (8, 15), (7, 11), (3, 13),
+           (5, 9), (1, 8), (5, 7), (3, 3), (7, 5)]
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        line(img, *a, *b, rgb(0xFF7A2A))
+    disc(img, 8, 8, 3, rgb(0xFFC040))
+    disc(img, 8, 8, 1.5, rgb(0xFFF4C0))
+
+
+@icon
+def critical_plus(img):
+    for x, y in [(8, 1), (8, 2), (8, 3), (8, 13), (8, 14), (1, 8), (2, 8), (3, 8), (13, 8), (14, 8),
+                 (3, 3), (4, 4), (12, 12), (11, 11), (12, 3), (11, 4), (3, 12), (4, 11)]:
+        put(img, [(x, y)], rgb(0xFFE070))
+    disc(img, 8, 8, 2.6, rgb(0xFF4A4A))
+    put(img, [(7, 7)], rgb(0xFFFFFF))
+
+
+@icon
+def fire_trail(img):
+    for i, (x, y) in enumerate([(2, 12), (5, 11), (8, 10), (11, 9)]):
+        put(img, [(x, y), (x, y - 1), (x + 1, y)], rgb(0xFF8A1F if i % 2 else 0xD8361A))
+        put(img, [(x, y - 2)], rgb(0xFFE066))
+    disc(img, 13, 6, 2, rgb(0xFFE070))
+    put(img, [(13, 5)], rgb(0xFFFFFF))
+    line(img, 0, 14, 15, 14, rgb(0x6A4E2A))
+
+
+@icon
+def add_trigger(img):
+    for x in range(2, 9):
+        put(img, [(x, 5), (x, 6)], rgb(0xB8FF7A))
+    for y in range(2, 10):
+        put(img, [(5, y), (6, y)], rgb(0xB8FF7A))
+    trigger_mark(img)
+
+
+@icon
+def add_timer(img):
+    for x in range(2, 9):
+        put(img, [(x, 5), (x, 6)], rgb(0xFFD27A))
+    for y in range(2, 10):
+        put(img, [(5, y), (6, y)], rgb(0xFFD27A))
+    timer_mark(img)
+
+
+@icon
+def add_mana(img):
+    for y in range(3, 14):
+        half = {3: 0, 4: 1, 5: 1, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4, 11: 4, 12: 3, 13: 2}[y]
+        for x in range(8 - half, 9 + half):
+            put(img, [(x - 1, y)], rgb(0x3A7BFF if x > 8 else 0x6FA8FF))
+    put(img, [(6, 8), (6, 9)], rgb(0xD8E8FF))
+    for x, y in [(12, 2), (12, 3), (12, 4), (11, 3), (13, 3)]:
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+def fan(img, n):
+    angles = {2: (-0.35, 0.35), 3: (-0.5, 0.0, 0.5)}[n]
+    import math
+    for a in angles:
+        x = 2 + 11 * math.cos(a)
+        y = 8 + 11 * math.sin(a)
+        line(img, 2, 8, round(x * 0.85), round(y * 0.85 + 8 * 0.15), rgb(0xC89A30))
+        disc(img, round(x * 0.85), round(y * 0.85 + 8 * 0.15), 1.6, rgb(0xFFE070))
+
+
+@icon
+def quadruple_spell(img):
+    for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)):
+        disc(img, x, y, 2.2, rgb(0xFFE070))
+        put(img, [(x - 1, y - 1)], rgb(0xFFFFFF))
+
+
+@icon
+def double_scatter(img):
+    fan(img, 2)
+
+
+@icon
+def triple_scatter(img):
+    fan(img, 3)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     custom = {p.stem: p for p in CUSTOM.glob("*.png")} if CUSTOM.is_dir() else {}

@@ -1,0 +1,11 @@
+bark.png: bark texture for staff skins (cropped, relit, recoloured and resized from a photo).
+
+Source photo: "Pine bark.jpg" by Fir0002/Flagstaffotos
+  https://commons.wikimedia.org/wiki/File:Pine_bark.jpg
+Licence: Creative Commons Attribution-NonCommercial 3.0 Unported (CC BY-NC 3.0)
+  https://creativecommons.org/licenses/by-nc/3.0/
+
+This texture, and the staff textures built from it (for example
+staves/src/main/resources/assets/arcana_staves/textures/item/mesh/skin_vaelen.png), are adaptations of that
+photo and are shared under the same terms: credit "Fir0002/Flagstaffotos", non-commercial use only.
+They are not covered by the rest of this repository's terms.

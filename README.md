@@ -107,7 +107,22 @@ world loads), so `/staff` now uses `IntegerArgument`, `StringArgument`, `Suggest
 `Commands.hasPermission`. `./gradlew :staves:runLoadCheck` starts Fabric's headless game-test server, which creates a
 world with the mod and exits: run it after any change to commands, registration or join handlers.
 
+On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
+casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
+in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client.json`); the HUD's gold casting
+highlight and dotted next-spell outline; and the flash, burst and chime where a trigger releases its payload.
+
 Still unverified (needs a game run):
+- The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
+  skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
+  shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
+  and two tassels bent by cloth physics (`client/TasselPhysics`,
+  bent in `client/mesh/MeshStaffRenderer`). The physics assumes the staff is upright and faces where the player
+  faces; directions may need flipping once seen.
+- Spell sounds (`registry/ModSounds`, made by `tools/generate_sounds.py`): a cast sound per spell family in each
+  shot, an impact sound per hit; a trigger's payload plays its own cast sound where it is released; at most 8 start per tick.
+- The swing stroke (`client/StaffSwing`, drawn each frame through Fabric's `LevelRenderEvents.COLLECT_SUBMITS`): a
+  smooth white crescent, thick in the middle and tapering at both ends, plus a quiet swish per swing.
 - The dev test staff given on join; spark bolts drawn as small lightning on each client (`SparkArcPayload` +
   `client/SparkArcs`); the held-staff sparkle placed at the crystal (`client/StaffAmbient`); the slimmer staff models
   (`SLIM` in `tools/generate_assets.py`)
@@ -127,6 +142,15 @@ Still unverified (needs a game run):
 - The swing angles and trail size are first guesses to tune by eye
 - Hold-to-fire: that holding right-click repeats at the cast delay, that there is no re-equip dip on each shot, and that
   holding does not slow you down (all three were written against the 26.3 jar but never run)
+
+- Second batch of spells (2026-12-13), engine rules self-tested, in-game behaviour not yet: Magic Arrow,
+  Bouncing Burst, Bomb, Chainsaw, Digging Bolt, Teleport Bolt, Spark Bolt with Timer; modifiers Bounce, Homing,
+  Accelerating Shot, Explosive Projectile, Critical Plus, Fire Trail, Add Trigger, Add Timer, Add Mana; multicasts
+  Quadruple Spell, Double/Triple Scatter Spell. Explosions and digging break blocks.
+- Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
+- Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
+  three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
+  thick. (The ring rotation was reported to jerk at points; still to fix, with a different spin direction per ring.)
 
 ## Known limits (Phase 1)
 
@@ -150,6 +174,13 @@ python3 tools/generate_assets.py              # adds every skin to the staff ite
 
 The engine is unaffected. Expect renamed methods in the glue. 26.4 makes Vulkan the default graphics API,
 and Iris does not support Vulkan, so set Graphics API to OpenGL if you use Iris shaders. See `docs/DESIGN.md`, section 8.
+
+## Credits
+
+- Bark texture of the Vaelen staff skin: adapted from the photo "Pine bark.jpg" by **Fir0002/Flagstaffotos**
+  (https://commons.wikimedia.org/wiki/File:Pine_bark.jpg), licensed CC BY-NC 3.0. The adapted textures
+  (`art/staves/textures/bark.png` and `textures/item/mesh/skin_vaelen.png` in the mod) keep that licence:
+  non-commercial use only. See `art/staves/textures/bark.LICENSE.txt`.
 
 ## Names
 

@@ -1,0 +1,122 @@
+package dev.arcana.staves.client;
+
+import dev.arcana.staves.cast.McUtil;
+import dev.arcana.staves.cast.StaffGeometry;
+import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.Shot;
+import dev.arcana.staves.engine.ShotResult;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.registry.ModComponents;
+import dev.arcana.staves.registry.ModParticles;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The aim preview: while the aim button is held, a dotted line along the path the next shot's bolt(s) would take,
+ * and a ring where they would hit a block. Worked out on the client with the same engine and bolt motion as the
+ * server (cast/Bolt): the next shot is played on a copy of the staff's state (Shot is a pure function), and each
+ * bolt is stepped tick by tick with its speed, lifetime and gravity. Staff spread is left out (the line shows the
+ * aim, not the scatter), and so are entities in the way.
+ *
+ * <p>Bounded: at most {@link #MAX_DOTS} dots a tick, and at most {@link #MAX_PATHS} distinct paths per shot.
+ */
+public final class AimPreview {
+
+    private static final double SPACING = 0.55;  // blocks between dots
+    private static final double FIRST_DOT = 0.5; // keep the first dot off the crystal
+    private static final int MAX_DOTS = 140;
+    private static final int MAX_PATHS = 3;
+    private static final int NOT_READY_ALPHA = 0x70;
+    private static final int READY_ALPHA = 0xE0;
+
+    private AimPreview() {
+    }
+
+    public static void tick(Minecraft mc, Player player, ItemStack stack, StaffItem staff) {
+        ClientLevel level = mc.level;
+        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        List<SpellDef> deck = Spells.deck(data.spells());
+        if (level == null || deck.isEmpty()) {
+            return;
+        }
+        StaffStats stats = staff.tier().stats();
+        long now = level.getGameTime();
+        ShotResult shot = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now));
+        int alpha = data.isReady(now) ? READY_ALPHA : NOT_READY_ALPHA;
+        Vec3 origin = StaffGeometry.castOrigin(player);
+        Vec3 aim = StaffGeometry.aimFrom(player, origin);
+
+        int[] dots = {0};
+        List<String> drawn = new ArrayList<>();
+        for (Emission e : shot.emissions()) {
+            BoltParams p = e.spell().bolt();
+            if (p == null) {
+                continue;
+            }
+            Mods m = e.mods();
+            double speed = p.speed() * m.speedMult();
+            int life = Math.max(1, (int) Math.round(p.lifetimeTicks() * m.lifetimeMult()));
+            String key = speed + "/" + life + "/" + p.gravity();
+            if (drawn.contains(key)) {
+                continue; // a multicast of the same bolt follows the same line
+            }
+            drawn.add(key);
+            int rgb = McUtil.releaseColour(p.particle());
+            path(level, player, origin, aim.scale(speed), life, p.gravity(), alpha << 24 | rgb, dots);
+            if (drawn.size() >= MAX_PATHS) {
+                break;
+            }
+        }
+    }
+
+    private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, double gravity,
+                             int argb, int[] dots) {
+        ColorParticleOption dot = ColorParticleOption.create(ModParticles.AIM_DOT, argb);
+        Vec3 pos = origin;
+        double untilNext = FIRST_DOT;
+        for (int t = 0; t < life && dots[0] < MAX_DOTS; t++) {
+            Vec3 to = pos.add(vel);
+            BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player));
+            boolean blocked = hit.getType() != HitResult.Type.MISS;
+            Vec3 end = blocked ? hit.getLocation() : to;
+            Vec3 seg = end.subtract(pos);
+            double len = seg.length();
+            if (len > 1.0e-6) {
+                Vec3 dir = seg.scale(1.0 / len);
+                double along = untilNext;
+                while (along <= len && dots[0] < MAX_DOTS) {
+                    Vec3 d = pos.add(dir.scale(along));
+                    level.addAlwaysVisibleParticle(dot, d.x, d.y, d.z, 0, 0, 0);
+                    dots[0]++;
+                    along += SPACING;
+                }
+                untilNext = along - len;
+            }
+            if (blocked) {
+                Vec3 mark = end.subtract(vel.normalize().scale(0.05));
+                level.addAlwaysVisibleParticle(ColorParticleOption.create(ModParticles.AIM_MARK, argb),
+                        mark.x, mark.y, mark.z, 0, 0, 0);
+                return;
+            }
+            pos = end;
+            vel = vel.add(0.0, -gravity, 0.0);
+        }
+    }
+}

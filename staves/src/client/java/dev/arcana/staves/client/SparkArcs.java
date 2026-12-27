@@ -7,22 +7,32 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Draws spark bolts as small lightning: each tick's path becomes a jagged streak of tiny bright dust, kinked
- * sideways at a few points and sometimes forking, with a light blue head. Small dust lives only a few ticks, so the
+ * sideways at a few points and sometimes forking, with a violet-blue head shedding electric sparks. Small dust lives only a few ticks, so the
  * streak flickers and fades behind the bolt like an arc. An impact throws a few short arcs out from the hit.
  *
  * <p>Bounded (rule 6): at most {@link #ARC_BUDGET} streaks are drawn per client tick, however many bolts fly.
  */
 public final class SparkArcs {
 
-    private static final ParticleOptions CORE = new DustParticleOptions(0xEAF8FF, 0.22f);
-    private static final ParticleOptions FORK = new DustParticleOptions(0xCFEFFF, 0.17f);
-    private static final ParticleOptions HEAD = new DustParticleOptions(0x7FD8FF, 0.38f);
+    // Electric colours (not pale blue, which reads as frost): a white-hot yellowish core that flickers with a
+    // violet one, yellow forks, a violet-blue glow round a white head.
+    private static final ParticleOptions CORE = new DustParticleOptions(0xFFF6C8, 0.30f);
+    private static final ParticleOptions CORE_FLICKER = new DustParticleOptions(0xD9C8FF, 0.30f);
+    private static final ParticleOptions FORK = new DustParticleOptions(0xFFE04A, 0.22f);
+    private static final ParticleOptions HEAD = new DustParticleOptions(0x9A7CFF, 0.70f);
+    private static final ParticleOptions HEAD_CORE = new DustParticleOptions(0xFFFFFF, 0.40f);
+
+    /** Flying sparks (vanilla electric spark) per tick from the head, and on impact. */
+    private static final int SPARKS_PER_TICK = 2;
+    private static final int SPARKS_ON_IMPACT = 10;
+    private static final double SPARK_SPEED = 0.18;
 
     private static final double KINK_EVERY = 0.35;  // blocks between kinks
     private static final double KINK_SIZE = 0.13;   // max sideways jump at a kink
@@ -55,10 +65,22 @@ public final class SparkArcs {
                 streak(level, r, to, to.add(randomUnit(r).scale(0.35 + r.nextDouble() * 0.3)), FORK, false);
             }
             level.addParticle(HEAD, to.x, to.y, to.z, 0, 0, 0);
+            sparks(level, r, to, SPARKS_ON_IMPACT, SPARK_SPEED * 1.5);
             return;
         }
-        streak(level, r, from, to, CORE, true);
+        streak(level, r, from, to, r.nextInt(3) == 0 ? CORE_FLICKER : CORE, true);
+        sparks(level, r, to, SPARKS_PER_TICK, SPARK_SPEED);
+        // A large blue head with a white-hot centre: where the bolt is, easy to follow.
         level.addParticle(HEAD, to.x, to.y, to.z, 0, 0, 0);
+        level.addParticle(HEAD_CORE, to.x, to.y, to.z, 0, 0, 0);
+    }
+
+    /** Small electric sparks shooting out in random directions. */
+    private static void sparks(ClientLevel level, ThreadLocalRandom r, Vec3 at, int count, double speed) {
+        for (int i = 0; i < count; i++) {
+            Vec3 v = randomUnit(r).scale(speed * (0.5 + r.nextDouble()));
+            level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, v.x, v.y, v.z);
+        }
     }
 
     /** A jagged line of dust from {@code a} to {@code b}; with {@code mayFork}, sometimes a short side branch. */

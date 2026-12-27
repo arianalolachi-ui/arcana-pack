@@ -121,6 +121,8 @@ public final class EngineSelfTest {
             check(e.payload().get(0).spell().id().equals("fire_bolt"), "e: payload is the fire bolt");
             check(Math.abs(r.totalSpent - 22) < 1e-9, "e: spends 22 mana but spent " + r.totalSpent);
             check(r.readyAgainAt == 30, "e: ready again at 30 but got " + r.readyAgainAt);
+            check(r.shots.get(0).result().castSlots().equals(List.of(0, 1)),
+                    "e: the shot reports slots 0 and 1 as cast, got " + r.shots.get(0).result().castSlots());
         }
         // (f) Modifiers before a trigger do not leak into its payload.
         {
@@ -302,6 +304,9 @@ public final class EngineSelfTest {
             check(e.spell().id().equals("spark_bolt_trigger") && e.payload().size() == 1
                     && e.payload().get(0).spell().id().equals("spark_bolt"), "z2: the trigger's payload is the wrapped spark");
             check(last.reloaded(), "z2: and the staff recharges");
+            check(last.castSlots().equals(List.of(1, 0)),
+                    "z2: cast slots are the trigger then the wrapped slot, got " + last.castSlots());
+            check(r.shots.get(0).result().castSlots().equals(List.of(0)), "z2: the first shot cast slot 0 only");
         }
         // (z3) Multicast last: draws both earlier spells.
         {
@@ -356,6 +361,81 @@ public final class EngineSelfTest {
             ShotResult s2 = Shot.fire(BASE, d, s1.next(), s1.manaLeft());
             check(s2.reloaded() && s2.waitTicks() == 30 + 15 + 15,
                     "z9: base 30 + 15 (first pull) + 15 (wrapped) = 60 but got " + s2.waitTicks());
+        }
+
+        // ---- Second batch of spells (2026-12-13) ----
+        // (n1) Add Trigger gives the next projectile a hit trigger; the spell after it becomes the payload.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "spark_bolt", "fire_bolt"), WandState.START, 100);
+            check(s.emissions().size() == 1, "n1: one emission, got " + s.emissions().size());
+            Emission e = s.emissions().get(0);
+            check(e.spell() == Spells.SPARK_BOLT && e.trigger() == TriggerKind.HIT,
+                    "n1: the spark carries a hit trigger");
+            check(e.payload().size() == 1 && e.payload().get(0).spell() == Spells.FIRE_BOLT,
+                    "n1: its payload is the fire bolt");
+            check(e.mods().addTrigger() == TriggerKind.NONE, "n1: the added trigger is used up");
+        }
+        // (n2) Modifiers between Add Trigger and the projectile still apply to it.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "damage_plus", "spark_bolt", "fire_bolt"),
+                    WandState.START, 100);
+            Emission e = s.emissions().get(0);
+            check(e.trigger() == TriggerKind.HIT && Math.abs(e.mods().damageAdd() - 3.0) < 1e-9
+                    && e.payload().size() == 1, "n2: damage plus applies to the triggered spark");
+        }
+        // (n3) Add Trigger is used by one projectile only: in a double spell the second projectile has no trigger.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "double_spell", "spark_bolt", "fire_bolt", "arcane_orb"),
+                    WandState.START, 100);
+            List<TriggerKind> kinds = s.emissions().stream().map(Emission::trigger).toList();
+            check(kinds.equals(List.of(TriggerKind.HIT, TriggerKind.NONE)),
+                    "n3: first projectile triggered, second not: " + kinds);
+        }
+        // (n4) A "with timer" spell has a timer trigger and draws the next spell as its payload.
+        {
+            ShotResult s = Shot.fire(BASE, deck("spark_bolt_timer", "fire_bolt"), WandState.START, 100);
+            Emission e = s.emissions().get(0);
+            check(e.trigger() == TriggerKind.TIMER && e.payload().size() == 1, "n4: timer spark with a payload");
+            ShotResult t2 = Shot.fire(BASE, deck("add_timer", "spark_bolt", "fire_bolt"), WandState.START, 100);
+            check(t2.emissions().get(0).trigger() == TriggerKind.TIMER, "n4: Add Timer gives a timer trigger");
+        }
+        // (n5) A spell's own trigger wins over an added one.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_timer", "spark_bolt_trigger", "fire_bolt"), WandState.START, 100);
+            check(s.emissions().get(0).trigger() == TriggerKind.HIT, "n5: the spell's own hit trigger is kept");
+        }
+        // (n6) The chainsaw resets the cast delay, the staff's own (10) and earlier spells' included.
+        {
+            ShotResult s = Shot.fire(BASE, deck("damage_plus", "chainsaw", "spark_bolt"), WandState.START, 100);
+            check(!s.reloaded() && s.waitTicks() == 0, "n6: wait 0 after a chainsaw, got " + s.waitTicks());
+            ShotResult s2 = Shot.fire(BASE, deck("chainsaw", "damage_plus", "spark_bolt", "fire_bolt"),
+                    WandState.START, 100);
+            check(s2.waitTicks() == 0, "n6: chainsaw alone: wait 0, got " + s2.waitTicks());
+        }
+        // (n7) Add Mana gives mana: with 0 mana it pays for the spark after it.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_mana", "spark_bolt", "fire_bolt"), WandState.START, 0);
+            check(s.emissions().size() == 1 && s.fizzles() == 0 && Math.abs(s.manaLeft() - 25) < 1e-9,
+                    "n7: 0 + 30 - 5 = 25 mana left, got " + s.manaLeft());
+            check(s.waitTicks() == 10 + 4, "n7: add mana adds 4 ticks of cast delay, got " + s.waitTicks());
+        }
+        // (n8) Scatter spells cast several spells with extra spread; modifiers stack on them.
+        {
+            ShotResult s = Shot.fire(BASE, deck("triple_scatter", "spark_bolt", "spark_bolt", "spark_bolt"),
+                    WandState.START, 100);
+            check(s.emissions().size() == 3 && s.emissions().stream()
+                    .allMatch(e -> Math.abs(e.mods().spreadAddDeg() - 20.0) < 1e-9), "n8: three sparks, +20 spread");
+            ShotResult q = Shot.fire(BASE, deck("quadruple_spell", "spark_bolt", "spark_bolt", "spark_bolt",
+                    "spark_bolt"), WandState.START, 100);
+            check(q.emissions().size() == 4, "n8: quadruple spell casts four");
+        }
+        // (n9) New modifiers reach the projectile and stack.
+        {
+            ShotResult s = Shot.fire(BASE, deck("bounce", "bounce", "homing", "critical_plus", "critical_plus",
+                    "fire_trail", "explosive_projectile", "accelerating_shot", "spark_bolt"), WandState.START, 1000);
+            Mods m = s.emissions().get(0).mods();
+            check(m.bounces() == 20 && m.homing() > 0 && Math.abs(m.critChance() - 0.30) < 1e-9 && m.fireTrail()
+                    && m.explosionAdd() > 0 && m.accel() > 1.0, "n9: bounce x2, homing, crit x2, trail, explosion, accel");
         }
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
