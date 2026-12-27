@@ -158,8 +158,13 @@ Still unverified (needs a game run):
   per turn. The staff's head sits 0.025 blocks lower, because the outer ring now swings past the petals and cut into
   them at the bottom of its bob. Measured on the built mesh with the renderer's maths over the full motion: at most
   0.004 blocks of movement per frame, and nothing touches (closest: the stars and the second ring, 0.002 blocks; the
-  outer ring and the petals, 0.016). Mesh rebuilt (3,900 triangles). In the left hand the player sees the back of
+  outer ring and the petals, 0.016). In the left hand the player sees the back of
   the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
+- A crystal shape for each tier (2026-12-27, `tools/blender/build_staves.py`; picture: `docs/staff_crystals.png`, a
+  Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
+  point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
+  its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 3,964 (limit 4,000).
 - Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
   `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
   each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and

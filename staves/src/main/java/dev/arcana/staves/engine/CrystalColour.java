@@ -32,22 +32,22 @@ public final class CrystalColour {
 
     /** What a spell counts as, with its shade at the bottom and at the top of the crystal (0xRRGGBB, our own). */
     public enum Type {
-        /** Electric sparks: icy cyan. */
-        SPARK(0x1478C8, 0xA8F0FF),
+        /** Electric sparks: bright electric blue. */
+        SPARK(0x1450E0, 0x96DCFF),
         /** Flames, bombs and explosions. */
         FIRE(0xC82A08, 0xFFB45A),
-        /** Frost: almost white, with a blue foot. */
-        ICE(0x7FA8E0, 0xF4FCFF),
+        /** Frost: glacier turquoise. */
+        ICE(0x28A0B4, 0xD2FFF8),
         /** Arcane magic: magenta-violet. */
         ARCANE(0x8A1EB4, 0xF0A0FF),
         /** Teleporting: deep indigo. */
         VOID(0x3416A0, 0x9C84FF),
-        /** Digging and cutting: amber earth. */
-        EARTH(0x6E4218, 0xE6BE78),
+        /** Digging and cutting: warm brown earth. */
+        EARTH(0x6E3C14, 0xDCA864),
         /** Bouncing: acid green. */
         BOUNCE(0x4E8C10, 0xD8FF6E),
-        /** Any other projectile: pale gold light. */
-        LIGHT(0xC89632, 0xFFF6C8);
+        /** Any other projectile: pearl-white light. */
+        LIGHT(0x9CA0CC, 0xFFFFFF);
 
         private final int deep;
         private final int light;
