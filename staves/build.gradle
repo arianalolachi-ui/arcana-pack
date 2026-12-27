@@ -9,6 +9,14 @@ base {
 	archivesName = 'arcana-staves'
 }
 
+// In-world tests of the terrain rules (src/gametest), run by runLoadCheck below. Never part of the mod jar.
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
@@ -16,6 +24,9 @@ loom {
 		"arcana_staves" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
+		}
+		"arcana_staves_gametest" {
+			sourceSet sourceSets.gametest
 		}
 	}
 
@@ -29,10 +40,12 @@ loom {
 			}
 		}
 		// Headless load check: Fabric's game-test server creates a fresh world, loads the mod (commands, payloads,
-		// components, join handlers) and exits; it fails if anything throws while a world loads.
+		// components, join handlers), runs the in-world tests of src/gametest and exits; it fails if anything throws
+		// while the world loads or a test fails.
 		// ./gradlew :staves:runLoadCheck   (no EULA needed: game-test mode does not run a real server)
 		loadCheck {
 			server()
+			source sourceSets.gametest
 			name "Load check (game-test server)"
 			vmArg "-Dfabric-api.gametest"
 			runDir "build/loadcheck"

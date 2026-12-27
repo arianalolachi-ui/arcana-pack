@@ -5,6 +5,9 @@ import dev.arcana.staves.command.StaffCommands;
 import dev.arcana.staves.network.SetStaffSpellsPayload;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
+import dev.arcana.staves.rules.Kick;
+import dev.arcana.staves.rules.NoBlockDrops;
+import dev.arcana.staves.rules.NoHandDigging;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier; // checked against the 26.3 jar
 import org.slf4j.Logger;
@@ -29,6 +32,9 @@ public class ArcanaStaves implements ModInitializer {
         dev.arcana.staves.registry.ModParticles.init();
         dev.arcana.staves.registry.ModSounds.init();
         dev.arcana.staves.network.CastPayload.init();
+        NoBlockDrops.init();
+        NoHandDigging.init();
+        Kick.init();
         dev.arcana.staves.dev.DevTestStaff.init(); // dev client: a staff with every spell on each join
         LOGGER.info("Arcana: Staves loaded");
     }
