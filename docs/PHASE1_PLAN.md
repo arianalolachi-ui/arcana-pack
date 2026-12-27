@@ -104,6 +104,11 @@ The riskiest assumption in the whole pack (DESIGN 7). Build the smallest thing t
 built to be cheap from the start (updated 2026-12-12): Minecraft's own block updates are what's slow, not the
 simulation math, so most of the work never touches them.
 
+**Status 2026-12-27:** built and passing its self-test, build and headless load check; not yet run on a client or
+measured (steps 11 and 12 are open). Different from the list below: seven materials instead of two; the arena is
+`/arcana testbox`; the budget is a time limit (2 ms) plus a cap on block writes (4,096), because writes turned out to
+cost more than cells; liquids move as whole blocks, **without fill levels** until after the first measurement.
+
 1. New Gradle subproject `materials` (`arcana_materials`), same layout as `staves`.
 2. Two test materials as our own blocks: a **powder** (falls, piles at an angle) and a **liquid** (falls, spreads
    sideways, sinks under powder). Not vanilla sand/water: vanilla falling blocks are entities and vanilla fluids have

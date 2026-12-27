@@ -21,6 +21,7 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 | Path | What |
 |---|---|
 | `staves/` | Mod 1: staff + spell engine. `engine/` is pure Java (no Minecraft types); `cast/`, `component/`, `item/`, `registry/`, `command/` are the Minecraft glue; `src/client/` is client-only |
+| `materials/` | Mod 2 (prototype, M5): falling-sand materials. `sim/` is pure Java (no Minecraft types), `world/` connects it to chunks; `src/gametest/` holds checks on real chunks |
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
@@ -39,6 +40,8 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 ./gradlew :staves:engineSelfTest     # same, through Gradle
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod and exits (catches load crashes)
+./gradlew :materials:simSelfTest     # material simulation self-test
+./gradlew :materials:runLoadCheck    # same as the staves one, plus in-world checks; -Parcana.measure runs all box sizes
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
 python tools/generate_sounds.py      # regenerate the synthesized spell sounds (needs numpy, soundfile)
@@ -55,7 +58,7 @@ Use a temp folder outside the repo for `javac` output.
    its content). The unpacked game data lives in `%USERPROFILE%\Noita Reference`, outside the repo.
 3. To check how Noita does something, use the **`noita-reference` skill**. Write findings in your own words in
    `docs/DESIGN.md` section 9, with the source file, the date, and whether it still needs an in-game test.
-4. Keep `engine/` free of Minecraft imports and keep the self-test green; add a check for every rule change.
+4. Keep `engine/` and `sim/` free of Minecraft imports and keep the self-tests green; add a check for every rule change.
 5. The Minecraft glue was written against 26.3 Mojang names and ported to 26.4 on 2026-12-12 (Loom non-remapping). When something is verified in a
    real build or game run, move it from "Still unverified" to "What has been verified" in `README.md`.
 6. Bolts are simulated, not entities; per-tick work must stay bounded (bolt cap, active regions, tick budgets).

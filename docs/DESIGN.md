@@ -162,6 +162,43 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 - Terrain should be generated as a 2.5D-friendly world (wide caves, limited depth) so the "side-on" Noita
   layout stays readable in 3D.
 
+### Materials prototype: measurement (M5)
+
+**Decision: open** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5). It waits for the in-game numbers.
+
+Server side only, measured 2026-12-27 on the dev PC with the headless load check (`-Parcana.measure`): one fake player,
+nothing else going on, default limits (2 ms and 4,096 block writes per tick), rooms 16 deep. "Speed" is how much of full
+speed the materials kept; the limits slow them down, not the server.
+
+| Box | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Speed |
+|---|---|---|---|---|
+| layers 24 | 0.23 / 0.67 / 4.50 | 0.09 / 0.36 / 0.57 | 357 / 2801 | 100% |
+| layers 48 | 0.34 / 1.13 / 1.49 | 0.06 / 0.19 / 0.89 | 1496 / 4119 | 92% |
+| layers 64 | 0.40 / 1.24 / 2.01 | 0.06 / 0.16 / 0.29 | 2071 / 4127 | 75% |
+| water 64 | 0.41 / 1.27 / 2.44 | 0.02 / 0.05 / 0.67 | 454 / 4114 | 99% |
+| fire 64 | 0.18 / 1.26 / 1.97 | 0.03 / 0.14 / 0.94 | 664 / 4106 | 98% |
+| lava 64 | 0.43 / 1.44 / 2.01 | 0.03 / 0.09 / 0.45 | 529 / 4106 | 99% |
+| layers 64 cube | 0.63 / 2.00 / 2.45 | 0.12 / 0.18 / 4.51 | 3846 / 4127 | 16% |
+
+So the write cap, not the simulation, is what slows big scenes. Full cubes gave single slow ticks (up to 134 ms) in one
+run out of two; in the second run the only slow tick inside a run was a garbage collection pause (13 ms).
+
+**Not answered by this, and the reason to measure in game:** what thousands of changed blocks per tick do to a
+client's frame rate, and what two real players cost.
+
+How to measure (new Creative superflat world, windowed, same render distance every time):
+
+1. `/arcana testbox 24`, then 48 and 64; stay close, keep looking at the box, wait for the result row.
+2. The same at 48 with `sand`, `water`, `fire` and `lava`, and `/arcana testbox 64 layers cube` as the stress test.
+3. If the frame rate drops, repeat the worst one with `/arcana sim writes 2048`; if it doesn't, with `8192`.
+4. All of step 1 again with a second player in the world, standing next to you.
+5. Copy the rows from `arcana-materials-results.md` in the game folder to the table below.
+
+(rows go here)
+
+Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
+don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
+
 ## 8. Shaders
 
 - **Iris** loads OptiFine-style shader packs and has builds for 26.1, 26.2 and 26.3, on the **OpenGL** backend.

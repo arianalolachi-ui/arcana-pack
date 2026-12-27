@@ -1,0 +1,791 @@
+package dev.arcana.materials.sim;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A falling-sand cellular automaton over blocks, in its own grid. Pure Java: the world side loads sections through
+ * {@link Source}, calls {@link #tick} once per game tick and writes {@link #changedSections()} back in one go.
+ *
+ * <ul>
+ * <li>Only cells inside a section's dirty box are visited. A cell that moves wakes the cells around it; one that
+ *     cannot move is not visited again until something next to it changes.
+ * <li>A <em>step</em> gives every awake section one update. At most one step starts per tick. When the tick's
+ *     {@link TickBudget} runs out, the step is finished over the next ticks, so everything slows down evenly.
+ * <li>Powders update every step, liquids every 2nd, gases and molten rock every 4th ({@link Material#period()}).
+ * </ul>
+ */
+public final class MaterialSim {
+
+    /** Where grid sections come from. */
+    public interface Source {
+        /**
+         * Fills {@code out} with the {@link Material} ids of a section (index {@link Section#index}).
+         *
+         * @return false if that part of the world is not loaded; the simulation then treats it as solid
+         */
+        boolean load(int sx, int sy, int sz, byte[] out);
+    }
+
+    /** Which sections may move now (those near a player). Others keep their state and wait. */
+    public interface Area {
+        Area EVERYWHERE = (sx, sy, sz) -> true;
+
+        boolean contains(int sx, int sy, int sz);
+    }
+
+    private static final byte AIR = Material.AIR.id();
+    private static final byte WALL = Material.WALL.id();
+    private static final byte WATER = Material.WATER.id();
+    private static final byte LAVA = Material.LAVA.id();
+    private static final byte SMOKE = Material.SMOKE.id();
+    private static final byte STEAM = Material.STEAM.id();
+    private static final byte FLAME = Material.FLAME.id();
+    private static final byte ROCK = Material.ROCK.id();
+
+    // Material properties by id, flattened for the inner loop.
+    private static final int EMPTY = 0;
+    private static final int SOLID = 1;
+    private static final int POWDER = 2;
+    private static final int LIQUID = 3;
+    private static final int GAS = 4;
+    private static final int FIRE = 5;
+    private static final int[] KIND = new int[Material.values().length];
+    private static final int[] DENSITY = new int[KIND.length];
+    private static final int[] SPREAD = new int[KIND.length];
+    private static final int[] FLAMMABILITY = new int[KIND.length];
+    /** Update-rate class (0, 1, 2 for every 1, 2, 4 steps), or -1 for cells that never move. */
+    private static final int[] RATE = new int[KIND.length];
+
+    static {
+        for (Material m : Material.values()) {
+            int i = m.id();
+            KIND[i] = m.kind().ordinal();
+            DENSITY[i] = m.density();
+            SPREAD[i] = m.spread();
+            FLAMMABILITY[i] = m.flammability();
+            RATE[i] = m.moves() ? Integer.numberOfTrailingZeros(m.period()) : -1;
+        }
+    }
+
+    private static final int[] SIDE_X = {1, 0, -1, 0};
+    private static final int[] SIDE_Z = {0, 1, 0, -1};
+    private static final int[] NEXT_X = {0, 0, 1, -1, 0, 0};
+    private static final int[] NEXT_Y = {1, -1, 0, 0, 0, 0};
+    private static final int[] NEXT_Z = {0, 0, 0, 0, 1, -1};
+
+    // How long things last on average, in updates of their own (4 steps for gases, 2 for flames).
+    private static final int SMOKE_LASTS = 30;
+    private static final int STEAM_LASTS = 40;
+    private static final int FLAME_LASTS = 6;
+    private static final int FED_FLAME_LASTS = 12;
+    /** One in this many steam cells turns back into water; the rest is gone. */
+    private static final int STEAM_TO_WATER = 3;
+
+    /** A liquid runs at most this many cells sideways in one update, however far away the drop it found is. */
+    private static final int STRIDE = 4;
+    private static final int CORNER_LOOKS = 2;
+    private static final int SELF = 13;
+    /** Sections nobody used for this many steps are dropped; they load again from the world when needed. */
+    private static final int KEEP_STEPS = 200;
+
+    private final Source source;
+    private final Map<Long, Section> sections = new HashMap<>();
+    private final List<Section> awake = new ArrayList<>();
+    private final List<Section> changedList = new ArrayList<>();
+    /** Stands in for everything that is not loaded: solid, and never written to. */
+    private final Section outside = new Section(0, 0, 0, Long.MIN_VALUE);
+
+    private Section[] pass = new Section[64];
+    private int passSize;
+    private int passNext;
+    private int step;
+    private int random;
+    private TickBudget budget = TickBudget.unlimited();
+
+    private int stepCells;
+    private int lastStepCells;
+
+    // Where look() last looked.
+    private Section at;
+    private int atIndex;
+
+    public MaterialSim(Source source, int seed) {
+        this.source = source;
+        this.random = seed == 0 ? 0x9E3779B9 : seed;
+        Arrays.fill(outside.cells, WALL);
+    }
+
+    // ------------------------------------------------------------------ one tick
+
+    /** Runs the simulation for one game tick, within {@code budget}, in the sections {@code area} contains. */
+    public void tick(TickBudget budget, Area area) {
+        this.budget = budget;
+        if (!runPass()) {
+            return;
+        }
+        beginStep(area);
+        runPass();
+    }
+
+    private void beginStep(Area area) {
+        step++;
+        stepCells = 0;
+        passSize = 0;
+        passNext = 0;
+        for (int i = awake.size() - 1; i >= 0; i--) {
+            Section s = awake.get(i);
+            if (!s.hasWork()) {
+                s.listedAwake = false;
+                awake.set(i, awake.getLast());
+                awake.removeLast();
+            } else if (area.contains(s.sx, s.sy, s.sz)) {
+                if (passSize == pass.length) {
+                    pass = Arrays.copyOf(pass, passSize * 2);
+                }
+                pass[passSize++] = s;
+            }
+        }
+        // Bottom to top, so a column falls as one piece across section borders.
+        Arrays.sort(pass, 0, passSize, Comparator.comparingInt((Section s) -> s.sy).thenComparingLong(s -> s.key));
+        if (step % KEEP_STEPS == 0) {
+            dropUnused();
+        }
+    }
+
+    /** Carries on with the current step. Returns false if the budget ran out first. */
+    private boolean runPass() {
+        while (passNext < passSize) {
+            Section s = pass[passNext];
+            if (s != null && !update(s)) {
+                return false;
+            }
+            pass[passNext++] = null;
+        }
+        if (passSize > 0) {
+            lastStepCells = stepCells;
+            passSize = 0;
+            passNext = 0;
+        } else {
+            lastStepCells = 0;
+        }
+        return true;
+    }
+
+    private boolean update(Section s) {
+        s.lastUsedStep = step;
+        Section.Box b = s.rest;
+        for (int c = 0; c < Section.CLASSES; c++) {
+            if (s.count[c] == 0) {
+                s.box[c].clear();
+            } else if ((step & (1 << c) - 1) == 0) {
+                b.include(s.box[c]);
+                s.box[c].clear();
+            }
+        }
+        if (b.isEmpty()) {
+            return true;
+        }
+        int x0 = b.minX;
+        int x1 = b.maxX;
+        int z0 = b.minZ;
+        int z1 = b.maxZ;
+        int y1 = b.maxY;
+        byte[] cells = s.cells;
+        for (int y = b.minY; y <= y1; y++) {
+            if (budget.timeSpent()) {
+                b.minY = y;
+                return false;
+            }
+            for (int z = z0; z <= z1; z++) {
+                if (budget.countsSpent()) {
+                    b.minY = y; // cells of this layer that already moved are marked, so redoing it is harmless
+                    return false;
+                }
+                int i = Section.index(x0, y, z);
+                for (int x = x0; x <= x1; x++, i++) {
+                    byte id = cells[i];
+                    int rate = RATE[id];
+                    if (rate < 0 || (step & (1 << rate) - 1) != 0 || s.movedIn(step, i)) {
+                        continue;
+                    }
+                    budget.spendCell();
+                    stepCells++;
+                    switch (KIND[id]) {
+                        case POWDER -> powder(s, i, x, y, z, id);
+                        case LIQUID -> {
+                            if (id != LAVA || !lavaReacts(s, i, x, y, z)) {
+                                liquid(s, i, x, y, z, id);
+                            }
+                        }
+                        case GAS -> gas(s, i, x, y, z, id);
+                        default -> flame(s, i, x, y, z);
+                    }
+                }
+            }
+        }
+        b.clear();
+        return true;
+    }
+
+    // ------------------------------------------------------------------ rules
+
+    /** Falls, sinks through liquids at half speed, and slides down slopes steeper than 45 degrees. */
+    private void powder(Section s, int i, int x, int y, int z, byte id) {
+        byte below = look(s, x, y - 1, z);
+        if (gives(id, below)) {
+            if (KIND[below] == LIQUID && (next() & 1) == 0) {
+                stayAwake(s, x, y, z, id);
+            } else {
+                swap(s, i, x, y, z, id, x, y - 1, z, below);
+            }
+            return;
+        }
+        slide(s, i, x, y, z, id);
+    }
+
+    /** Falls, runs down slopes, and looks sideways for a place to fall, or for room if more liquid presses on it. */
+    private void liquid(Section s, int i, int x, int y, int z, byte id) {
+        byte below = look(s, x, y - 1, z);
+        if (gives(id, below)) {
+            swap(s, i, x, y, z, id, x, y - 1, z, below);
+            return;
+        }
+        if (slide(s, i, x, y, z, id)) {
+            return;
+        }
+        int first = next() & 3;
+        int spread = SPREAD[id];
+        int best = spread + 1;
+        int bestSide = -1;
+        for (int k = 0; k < 4; k++) {
+            int side = first + k & 3;
+            for (int d = 1; d < best; d++) {
+                int nx = x + SIDE_X[side] * d;
+                int nz = z + SIDE_Z[side] * d;
+                if (!gives(id, look(s, nx, y, nz))) {
+                    break;
+                }
+                if (gives(id, look(s, nx, y - 1, nz))) {
+                    best = d;
+                    bestSide = side;
+                    break;
+                }
+            }
+        }
+        if (bestSide >= 0) {
+            int run = Math.min(best, STRIDE);
+            int nx = x + SIDE_X[bestSide] * run;
+            int nz = z + SIDE_Z[bestSide] * run;
+            swap(s, i, x, y, z, id, nx, y, nz, look(s, nx, y, nz));
+            return;
+        }
+        // Only liquid at least as heavy presses: otherwise a layer of water under oil would never settle.
+        byte above = look(s, x, y + 1, z);
+        if (KIND[above] == LIQUID && DENSITY[above] >= DENSITY[id]) {
+            for (int k = 0; k < 4; k++) {
+                int side = first + k & 3;
+                int nx = x + SIDE_X[side];
+                int nz = z + SIDE_Z[side];
+                byte there = look(s, nx, y, nz);
+                if (gives(id, there)) {
+                    swap(s, i, x, y, z, id, nx, y, nz, there);
+                    return;
+                }
+            }
+            return;
+        }
+        lookAroundCorners(s, i, x, y, z, id, spread);
+    }
+
+    /**
+     * The straight looks above miss drops that lie diagonally, which would leave water standing in a mound. Before a
+     * cell on an open surface rests, it tries a few random L-shaped looks and runs towards a drop it finds.
+     */
+    private void lookAroundCorners(Section s, int i, int x, int y, int z, byte id, int spread) {
+        boolean open = false;
+        for (int k = 0; k < CORNER_LOOKS; k++) {
+            int r = next();
+            int side = r & 3;
+            int turn = side + ((r & 4) == 0 ? 1 : 3) & 3;
+            int far = 1 + (r >>> 3 & 0xFFFF) % spread;
+            int d = 1;
+            while (d <= far && gives(id, look(s, x + SIDE_X[side] * d, y, z + SIDE_Z[side] * d))) {
+                d++;
+            }
+            far = d - 1;
+            if (far == 0) {
+                continue;
+            }
+            open = true;
+            int cx = x + SIDE_X[side] * far;
+            int cz = z + SIDE_Z[side] * far;
+            for (d = 1; d <= spread; d++) {
+                int nx = cx + SIDE_X[turn] * d;
+                int nz = cz + SIDE_Z[turn] * d;
+                if (!gives(id, look(s, nx, y, nz))) {
+                    break;
+                }
+                if (gives(id, look(s, nx, y - 1, nz))) {
+                    int run = Math.min(far, STRIDE);
+                    nx = x + SIDE_X[side] * run;
+                    nz = z + SIDE_Z[side] * run;
+                    swap(s, i, x, y, z, id, nx, y, nz, look(s, nx, y, nz));
+                    return;
+                }
+            }
+        }
+        if (open && (next() & 3) != 0) {
+            stayAwake(s, x, y, z, id); // a few more looks before it rests
+        }
+    }
+
+    /** Moves one down and one sideways, if both cells on the way give way. */
+    private boolean slide(Section s, int i, int x, int y, int z, byte id) {
+        int first = next() & 3;
+        for (int k = 0; k < 4; k++) {
+            int side = first + k & 3;
+            int nx = x + SIDE_X[side];
+            int nz = z + SIDE_Z[side];
+            if (gives(id, look(s, nx, y, nz))) {
+                byte target = look(s, nx, y - 1, nz);
+                if (gives(id, target)) {
+                    swap(s, i, x, y, z, id, nx, y - 1, nz, target);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Rises, drifts, and fades away; it never sleeps, but it never lasts long either. */
+    private void gas(Section s, int i, int x, int y, int z, byte id) {
+        int r = next();
+        if ((r & 0xFFFF) % (id == SMOKE ? SMOKE_LASTS : STEAM_LASTS) == 0) {
+            boolean condenses = id == STEAM && (r >>> 16 & 0xFF) % STEAM_TO_WATER == 0;
+            become(s, i, x, y, z, condenses ? WATER : AIR);
+            return;
+        }
+        if (look(s, x, y + 1, z) == AIR) {
+            swap(s, i, x, y, z, id, x, y + 1, z, AIR);
+            return;
+        }
+        int side = r >>> 24 & 3;
+        int nx = x + SIDE_X[side];
+        int nz = z + SIDE_Z[side];
+        if (look(s, nx, y, nz) == AIR) {
+            boolean up = look(s, nx, y + 1, nz) == AIR;
+            swap(s, i, x, y, z, id, nx, up ? y + 1 : y, nz, AIR);
+            return;
+        }
+        stayAwake(s, x, y, z, id);
+    }
+
+    /** Lights what burns next to it, dies in water, flickers upwards and burns out, sometimes into smoke. */
+    private void flame(Section s, int i, int x, int y, int z) {
+        boolean fed = false;
+        for (int n = 0; n < 6; n++) {
+            byte other = look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n]);
+            if (other == WATER) {
+                become(s, i, x, y, z, (next() & 3) == 0 ? STEAM : AIR);
+                return;
+            }
+            if (FLAMMABILITY[other] > 0) {
+                fed = true;
+                ignite(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n], other);
+            }
+        }
+        int r = next();
+        if ((r & 0xFFFF) % (fed ? FED_FLAME_LASTS : FLAME_LASTS) == 0) {
+            become(s, i, x, y, z, (r >>> 16 & 1) == 0 ? SMOKE : AIR);
+        } else if ((r >>> 17 & 1) == 0 && look(s, x, y + 1, z) == AIR) {
+            swap(s, i, x, y, z, FLAME, x, y + 1, z, AIR);
+        } else {
+            stayAwake(s, x, y, z, FLAME);
+        }
+    }
+
+    /** Molten rock turns to rock where it touches water (which boils), and lights what burns. */
+    private boolean lavaReacts(Section s, int i, int x, int y, int z) {
+        boolean stay = false;
+        for (int n = 0; n < 6; n++) {
+            int nx = x + NEXT_X[n];
+            int ny = y + NEXT_Y[n];
+            int nz = z + NEXT_Z[n];
+            byte other = look(s, nx, ny, nz);
+            if (other == WATER) {
+                Section t = at;
+                int j = atIndex;
+                put(t, j, STEAM);
+                t.markMoved(step, j);
+                wakeAround(t, nx & 15, ny & 15, nz & 15);
+                become(s, i, x, y, z, ROCK);
+                return true;
+            }
+            if (FLAMMABILITY[other] > 0 && !ignite(s, nx, ny, nz, other)) {
+                stay = true;
+            }
+        }
+        if (stay) {
+            stayAwake(s, x, y, z, LAVA);
+        }
+        return false;
+    }
+
+    private boolean ignite(Section s, int x, int y, int z, byte fuel) {
+        if ((next() >>> 8) % 100 >= FLAMMABILITY[fuel]) {
+            return false;
+        }
+        look(s, x, y, z);
+        Section t = at;
+        put(t, atIndex, FLAME);
+        t.markMoved(step, atIndex);
+        wakeAround(t, x & 15, y & 15, z & 15);
+        return true;
+    }
+
+    /** Turns a cell of {@code s} into something else where it is. */
+    private void become(Section s, int i, int x, int y, int z, byte id) {
+        put(s, i, id);
+        s.markMoved(step, i);
+        wakeAround(s, x, y, z);
+    }
+
+    /** True if a powder or liquid {@code id} can take the place of {@code other}. */
+    private static boolean gives(byte id, byte other) {
+        int kind = KIND[other];
+        return kind == EMPTY || kind >= GAS || kind == LIQUID && DENSITY[other] < DENSITY[id];
+    }
+
+    private int next() {
+        int r = random;
+        r ^= r << 13;
+        r ^= r >>> 17;
+        r ^= r << 5;
+        random = r;
+        return r;
+    }
+
+    // ------------------------------------------------------------------ grid access
+
+    /** The cell at coordinates relative to {@code s} (up to one section away); remembers where it was. */
+    private byte look(Section s, int x, int y, int z) {
+        if (((x | y | z) & ~15) == 0) {
+            at = s;
+        } else {
+            at = near(s, x >> 4, y >> 4, z >> 4);
+        }
+        atIndex = Section.index(x & 15, y & 15, z & 15);
+        return at.cells[atIndex];
+    }
+
+    private Section near(Section s, int dx, int dy, int dz) {
+        int n = SELF + dx + dz * 3 + dy * 9;
+        Section found = s.near[n];
+        if (found == null) {
+            found = n == SELF ? s : sectionOrOutside(s.sx + dx, s.sy + dy, s.sz + dz);
+            s.near[n] = found;
+        }
+        return found;
+    }
+
+    private Section sectionOrOutside(int sx, int sy, int sz) {
+        long key = key(sx, sy, sz);
+        Section s = sections.get(key);
+        if (s != null) {
+            return s;
+        }
+        s = new Section(sx, sy, sz, key);
+        if (!source.load(sx, sy, sz, s.cells)) {
+            return outside;
+        }
+        recount(s);
+        s.lastUsedStep = step;
+        sections.put(key, s);
+        return s;
+    }
+
+    private static void recount(Section s) {
+        Arrays.fill(s.count, 0);
+        for (byte id : s.cells) {
+            if (RATE[id] >= 0) {
+                s.count[RATE[id]]++;
+            }
+        }
+    }
+
+    /** Trades places and wakes both surroundings. (nx, ny, nz) is relative to {@code s}, like in {@link #look}. */
+    private void swap(Section s, int i, int x, int y, int z, byte id, int nx, int ny, int nz, byte other) {
+        look(s, nx, ny, nz);
+        Section t = at;
+        int j = atIndex;
+        put(t, j, id);
+        put(s, i, other);
+        t.markMoved(step, j);
+        if (other != AIR) {
+            s.markMoved(step, i);
+        }
+        wakeAround(t, nx & 15, ny & 15, nz & 15);
+        wakeAround(s, x, y, z);
+    }
+
+    /** Changes one cell and notes it for the world. */
+    private void put(Section s, int i, byte id) {
+        byte old = s.cells[i];
+        if (old == id) {
+            return;
+        }
+        s.trackChanges();
+        store(s, i, old, id);
+        budget.spendWrites(s.markChanged(i, id));
+        if (!s.listedChanged) {
+            s.listedChanged = true;
+            changedList.add(s);
+        }
+    }
+
+    private static void store(Section s, int i, byte old, byte id) {
+        if (RATE[old] >= 0) {
+            s.count[RATE[old]]--;
+        }
+        if (RATE[id] >= 0) {
+            s.count[RATE[id]]++;
+        }
+        s.cells[i] = id;
+    }
+
+    // ------------------------------------------------------------------ waking
+
+    private void stayAwake(Section s, int x, int y, int z, byte id) {
+        s.box[RATE[id]].include(x, y, z, x, y, z);
+        listAwake(s);
+    }
+
+    private void wakeAround(Section s, int x, int y, int z) {
+        if (x > 0 && x < 15 && y > 0 && y < 15 && z > 0 && z < 15) {
+            wakeBox(s, x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
+            return;
+        }
+        for (int dy = y - 1 >> 4; dy <= y + 1 >> 4; dy++) {
+            for (int dz = z - 1 >> 4; dz <= z + 1 >> 4; dz++) {
+                for (int dx = x - 1 >> 4; dx <= x + 1 >> 4; dx++) {
+                    Section n = near(s, dx, dy, dz);
+                    wakeBox(n, Math.max(x - 1 - dx * 16, 0), Math.max(y - 1 - dy * 16, 0), Math.max(z - 1 - dz * 16, 0),
+                            Math.min(x + 1 - dx * 16, 15), Math.min(y + 1 - dy * 16, 15), Math.min(z + 1 - dz * 16, 15));
+                }
+            }
+        }
+    }
+
+    private void wakeBox(Section s, int x0, int y0, int z0, int x1, int y1, int z1) {
+        boolean any = false;
+        for (int c = 0; c < Section.CLASSES; c++) {
+            if (s.count[c] > 0) {
+                s.box[c].include(x0, y0, z0, x1, y1, z1);
+                any = true;
+            }
+        }
+        if (any) {
+            listAwake(s);
+        }
+    }
+
+    private void listAwake(Section s) {
+        if (!s.listedAwake) {
+            s.listedAwake = true;
+            awake.add(s);
+        }
+    }
+
+    // ------------------------------------------------------------------ the world side
+
+    /**
+     * The world changed a cell by itself (a player, an explosion, a command). Updates the grid and wakes what is
+     * around; the world already has the block, so nothing is written back.
+     */
+    public void worldChanged(int x, int y, int z, byte id) {
+        Section s = sectionOrOutside(x >> 4, y >> 4, z >> 4);
+        if (s == outside) {
+            return;
+        }
+        int i = Section.index(x & 15, y & 15, z & 15);
+        store(s, i, s.cells[i], id);
+        wakeAround(s, x & 15, y & 15, z & 15);
+    }
+
+    /** Puts a material into the grid as if the simulation had done it: it is written to the world with the rest. */
+    public void place(int x, int y, int z, byte id) {
+        Section s = sectionOrOutside(x >> 4, y >> 4, z >> 4);
+        if (s == outside) {
+            return;
+        }
+        put(s, Section.index(x & 15, y & 15, z & 15), id);
+        wakeAround(s, x & 15, y & 15, z & 15);
+    }
+
+    /** Reads a section from the world again and wakes everything in and next to it. Unwritten changes are lost. */
+    public void reload(int sx, int sy, int sz) {
+        Section s = sectionOrOutside(sx, sy, sz);
+        if (s == outside) {
+            return;
+        }
+        if (!source.load(sx, sy, sz, s.cells)) {
+            unload(sx, sy, sz);
+            return;
+        }
+        s.clearChanged();
+        recount(s);
+        // The whole section, and the layer of cells of each neighbour that touches it.
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    wakeBox(near(s, dx, dy, dz), dx < 0 ? 15 : 0, dy < 0 ? 15 : 0, dz < 0 ? 15 : 0,
+                            dx > 0 ? 0 : 15, dy > 0 ? 0 : 15, dz > 0 ? 0 : 15);
+                }
+            }
+        }
+    }
+
+    /** A part of the world went away. What was in it is already saved with the world. */
+    public void unload(int sx, int sy, int sz) {
+        Section s = sections.get(key(sx, sy, sz));
+        if (s != null) {
+            sections.remove(s.key);
+            detach(s);
+        }
+    }
+
+    /** A part of the world that used to be missing is there now: sections next to it must look again. */
+    public void loaded(int sx, int sy, int sz) {
+        for (int n = 0; n < 27; n++) {
+            Section t = sections.get(key(sx + n % 3 - 1, sy + n / 9 - 1, sz + n / 3 % 3 - 1));
+            if (t != null) {
+                int back = 26 - n;
+                if (t.near[back] == outside) {
+                    t.near[back] = null;
+                    wakeBox(t, 0, 0, 0, 15, 15, 15);
+                }
+            }
+        }
+    }
+
+    private void detach(Section s) {
+        for (int n = 0; n < 27; n++) {
+            Section t = s.near[n];
+            if (t != null && t != s && t != outside) {
+                t.near[26 - n] = null;
+            }
+        }
+        // A neighbour can know this section without the reverse being filled in, so ask the map as well.
+        for (int n = 0; n < 27; n++) {
+            Section t = sections.get(key(s.sx + n % 3 - 1, s.sy + n / 9 - 1, s.sz + n / 3 % 3 - 1));
+            if (t != null) {
+                t.near[26 - n] = null;
+            }
+        }
+        if (s.listedAwake) {
+            s.listedAwake = false;
+            awake.remove(s);
+        }
+        if (s.listedChanged) {
+            s.listedChanged = false;
+            changedList.remove(s);
+        }
+        for (int i = passNext; i < passSize; i++) {
+            if (pass[i] == s) {
+                pass[i] = null;
+            }
+        }
+    }
+
+    private void dropUnused() {
+        List<Section> drop = new ArrayList<>();
+        for (Section s : sections.values()) {
+            if (!s.listedAwake && !s.listedChanged && step - s.lastUsedStep >= KEEP_STEPS && !nextToAwake(s)) {
+                drop.add(s);
+            }
+        }
+        for (Section s : drop) {
+            sections.remove(s.key);
+        }
+        for (Section s : drop) {
+            detach(s);
+        }
+    }
+
+    private static boolean nextToAwake(Section s) {
+        for (Section n : s.near) {
+            if (n != null && n.listedAwake) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Sections with cells changed since {@link #clearChanged()}. */
+    public Collection<Section> changedSections() {
+        return changedList;
+    }
+
+    /** Call after writing {@link #changedSections()} to the world. */
+    public void clearChanged() {
+        for (Section s : changedList) {
+            s.clearChanged();
+            s.listedChanged = false;
+        }
+        changedList.clear();
+    }
+
+    /** The material id at a position, loading its section if needed. */
+    public byte get(int x, int y, int z) {
+        Section s = sectionOrOutside(x >> 4, y >> 4, z >> 4);
+        return s.cells[Section.index(x & 15, y & 15, z & 15)];
+    }
+
+    public boolean tracks(int sx, int sy, int sz) {
+        return sections.containsKey(key(sx, sy, sz));
+    }
+
+    public boolean isAwake(int sx, int sy, int sz) {
+        Section s = sections.get(key(sx, sy, sz));
+        return s != null && s.listedAwake;
+    }
+
+    /** True if nothing at all is waiting to move. */
+    public boolean asleep() {
+        return awake.isEmpty();
+    }
+
+    /** True if a step was cut short by the budget and is still being finished. */
+    public boolean midStep() {
+        return passNext < passSize;
+    }
+
+    public int awakeSections() {
+        return awake.size();
+    }
+
+    public int trackedSections() {
+        return sections.size();
+    }
+
+    /** Steps started since the start. One per tick at full speed; fewer when the budget cuts steps short. */
+    public int steps() {
+        return step;
+    }
+
+    /** Cells visited by the last finished step: how many are awake (and due for an update). */
+    public int lastStepCells() {
+        return lastStepCells;
+    }
+
+    /** Section coordinates packed into one long: 22 bits x, 22 bits z, 20 bits y. */
+    static long key(int sx, int sy, int sz) {
+        return (sx & 0x3FFFFFL) << 42 | (sz & 0x3FFFFFL) << 20 | sy & 0xFFFFFL;
+    }
+}
