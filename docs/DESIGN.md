@@ -105,6 +105,27 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
   does not slow or stop sprinting, and it turns off the re-equip dip that would otherwise play on every shot.
 - `/staff` commands stand in for the spell-arranging screen until Phase 2 (a GUI).
 
+## 3b. Enemy and health rules (engine only, not in the game yet)
+
+`bestiary/` has its own pure-Java `engine/` with a self-test (156 checks, `./gradlew :bestiary:engineSelfTest`). The
+shape follows Noita (section 9); the numbers are ours and wait for play-testing.
+
+- **One health scale** (`Health`, `Resistances`): a player has 100, and staff damage is already on the same scale (a
+  Spark Bolt's 3 kills each enemy in about as many hits as in Noita). Vanilla damage to a player counts x5
+  (`PlayerRules`). No fall damage for anyone, no natural regeneration, no immunity after a hit; players take 40% of
+  explosion damage.
+- **Stat blocks** (`EnemyType`, `EnemyStats`, `Attack`, `EnemyShot`): health, speed, resistances, head damage, sight,
+  flee chance, and attacks with range, wind-up, busy time and cooldown.
+- **Behaviour** (`Brain`), one tick at a time: idle, notice, chase, attack, flee. It uses the first attack that is ready
+  and in range, a blow before a lunge or shot. Stepping back during the wind-up dodges a blow; a shot goes off anyway.
+  Shooters keep walking closer between shots. It looks around only every 10 ticks, so each enemy costs at most two
+  line-of-sight checks a second.
+- **Our guesses, because Noita decides them in its compiled engine:** how long an enemy runs away (2 to 4 s) and
+  remembers a target it can't see (5 s); that fleeing cancels an attack being wound up; that stepping back dodges
+  a blow; that the alert pause comes before the chase; and walking speeds. Noita's settings suggest all five move at less than half the player's speed;
+  ours are somewhat faster, since a player in 3D gets away more easily.
+- **Not in yet:** fights between enemy groups, eating corpses, and how blast damage falls off with distance.
+
 ## 4. Staff models and skins
 
 - Built-in tier models: axis-aligned boxes laid on the up-right diagonal (same orientation as vanilla tools), no
@@ -265,7 +286,11 @@ place. This is what the engine and item now do (section 3).
   - **Wind-ups** (animation frame of the hit times frame length): melee 0.15 to 0.3 s, fireball about 0.3 s, TNT throw
     about 0.5 s, shotgun about 0.6 s. The harder the hit, the longer the warning.
   - **Noticing:** they look for targets every half second, need a clear line of sight, and see about 28 to 44 blocks
-    sideways. The shotgunner sees in a narrower cone.
+    sideways. They see to both sides, so there is no sneaking up from behind; the shotgunner alone misses what is more
+    than 60 degrees above or below it. The zombie, miner and shotgunner have a short "alert" animation (0.2 to 0.5 s);
+    the other two have none.
+  - **Being hurt:** someone who hurts them is attacked back unless the flee roll comes up. Nothing in the files gives
+    a moment of immunity after a hit, for them or the player, so every pellet of a volley counts. Vanilla Minecraft does give one.
   - **Factions:** Sappers and Scattergunners share a faction (`orcs`) that is hostile to zombies in one direction only.
     The table (`genome_relations.csv`) doesn't say which side starts it: needs an in-game test.
   - **Spawns:** each spot rolls a weighted list. Small spots: Shambler 40%, Sapper 20%, Skitterling 16%, Scattergunner

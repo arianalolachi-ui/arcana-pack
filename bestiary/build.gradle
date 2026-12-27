@@ -70,3 +70,21 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
 }
+
+// Runs the pure-Java enemy and health checks (no Minecraft needed): ./gradlew :bestiary:engineSelfTest
+tasks.register('engineSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'Runs the enemy and health rules self-test.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.bestiary.engine.BestiarySelfTest'
+}
+
+// `./gradlew build` runs `check`, so a broken enemy or health rule fails the build (locally and in CI).
+tasks.named('check') {
+	dependsOn 'engineSelfTest'
+}
+
+// The self-test is a plain main (above), not JUnit; see staves/build.gradle.
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
+}
