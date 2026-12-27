@@ -150,7 +150,16 @@ Still unverified (needs a game run):
 - Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
 - Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
   three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
-  thick. (The ring rotation was reported to jerk at points; still to fix, with a different spin direction per ring.)
+  thick.
+- Celestial rings, each turning its own way about the crystal's centre (2026-12-27), as a right-handed player sees
+  them in first person: the outer gold ring (r0.21, with the six stars) top right to bottom left, the second gold
+  ring just inside it (now r0.178) top left to bottom right, the silver ring (now r0.152) top to bottom. The jerk is
+  fixed: the renderer wrapped the crystal's angle at 360° and then scaled it for the rings, which made them snap once
+  per turn. The staff's head sits 0.025 blocks lower, because the outer ring now swings past the petals and cut into
+  them at the bottom of its bob. Measured on the built mesh with the renderer's maths over the full motion: at most
+  0.004 blocks of movement per frame, and nothing touches (closest: the stars and the second ring, 0.002 blocks; the
+  outer ring and the petals, 0.016). Mesh rebuilt (3,900 triangles). In the left hand the player sees the back of
+  the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
 
 ## Known limits (Phase 1)
 

@@ -58,8 +58,21 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     public static final float CRYSTAL_HEIGHT = 0.99f;
 
     private static final float SPIN_DEG_PER_SEC = 40f;
-    /** Orbiting rings ("orbit" materials) turn this much faster than the crystal, and float this much higher. */
-    private static final float ORBIT_SPEED = 1.6f;
+    /**
+     * Floating rings ("orbit" materials, ObjMesh.orbit), by kind: the axis each turns about (mesh space: x right,
+     * y up along the staff, z out of the front face, the side a right-handed player sees in first person) and its
+     * speed as a share of the crystal's spin. With a positive speed the side of the ring facing the player moves,
+     * LEFT: from top right to bottom left (about the front face's top-left to bottom-right diagonal); RIGHT: from
+     * top left to bottom right (about the other diagonal); TUMBLE: from top to bottom (about the left-right axis).
+     * All three turn about the crystal's centre. They also bob this much more than the crystal.
+     */
+    private static final float[][] RING_AXIS = {
+            null,
+            {0.70710677f, -0.70710677f, 0f},
+            {0.70710677f, 0.70710677f, 0f},
+            {1f, 0f, 0f},
+    };
+    private static final float[] RING_SPEED = {0f, 1.6f, 0.8f, 0.7f};
     private static final float ORBIT_BOB = 1.4f;
     private static final float BOB_BLOCKS = 0.012f;
     private static final float BOB_PERIOD_SEC = 2.6f;
@@ -249,21 +262,36 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                        boolean foil, int outlineColor) {
         double sec = Util.getMillis() / 1000.0;
         float spin = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC) % 360.0);
+        Matrix3f[] rings = ringTurns(sec);
         float bob = (float) (Math.sin(sec * 2 * Math.PI / BOB_PERIOD_SEC) * BOB_BLOCKS);
         float shimmerPhase = (float) ((sec * SHIMMER_SPEED) % (2 * Math.PI));
         float[][] local = toModelFrame(chains, poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
-                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, bob, shimmerPhase, sec, local));
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local));
         if (hasCrystal) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, bob, shimmerPhase, sec, null));
+                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null));
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, bob, shimmerPhase, sec, null));
+                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null));
         }
     }
 
     private static final int SOLID = 0, GLASS = 1, GLINT = 2;
+
+    /**
+     * Each ring kind's turn at this moment. The angle is taken modulo a full turn only after the speed is applied,
+     * so it never jumps (wrapping the crystal's angle first and then scaling it made the rings jerk once per turn).
+     */
+    private static Matrix3f[] ringTurns(double sec) {
+        Matrix3f[] out = new Matrix3f[RING_AXIS.length];
+        for (int k = 1; k < RING_AXIS.length; k++) {
+            float a = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC * RING_SPEED[k]) % 360.0);
+            float[] ax = RING_AXIS[k];
+            out[k] = new Matrix3f().rotation(a, ax[0], ax[1], ax[2]);
+        }
+        return out;
+    }
 
     /**
      * Writes one pass: the solid triangles; the crystal triangles as tinted glass with the shimmer band; or the
@@ -271,12 +299,13 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
      * the occasional twinkling facet, skipped where there is no glint.
      */
     private void draw(PoseStack.Pose pose, VertexConsumer vc, int pass, int light, int overlay, float spin,
-                      float bob, float shimmerPhase, double sec, float[][] chains) {
+                      Matrix3f[] rings, float bob, float shimmerPhase, double sec, float[][] chains) {
         boolean glass = pass != SOLID;
         Matrix4f m = new Matrix4f(pose.pose()).mul(PLACE);
         Matrix3f n = new Matrix3f(pose.normal()).mul(new Matrix3f(PLACE).normal());
         Vector3f p = new Vector3f();
         Vector3f q = new Vector3f();
+        Vector3f r = new Vector3f();
         float cos = (float) Math.cos(spin), sin = (float) Math.sin(spin);
         float[] d = mesh.data;
         for (int t = 0; t < mesh.triangles; t++) {
@@ -284,13 +313,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
             if (spinning != glass) {
                 continue;
             }
-            float orbit = mesh.orbit[t];
-            float ocos = 1f, osin = 0f;
-            if (orbit != 0f) {
-                float a = spin * ORBIT_SPEED * orbit;
-                ocos = (float) Math.cos(a);
-                osin = (float) Math.sin(a);
-            }
+            Matrix3f ring = rings[mesh.orbit[t]];
             int lightHere = mesh.glow[t] ? FULL_BRIGHT : light;
             int base = t * 3 * ObjMesh.STRIDE;
             int glintAlpha = 0;
@@ -372,15 +395,17 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                         z += nz * GLINT_LIFT;
                     }
                 }
-                if (orbit != 0f) {
-                    // Floating rings: turn about the crystal's axis and bob a little more than the crystal.
-                    float rx = x - pivotX, rz = z - pivotZ;
-                    x = pivotX + rx * ocos - rz * osin;
-                    z = pivotZ + rx * osin + rz * ocos;
-                    y += bob * ORBIT_BOB;
-                    float tnx = nx * ocos - nz * osin;
-                    nz = nx * osin + nz * ocos;
-                    nx = tnx;
+                if (ring != null) {
+                    // Floating rings: each kind turns its own way about the crystal's centre, and bobs a little
+                    // more than the crystal.
+                    ring.transform(x - pivotX, y - CRYSTAL_HEIGHT, z - pivotZ, r);
+                    x = pivotX + r.x;
+                    y = CRYSTAL_HEIGHT + r.y + bob * ORBIT_BOB;
+                    z = pivotZ + r.z;
+                    ring.transform(nx, ny, nz, r);
+                    nx = r.x;
+                    ny = r.y;
+                    nz = r.z;
                 }
                 m.transformPosition(x, y, z, p);
                 n.transform(nx, ny, nz, q).normalize();

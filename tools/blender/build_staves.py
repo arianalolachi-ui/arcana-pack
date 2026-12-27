@@ -92,12 +92,13 @@ MATERIALS = {
     "petal": ("petal", True),
     "tassel": ("tassel", True),  # MeshStaffRenderer swings these with cloth physics (client/TasselPhysics)
     "silver": ("silver", True),
-    # "orbit" parts float around the crystal and turn about the staff's axis in game ("rev": the other way);
-    # see MeshStaffRenderer.
-    "orbit_gold": ("trim", True),
-    "orbit_alt_gold": ("trim", True),  # a second gold ring that turns a little slower
-    "orbit_rev_silver": ("silver", True),
-    "glow_orbit_gem": ("gem", False),
+    # "orbit" parts float around the crystal and turn about its centre in game (MeshStaffRenderer, ObjMesh), as the
+    # player sees them: "orbit_left" top right to bottom left, "orbit_right" top left to bottom right,
+    # "orbit_tumble" top to bottom.
+    "orbit_left_gold": ("trim", True),
+    "orbit_right_gold": ("trim", True),
+    "orbit_tumble_silver": ("silver", True),
+    "glow_orbit_left_gem": ("gem", False),
 }
 
 
@@ -307,9 +308,12 @@ def build_archmage(s):
 
 
 def build_celestial(s):
-    """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, two
-    large rings (gold, and a tilted silver one) that turn around the crystal in opposite directions."""
-    top = 0.66
+    """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, three
+    rings that each turn a different way around the crystal: an outer gold ring with six stars top right to bottom
+    left, a second gold ring just inside it top left to bottom right, and a tilted silver ring top to bottom. Turning
+    on different axes they sweep out nested spheres, so each sits inside the last with a gap and they never pass
+    through each other (the stars on the outer ring reach inward too)."""
+    top = 0.635  # low enough that the outer ring clears the petals when it swings past them at the bottom of its bob
     shaft(s, top, 0.016, 0.014)
     lathe(s, [(0.004, -0.06), (0.018, -0.035), (0.028, 0.0), (0.018, 0.04)], 16, "trim")   # butt cap
     crystal(s, (0, 0, -0.03), 0.018, 0.018, 0.04, 8, "glow_gem")                           # pommel gem
@@ -322,13 +326,14 @@ def build_celestial(s):
         prong(s, d * 0.02 + Vector((0, 0, top + 0.03)), d * 0.065 + Vector((0, 0, top + 0.05)),
               d * 0.05 + Vector((0, 0, top + 0.105)), 0.006, 0.0015, "trim", steps=8, sides=6)
     crystal(s, (0, 0, H), 0.06, 0.12, 0.10, 8, "glow_crystal", band=0.3)
-    # The floating rings: their lowest points clear the petals by a few hundredths of a block.
-    ring(s, (0, 0, H), 0.21, 0.012, "orbit_gold", normal=(0, 1, 0), segments=48)
-    ring(s, (0, 0, H), 0.204, 0.010, "orbit_alt_gold", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
-    ring(s, (0, 0, H), 0.185, 0.009, "orbit_rev_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35), segments=48)
+    # The floating rings (they bob 0.017 up and down in game, MeshStaffRenderer).
+    ring(s, (0, 0, H), 0.21, 0.012, "orbit_left_gold", normal=(0, 1, 0), segments=48)
+    ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_gold", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
+    ring(s, (0, 0, H), 0.152, 0.008, "orbit_tumble_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35),
+         segments=48)
     for k in range(6):  # small stars on the gold ring, turning with it
         a = 2 * math.pi * k / 6 + math.pi / 6
-        crystal(s, (0.21 * math.cos(a), 0, H + 0.21 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_orbit_gem")
+        crystal(s, (0.21 * math.cos(a), 0, H + 0.21 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_orbit_left_gem")
 
 
 # --------------------------------------------------------------------------- skins (friends' requests, our own models)
