@@ -160,6 +160,12 @@ Still unverified (needs a game run):
   0.004 blocks of movement per frame, and nothing touches (closest: the stars and the second ring, 0.002 blocks; the
   outer ring and the petals, 0.016). Mesh rebuilt (3,900 triangles). In the left hand the player sees the back of
   the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
+- Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
+  `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
+  each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and
+  multicasts) shows the tier's own colour. The falling stars match; the inventory icon should follow when the row
+  changes. Skins such as Vaelen keep their own crystal colours. The rule is covered by the self-test; the look isn't
+  checked in game.
 
 ## Known limits (Phase 1)
 

@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.engine.CrystalColour;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -40,11 +41,12 @@ import java.util.function.Consumer;
  *
  * <p>Materials: names starting with {@code glow} are drawn full-bright; names containing {@code crystal} are
  * see-through glass with a light band sweeping over them, and spin slowly around the staff's axis and bob along it.
+ * Their colour comes from the spells in the staff's row (CrystalRamps), or from the texture when that has none.
  *
  * <p>Cost: the mesh is read once per resource reload; each frame writes its vertices once per visible staff (staff
  * meshes are kept to a few thousand triangles, tools/blender/build_staves.py checks the budget).
  */
-public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> {
+public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRenderer.Look> {
 
     private static final Logger LOG = LoggerFactory.getLogger("arcana_staves/mesh");
 
@@ -110,6 +112,10 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     private final boolean[] crystal;
     /** Spin pivot (mesh space x, z): centre of the crystal triangles' bounds. */
     private final float pivotX, pivotZ;
+    /** Per crystal corner: its place in a colour ramp, by height (0 = the crystal's bottom). */
+    private final int[] rampIndex;
+    /** Per crystal triangle: the first triangle of its flat facet, so a facet cut into slices still shades as one. */
+    private final int[] facet;
     /**
      * Tassels (material "tassel"): per corner, which tassel (0 = left, 1 = right, -1 = not a tassel), how far down it
      * is (0 at the top, 1 at the tip) and its offset from the hanging line; and each tassel's top point and length.
@@ -147,6 +153,8 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         }
         this.pivotX = minX <= maxX ? (minX + maxX) / 2 : 0;
         this.pivotZ = minZ <= maxZ ? (minZ + maxZ) / 2 : 0;
+        this.rampIndex = rampIndices(mesh);
+        this.facet = facets(mesh);
 
         int corners = mesh.triangles * 3;
         tasselOf = new int[corners];
@@ -195,8 +203,55 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         }
     }
 
+    private static int[] rampIndices(ObjMesh mesh) {
+        float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
+        for (int c = 0; c < mesh.triangles * 3; c++) {
+            if (mesh.crystal[c / 3]) {
+                lo = Math.min(lo, mesh.data[c * ObjMesh.STRIDE + 1]);
+                hi = Math.max(hi, mesh.data[c * ObjMesh.STRIDE + 1]);
+            }
+        }
+        int[] out = new int[mesh.triangles * 3];
+        for (int c = 0; c < out.length; c++) {
+            if (mesh.crystal[c / 3] && hi > lo) {
+                out[c] = Math.round((mesh.data[c * ObjMesh.STRIDE + 1] - lo) / (hi - lo) * (CrystalColour.RAMP - 1));
+            }
+        }
+        return out;
+    }
+
+    private static int[] facets(ObjMesh mesh) {
+        int[] out = new int[mesh.triangles];
+        for (int t = 0; t < out.length; t++) {
+            out[t] = t;
+            for (int o = 0; mesh.crystal[t] && o < t; o++) {
+                int i = t * 3 * ObjMesh.STRIDE + 5, j = o * 3 * ObjMesh.STRIDE + 5; // the first corners' normals
+                if (mesh.crystal[o] && mesh.data[i] * mesh.data[j] + mesh.data[i + 1] * mesh.data[j + 1]
+                        + mesh.data[i + 2] * mesh.data[j + 2] > 0.9999f) {
+                    out[t] = o;
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What a frame needs to know about one staff: its crystal's colours (CrystalRamps; null = the texture's own) and
+     * its tassels (null = none, or hanging straight). Minecraft redraws an inventory icon when this changes, which
+     * is why a row's colours are always the same array.
+     */
+    public record Look(int[] ramp, float[][] chains) {
+    }
+
     @Override
-    public float[][] extractArgument(ItemStack stack) {
+    public Look extractArgument(ItemStack stack) {
+        int[] ramp = hasCrystal ? CrystalRamps.of(stack) : null;
+        float[][] chains = tassels(stack);
+        return ramp == null && chains == null ? null : new Look(ramp, chains);
+    }
+
+    private float[][] tassels(ItemStack stack) {
         if (!hasTassels) {
             return null;
         }
@@ -258,22 +313,23 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     }
 
     @Override
-    public void submit(float[][] chains, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
+    public void submit(Look look, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
                        boolean foil, int outlineColor) {
         double sec = Util.getMillis() / 1000.0;
         float spin = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC) % 360.0);
         Matrix3f[] rings = ringTurns(sec);
         float bob = (float) (Math.sin(sec * 2 * Math.PI / BOB_PERIOD_SEC) * BOB_BLOCKS);
         float shimmerPhase = (float) ((sec * SHIMMER_SPEED) % (2 * Math.PI));
-        float[][] local = toModelFrame(chains, poseStack.last().pose());
+        int[] ramp = look == null ? null : look.ramp();
+        float[][] local = toModelFrame(look == null ? null : look.chains(), poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
-                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local));
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, null));
         if (hasCrystal) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null));
+                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null, ramp));
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null));
+                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null, null));
         }
     }
 
@@ -299,7 +355,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
      * the occasional twinkling facet, skipped where there is no glint.
      */
     private void draw(PoseStack.Pose pose, VertexConsumer vc, int pass, int light, int overlay, float spin,
-                      Matrix3f[] rings, float bob, float shimmerPhase, double sec, float[][] chains) {
+                      Matrix3f[] rings, float bob, float shimmerPhase, double sec, float[][] chains, int[] ramp) {
         boolean glass = pass != SOLID;
         Matrix4f m = new Matrix4f(pose.pose()).mul(PLACE);
         Matrix3f n = new Matrix3f(pose.normal()).mul(new Matrix3f(PLACE).normal());
@@ -319,7 +375,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
             int glintAlpha = 0;
             float facetTint = 1f;
             if (glass) {
-                int h = t * 0x9E3779B1;
+                int h = facet[t] * 0x9E3779B1;
                 facetTint = FACET_TINT_MIN + (1 - FACET_TINT_MIN) * ((h >>> 8 & 0xFF) / 255f);
             }
             if (pass == GLINT) {
@@ -329,7 +385,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                 n.transform(snx, fny, snz, q).normalize();
                 float spec = Math.max(0f, q.x * HALF_X + q.y * HALF_Y + q.z * HALF_Z);
                 spec = (float) Math.pow(spec, GLINT_POWER);
-                int h = t * 0x85EBCA6B;
+                int h = facet[t] * 0x85EBCA6B;
                 double phase = (h >>> 8 & 0xFFFF) / 65535.0 * 2 * Math.PI;
                 float twinkle = (float) Math.pow(Math.max(0, Math.sin(sec * TWINKLE_SPEED + phase)), TWINKLE_POWER);
                 float g = Math.min(1f, spec * GLINT_STRENGTH + twinkle * TWINKLE_STRENGTH);
@@ -355,9 +411,15 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                     float wave = (float) Math.sin(shimmerPhase + (y - CRYSTAL_HEIGHT) * SHIMMER_BANDS + around);
                     float glint = Math.max(0f, wave);
                     glint = glint * glint * glint; // narrow, bright band
-                    int rgb = (int) (255 * facetTint * (SHIMMER_BASE + (1 - SHIMMER_BASE) * glint));
+                    float bright = facetTint * (SHIMMER_BASE + (1 - SHIMMER_BASE) * glint);
                     int alpha = (int) (255 * (GLASS_ALPHA + (1 - GLASS_ALPHA) * 0.6f * glint));
-                    color = alpha << 24 | rgb << 16 | rgb << 8 | rgb;
+                    int tint = 0xFFFFFF;
+                    if (ramp != null) {
+                        tint = ramp[rampIndex[t * 3 + Math.min(c, 2)]];
+                        v = HIGHLIGHT_V; // white in the texture, so only the row's colour shows
+                    }
+                    color = alpha << 24 | (int) ((tint >> 16 & 0xFF) * bright) << 16
+                            | (int) ((tint >> 8 & 0xFF) * bright) << 8 | (int) ((tint & 0xFF) * bright);
                 }
                 int corner = t * 3 + Math.min(c, 2);
                 if (chains != null && tasselOf[corner] >= 0) {
@@ -424,7 +486,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     }
 
     /** JSON side: which mesh and texture. Baked on each resource reload. */
-    public record Unbaked(Identifier meshId, Identifier texture) implements SpecialModelRenderer.Unbaked<float[][]> {
+    public record Unbaked(Identifier meshId, Identifier texture) implements SpecialModelRenderer.Unbaked<Look> {
 
         public static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Identifier.CODEC.fieldOf("mesh").forGetter(Unbaked::meshId),
@@ -432,7 +494,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         ).apply(i, Unbaked::new));
 
         @Override
-        public SpecialModelRenderer<float[][]> bake(SpecialModelRenderer.BakingContext context) {
+        public SpecialModelRenderer<Look> bake(SpecialModelRenderer.BakingContext context) {
             // Mesh file: assets/<ns>/meshes/<path>.obj
             Identifier file = Identifier.fromNamespaceAndPath(meshId.getNamespace(), "meshes/" + meshId.getPath() + ".obj");
             Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(file);
