@@ -63,14 +63,19 @@ Use a temp folder outside the repo for `javac` output.
 
 ## Environment notes
 
-- Windows 11, JDK 25, Python 3 with Pillow. Noita (Steam) is installed. The dev build targets Minecraft 26.4 with
-  Fabric API 0.169.3+26.4 (`gradle.properties`); the user's own game was on 26.3 and needs 26.4 + that Fabric API to
-  play a built jar.
-- `gh` is installed and signed in but may not be on PATH in Claude's shells: use `C:\Program Files\GitHub CLI\gh.exe`.
+- This PC (set up 2026-12-27): Windows 11, 32 GB RAM, repo at `C:\Arcana` on **NTFS**. JDK 25 (Temurin, `JAVA_HOME` set),
+  Python 3.12 with Pillow, numpy and soundfile, Git, `gh`, Blender 5.3.1. The first full `:staves:build` +
+  `:staves:runLoadCheck`, downloads included, took about 70 s.
+- The dev build targets Minecraft 26.4 with Fabric API 0.169.3+26.4 (`gradle.properties`). To play a built jar, the
+  user's own game needs that same Minecraft and Fabric API version.
+- Noita is installed and its data unpacked to `%USERPROFILE%\Noita Reference` (2026-12-27), so the `noita-reference`
+  skill works on this PC. The Minecraft launcher is not installed; the dev client (`runClient`) doesn't need it.
+- If a shell can't find `java` or `gh`, it started before they were installed: restart the Claude app, or use
+  `C:\Program Files\GitHub CLI\gh.exe` and set `JAVA_HOME` to the JDK folder under `C:\Program Files\Eclipse Adoptium\`.
+- Blender is not on PATH: use `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
 - `./gradlew build` builds the jar and runs the engine self-test; CI (`.github/workflows/build.yml`) runs the same.
-- This folder is on an **exFAT** drive with 1 MB clusters: every small file costs 1 MB of disk. Keep bulky
-  many-file outputs (unpacked data, caches) on `C:`; `build/` and `run/` here will look much bigger than they are.
-- The dev client's game folder (worlds, options, logs) can live outside the repo: set `arcana.runDir=<absolute path>`
-  in your personal `~/.gradle/gradle.properties` (never in this repo); `staves/build.gradle` picks it up. On this PC it
-  points to a folder on `C:`, because Minecraft creates and deletes a test folder in `saves/` on every keystroke of a
-  new world's name, which took ~375 ms per key on the exFAT drive.
+- `D:` is an **exFAT** drive: keep the repo, the unpacked Noita data, caches and Minecraft worlds on `C:` (exFAT is slow
+  and wasteful with many small files).
+- The dev client's game folder (worlds, options, logs) is the default `staves/run`, which is fine on NTFS. To move it, set
+  `arcana.runDir=<absolute path>` in your personal `~/.gradle/gradle.properties` (never in this repo);
+  `staves/build.gradle` picks it up. It is not set on this PC.
