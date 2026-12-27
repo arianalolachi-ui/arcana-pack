@@ -6,7 +6,8 @@
   "client": [
     "FirstPersonHandsMixin",
     "HandsItemUsedMixin",
-    "HumanoidModelMixin"
+    "HumanoidModelMixin",
+    "MinecraftStaffControlsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

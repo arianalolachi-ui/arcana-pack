@@ -13,7 +13,9 @@ import java.util.List;
  *                  when this shot ran the row out)
  * @param reloaded  true if this shot ran the row out, so the staff is back at the start of its row
  * @param next      the staff's position for the following shot; save it
+ * @param castSlots row positions (deck indices) of the spells this shot played, in draw order: the shot's own
+ *                  draw, the spells its modifiers, multicasts and triggers drew, wrapped ones included
  */
 public record ShotResult(List<Emission> emissions, int fizzles, double manaSpent, double manaLeft,
-                         int waitTicks, boolean reloaded, WandState next) {
+                         int waitTicks, boolean reloaded, WandState next, List<Integer> castSlots) {
 }

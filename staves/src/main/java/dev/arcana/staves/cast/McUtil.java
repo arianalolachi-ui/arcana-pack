@@ -6,7 +6,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
 
 /** Small adapters so version-sensitive Minecraft calls live in one place. */
-final class McUtil {
+public final class McUtil {
     private McUtil() {
     }
 
@@ -49,6 +49,22 @@ final class McUtil {
     /** Blocks between trail particles: flames are bright and large, so fire bolts get a sparse trail. */
     static double trailSpacing(String key) {
         return "flame".equals(key) ? 1.6 : 0.6;
+    }
+
+    /** Colour of the flash where a trigger releases a payload of this spell. */
+    public static int releaseColour(String key) {
+        return switch (key) {
+            case "spark" -> 0xB39CFF;
+            case "flame" -> 0xFF9A3C;
+            case "arcane" -> 0xD07CFF;
+            case "frost" -> 0xA8E8FF;
+            default -> 0xFFFFFF;
+        };
+    }
+
+    /** Burst where a trigger releases a payload of this spell (spark bolts: electric sparks). */
+    static ParticleOptions releaseBurst(String key) {
+        return "spark".equals(key) ? ParticleTypes.ELECTRIC_SPARK : particle(key);
     }
 
     /** Particles in an impact burst. */

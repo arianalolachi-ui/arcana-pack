@@ -107,6 +107,11 @@ world loads), so `/staff` now uses `IntegerArgument`, `StringArgument`, `Suggest
 `Commands.hasPermission`. `./gradlew :staves:runLoadCheck` starts Fabric's headless game-test server, which creates a
 world with the mod and exits: run it after any change to commands, registration or join handlers.
 
+On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
+casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
+in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client.json`); the HUD's gold casting
+highlight and dotted next-spell outline; and the flash, burst and chime where a trigger releases its payload.
+
 Still unverified (needs a game run):
 - The dev test staff given on join; spark bolts drawn as small lightning on each client (`SparkArcPayload` +
   `client/SparkArcs`); the held-staff sparkle placed at the crystal (`client/StaffAmbient`); the slimmer staff models

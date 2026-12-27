@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * The held staff's bars, top right like a Noita wand: mana, then the wait (cast delay, or recharge after the last
- * spell), then the slot row with the next spell to fire outlined.
+ * spell), then the slot row: the spells of the shot in progress glow gold, the next spell to fire has a dotted
+ * outline.
  *
  * <p>Everything comes from the staff's synced item component. Mana is worked out on the client from
  * {@code (mana, mana_tick)} and the game clock (plus the frame's partial tick), so the bar fills smoothly with no
@@ -39,6 +40,10 @@ public final class StaffHud {
     private static final int DELAY = 0xFFB8B8C8;
     private static final int TEXT = 0xFFFFFFFF;
     private static final int GOLD = 0xFFFFC857;
+    private static final int GOLD_GLOW = 0x70FFC857;
+    private static final int NEXT_DOTS = 0xFFE8E8F0;
+    /** The casting highlight stays at least this long after a shot, even when the staff is ready sooner. */
+    private static final int CAST_HIGHLIGHT_MIN_TICKS = 8;
 
     private StaffHud() {
     }
@@ -85,22 +90,29 @@ public final class StaffHud {
             bar(g, x, y, 1.0, DELAY);
         }
 
-        // Slot row, next to fire outlined
+        // Slot row: the shot in progress highlighted, the next spell dotted
         y += BAR_H + 5;
         List<String> spells = data.spells();
         int next = nextSlot(data);
+        boolean casting = !data.castSlots().isEmpty()
+                && now < Math.max(data.readyTick(), data.swingTick() + CAST_HIGHLIGHT_MIN_TICKS);
+        boolean[] cast = castingSlots(data, casting, st.capacity());
         int cols = Math.min(st.capacity(), BAR_W / (ICON + 1));
         int rowX = x + BAR_W - cols * (ICON + 1) + 1;
         for (int i = 0; i < st.capacity(); i++) {
             int sx = rowX + (i % cols) * (ICON + 1);
             int sy = y + (i / cols) * (ICON + 1);
-            g.fill(sx, sy, sx + ICON, sy + ICON, FRAME);
+            g.fill(sx, sy, sx + ICON, sy + ICON, cast[i] ? GOLD_GLOW : FRAME);
             SpellDef def = i < spells.size() ? Spells.get(spells.get(i)) : null;
             if (def != null) {
                 g.blitSprite(GuiPipeline.TEXTURED, ArcanaStaves.id("spell/" + def.id()), sx + 1, sy + 1, ICON - 2, ICON - 2);
             }
-            if (i == next) {
+            if (cast[i]) {
                 g.outline(sx - 1, sy - 1, ICON + 2, ICON + 2, GOLD);
+            }
+            if (i == next) {
+                int o = cast[i] ? 2 : 1; // outside the gold outline when the same slot is both
+                dotted(g, sx - o, sy - o, ICON + 2 * o, ICON + 2 * o, NEXT_DOTS);
             }
         }
     }
@@ -111,6 +123,37 @@ public final class StaffHud {
         if (w > 0) {
             g.fill(x, y, x + w, y + BAR_H, colour);
         }
+    }
+
+    /** A 1-pixel dotted rectangle outline (every other pixel). */
+    private static void dotted(GuiGraphicsExtractor g, int x, int y, int w, int h, int colour) {
+        for (int i = 0; i < w; i += 2) {
+            g.fill(x + i, y, x + i + 1, y + 1, colour);
+            g.fill(x + w - 1 - i, y + h - 1, x + w - i, y + h, colour);
+        }
+        for (int i = 2; i < h - 1; i += 2) {
+            g.fill(x, y + i, x + 1, y + i + 1, colour);
+            g.fill(x + w - 1, y + h - 1 - i, x + w, y + h - i, colour);
+        }
+    }
+
+    /** Per slot: part of the shot in progress. The staff stores row positions among filled slots; map them back. */
+    private static boolean[] castingSlots(StaffData data, boolean casting, int capacity) {
+        boolean[] out = new boolean[Math.max(data.spells().size(), capacity)];
+        if (!casting) {
+            return out;
+        }
+        int filled = 0;
+        for (int i = 0; i < data.spells().size(); i++) {
+            if (Spells.get(data.spells().get(i)) == null) {
+                continue;
+            }
+            if (data.castSlots().contains(filled)) {
+                out[i] = true;
+            }
+            filled++;
+        }
+        return out;
     }
 
     /** Slot index of the next spell (the staff's position counts filled slots only), or -1 if it has none. */

@@ -51,6 +51,8 @@ public final class Shot {
     private int rechargeAcc;
     private int fizzles;
     private final List<Emission> emissions = new ArrayList<>();
+    /** Slots played in this shot, in draw order (payloads and modifiers included, skipped spells not). */
+    private final List<Integer> played = new ArrayList<>();
 
     private Shot(List<SpellDef> row, int pos, double mana) {
         this.row = row;
@@ -76,7 +78,7 @@ public final class Shot {
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
                                   int drawCount) {
         if (deck.isEmpty()) {
-            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, WandState.START);
+            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, WandState.START, List.of());
         }
         // A saved position past the end of the row (the row was edited) starts the pass over.
         WandState from = state.pos() >= 0 && state.pos() < deck.size() ? state : WandState.START;
@@ -98,7 +100,8 @@ public final class Shot {
             next = new WandState(shot.drawPile.peekFirst(), shot.rechargeAcc);
         }
         return new ShotResult(List.copyOf(shot.emissions), shot.fizzles, Math.max(0.0, mana) - shot.mana,
-                shot.mana, wait, reloaded, next);
+                shot.mana, wait, reloaded, next,
+                List.copyOf(shot.played));
     }
 
     /**
@@ -138,6 +141,7 @@ public final class Shot {
             used.add(slot);
             return false;
         }
+        played.add(slot);
         play(s, mods, out);
         return true;
     }

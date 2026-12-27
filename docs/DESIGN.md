@@ -185,6 +185,13 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
 - **Modifiers draw one more spell** after themselves; multicasts draw N. Both feed the same shot.
 - **Trigger payloads are a new shot with fresh modifiers.** If the deck is empty when a payload is drawn, the
   payload wraps around to the start of the deck.
+- **Where a trigger's payload goes** (checked 2026-12-13, `add_projectile_trigger_hit_world` in
+  `data/scripts/gun/gun.lua`, and the spark/fire bolt projectile files). The scripts only say that the payload is a
+  fresh shot drawn when the bolt is made; where it appears and which way it flies are decided in the compiled engine.
+  We assume it starts where the bolt hit and keeps the bolt's direction. Both bolts die on any collision and never
+  bounce, so a payload released at a wall hits the same wall at once. Still needs an in-game test (add it to the
+  timing bench mod). Ours: `cast/Bolt.firePayload`; a flash, a burst in the payload's colour and a chime mark the
+  release, so the payload stays visible even when it dies at once.
 - **Wrap-around, in detail** (re-read 2026-12-12, `draw_action`, `draw_actions`, `_handle_reload` in
   `data/scripts/gun/gun.lua`; confirmed from the scripts, still worth one look in game). Every draw that a spell asks
   for (modifier, multicast, trigger payload) allows a refill; the shot's own first draw does not. When such a draw

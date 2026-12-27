@@ -121,6 +121,8 @@ public final class EngineSelfTest {
             check(e.payload().get(0).spell().id().equals("fire_bolt"), "e: payload is the fire bolt");
             check(Math.abs(r.totalSpent - 22) < 1e-9, "e: spends 22 mana but spent " + r.totalSpent);
             check(r.readyAgainAt == 30, "e: ready again at 30 but got " + r.readyAgainAt);
+            check(r.shots.get(0).result().castSlots().equals(List.of(0, 1)),
+                    "e: the shot reports slots 0 and 1 as cast, got " + r.shots.get(0).result().castSlots());
         }
         // (f) Modifiers before a trigger do not leak into its payload.
         {
@@ -302,6 +304,9 @@ public final class EngineSelfTest {
             check(e.spell().id().equals("spark_bolt_trigger") && e.payload().size() == 1
                     && e.payload().get(0).spell().id().equals("spark_bolt"), "z2: the trigger's payload is the wrapped spark");
             check(last.reloaded(), "z2: and the staff recharges");
+            check(last.castSlots().equals(List.of(1, 0)),
+                    "z2: cast slots are the trigger then the wrapped slot, got " + last.castSlots());
+            check(r.shots.get(0).result().castSlots().equals(List.of(0)), "z2: the first shot cast slot 0 only");
         }
         // (z3) Multicast last: draws both earlier spells.
         {

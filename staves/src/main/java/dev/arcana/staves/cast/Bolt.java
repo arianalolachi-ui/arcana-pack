@@ -5,6 +5,10 @@ import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -173,7 +177,25 @@ final class Bolt {
         Vec3 dir = vel.normalize();
         for (Emission e : payload) {
             spawn(level, caster, at, dir, e, 0.0, spawned);
+            releaseEffect(at, e);
         }
+    }
+
+    /**
+     * Shows that a trigger released its payload: a flash and a burst in the payload spell's colour, and a chime.
+     * As in Noita, a payload released at a wall flies on in the bolt's direction and so hits the same wall at once;
+     * without this cue it would vanish into the first bolt's impact.
+     */
+    private void releaseEffect(Vec3 at, Emission e) {
+        BoltParams p = e.spell().bolt();
+        String key = p == null ? "" : p.particle();
+        int rgb = McUtil.releaseColour(key);
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH,
+                        (rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f),
+                McUtil.x(at), McUtil.y(at), McUtil.z(at), 1, 0.0, 0.0, 0.0, 0.0);
+        level.sendParticles(McUtil.releaseBurst(key), McUtil.x(at), McUtil.y(at), McUtil.z(at),
+                10, 0.15, 0.15, 0.15, 0.12);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.7f);
     }
 
     private void trail(Vec3 from, Vec3 to) {
