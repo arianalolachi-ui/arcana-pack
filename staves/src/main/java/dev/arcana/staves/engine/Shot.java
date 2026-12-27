@@ -16,10 +16,15 @@ import java.util.List;
  *   <li>A modifier draws one more spell after itself and applies to it; a multicast draws several at
  *       once. Modifiers only affect spells drawn in the same shot.</li>
  *   <li>A trigger spell draws its payload from the following spells, with fresh modifiers.</li>
- *   <li>Add Trigger / Add Timer are modifiers that give the next projectile drawn in the shot a trigger (if it has
- *       none) and are used up by it, so it draws a payload like a "with trigger" spell. Modifiers between them and
- *       the projectile still apply to it. (Noita looks ahead for the projectile instead; same result here.)</li>
- *   <li>A multicast may also change the spells it draws (the scatter spells add spread).</li>
+ *   <li>Add Trigger / Add Timer draw nothing. They look ahead in the row, never wrapping, for the next projectile and
+ *       fire it with their trigger (instead of its own, if it has one). The spells looked past are set aside with it,
+ *       unpaid: modifiers among them still apply, multicasts and other Add Triggers do nothing. The projectile is
+ *       fired, not played, so its own delay, recharge and other changes don't count. Its payload is then drawn as for
+ *       any trigger. If only modifiers and multicasts are left for a payload, the projectile is played as an ordinary
+ *       one instead, still unpaid. With no projectile ahead nothing is fired and the spells stay in the row, though
+ *       the modifiers looked at have changed the shot.</li>
+ *   <li>A multicast or projectile may also change the shot's modifiers (the scatter spells and the chainsaw add
+ *       spread).</li>
  *   <li>A spell that resets the cast delay (the chainsaw) sets the shot's delay, the staff's own included, back to
  *       zero before adding its own change.</li>
  *   <li>Each spell costs mana from the staff's own pool when it is drawn. A spell that cannot be
@@ -40,8 +45,9 @@ import java.util.List;
  *
  * <p>Inside a shot the row is handled as three groups of slot numbers, like Noita's deck, discard pile
  * and hand: {@code drawPile} (still to come this pass, in order), {@code used} (drawn in earlier shots
- * of this pass, or skipped for mana) and the slots played in this shot (in neither list). Between
- * shots only the position is saved: without a wrap the draw pile is always the tail of the row.
+ * of this pass, skipped for mana, or set aside by an Add Trigger) and the slots played in this shot (in
+ * neither list). Between shots only the position is saved: without a wrap the draw pile is always the
+ * tail of the row.
  *
  * <p>No Minecraft types here, so it can be tested with plain Java.
  */
@@ -57,7 +63,7 @@ public final class Shot {
     private int rechargeAcc;
     private int fizzles;
     private final List<Emission> emissions = new ArrayList<>();
-    /** Slots played in this shot, in draw order (payloads and modifiers included, skipped spells not). */
+    /** Slots that did something in this shot, in order (payloads and modifiers included, skipped spells not). */
     private final List<Integer> played = new ArrayList<>();
 
     private Shot(List<SpellDef> row, int pos, double mana) {
@@ -154,38 +160,72 @@ public final class Shot {
 
     private void play(SpellDef s, Mods[] mods, List<Emission> out) {
         mana -= s.manaCost();
+        affectShot(s, mods);
+        switch (s.kind()) {
+            case MODIFIER -> {
+                if (s.addedTrigger() != TriggerKind.NONE) {
+                    fireNextWith(s.addedTrigger(), mods, out);
+                } else {
+                    draw(1, true, mods, out);
+                }
+            }
+            case MULTICAST -> draw(s.draw(), true, mods, out);
+            default -> {
+                Mods m = mods[0];
+                out.add(new Emission(s, m, s.trigger(), drawPayload(s.trigger(), s.draw())));
+            }
+        }
+    }
+
+    /** What playing a spell changes about its shot, apart from mana and what it draws or fires. */
+    private void affectShot(SpellDef s, Mods[] mods) {
         if (s.resetsCastDelay()) {
             castDelay = 0;
         }
         castDelay += s.castDelayDelta();
         rechargeAcc += s.rechargeDelta();
-        switch (s.kind()) {
-            case MODIFIER -> {
-                mods[0] = s.modifier().apply(mods[0]);
-                draw(1, true, mods, out);
+        if (s.modifier() != null) {
+            mods[0] = s.modifier().apply(mods[0]);
+        }
+    }
+
+    /** Add Trigger / Add Timer: fires the next projectile in the row with the {@code added} trigger (class rules). */
+    private void fireNextWith(TriggerKind added, Mods[] mods, List<Emission> out) {
+        List<Integer> effective = new ArrayList<>();
+        int seen = 0;
+        SpellDef target = null;
+        for (int slot : drawPile) {
+            seen++;
+            SpellDef s = row.get(slot);
+            if (castable(s)) {
+                target = s;
+                effective.add(slot);
+                break;
             }
-            case MULTICAST -> {
-                if (s.modifier() != null) {
-                    mods[0] = s.modifier().apply(mods[0]);
-                }
-                draw(s.draw(), true, mods, out);
-            }
-            default -> {
-                // An Add Trigger / Add Timer earlier in the shot gives the first projectile after it a trigger, if it
-                // has none of its own, and is used up by it.
-                Mods m = mods[0];
-                TriggerKind trigger = s.trigger();
-                if (s.bolt() != null && m.addTrigger() != TriggerKind.NONE) {
-                    if (trigger == TriggerKind.NONE) {
-                        trigger = m.addTrigger();
-                    }
-                    m = m.withAddTrigger(TriggerKind.NONE);
-                    mods[0] = m;
-                }
-                List<Emission> payload = drawPayload(trigger, s.draw());
-                out.add(new Emission(s, m, trigger, payload));
+            if (s.kind() == SpellKind.MODIFIER && s.addedTrigger() == TriggerKind.NONE) {
+                affectShot(s, mods);
+                effective.add(slot);
             }
         }
+        if (target == null || target.bolt() == null) {
+            return;
+        }
+        for (int i = 0; i < seen; i++) {
+            used.add(drawPile.pollFirst());
+        }
+        played.addAll(effective);
+        if (drawPile.stream().anyMatch(slot -> castable(row.get(slot)))) {
+            Mods m = mods[0];
+            out.add(new Emission(target, m, added, drawPayload(added, 1)));
+        } else {
+            affectShot(target, mods);
+            out.add(new Emission(target, mods[0], target.trigger(), List.of()));
+        }
+    }
+
+    /** Whether a spell does something by itself, rather than only changing or drawing others. */
+    private static boolean castable(SpellDef s) {
+        return s.kind() != SpellKind.MODIFIER && s.kind() != SpellKind.MULTICAST;
     }
 
     private List<Emission> drawPayload(TriggerKind trigger, int count) {

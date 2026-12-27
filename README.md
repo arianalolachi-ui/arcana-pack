@@ -146,7 +146,8 @@ Still unverified (needs a game run):
 - Second batch of spells (2026-12-13), engine rules self-tested, in-game behaviour not yet: Magic Arrow,
   Bouncing Burst, Bomb, Chainsaw, Digging Bolt, Teleport Bolt, Spark Bolt with Timer; modifiers Bounce, Homing,
   Accelerating Shot, Explosive Projectile, Critical Plus, Fire Trail, Add Trigger, Add Timer, Add Mana; multicasts
-  Quadruple Spell, Double/Triple Scatter Spell. Explosions and digging break blocks.
+  Quadruple Spell, Double/Triple Scatter Spell. Explosions and digging break blocks. Explosions of Bomb and
+  Fire Bolt (with Explosive Projectile) hurt and push back their caster, other spells' don't (as in Noita, 2026-12-27).
 - Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
 - Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
   three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as

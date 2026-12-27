@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -311,8 +312,13 @@ final class Bolt {
     }
 
     /**
-     * Explodes, breaking blocks like TNT (the tntExplodes rule applies). It hurts mobs and its caster, but other
-     * players only with friendly fire on.
+     * Explodes, breaking blocks like TNT (the tntExplodes rule applies). It hurts mobs, its caster if the spell says so
+     * ({@link BoltParams#blastHurtsCaster}), and other players only with friendly fire on.
+     *
+     * <p>The game never hurts or pushes the entity an explosion comes from. So for a blast that spares its caster, that
+     * is the caster. For one that doesn't, a TNT entity that is never added to the world stands in for the bolt, with
+     * the caster as its owner: as with TNT the caster lit, broken ores still drop experience and TNT set off by the
+     * blast still belongs to the caster.
      */
     private void explode(Entity caster, Vec3 at) {
         ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
@@ -323,7 +329,9 @@ final class Bolt {
             }
         };
         DamageSource source = level.damageSources().indirectMagic(caster, caster);
-        level.explode(caster, source, rules, McUtil.x(at), McUtil.y(at), McUtil.z(at), (float) explosion, false,
+        Entity from = !params.blastHurtsCaster() ? caster : new PrimedTnt(level, McUtil.x(at), McUtil.y(at),
+                McUtil.z(at), caster instanceof LivingEntity living ? living : null);
+        level.explode(from, source, rules, McUtil.x(at), McUtil.y(at), McUtil.z(at), (float) explosion, false,
                 Level.ExplosionInteraction.TNT);
     }
 

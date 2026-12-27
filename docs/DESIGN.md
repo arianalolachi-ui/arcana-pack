@@ -257,11 +257,34 @@ place. This is what the engine and item now do (section 3).
 
 - **Second spell batch (2026-12-13, from `data/scripts/gun/gun_actions.lua`, confirmed from the scripts; numbers are
   ours).** Add Trigger / Add Timer (`ADD_TRIGGER`, `ADD_TIMER`): look ahead past modifiers to the next projectile,
-  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours is a
-  modifier that gives the next projectile a trigger and is used up by it; same outcome for ordinary rows. Not
-  checked: whether Noita charges the skipped projectile's mana. Scatter spells (`SCATTER_2`...) are multicasts that
+  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours works
+  the same way since 2026-12-27, see the check below. Scatter spells (`SCATTER_2`...) are multicasts that
   also add spread. Add Mana (`MANA_REDUCE`) is a modifier with negative mana cost and a little cast delay. Chainsaw
-  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, by our reading; needs an in-game
-  check) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
+  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, confirmed
+  2026-12-27) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
   knowledge, not found in the scripts; needs a check). Bounce adds bounces; Explosive Projectile adds explosion
   radius and slows the shot; Accelerating Shot starts slow and speeds up.
+- **Modifier rules checked again (2026-12-27, confirmed from the scripts unless noted).**
+  - *Chainsaw* (`_start_shot` in `gun.lua`, `CHAINSAW` in `gun_actions.lua`): a shot starts from a copy of the wand's
+    own values, cast delay included, and the chainsaw sets that to zero. It also shortens the recharge a little and
+    adds some spread. Ours does all three (self-test n6; the amounts are ours).
+  - *Add Trigger / Add Timer* (`ADD_TRIGGER`): the cards it skips to are moved aside, not drawn, so neither the
+    projectile nor the modifiers before it cost mana, and the projectile's own cast delay is not added. A multicast in
+    between is skipped without effect. The added trigger replaces the projectile's own. If no castable spell is left
+    after the projectile, it fires as a plain one, with its own cast delay. It never wraps to find a projectile. Ours
+    does the same (`Shot.fireNextWith`, self-test n1 to n5 and o1 to o6).
+  - *Explosions and the caster* (`explosion_dont_damage_shooter`, off by default, set per projectile): the bomb and the
+    firebolt hurt whoever cast them; the spark bolt, magic arrow, energy orb, bouncing burst, chainsaw, digging bolt
+    and teleport bolt don't. Explosive Projectile doesn't touch the flag, so an explosive spark bolt should spare its
+    caster (inferred; needs an in-game test). Ours has the same setting per spell (`BoltParams.blastHurtsCaster`): on
+    for Bomb and both Fire Bolts, off for the rest. A blast that spares its caster doesn't push them either (our choice).
+  - *Critical hits:* the scripts and entity files hold no base multiplier (it is in the compiled engine), so our 5x
+    still needs an in-game test.
+  - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
+    in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- [ ] **Two differences found on 2026-12-27, not changed yet** (`draw_shot` in `gun.lua`):
+  - The modifiers of a shot are handed over once, after all its spells are drawn, so they seem to apply to every
+    projectile in the shot, also those drawn before the modifier. Ours only changes the ones drawn after it. (The last
+    step is in the compiled engine; confirm in game with Double Spell, a bolt, a modifier, a bolt.)
+  - A trigger's payload is a shot with values of its own, cast delay included, so the cast delay of payload spells (and
+    a chainsaw's reset) doesn't reach the wand; recharge changes do. Ours adds payload cast delays to the staff's wait.
