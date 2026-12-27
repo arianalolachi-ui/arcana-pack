@@ -53,7 +53,7 @@ public final class Spells {
     public static final SpellDef SPARK_BOLT_TIMER = reg(SpellDef.timerBolt("spark_bolt_timer",
             "Spark Bolt with Timer", 10, new BoltParams(1.6, 20, 3.0, 0.0, 0, "spark")));
 
-    // ---- Modifiers (apply to the next spell drawn) ----
+    // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));
     public static final SpellDef DAMAGE_PLUS = reg(SpellDef.modifier("damage_plus", "Damage Plus", 5,
@@ -67,18 +67,18 @@ public final class Spells {
     public static final SpellDef EXTENDED_RANGE = reg(SpellDef.modifier("extended_range", "Extended Range", 1,
             m -> m.scaleLifetime(2.0)).delays(1, 0));
     public static final SpellDef BOUNCE = reg(SpellDef.modifier("bounce", "Bounce", 0,
-            m -> m.addBounces(10)).desc("The next projectile bounces off walls"));
+            m -> m.addBounces(10)).desc("Projectiles bounce off walls"));
     public static final SpellDef HOMING = reg(SpellDef.modifier("homing", "Homing", 40,
-            m -> m.addHoming(1.0)).desc("The next projectile seeks the nearest foe"));
+            m -> m.addHoming(1.0)).desc("Projectiles seek the nearest foe"));
     public static final SpellDef ACCELERATING_SHOT = reg(SpellDef.modifier("accelerating_shot", "Accelerating Shot", 20,
             m -> m.scaleSpeed(0.35).scaleAccel(1.12)).delays(3, 0).desc("Starts slow and keeps speeding up"));
     public static final SpellDef EXPLOSIVE_PROJECTILE = reg(SpellDef.modifier("explosive_projectile",
             "Explosive Projectile", 30, m -> m.addExplosion(1.5).scaleSpeed(0.75)).delays(8, 0)
-            .desc("The next projectile explodes where it hits"));
+            .desc("Projectiles explode where they hit"));
     public static final SpellDef CRITICAL_PLUS = reg(SpellDef.modifier("critical_plus", "Critical Plus", 5,
             m -> m.addCrit(0.15)).desc("+15% chance of a critical hit (5x damage)"));
     public static final SpellDef FIRE_TRAIL = reg(SpellDef.modifier("fire_trail", "Fire Trail", 10,
-            m -> m.withFireTrail()).desc("The next projectile leaves a trail of fire"));
+            m -> m.withFireTrail()).desc("Projectiles leave a trail of fire"));
     public static final SpellDef ADD_TRIGGER = reg(SpellDef.addTrigger("add_trigger", "Add Trigger", 10,
             TriggerKind.HIT).desc("The next projectile is free and casts the spell after it where it hits"));
     public static final SpellDef ADD_TIMER = reg(SpellDef.addTrigger("add_timer", "Add Timer", 20,

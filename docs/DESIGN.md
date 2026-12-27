@@ -30,12 +30,13 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 
 1. A shot draws the next spell from the row (normally 1). A **projectile** fires. A **modifier** draws one more spell
    and applies to it. A **multicast** draws N more, all in the same shot. A **"with trigger"** projectile draws one
-   payload that is fired where the bolt hits (the payload gets fresh modifiers). Modifiers only affect the shot they
-   are drawn in; the next shot starts clean.
+   payload that is fired where the bolt hits. Modifiers affect every projectile of the shot they are drawn in, also
+   those drawn before them; the next shot starts clean. A payload is a shot of its own, so modifiers don't cross into
+   it or out of it.
 2. The staff then sits at the next spell. Pull again (or keep holding) and that spell is next. Empty slots are skipped.
 3. Each spell costs its **mana** when it is drawn, and adds its **cast-delay** delta to the staff's base cast delay
-   (never below 0). The wait before the next shot is that delay (at least one tick, so a staff never fires twice
-   in one tick).
+   (never below 0). The cast delay of spells in a payload doesn't count; their mana and recharge do. The wait before
+   the next shot is that delay (at least one tick, so a staff never fires twice in one tick).
 4. When a shot draws the last spell (or wraps, rule 10) the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
    goes back to the first spell. Recharge changes from spells (a spell can add or remove recharge time) are summed over
    the whole pass and applied here, then reset. **Assumption:** the longer of cast delay and recharge wins (section 9).
@@ -282,9 +283,13 @@ place. This is what the engine and item now do (section 3).
     still needs an in-game test.
   - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
     in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
-- [ ] **Two differences found on 2026-12-27, not changed yet** (`draw_shot` in `gun.lua`):
-  - The modifiers of a shot are handed over once, after all its spells are drawn, so they seem to apply to every
-    projectile in the shot, also those drawn before the modifier. Ours only changes the ones drawn after it. (The last
-    step is in the compiled engine; confirm in game with Double Spell, a bolt, a modifier, a bolt.)
+- [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
+  p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
+  - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
+    the shot, also those drawn before the modifier. To test: Double Spell, Spark Bolt, Bounce, Spark Bolt, fired at a
+    wall. Both bounce: as we have it. Only one does: a modifier reaches only what is drawn after it.
   - A trigger's payload is a shot with values of its own, cast delay included, so the cast delay of payload spells (and
-    a chainsaw's reset) doesn't reach the wand; recharge changes do. Ours adds payload cast delays to the staff's wait.
+    a chainsaw's reset) doesn't reach the wand. Recharge is one shared value, so payload spells do change it. To test: Spark
+    Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt, holding fire. The second shot follows at once: as
+    we have it. It comes about 0.7 s late: payload cast delay does count. (Explosive Projectile, Spark Bolt, Spark Bolt
+    shows what that pause looks like.)

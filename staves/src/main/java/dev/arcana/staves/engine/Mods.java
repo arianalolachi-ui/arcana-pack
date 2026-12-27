@@ -1,7 +1,7 @@
 package dev.arcana.staves.engine;
 
 /**
- * Modifiers accumulated from modifier spells and applied to the projectiles drawn after them.
+ * Modifiers accumulated from the modifier spells of a shot and applied to every projectile of that shot.
  * Immutable; every method returns a new instance.
  *
  * @param speedMult     multiplies projectile speed (stacks multiplicatively)

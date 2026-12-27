@@ -389,7 +389,7 @@ public final class EngineSelfTest {
                     WandState.START, 100);
             check(s.emissions().size() == 1 && s.emissions().get(0).trigger() == TriggerKind.HIT
                     && s.emissions().get(0).payload().size() == 1, "n3: one triggered spark with one payload");
-            check(!s.reloaded() && s.next().pos() == 4 && s.waitTicks() == 10 + 3,
+            check(!s.reloaded() && s.next().pos() == 4 && s.waitTicks() == 10,
                     "n3: the double spell adds no delay and the orb is next, got pos " + s.next().pos());
             check(s.castSlots().equals(List.of(0, 2, 3)), "n3: the double spell isn't shown as cast: " + s.castSlots());
             // Only one projectile gets the trigger: in a double spell around it, the second one is ordinary.
@@ -516,6 +516,41 @@ public final class EngineSelfTest {
             check(hurts.equals(List.of("fire_bolt", "bomb", "fire_bolt_trigger")), "p1: blasts that hurt you: " + hurts);
             BoltParams b = Spells.BOMB.bolt().bounce(1).explode(2.0, false).effect(BoltParams.Effect.DIG, 1.0);
             check(b.blastHurtsCaster(), "p1: changing a bolt's numbers keeps the setting");
+        }
+
+        // ---- One set of values per shot, as in Noita (2026-12-27) ----
+        // (p2) A modifier changes every projectile of its shot, also one drawn before it, and nothing in the next shot.
+        {
+            List<SpellDef> d = deck("double_spell", "spark_bolt", "damage_plus", "spark_bolt", "spark_bolt");
+            ShotResult s = Shot.fire(BASE, d, WandState.START, 100);
+            check(s.emissions().size() == 2 && s.emissions().stream().allMatch(e -> e.mods().damageAdd() == 3.0),
+                    "p2: both sparks get +3 damage");
+            ShotResult t = Shot.fire(BASE, d, s.next(), s.manaLeft());
+            check(t.emissions().get(0).mods().equals(Mods.NONE), "p2: the next shot starts clean");
+            ShotResult c = Shot.fire(BASE, deck("double_spell", "spark_bolt", "chainsaw"), WandState.START, 100);
+            check(c.emissions().stream().allMatch(e -> e.mods().spreadAddDeg() == 4.0),
+                    "p2: the chainsaw's spread reaches the spark before it");
+        }
+        // (p3) A payload is a shot of its own: modifiers don't cross in either direction, however late they are drawn.
+        {
+            ShotResult s = Shot.fire(BASE, deck("double_spell", "spark_bolt_trigger", "speed_up", "fire_bolt",
+                    "damage_plus", "spark_bolt"), WandState.START, 100);
+            Emission outer = s.emissions().get(0);
+            Mods inner = outer.payload().get(0).mods();
+            check(s.emissions().size() == 2 && outer.mods().damageAdd() == 3.0 && outer.mods().speedMult() == 1.0,
+                    "p3: the trigger bolt gets the late +3 damage, not its payload's speed");
+            check(inner.speedMult() == 2.0 && inner.damageAdd() == 0.0, "p3: the payload keeps its own speed only");
+        }
+        // (p4) The cast delay of payload spells, or a reset of it, doesn't count for the staff; their recharge does.
+        {
+            ShotResult s = Shot.fire(BASE, deck("spark_bolt_trigger", "damage_plus", "arcane_orb", "spark_bolt"),
+                    WandState.START, 100);
+            check(!s.reloaded() && s.waitTicks() == 10, "p4: wait 10 with a slow payload, got " + s.waitTicks());
+            ShotResult t = Shot.fire(BASE, deck("damage_plus", "spark_bolt_trigger", "chainsaw", "spark_bolt"),
+                    WandState.START, 100);
+            check(!t.reloaded() && t.waitTicks() == 10 + 2, "p4: a chainsaw payload resets nothing, got " + t.waitTicks());
+            ShotResult u = Shot.fire(BASE, deck("spark_bolt_trigger", "chainsaw"), WandState.START, 100);
+            check(u.reloaded() && u.waitTicks() == 30 - 4, "p4: its recharge change counts, got " + u.waitTicks());
         }
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");

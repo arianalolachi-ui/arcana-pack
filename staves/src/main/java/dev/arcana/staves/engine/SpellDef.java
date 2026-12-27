@@ -8,9 +8,8 @@ import java.util.function.UnaryOperator;
  * @param castDelayDelta   ticks added to (or, if negative, removed from) the wait after the cast
  * @param rechargeDelta    ticks added to the staff's recharge time
  * @param draw             how many following spells a MULTICAST draws, or how many a trigger spell draws
- * @param modifier         what a MODIFIER does to {@link Mods} (a MULTICAST may have one too, applied to the spells
- *                         it draws, e.g. extra spread; so may a PROJECTILE, applied to itself and the spells drawn
- *                         after it in the shot); null otherwise
+ * @param modifier         what a MODIFIER does to the {@link Mods} of its shot (a MULTICAST or PROJECTILE may have one
+ *                         too, e.g. extra spread); null otherwise
  * @param trigger          NONE for ordinary spells
  * @param bolt             bolt numbers for projectile-style spells; null otherwise
  * @param resetsCastDelay  playing it sets the shot's cast delay back to zero first (the staff's own included)
@@ -39,7 +38,7 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
                 TriggerKind.NONE);
     }
 
-    /** Changes the next spell drawn (a modifier always draws one more spell after itself). */
+    /** Changes every projectile of its shot (a modifier always draws one more spell after itself). */
     public static SpellDef modifier(String id, String name, int mana, UnaryOperator<Mods> fn) {
         return new SpellDef(id, name, SpellKind.MODIFIER, mana, 0, 0, 1, fn, TriggerKind.NONE, null, false, "",
                 TriggerKind.NONE);
@@ -69,7 +68,7 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
                 modifier, trigger, bolt, resetsCastDelay, description, addedTrigger);
     }
 
-    /** Also changes the modifiers of its shot when played (for a projectile: its own and those drawn after it). */
+    /** Also changes the modifiers of its shot when played. */
     public SpellDef changes(UnaryOperator<Mods> fn) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
                 fn, trigger, bolt, resetsCastDelay, description, addedTrigger);
