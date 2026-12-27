@@ -243,7 +243,40 @@ place. This is what the engine and item now do (section 3).
   shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
   plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
 - [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
-- [ ] Enemy roster per biome, bosses and where they sit.
+- [x] **First-biome enemies (2026-12-27, Noita version `9dbd52ce`; confirmed from the files unless marked).** Read from
+  `data/scripts/biomes/coalmine.lua` (spawn tables), `data/entities/animals/*.xml`, the shared bases
+  `base_enemy_basic.xml` and `base_humanoid.xml`, the shots in `data/entities/projectiles/`, and
+  `component_documentation.txt`. The files store health and damage divided by 25; the numbers here are as the game
+  shows them (the player has 100). About 9 px is one of our blocks, since the player is 16 px tall. These are
+  reference values, not ours.
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Shambler (`zombie_weak`) | 5 | melee 5 to 10, no ranged attack | also lunges from about 5 blocks, at most every 2 s; 35% chance to flee when hurt |
+  | Skitterling (`longleg`) | about 3 | melee 5 to 10, and the same lunge | fastest of the five; **always** flees when hurt; comes in ones to threes, or a swarm of 5 to 10 |
+  | Sapper (`miner_weak`) | 11 | throws TNT (1 s fuse, digs) at most every 1.7 s; melee 10 to 18 | slowest of the five; takes a fifth of explosion damage; 40% flee chance |
+  | Scattergunner (`shotgunner_weak`) | 9 | 3 or 4 pellets of about 7 each, at most every 1.7 s; melee 10 to 18 | shoots out to about 20 blocks with **no minimum range**; head hits do 2.5x; 40% flee chance |
+  | Cinder Adept (`firemage_weak`) | 80 | lobbed fireball at most every 1.3 s: small direct fire damage, then a blast that leaves fire; melee 10 to 18 | immune to fire, takes 40% of explosion damage, hurt by water, mud and snow; 30% flee chance |
+
+  - **Two of our earlier assumptions were wrong.** The fire mage does **not** teleport: nothing in its files does that.
+    A different caster (`wizard_tele`), listed from the snowy depths on, blinks at random. And nothing makes the
+    shotgunner keep its distance (the engine has a "hide from prey" switch, and it is off); it backs off only by fleeing
+    when hurt. Whether the engine spaces shooters out anyway needs an in-game test.
+  - **Wind-ups** (animation frame of the hit times frame length): melee 0.15 to 0.3 s, fireball about 0.3 s, TNT throw
+    about 0.5 s, shotgun about 0.6 s. The harder the hit, the longer the warning.
+  - **Noticing:** they look for targets every half second, need a clear line of sight, and see about 28 to 44 blocks
+    sideways. The shotgunner sees in a narrower cone.
+  - **Factions:** Sappers and Scattergunners share a faction (`orcs`) that is hostile to zombies in one direction only.
+    The table (`genome_relations.csv`) doesn't say which side starts it: needs an in-game test.
+  - **Spawns:** each spot rolls a weighted list. Small spots: Shambler 40%, Sapper 20%, Skitterling 16%, Scattergunner
+    8%, a slime that spits toxic blobs 8%, nothing 8%. The fire mage is only in the separate "big" list (12% of rolls,
+    against 41% for nothing), and with 7 to 30 times the health of the others it plays as a mini-boss. That list also
+    holds two bigger acid spitters, a burning skull, and a rare shaman and worm, which we have no version of yet.
+  - **Player rules:** 100 health, no fall damage, and nothing in the player's files heals over time. The player takes
+    only 35% of explosion damage, so TNT and fireball blasts (50 on paper) do at most about 18. How damage falls off
+    with distance is in the engine: needs an in-game test.
+  - Every kill drops gold: 10, or more for enemies above 25 health (30 for the fire mage).
+- [ ] Enemy rosters of the other biomes, bosses and where they sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
 - [ ] Perk and shop rules.
 
