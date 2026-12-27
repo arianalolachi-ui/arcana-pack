@@ -7,5 +7,12 @@
   "key.category.arcana_staves.main": "Arcana",
   "key.arcana_staves.open_staff": "Edit held staff",
   "key.category.arcana_staves.dev": "Arcana (dev)",
-  "key.arcana_staves.dev_tests": "Open test menu"
+  "key.arcana_staves.dev_tests": "Open test menu",
+  "subtitles.arcana_staves.spell.spark_cast": "Spark bolt zaps",
+  "subtitles.arcana_staves.spell.spark_impact": "Spark bolt crackles",
+  "subtitles.arcana_staves.spell.fire_cast": "Fire bolt whooshes",
+  "subtitles.arcana_staves.spell.fire_impact": "Fire bolt bursts",
+  "subtitles.arcana_staves.spell.arcane_cast": "Arcane orb pulses",
+  "subtitles.arcana_staves.spell.arcane_impact": "Arcane orb thuds",
+  "subtitles.arcana_staves.spell.staff_swing": "Staff swishes"
 }

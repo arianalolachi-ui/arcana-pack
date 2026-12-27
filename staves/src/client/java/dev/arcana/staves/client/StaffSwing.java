@@ -1,13 +1,21 @@
 package dev.arcana.staves.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.registry.ModSounds;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 import com.mojang.math.Axis;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.registry.ModComponents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -26,6 +34,9 @@ import java.util.Map;
  * then back to the first. Which swing and how far along it is come from the staff's own data (cast count and the
  * game time of the last cast, see {@code StaffData}), which every client receives with the item, so the caster
  * and everyone watching see the same swing without any extra packets.
+ *
+ * <p>Each swing draws a smooth white stroke along its arc (thick in the middle, tapering at both ends) and plays a
+ * quiet swish.
  *
  * <p>Directions are for a right-handed player; a left-handed player gets the mirror image. Angles are guesses
  * to tune in game.
@@ -104,7 +115,7 @@ public final class StaffSwing {
         arm.zRot = lerp(arm.zRot, mirror * lerp(p[0][2], p[1][2], s), w);
     }
 
-    // ---- trail: particles along the swing's arc in the world ----
+    // ---- trail: a smooth white stroke along the swing's arc in the world ----
 
     // {yaw, pitch} in degrees from where the player looks, at the start and end of each swing's arc.
     // yaw > 0 is to the right, pitch > 0 is up.
@@ -114,12 +125,24 @@ public final class StaffSwing {
             {{-70f, -60f}, {75f, 70f}},
     };
     private static final double ARC_RADIUS = 2.0;
-    private static final int TRAIL_STEPS = 5;
+    /** How much of the arc the stroke covers behind its head (0..1 of the whole arc). */
+    private static final float TAIL = 0.45f;
+    /** Widest part of the stroke, in blocks (at its middle; it tapers to points at both ends). */
+    private static final double WIDTH = 0.32;
+    private static final int SEGMENTS = 28;
+    private static final float ALPHA = 0.85f;
+    private static final float SWING_VOLUME = 0.22f;
+    private static final int FULL_BRIGHT = 0xF000F0;
+    private static final Identifier STROKE = ArcanaStaves.id("textures/misc/swing_stroke.png");
 
-    /** How far along the arc each swinging player's trail has got, so each tick fills in only the new part. */
-    private static final Map<Integer, float[]> TRAIL_DONE = new HashMap<>();
+    /** Swing start tick last heard per player, so each swing plays its swish once. */
+    private static final Map<Integer, Long> HEARD = new HashMap<>();
 
-    /** Called every client tick: draws the newest piece of every visible staff swing's trail. */
+    public static void init() {
+        LevelRenderEvents.COLLECT_SUBMITS.register(StaffSwing::submitStrokes);
+    }
+
+    /** Called every client tick: a quiet swish as each visible swing starts. */
     public static void tickTrails(Minecraft mc) {
         if (mc.level == null || mc.isPaused()) {
             return;
@@ -128,36 +151,112 @@ public final class StaffSwing {
             ItemStack stack = player.getMainHandItem();
             Swing swing = current(stack, 0.0f);
             if (swing == null) {
-                TRAIL_DONE.remove(player.getId());
+                HEARD.remove(player.getId());
                 continue;
             }
-            StaffData data = stack.get(ModComponents.STAFF_DATA);
-            float[] done = TRAIL_DONE.get(player.getId());
-            if (done == null || done[0] != (float) data.swingTick()) {
-                done = new float[]{(float) data.swingTick(), 0.0f};
-                TRAIL_DONE.put(player.getId(), done);
+            long started = stack.get(ModComponents.STAFF_DATA).swingTick();
+            Long heard = HEARD.put(player.getId(), started);
+            if (heard == null || heard != started) {
+                float pitch = 0.9f + mc.level.getRandom().nextFloat() * 0.25f;
+                mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(), ModSounds.STAFF_SWING,
+                        SoundSource.PLAYERS, SWING_VOLUME, pitch, false);
             }
-            float to = swing.sweep();
-            float from = done[1];
-            if (to <= from) {
+        }
+    }
+
+    /** Where the swing's arc is now, relative to its centre (blocks): drives the tassels (client/TasselPhysics). */
+    public static Vec3 arcOffset(Player player, Swing swing) {
+        float[][] arc = ARC[swing.pattern()];
+        float mirror = player.getMainArm() == HumanoidArm.RIGHT ? 1.0f : -1.0f;
+        float s = swing.sweep();
+        float yaw = player.getYRot() + mirror * lerp(arc[0][0], arc[1][0], s);
+        float pitch = player.getXRot() - lerp(arc[0][1], arc[1][1], s);
+        return Vec3.directionFromRotation(pitch, yaw).scale(ARC_RADIUS);
+    }
+
+    /** Every frame: one stroke per player mid-swing (only players within render distance are in the list). */
+    private static void submitStrokes(LevelSubmitContext ctx) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
+        for (Player player : mc.level.players()) {
+            Swing swing = current(player.getMainHandItem(), partial);
+            if (swing == null || swing.t() < IN) {
+                continue;
+            }
+            float head = swing.sweep();
+            // Once the sweep is done the tail catches up with the head, so the stroke draws itself away.
+            float out = swing.t() > OUT ? (swing.t() - OUT) / (1.0f - OUT) : 0.0f;
+            float tail = Math.max(0.0f, head - TAIL * (1.0f - out));
+            if (head - tail < 0.01f) {
                 continue;
             }
             float[][] arc = ARC[swing.pattern()];
             float mirror = player.getMainArm() == HumanoidArm.RIGHT ? 1.0f : -1.0f;
-            Vec3 centre = player.getEyePosition(1.0f).add(0.0, -0.25, 0.0);
-            for (int i = 1; i <= TRAIL_STEPS; i++) {
-                float s = from + (to - from) * i / TRAIL_STEPS;
-                float yaw = player.getYRot() + mirror * lerp(arc[0][0], arc[1][0], s);
-                float pitch = player.getXRot() - lerp(arc[0][1], arc[1][1], s);
-                Vec3 at = centre.add(Vec3.directionFromRotation(pitch, yaw).scale(ARC_RADIUS));
-                mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 0.0, 0.0, 0.0);
-                if (s >= 0.5f && done[1] < 0.5f && i == TRAIL_STEPS / 2) {
-                    // One sword-style crescent at the middle of the arc.
-                    mc.level.addParticle(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 0.0, 0.0, 0.0);
-                }
+            Vec3 centre = player.getEyePosition(partial).add(0.0, -0.25, 0.0).subtract(cam);
+            float yaw0 = player.getViewYRot(partial);
+            float pitch0 = player.getViewXRot(partial);
+            float alpha = ALPHA * (1.0f - out * out);
+
+            Vec3[] inner = new Vec3[SEGMENTS + 1];
+            Vec3[] outer = new Vec3[SEGMENTS + 1];
+            for (int i = 0; i <= SEGMENTS; i++) {
+                float u = (float) i / SEGMENTS;                     // 0 at the tail end, 1 at the head
+                float s = tail + (head - tail) * u;
+                float yaw = yaw0 + mirror * lerp(arc[0][0], arc[1][0], s);
+                float pitch = pitch0 - lerp(arc[0][1], arc[1][1], s);
+                Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
+                double half = 0.5 * WIDTH * Math.pow(Math.sin(Math.PI * u), 0.85);
+                inner[i] = centre.add(dir.scale(ARC_RADIUS - half));
+                outer[i] = centre.add(dir.scale(ARC_RADIUS + half));
             }
-            done[1] = to;
+            int a = Math.round(alpha * 255.0f);
+            ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.entityTranslucentEmissive(STROKE),
+                    (pose, vc) -> {
+                        for (int i = 0; i < SEGMENTS; i++) {
+                            float u0 = (float) i / SEGMENTS;
+                            float u1 = (float) (i + 1) / SEGMENTS;
+                            // Brighter towards the head.
+                            int c0 = (Math.round(a * (0.35f + 0.65f * u0)) << 24) | 0xFFFFFF;
+                            int c1 = (Math.round(a * (0.35f + 0.65f * u1)) << 24) | 0xFFFFFF;
+                            quad(pose, vc, inner[i], outer[i], outer[i + 1], inner[i + 1], u0, u1, c0, c1);
+                        }
+                    });
         }
+    }
+
+    /** One stroke segment, wound to face the camera (at the origin) whatever the render type's culling. */
+    private static void quad(PoseStack.Pose pose, VertexConsumer vc, Vec3 in0, Vec3 out0, Vec3 out1, Vec3 in1,
+                             float u0, float u1, int c0, int c1) {
+        Vec3 n = out0.subtract(in0).cross(in1.subtract(in0));
+        boolean flip = n.dot(in0) > 0.0; // the camera is at the origin, so -in0 points at it
+        if (flip) {
+            n = n.scale(-1.0);
+        }
+        Vec3 nn = n.lengthSqr() > 1.0e-12 ? n.normalize() : new Vec3(0.0, 1.0, 0.0);
+        if (flip) {
+            vertex(pose, vc, in1, u1, 0.0f, c1, nn);
+            vertex(pose, vc, out1, u1, 1.0f, c1, nn);
+            vertex(pose, vc, out0, u0, 1.0f, c0, nn);
+            vertex(pose, vc, in0, u0, 0.0f, c0, nn);
+        } else {
+            vertex(pose, vc, in0, u0, 0.0f, c0, nn);
+            vertex(pose, vc, out0, u0, 1.0f, c0, nn);
+            vertex(pose, vc, out1, u1, 1.0f, c1, nn);
+            vertex(pose, vc, in1, u1, 0.0f, c1, nn);
+        }
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer vc, Vec3 p, float u, float v, int argb, Vec3 n) {
+        vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
+                .setColor(argb)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(FULL_BRIGHT)
+                .setNormal(pose, (float) n.x, (float) n.y, (float) n.z);
     }
 
     // ---- first person: offset of the held staff, start and end of each swing ----

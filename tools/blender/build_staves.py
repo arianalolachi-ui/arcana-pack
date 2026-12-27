@@ -3,7 +3,7 @@ and texture the mod draws (client/mesh/MeshStaffRenderer).
 
 Run (Blender 5.x, no window):
     blender -b --factory-startup -P tools/blender/build_staves.py
-or for one tier:
+or for one staff (a tier, or a skin such as skin_vaelen):
     blender -b --factory-startup -P tools/blender/build_staves.py -- celestial
 
 Conventions the mod relies on (also for staves you model by hand in Blender):
@@ -34,11 +34,17 @@ BLEND_DIR = os.path.join(ROOT, "art", "staves")
 
 CRYSTAL_HEIGHT = 0.99  # MeshStaffRenderer.CRYSTAL_HEIGHT
 MAX_TRIS = 3000
-TEX = 32               # texture size; four 8-pixel colour columns, each a dark-to-light gradient;
-                       # the bottom row is white, for the crystal glints (MeshStaffRenderer)
-COLUMNS = ("body", "trim", "crystal", "gem")
+SKIN_MAX_TRIS = 9000   # skins are one-offs with more detail (carved bark); still small for a modern GPU
+TEX = 32               # texture height; one 8-pixel colour column per palette entry, each a gradient from bottom
+                       # to top; the bottom row is white, for the crystal glints (MeshStaffRenderer)
+COLUMN_W = 8
+PATTERN_W = {"BARK": 64, "LEAF": 16, "PETAL": 16}  # pattern columns that need more pixels around (default COLUMN_W)
+BARK_REPEAT = 0.32        # blocks of shaft per bark texture repeat (mirrored, so there's no seam)
+SKIN_TEX_H = 256          # skins' texture height: sharp bark (the bottom TEX_H/32 rows stay white for glints)
+BARK_IMAGE = os.path.join(BLEND_DIR, "textures", "bark.png")  # 64 x 256 photo bark, CC BY-NC 3.0 (see bark.LICENSE.txt); procedural if missing
 
-# Our own tier palettes: (dark, light) per column, sRGB 0-255.
+# Our own palettes, one per staff: a list of colour stops per column (bottom of a part to its top), sRGB 0-255.
+# The column order is the texture's left-to-right order.
 PALETTES = {
     "apprentice": {"body": ((74, 47, 28), (150, 103, 62)), "trim": ((60, 44, 34), (128, 98, 72)),
                    "crystal": ((40, 90, 200), (150, 205, 255)), "gem": ((40, 90, 200), (150, 205, 255))},
@@ -50,6 +56,14 @@ PALETTES = {
                  "crystal": ((190, 40, 30), (255, 170, 120)), "gem": ((190, 40, 30), (255, 170, 120))},
     "celestial": {"body": ((236, 232, 220), (255, 255, 250)), "trim": ((170, 128, 40), (255, 228, 140)),
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255))},
+    # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
+    # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
+    "skin_vaelen": {"body": "BARK", "trim": ((150, 108, 40), (245, 212, 122)),
+                    "crystal": ((70, 140, 228), (120, 182, 240), (236, 186, 78), (250, 214, 128),
+                                (255, 253, 246)),
+                    "gem": ((40, 170, 110), (150, 255, 190)), "stone": ((150, 140, 120), (215, 206, 182)),
+                    "leaf": "LEAF", "petal": "PETAL",
+                    "tassel": "TASSEL"},
 }
 
 # material name -> (texture column, smooth shading)
@@ -58,6 +72,11 @@ MATERIALS = {
     "trim": ("trim", True),
     "glow_crystal": ("crystal", False),
     "glow_gem": ("gem", False),
+    "stone": ("stone", False),
+    "moss": ("moss", False),
+    "leaf": ("leaf", True),
+    "petal": ("petal", True),
+    "tassel": ("tassel", True),  # MeshStaffRenderer swings these with cloth physics (client/TasselPhysics)
 }
 
 
@@ -71,12 +90,14 @@ class Staff:
         self.face_mat = []
         self.part_of_face = []
         self.parts = []  # (material, z_min, z_max) per part, for the UV gradient
+        self.part_uvs = []  # per part: None, or (across, along) fractions per vertex for a 2D pattern column
 
-    def add(self, verts, faces, material):
+    def add(self, verts, faces, material, uvs=None):
         base = len(self.verts)
         part = len(self.parts)
         zs = [v.z for v in verts]
         self.parts.append((material, min(zs), max(zs)))
+        self.part_uvs.append((base, uvs))
         self.verts.extend(Vector(v) for v in verts)
         for f in faces:
             self.faces.append(tuple(base + i for i in f))
@@ -112,11 +133,17 @@ def tube(staff, path, radii, sides, material, closed=False):
     if isinstance(radii, (int, float)):
         radii = [radii] * len(path)
     frames = frames_along(path, closed)
-    verts, faces = [], []
-    for p, r, (nm, bn) in zip(path, radii, frames):
+    verts, faces, uvs = [], [], []
+    run = 0.0
+    for idx, (p, r, (nm, bn)) in enumerate(zip(path, radii, frames)):
+        if idx:
+            run += (p - path[idx - 1]).length
+        along = run / BARK_REPEAT % 2.0
+        along = along if along <= 1.0 else 2.0 - along      # mirrored repeat: no seam along the length
         for s in range(sides):
             a = 2 * math.pi * s / sides
             verts.append(p + r * (math.cos(a) * nm + math.sin(a) * bn))
+            uvs.append((1.0 - abs(2.0 * s / sides - 1.0), along))  # mirrored around: no seam either
     rings = len(path)
     for i in range(rings if closed else rings - 1):
         j = (i + 1) % rings
@@ -126,7 +153,7 @@ def tube(staff, path, radii, sides, material, closed=False):
     if not closed:
         faces.append(tuple(reversed(range(sides))))
         faces.append(tuple(range((rings - 1) * sides, rings * sides)))
-    staff.add(verts, faces, material)
+    staff.add(verts, faces, material, uvs)
 
 
 def lathe(staff, profile, sides, material, x=0.0, y=0.0):
@@ -272,33 +299,480 @@ def build_celestial(s):
         crystal(s, (0.14 * math.cos(a), 0, H + 0.14 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_gem")
 
 
+# --------------------------------------------------------------------------- skins (friends' requests, our own models)
+def octa(staff, centre, axis, length, width, thickness, material, back=0.0, side=None):
+    """A flattened, pointed leaf shape (8 triangles) from `centre` along `axis`: petals, plates."""
+    c, d = Vector(centre), Vector(axis).normalized()
+    s = (Vector(side) if side is not None else d.orthogonal()).normalized()
+    s = (s - d * s.dot(d)).normalized()
+    n = d.cross(s).normalized()
+    mid = c + d * (length * 0.45)
+    verts = [c - d * back, mid + s * width, mid + n * thickness, mid - s * width, mid - n * thickness, c + d * length]
+    faces = [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)]
+    staff.add(verts, faces, material)
+
+
+def blade(staff, base, direction, up, length, width, material, profile, curl=0.35, droop=0.25, stations=4):
+    """A thin curved blade (leaf or petal): folded slightly along its midrib, edges curling toward `up`, drooping
+    along its length. Its UVs run across (0 left edge, 0.5 midrib, 1 right edge) and along (0 base, 1 tip) for a
+    pattern column. `profile(t)` is the half-width at t (0..1), as a fraction of `width`."""
+    b, d, u = Vector(base), Vector(direction).normalized(), Vector(up).normalized()
+    u = (u - d * u.dot(d)).normalized()
+    side = d.cross(u).normalized()
+    thick = width * 0.08
+    verts, faces, uvs = [], [], []
+    for i in range(stations + 1):
+        tt = i / stations
+        c = b + d * (length * tt) - u * (droop * length * tt * tt)
+        w = width * profile(tt)
+        lift = u * (curl * w)
+        verts += [c - side * w + lift, c + u * thick, c + side * w + lift, c - u * thick]
+        uvs += [(0.0, tt), (0.5, tt), (1.0, tt), (0.5, tt)]
+    for i in range(stations):
+        o, q = 4 * i, 4 * (i + 1)
+        for k in range(4):
+            k2 = (k + 1) % 4
+            faces.append((o + k, o + k2, q + k2, q + k))
+    faces.append((3, 2, 1, 0))
+    last = 4 * stations
+    faces.append((last, last + 1, last + 2, last + 3))
+    staff.add(verts, faces, material, uvs)
+
+
+def leaf_profile(t):
+    return 0.12 + 0.88 * math.sin(math.pi * min(1.0, t * 1.05)) ** 0.9 * (1.0 - 0.15 * t)
+
+
+def petal_profile(t):
+    return (0.30 + 0.70 * math.sin(math.pi * (0.12 + 0.70 * t))) * (1.0 - t ** 5 * 0.85)
+
+
+def leaves(staff, centre, normal, size, count=4, turn=0.0):
+    """A small sprig of leaves fanning out from `centre`, roughly facing `normal`."""
+    nrm = Vector(normal).normalized()
+    a = nrm.orthogonal().normalized()
+    b = nrm.cross(a).normalized()
+    c = Vector(centre)
+    for k in range(count):
+        ang = turn + 2 * math.pi * k / count + 0.35 * math.sin(k * 2.3)
+        d = (math.cos(ang) * a + math.sin(ang) * b + nrm * 0.45).normalized()
+        blade(staff, c, d, nrm, size * (0.85 + 0.3 * ((k * 37) % 7) / 7), size * 0.38, "leaf", leaf_profile,
+              curl=0.30, droop=0.22)
+
+
+def flower(staff, centre, normal, size, turn=0.0):
+    """A small white five-petal flower facing `normal`: cupped, rounded petals, a domed centre and gold stamens."""
+    nrm = Vector(normal).normalized()
+    a = nrm.orthogonal().normalized()
+    b = nrm.cross(a).normalized()
+    c = Vector(centre)
+    for k in range(5):
+        ang = turn + 2 * math.pi * k / 5
+        d = math.cos(ang) * a + math.sin(ang) * b
+        blade(staff, c + d * size * 0.08, (d + nrm * 0.35).normalized(), nrm, size, size * 0.46, "petal",
+              petal_profile, curl=0.45, droop=-0.10)
+    octa(staff, c + nrm * size * 0.02, nrm, size * 0.22, size * 0.20, size * 0.20, "leaf", back=size * 0.10)
+    for k in range(5):
+        ang = turn + 2 * math.pi * (k + 0.5) / 5
+        d = math.cos(ang) * a + math.sin(ang) * b
+        tip = c + nrm * size * 0.30 + d * size * 0.12
+        octa(staff, tip, (d * 0.4 + nrm).normalized(), size * 0.10, size * 0.05, size * 0.05, "trim",
+             back=size * 0.18)
+
+
+def blob(staff, centre, radius, material, squash=0.65, sides=5, rings=4, seed=0):
+    """A lumpy little mound (moss tufts)."""
+    rnd = random.Random(seed)
+    c = Vector(centre)
+    profile = []
+    for i in range(rings + 1):
+        ang = math.pi * i / rings
+        r = max(0.002, radius * math.sin(ang) * (0.85 + 0.3 * rnd.random()))
+        profile.append((r, c.z - radius * squash * math.cos(ang)))
+    lathe(staff, profile, sides, material, x=c.x, y=c.y)
+
+
+def ribbon(staff, path, widths, thickness, material, side=(1, 0, 0), pattern=False):
+    """A flat strip of cloth along a path, its face in the plane of `side` (closed, so it has a back)."""
+    path = [Vector(p) for p in path]
+    sd = Vector(side).normalized()
+    verts, faces = [], []
+    for i, (p, w) in enumerate(zip(path, widths)):
+        tng = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        s = (sd - tng * sd.dot(tng)).normalized()
+        n = tng.cross(s).normalized()
+        w = max(w, 0.001)
+        verts += [p - s * w + n * thickness, p + s * w + n * thickness, p + s * w - n * thickness,
+                  p - s * w - n * thickness]
+    for i in range(len(path) - 1):
+        o, q = 4 * i, 4 * (i + 1)
+        for k in range(4):
+            k2 = (k + 1) % 4
+            faces.append((o + k, o + k2, q + k2, q + k))
+    faces.append((3, 2, 1, 0))
+    last = 4 * (len(path) - 1)
+    faces.append((last, last + 1, last + 2, last + 3))
+    uvs = None
+    if pattern:  # across the width, and along from the far end (0) to the start (1)
+        n = len(path) - 1
+        uvs = [(a, 1.0 - i / n) for i in range(len(path)) for a in (0.0, 1.0, 1.0, 0.0)]
+    staff.add(verts, faces, material, uvs)
+
+
+# The Vaelen crystal: radius, height above and below its centre, sides, band (see crystal()).
+VAELEN_GEM = (0.062, 0.13, 0.10, 8, 0.3)
+
+
+def stone_cup(s, top):
+    """The stone cup on top of the shaft, centred on the axis, with a socket cut in its top in the shape of the
+    crystal's lower half (same facets and slope), so the crystal would sit in it exactly; the crystal floats above."""
+    radius, _, below, sides, band = VAELEN_GEM
+    rim_z = top + 0.035
+    open_r = 0.040                                    # the socket's opening
+    slope = (below - band * radius) / radius          # depth per unit of radius on the crystal's lower facets
+    depth = open_r * slope
+    profile = [(0.026, top - 0.03), (0.042, top - 0.005), (0.054, top + 0.02), (0.056, rim_z)]
+    out_n = sides * 2
+    verts, faces = [], []
+    for r_, z in profile:
+        for k in range(out_n):
+            a = 2 * math.pi * k / out_n
+            verts.append(Vector((r_ * math.cos(a), r_ * math.sin(a), z)))
+    for i in range(len(profile) - 1):
+        for k in range(out_n):
+            k2 = (k + 1) % out_n
+            faces.append((i * out_n + k, i * out_n + k2, (i + 1) * out_n + k2, (i + 1) * out_n + k))
+    faces.append(tuple(reversed(range(out_n))))      # bottom
+    rim = (len(profile) - 1) * out_n                  # first vertex of the top outer ring
+    hole = len(verts)
+    for j in range(sides):                            # socket rim, lined up with the crystal's lower ring
+        a = 2 * math.pi * j / sides
+        verts.append(Vector((open_r * math.cos(a), open_r * math.sin(a), rim_z)))
+    bottom = len(verts)
+    verts.append(Vector((0, 0, rim_z - depth)))
+    for j in range(sides):
+        j2 = (j + 1) % sides
+        o0, o1, o2 = rim + 2 * j, rim + 2 * j + 1, rim + (2 * j + 2) % out_n
+        faces.append((hole + j, o0, o1))              # the flat top between the rim and the socket
+        faces.append((hole + j, o1, hole + j2))
+        faces.append((hole + j2, o1, o2))
+        faces.append((hole + j, hole + j2, bottom))   # the socket's facets
+    s.add(verts, faces, "stone")
+
+
+def build_vaelen(s):
+    """Living stone and wood: a gnarled bark shaft wrapped in roots, stone plates, green energy seams, a pale-blue
+    banner, antlers cradling the crystal, moss and small white flowers."""
+    top = 0.86
+
+    def centre_at(z):  # the shaft wanders a little, like a branch, and comes back to the axis under the crystal
+        settle = max(0.0, min(1.0, (top - z) / 0.18))
+        settle = settle * settle * (3 - 2 * settle)
+        return Vector((0.010 * math.sin(z * 9.0) * settle, 0.008 * math.sin(z * 6.5 + 1.0) * settle, z))
+
+    def radius_at(z):
+        r = 0.033 - 0.006 * z / top
+        for bz, extra, width in ((0.20, 0.006, 0.03), (0.47, 0.007, 0.03), (0.66, 0.005, 0.025)):
+            r += extra * math.exp(-((z - bz) / width) ** 2)
+        return r
+
+    # The shaft: an uneven, lumpy cross-section with a couple of knots, so light catches it like a real branch.
+    knots = ((0.40, 1.2, 0.009), (0.62, 4.0, 0.007), (0.15, 2.6, 0.006))
+    sides, rings = 32, 60
+    height = bark_height(PATTERN_W["BARK"], SKIN_TEX_H)
+    crack_depth = 0.0065   # blocks: how far the darkest cracks sink below the ridges
+    verts, faces, uvs = [], [], []
+    for i in range(rings + 1):
+        z = top * i / rings
+        c = centre_at(z)
+        along = (z / BARK_REPEAT) % 2.0
+        along = along if along <= 1.0 else 2.0 - along
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            across = 1.0 - abs(2.0 * k / sides - 1.0)
+            carve = crack_depth * (1.0 - height(across, along)) ** 1.3
+            lump = 0.07 * math.sin(3 * a + 4.0 * z) + 0.05 * math.sin(5 * a - 9.0 * z + 1.0) \
+                + 0.03 * math.sin(2 * a + 13.0 * z + 2.0)
+            rr = radius_at(z) * (1.0 + lump) - carve * min(1.0, z / 0.03, (top - z) / 0.03)
+            for kz, ka, kr in knots:
+                da = math.atan2(math.sin(a - ka), math.cos(a - ka))
+                rr += kr * math.exp(-((z - kz) / 0.028) ** 2 - (da / 0.55) ** 2)
+            verts.append(c + Vector((rr * math.cos(a), rr * math.sin(a), 0)))
+            uvs.append((across, along))
+    for i in range(rings):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            faces.append((i * sides + k, i * sides + k2, (i + 1) * sides + k2, (i + 1) * sides + k))
+    faces.append(tuple(reversed(range(sides))))
+    faces.append(tuple(range(rings * sides, (rings + 1) * sides)))
+    s.add(verts, faces, "body", uvs)
+
+    # Two roots spiral up the shaft.
+    for phase in (0.0, math.pi):
+        pts, radii = [], []
+        for i in range(24):
+            f = i / 23
+            z = 0.06 + 0.64 * f
+            ang = phase + 2 * math.pi * 1.6 * f
+            rr = radius_at(z) + 0.004
+            pts.append(centre_at(z) + Vector((rr * math.cos(ang), rr * math.sin(ang), 0)))
+            radii.append(0.0075 * (1.0 - 0.6 * f))
+        tube(s, pts, radii, 4, "body")
+
+    # Green energy seams in the bark.
+    for ang0 in (0.9, 0.9 + math.pi):
+        pts = []
+        for i in range(14):
+            f = i / 13
+            z = 0.14 + 0.50 * f
+            ang = ang0 + 0.35 * math.sin(f * 11.0)
+            rr = radius_at(z) + 0.0015
+            pts.append(centre_at(z) + Vector((rr * math.cos(ang), rr * math.sin(ang), 0)))
+        tube(s, pts, 0.0025, 4, "glow_gem")
+
+    # Stone foot and two stone plates.
+    crystal(s, (0, 0, 0.015), 0.05, 0.05, 0.05, 5, "stone", band=0.45, twist=0.3)
+    for z, ang in ((0.33, 0.3), (0.56, 3.6)):
+        c = centre_at(z)
+        out = Vector((math.cos(ang), math.sin(ang), 0))
+        octa(s, c + out * (radius_at(z) - 0.004) - Vector((0, 0, 0.03)), (0, 0, 1), 0.07, 0.022, 0.012, "stone",
+             side=out.cross(Vector((0, 0, 1))))
+
+    # Gold bands and a stone cup at the top.
+    for z in (0.26, 0.76):
+        c = centre_at(z)
+        ring(s, c, radius_at(z) + 0.003, 0.0065, "trim", normal=(0, 0, 1), segments=12, sides=5)
+    stone_cup(s, top)
+    # Two little branches under the crystal, each with a cloth tassel hanging from its tip. The tassels hang
+    # straight down here (their rest pose); in game they swing (material "tassel": MeshStaffRenderer).
+    for sx in (-1, 1):
+        root = centre_at(0.79)
+        prong(s, (root.x + sx * 0.02, root.y, 0.79), (sx * 0.075, 0, 0.785), (sx * 0.112, 0, 0.83), 0.010, 0.004,
+              "body", steps=6, sides=5)
+        leaves(s, (sx * 0.112, 0, 0.830), (sx * 0.5, -0.3, 1.0), 0.018, count=3, turn=0.4 * sx)
+        hang = Vector((sx * 0.112, 0.0, 0.815))
+        steps = 12
+        path = [hang - Vector((0, 0, 0.32 * k / steps)) for k in range(steps + 1)]
+        widths = [0.011, 0.017, 0.019, 0.019, 0.019, 0.019, 0.019, 0.018, 0.017, 0.014, 0.009, 0.004, 0.0]
+        ribbon(s, path, widths, 0.0018, "tassel", side=(1, 0, 0), pattern=True)
+        octa(s, hang + Vector((0, 0, -0.004)), (0, 0, 1), 0.016, 0.007, 0.007, "trim", back=0.006)  # gold bead
+
+    # Antlers: two big ones in the X/Z plane with a tine each, two small ones leaning back (behind the crystal).
+    h = top + 0.02
+    for sx in (-1, 1):   # rooted in the cup's outer wall, clear of the socket
+        prong(s, (sx * 0.050, 0, top + 0.012), (sx * 0.16, 0, h + 0.02), (sx * 0.12, 0, H + 0.13), 0.015, 0.004,
+              "body", steps=10, sides=6)
+        prong(s, (sx * 0.125, 0, H - 0.02), (sx * 0.19, 0, H + 0.01), (sx * 0.21, 0, H + 0.08), 0.008, 0.002,
+              "body", steps=6, sides=5)
+    for sx in (-1, 1):
+        prong(s, (sx * 0.032, 0.040, top + 0.010), (sx * 0.08, 0.10, h + 0.03), (sx * 0.07, 0.11, H + 0.05),
+              0.010, 0.003, "body", steps=8, sides=5)
+
+    # Sprigs of leaves on the cup, the plates and the bands.
+    for k, (x, y, z, size) in enumerate(((0.054, 0.016, top + 0.026, 0.030), (-0.052, -0.020, top + 0.026, 0.028),
+                                         (0.008, 0.058, top + 0.022, 0.026), (0.034, 0.012, 0.60, 0.026),
+                                         (-0.030, -0.018, 0.37, 0.024), (0.028, -0.022, 0.79, 0.024))):
+        out = Vector((x, y, 0)).normalized() + Vector((0, 0, 0.6))
+        leaves(s, (x, y, z), out, size, count=4, turn=k * 1.3)
+
+    # Small white flowers scattered like on his shoulders and antlers.
+    for c, n, size, turn in (((0.060, -0.016, top + 0.040), (0.7, -0.5, 0.5), 0.022, 0.2),
+                             ((-0.058, -0.026, top + 0.038), (-0.7, -0.5, 0.5), 0.020, 1.1),
+                             ((0.150, -0.006, H + 0.02), (0.5, -0.6, 0.6), 0.018, 0.5),
+                             ((-0.128, -0.006, H + 0.10), (-0.4, -0.6, 0.7), 0.016, 2.0),
+                             ((0.040, -0.020, 0.615), (0.5, -0.8, 0.3), 0.018, 0.9),
+                             ((-0.034, -0.022, 0.385), (-0.5, -0.8, 0.3), 0.016, 1.7),
+                             ((0.034, -0.026, 0.805), (0.4, -0.8, 0.4), 0.015, 0.4)):
+        flower(s, c, n, size, turn)
+
+    crystal(s, (0, 0, H), VAELEN_GEM[0], VAELEN_GEM[1], VAELEN_GEM[2], VAELEN_GEM[3], "glow_crystal", band=VAELEN_GEM[4])
+
+
 BUILDERS = {
     "apprentice": build_apprentice,
     "adept": build_adept,
     "master": build_master,
     "archmage": build_archmage,
     "celestial": build_celestial,
+    "skin_vaelen": build_vaelen,
 }
 
 
 # --------------------------------------------------------------------------- texture, materials, objects
+def gradient(stops, t):
+    """Colour at t (0..1) along evenly spaced stops."""
+    f = t * (len(stops) - 1)
+    k = min(int(f), len(stops) - 2)
+    a, b = stops[k], stops[k + 1]
+    return [a[ch] + (b[ch] - a[ch]) * (f - k) for ch in range(3)]
+
+
+def smooth(e0, e1, x):
+    k = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return k * k * (3 - 2 * k)
+
+
+def tassel_colour(across, along):
+    """Cloth like the friend's arm tassels: cream with a pale-blue middle panel fading out to the edges, a thin gold
+    edge, and a gold pointed tip (along = 0 is the tip, 1 the top)."""
+    cream, blue, gold = (238, 232, 214), (150, 196, 236), (226, 182, 82)
+    centre = 1.0 - smooth(0.16, 0.32, abs(across - 0.5))
+    col = [cream[c] + (blue[c] - cream[c]) * centre * (0.75 + 0.25 * along) for c in range(3)]
+    edge = smooth(0.40, 0.47, abs(across - 0.5))
+    tip = 1.0 - smooth(0.12, 0.22, along)
+    g = max(edge * 0.8, tip)
+    return [col[c] + (gold[c] - col[c]) * g for c in range(3)]
+
+
+def column_width(spec):
+    return PATTERN_W.get(spec, COLUMN_W) if isinstance(spec, str) else COLUMN_W
+
+
+def column_layout(pal):
+    """Left edge (pixels) of each column, and the texture width."""
+    starts, x = [], 0
+    for c in pal:
+        starts.append(x)
+        x += column_width(pal[c])
+    return starts, x
+
+
+def bark_from_image(w, h):
+    """The bark picture (BARK_IMAGE) as rows of RGB 0-255, bottom row first, resampled to w x h; None if absent."""
+    if not os.path.exists(BARK_IMAGE):
+        return None
+    src = bpy.data.images.load(BARK_IMAGE, check_existing=True)
+    sw, sh = src.size
+    pix = list(src.pixels)
+    out = []
+    for y in range(h):
+        sy = min(sh - 1, int((y + 0.5) * sh / h))
+        row = []
+        for x in range(w):
+            sx = min(sw - 1, int((x + 0.5) * sw / w))
+            i = (sy * sw + sx) * 4
+            row.append([pix[i] * 255.0, pix[i + 1] * 255.0, pix[i + 2] * 255.0])
+        out.append(row)
+    bpy.data.images.remove(src)
+    return out
+
+
+def bark_height(w, h):
+    """The bark as a height map (0 = deepest crack, 1 = highest ridge), from its brightness, softened a little so
+    the carved surface stays smooth. Returns a sampler f(across, along) for the shaft's UV fractions."""
+    rows = bark_from_image(w, h) or bark_pixels(w, h, 7)
+    lum = [[0.30 * c[0] + 0.55 * c[1] + 0.15 * c[2] for c in row] for row in rows]
+    # Box blur: 1 pixel across, 3 along (cracks run lengthwise).
+    soft = [[sum(lum[min(h - 1, max(0, y + dy))][min(w - 1, max(0, x + dx))]
+                 for dy in range(-3, 4) for dx in range(-1, 2)) / 21.0 for x in range(w)] for y in range(h)]
+    flat = sorted(v for row in soft for v in row)
+    lo, hi = flat[len(flat) // 50], flat[-len(flat) // 50]
+    norm = [[max(0.0, min(1.0, (v - lo) / (hi - lo))) for v in row] for row in soft]
+
+    def sample(across, along):
+        # Same mapping as the patterned UVs in to_object, so carving and texture line up.
+        x = (0.03 + 0.94 * across) * w - 0.5
+        y = (0.04 + 0.92 * along) * h - 0.5
+        x0, y0 = int(math.floor(x)), int(math.floor(y))
+        fx, fy = x - x0, y - y0
+        def at(xx, yy):
+            return norm[min(h - 1, max(0, yy))][min(w - 1, max(0, xx))]
+        top = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx
+        bot = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx
+        return top * (1 - fy) + bot * fy
+    return sample
+
+
+def bark_pixels(w, h, seed):
+    """Our own bark: long, gently wandering vertical fissures between lighter ridges, with vertical grain streaks
+    and fine colour noise. Rows run bottom to top; the UVs mirror the wraps, so there are no seams."""
+    rnd = random.Random(seed)
+    deep, dark, ridge, light = (38, 26, 17), (70, 50, 32), (108, 80, 51), (140, 108, 70)
+    fissures = [(x0 + rnd.uniform(-0.8, 0.8), rnd.uniform(0.5, 1.1), rnd.uniform(0, 6.3), rnd.uniform(0.7, 1.0))
+                for x0 in [i * w / 5 + 2.4 for i in range(5)]]
+    streak = [1.0 + (rnd.random() - 0.5) * 0.22 for _ in range(w)]   # grain: each column a little lighter/darker
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            d = 9.0
+            for fx, amp, ph, width in fissures:
+                cx = fx + amp * math.sin(y * 2 * math.pi / h + ph)   # one slow wander per repeat
+                d = min(d, abs(x - cx) / width)
+            if d < 0.75:
+                base = deep
+            elif d < 1.5:
+                base = dark
+            else:
+                k = min(1.0, (d - 1.5) / 2.0)
+                base = [ridge[c] + (light[c] - ridge[c]) * k for c in range(3)]
+            n = streak[x] * (1.0 + (rnd.random() - 0.5) * 0.08)
+            row.append([min(255.0, base[c] * n) for c in range(3)])
+        out.append(row)
+    return out
+
+
+def leaf_colour(across, along):
+    """A leaf: darker green at the stem, lighter toward the tip, a pale midrib, side veins and a darker rim."""
+    side = abs(across - 0.5) * 2.0                     # 0 on the midrib, 1 at the edge
+    base = gradient(((44, 86, 34), (70, 122, 46), (104, 156, 66)), along)
+    vein = (side * 0.9 - along * 1.1 + 2.0) * 4.0 % 1.0
+    k = 1.0
+    if side < 0.12:
+        k = 1.35                                       # midrib
+    elif vein < 0.14:
+        k = 1.15                                       # side veins, angled toward the tip
+    if side > 0.85:
+        k *= 0.78                                      # rim
+    return [min(255.0, c * k) for c in base]
+
+
+def petal_colour(across, along):
+    """A white petal: a yellow-green blush at its base, faint veins along it, a creamy edge."""
+    side = abs(across - 0.5) * 2.0
+    white, blush, cream = (250, 250, 244), (214, 226, 150), (238, 232, 214)
+    col = [blush[c] + (white[c] - blush[c]) * smooth(0.05, 0.35, along) for c in range(3)]
+    if abs(math.sin(across * math.pi * 7.0)) > 0.93 and along > 0.15:
+        col = [c * 0.94 for c in col]                  # faint veins
+    edge = smooth(0.75, 1.0, side) * 0.6
+    return [col[c] + (cream[c] - col[c]) * edge for c in range(3)]
+
+
 def make_texture(tier):
-    """A small gradient texture: one 8-pixel column per colour group, dark at the bottom to light at the top."""
-    name = f"{tier}_staff"
-    img = bpy.data.images.get(name) or bpy.data.images.new(name, TEX, TEX, alpha=True)
-    rnd = random.Random(hash(tier) & 0xFFFF)
+    """A small gradient texture: one 8-pixel column per palette entry, its first stop at the bottom."""
+    name = f"{tier}_staff" if not tier.startswith("skin_") else tier
     pal = PALETTES[tier]
-    px = [0.0] * (TEX * TEX * 4)
-    width = TEX // len(COLUMNS)
-    for y in range(TEX):  # Blender rows run bottom to top
-        t = y / (TEX - 1)
-        for x in range(TEX):
-            dark, light = pal[COLUMNS[min(x // width, len(COLUMNS) - 1)]]
+    starts, w = column_layout(pal)
+    columns = list(pal)
+    th = SKIN_TEX_H if tier.startswith("skin_") else TEX
+    img = bpy.data.images.get(name) or bpy.data.images.new(name, w, th, alpha=True)
+    rnd = random.Random(sum(map(ord, tier)))
+    bark = bark_from_image(PATTERN_W["BARK"], th) or bark_pixels(PATTERN_W["BARK"], th, sum(map(ord, tier)))
+    px = [0.0] * (w * th * 4)
+    owner = []
+    for k, c in enumerate(columns):
+        owner += [k] * column_width(pal[c])
+    for y in range(th):  # Blender rows run bottom to top
+        t = y / (th - 1)
+        for x in range(w):
+            k = owner[x]
+            spec = pal[columns[k]]
+            lx = x - starts[k]
+            if spec == "TASSEL":
+                col = tassel_colour((lx + 0.5) / column_width(spec), t)
+            elif spec == "LEAF":
+                col = leaf_colour((lx + 0.5) / column_width(spec), t)
+            elif spec == "PETAL":
+                col = petal_colour((lx + 0.5) / column_width(spec), t)
+            elif spec == "BARK":
+                col = bark[y][lx]
+            else:
+                col = gradient(spec, t)
             jitter = 1.0 + (rnd.random() - 0.5) * 0.06
-            i = (y * TEX + x) * 4
+            i = (y * w + x) * 4
             for ch in range(3):
-                px[i + ch] = min(1.0, (dark[ch] + (light[ch] - dark[ch]) * t) / 255.0 * jitter)
-            if y == 0:
+                px[i + ch] = min(1.0, col[ch] / 255.0 * jitter)
+            if y < th // TEX:
                 px[i:i + 3] = [1.0, 1.0, 1.0]  # highlight row: crystal glints sample this white (no UV uses it)
             px[i + 3] = 1.0
     img.pixels = px
@@ -330,22 +804,33 @@ def make_material(name, img):
 
 
 def to_object(tier, staff, img):
-    mesh = bpy.data.meshes.new(f"{tier}_staff")
+    pal = PALETTES[tier]
+    columns = list(pal)
+    starts, tex_w = column_layout(pal)
+    mesh = bpy.data.meshes.new(img.name)
     mesh.from_pydata([tuple(v) for v in staff.verts], [], staff.faces)
     mesh.update()
-    names = list(MATERIALS)
+    names = [n for n in MATERIALS if n in set(staff.face_mat)]
     for n in names:
         mesh.materials.append(make_material(n, img))
     uv = mesh.uv_layers.new(name="UVMap")
-    width = 1.0 / len(COLUMNS)
     for poly, mat, part in zip(mesh.polygons, staff.face_mat, staff.part_of_face):
         poly.material_index = names.index(mat)
         column, smooth = MATERIALS[mat]
         poly.use_smooth = smooth
         _, z0, z1 = staff.parts[part]
-        u = (COLUMNS.index(column) + 0.5) * width
+        first, uvs = staff.part_uvs[part]
+        k = columns.index(column)
+        cw = column_width(pal[column])
+        u = (starts[k] + 0.5 * cw) / tex_w
+        patterned = isinstance(pal[column], str) and uvs is not None
         for li in poly.loop_indices:
-            z = mesh.vertices[mesh.loops[li].vertex_index].co.z
+            vi = mesh.loops[li].vertex_index
+            if patterned:
+                across, along = uvs[vi - first]
+                uv.data[li].uv = ((starts[k] + (0.03 + 0.94 * across) * cw) / tex_w, 0.04 + 0.92 * along)
+                continue
+            z = mesh.vertices[vi].co.z
             v = 0.08 + 0.84 * ((z - z0) / (z1 - z0) if z1 > z0 else 0.5)
             uv.data[li].uv = (u, v)
     # Make every part's faces point outwards.
@@ -354,7 +839,7 @@ def to_object(tier, staff, img):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
-    obj = bpy.data.objects.new(f"{tier}_staff", mesh)
+    obj = bpy.data.objects.new(img.name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     return obj
 
@@ -369,11 +854,13 @@ def build(tier):
     BUILDERS[tier](staff)
     img = make_texture(tier)
     obj = to_object(tier, staff, img)
+    name = img.name
     tris = triangles(obj)
-    if tris > MAX_TRIS:
-        raise RuntimeError(f"{tier}: {tris} triangles, over the budget of {MAX_TRIS}")
+    budget = SKIN_MAX_TRIS if tier.startswith("skin_") else MAX_TRIS
+    if tris > budget:
+        raise RuntimeError(f"{tier}: {tris} triangles, over the budget of {budget}")
     os.makedirs(MESH_DIR, exist_ok=True)
-    obj_path = os.path.join(MESH_DIR, f"{tier}_staff.obj")
+    obj_path = os.path.join(MESH_DIR, f"{name}.obj")
     bpy.ops.wm.obj_export(filepath=obj_path, export_selected_objects=False, export_uv=True, export_normals=True,
                           export_materials=True, export_triangulated_mesh=True, apply_modifiers=True,
                           forward_axis="NEGATIVE_Z", up_axis="Y")
@@ -381,7 +868,7 @@ def build(tier):
     if os.path.exists(mtl):
         os.remove(mtl)  # the mod reads material names from the OBJ only
     os.makedirs(BLEND_DIR, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, f"{tier}_staff.blend"), relative_remap=True,
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, f"{name}.blend"), relative_remap=True,
                                 compress=True)
     print(f"{tier:10s} {tris:5d} triangles -> {os.path.relpath(obj_path, ROOT)}")
 

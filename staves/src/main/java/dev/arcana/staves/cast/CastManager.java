@@ -1,5 +1,6 @@
 package dev.arcana.staves.cast;
 
+import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Shot;
@@ -92,6 +93,15 @@ public final class CastManager {
             Bolt.spawn(level, player, origin, aim, e, stats.spreadDeg(), fresh);
         }
         BOLTS.addAll(fresh);
+
+        // One cast sound per spell family in the shot (a multicast of three sparks zaps once).
+        List<String> families = new ArrayList<>();
+        for (Emission e : result.emissions()) {
+            if (e.spell().bolt() != null && !families.contains(e.spell().bolt().particle())) {
+                families.add(e.spell().bolt().particle());
+                ModSounds.play(level, origin, ModSounds.cast(e.spell().bolt().particle()), 0.8f);
+            }
+        }
 
         // The swing on each cast needs nothing here: afterShot() counts the cast and stamps its time on the
         // staff, the item component reaches every client, and the client plays the next of three swings

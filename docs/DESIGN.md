@@ -185,6 +185,12 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
 - **Modifiers draw one more spell** after themselves; multicasts draw N. Both feed the same shot.
 - **Trigger payloads are a new shot with fresh modifiers.** If the deck is empty when a payload is drawn, the
   payload wraps around to the start of the deck.
+- **Spell sounds** (checked 2026-12-13 in the spark and fire bolt projectile files). Each projectile type has its own
+  sound group (an `AudioComponent` with an event root in a compiled sound bank); the engine plays events from it
+  when the projectile is created and when it hits or dies. The audio itself is in the bank and was not opened. Ours
+  copies only the structure: a cast and an impact sound per spell family, synthesized from scratch by
+  `tools/generate_sounds.py` (`registry/ModSounds`). Which events Noita plays exactly (flight loops?) still needs an
+  in-game listen.
 - **Where a trigger's payload goes** (checked 2026-12-13, `add_projectile_trigger_hit_world` in
   `data/scripts/gun/gun.lua`, and the spark/fire bolt projectile files). The scripts only say that the payload is a
   fresh shot drawn when the bolt is made; where it appears and which way it flies are decided in the compiled engine.

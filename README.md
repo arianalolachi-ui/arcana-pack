@@ -113,6 +113,16 @@ in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client
 highlight and dotted next-spell outline; and the flash, burst and chime where a trigger releases its payload.
 
 Still unverified (needs a game run):
+- The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
+  skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
+  shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
+  and two tassels bent by cloth physics (`client/TasselPhysics`,
+  bent in `client/mesh/MeshStaffRenderer`). The physics assumes the staff is upright and faces where the player
+  faces; directions may need flipping once seen.
+- Spell sounds (`registry/ModSounds`, made by `tools/generate_sounds.py`): a cast sound per spell family in each
+  shot, an impact sound per hit; a trigger's payload plays its own cast sound where it is released; at most 8 start per tick.
+- The swing stroke (`client/StaffSwing`, drawn each frame through Fabric's `LevelRenderEvents.COLLECT_SUBMITS`): a
+  smooth white crescent, thick in the middle and tapering at both ends, plus a quiet swish per swing.
 - The dev test staff given on join; spark bolts drawn as small lightning on each client (`SparkArcPayload` +
   `client/SparkArcs`); the held-staff sparkle placed at the crystal (`client/StaffAmbient`); the slimmer staff models
   (`SLIM` in `tools/generate_assets.py`)
@@ -155,6 +165,13 @@ python3 tools/generate_assets.py              # adds every skin to the staff ite
 
 The engine is unaffected. Expect renamed methods in the glue. 26.4 makes Vulkan the default graphics API,
 and Iris does not support Vulkan, so set Graphics API to OpenGL if you use Iris shaders. See `docs/DESIGN.md`, section 8.
+
+## Credits
+
+- Bark texture of the Vaelen staff skin: adapted from the photo "Pine bark.jpg" by **Fir0002/Flagstaffotos**
+  (https://commons.wikimedia.org/wiki/File:Pine_bark.jpg), licensed CC BY-NC 3.0. The adapted textures
+  (`art/staves/textures/bark.png` and `textures/item/mesh/skin_vaelen.png` in the mod) keep that licence:
+  non-commercial use only. See `art/staves/textures/bark.LICENSE.txt`.
 
 ## Names
 

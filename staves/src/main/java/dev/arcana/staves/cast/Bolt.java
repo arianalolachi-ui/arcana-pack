@@ -1,12 +1,11 @@
 package dev.arcana.staves.cast;
 
+import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.network.SparkArcPayload;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.server.level.ServerLevel;
@@ -195,7 +194,7 @@ final class Bolt {
                 McUtil.x(at), McUtil.y(at), McUtil.z(at), 1, 0.0, 0.0, 0.0, 0.0);
         level.sendParticles(McUtil.releaseBurst(key), McUtil.x(at), McUtil.y(at), McUtil.z(at),
                 10, 0.15, 0.15, 0.15, 0.12);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.7f);
+        ModSounds.play(level, at, ModSounds.cast(key), 0.8f); // the payload's own cast sound
     }
 
     private void trail(Vec3 from, Vec3 to) {
@@ -219,6 +218,7 @@ final class Bolt {
     }
 
     private void impact(Vec3 at) {
+        ModSounds.play(level, at, ModSounds.impact(params.particle()), 0.9f);
         if (McUtil.lightning(params.particle())) {
             SparkArcPayload.send(level, at, at, true);
             return;

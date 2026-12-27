@@ -310,6 +310,15 @@ def skin_names():
                   if f.startswith("skin_") and f.endswith(".json"))
 
 
+def mesh_skin_names():
+    """Names of the Blender skins (tools/blender/build_staves.py: meshes/skin_<name>.obj)."""
+    mesh_dir = os.path.join(ASSETS, "meshes")
+    if not os.path.isdir(mesh_dir):
+        return []
+    return sorted(f[len("skin_"):-len(".obj")] for f in os.listdir(mesh_dir)
+                  if f.startswith("skin_") and f.endswith(".obj"))
+
+
 def item_definition(item):
     """Item definition for a staff. With skins present, the staff shows a skin when its
     custom_model_data string matches the skin name (set with /staff skin <name>); otherwise
@@ -322,14 +331,19 @@ def item_definition(item):
         default = {"type": "minecraft:special", "base": f"{MOD}:item/{item}",
                    "model": {"type": f"{MOD}:mesh", "mesh": f"{MOD}:{item}",
                              "texture": f"{MOD}:textures/item/mesh/{item}.png"}}
-    skins = skin_names()
-    if not skins:
+    cases = [{"when": name, "model": {"type": "minecraft:model", "model": f"{MOD}:item/skin_{name}"}}
+             for name in skin_names()]
+    # Blender skins keep the tier's box model as the base (hold transforms, inventory fit).
+    cases += [{"when": name, "model": {"type": "minecraft:special", "base": f"{MOD}:item/{item}",
+                                       "model": {"type": f"{MOD}:mesh", "mesh": f"{MOD}:skin_{name}",
+                                                 "texture": f"{MOD}:textures/item/mesh/skin_{name}.png"}}}
+              for name in mesh_skin_names()]
+    if not cases:
         return {"model": default}
     return {"model": {
         "type": "minecraft:select",
         "property": "minecraft:custom_model_data",
-        "cases": [{"when": name, "model": {"type": "minecraft:model", "model": f"{MOD}:item/skin_{name}"}}
-                  for name in skins],
+        "cases": cases,
         "fallback": default,
     }}
 
