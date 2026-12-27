@@ -254,3 +254,14 @@ place. This is what the engine and item now do (section 3).
 - Not checked in game: that holding right-click really repeats at the cast delay (client use state, `onUseTick`), that
   the re-equip dip is gone, and that the held staff does not slow or stop sprinting.
 - Hold-pose transforms and the `custom_model_data` item-definition format are unverified in game.
+
+- **Second spell batch (2026-12-13, from `data/scripts/gun/gun_actions.lua`, confirmed from the scripts; numbers are
+  ours).** Add Trigger / Add Timer (`ADD_TRIGGER`, `ADD_TIMER`): look ahead past modifiers to the next projectile,
+  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours is a
+  modifier that gives the next projectile a trigger and is used up by it; same outcome for ordinary rows. Not
+  checked: whether Noita charges the skipped projectile's mana. Scatter spells (`SCATTER_2`...) are multicasts that
+  also add spread. Add Mana (`MANA_REDUCE`) is a modifier with negative mana cost and a little cast delay. Chainsaw
+  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, by our reading; needs an in-game
+  check) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
+  knowledge, not found in the scripts; needs a check). Bounce adds bounces; Explosive Projectile adds explosion
+  radius and slows the shot; Accelerating Shot starts slow and speeds up.

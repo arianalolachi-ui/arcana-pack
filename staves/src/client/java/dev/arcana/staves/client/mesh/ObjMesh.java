@@ -22,13 +22,19 @@ public final class ObjMesh {
     public final boolean[] glow;
     /** Per triangle: material name contains {@code crystal} (animated by the renderer). */
     public final boolean[] crystal;
+    /**
+     * Per triangle: how fast it orbits the staff's axis, as a share of the crystal's spin (0 = it doesn't). Material
+     * names containing {@code orbit} orbit (floating rings); with {@code rev} in the name, the other way and slower.
+     */
+    public final float[] orbit;
     /** Per triangle: material name starts with {@code tassel} (cloth the renderer swings, client/TasselPhysics). */
     public final boolean[] tassel;
     public final int triangles;
     public final float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
     public final float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 
-    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] tassel) {
+    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] tassel, float[] orbit) {
+        this.orbit = orbit;
         this.data = data;
         this.glow = glow;
         this.crystal = crystal;
@@ -50,6 +56,8 @@ public final class ObjMesh {
         List<Boolean> glow = new ArrayList<>();
         List<Boolean> crystal = new ArrayList<>();
         List<Boolean> tassel = new ArrayList<>();
+        List<Float> orbit = new ArrayList<>();
+        float orbiting = 0f;
         boolean glowing = false;
         boolean crystalline = false;
         boolean cloth = false;
@@ -71,6 +79,7 @@ public final class ObjMesh {
                     glowing = name.startsWith("glow");
                     crystalline = name.contains("crystal");
                     cloth = name.startsWith("tassel");
+                    orbiting = !name.contains("orbit") ? 0f : name.contains("rev") ? -0.7f : name.contains("alt") ? 0.8f : 1f;
                 }
                 case "f" -> {
                     if (t.length < 4) {
@@ -92,6 +101,7 @@ public final class ObjMesh {
                         glow.add(glowing);
                         crystal.add(crystalline);
                         tassel.add(cloth);
+                        orbit.add(orbiting);
                     }
                 }
                 default -> {
@@ -104,12 +114,14 @@ public final class ObjMesh {
         boolean[] g = new boolean[glow.size()];
         boolean[] c = new boolean[glow.size()];
         boolean[] ts = new boolean[glow.size()];
+        float[] o = new float[glow.size()];
         for (int i = 0; i < g.length; i++) {
             g[i] = glow.get(i);
             c[i] = crystal.get(i);
             ts[i] = tassel.get(i);
+            o[i] = orbit.get(i);
         }
-        return new ObjMesh(out.toArray(), g, c, ts);
+        return new ObjMesh(out.toArray(), g, c, ts, o);
     }
 
     private static float[] floats(String[] t, int n) {

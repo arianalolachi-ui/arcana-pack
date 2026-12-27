@@ -33,11 +33,23 @@ TEX_DIR = os.path.join(ASSETS, "textures", "item", "mesh")
 BLEND_DIR = os.path.join(ROOT, "art", "staves")
 
 CRYSTAL_HEIGHT = 0.99  # MeshStaffRenderer.CRYSTAL_HEIGHT
-MAX_TRIS = 3000
+MAX_TRIS = 4000
 SKIN_MAX_TRIS = 9000   # skins are one-offs with more detail (carved bark); still small for a modern GPU
 TEX = 32               # texture height; one 8-pixel colour column per palette entry, each a gradient from bottom
                        # to top; the bottom row is white, for the crystal glints (MeshStaffRenderer)
-COLUMN_W = 8
+COLUMN_W = 16           # pixels around for a plain colour column (room for its surface detail)
+TIER_TEX_H = 128        # tier textures' height; the bottom TEX_H/32 rows stay white for the crystal glints
+# Every column gets a surface by default, so nothing comes out looking like smooth plastic (see surface()).
+# Column name -> kind; columns not listed get "matte". "glass" stays clean for the crystal's shimmer.
+SURFACE = {"body": "wood", "trim": "metal", "stone": "stone", "moss": "moss", "tassel": "cloth",
+           "crystal": "glass", "gem": "glass", "leaf": "none", "petal": "none", "silver": "silver"}
+# Per staff overrides of SURFACE: polished metals get a mirror-like band across them instead of a flat colour.
+TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver"}}
+METALS = ("gold", "silver", "titanium")
+
+
+def surface_kind(tier, column):
+    return TIER_SURFACE.get(tier, {}).get(column) or SURFACE.get(column, "matte")
 PATTERN_W = {"BARK": 64, "LEAF": 16, "PETAL": 16}  # pattern columns that need more pixels around (default COLUMN_W)
 BARK_REPEAT = 0.32        # blocks of shaft per bark texture repeat (mirrored, so there's no seam)
 SKIN_TEX_H = 256          # skins' texture height: sharp bark (the bottom TEX_H/32 rows stay white for glints)
@@ -54,7 +66,9 @@ PALETTES = {
                "crystal": ((110, 40, 190), (225, 160, 255)), "gem": ((110, 40, 190), (225, 160, 255))},
     "archmage": {"body": ((34, 38, 56), (84, 94, 130)), "trim": ((92, 120, 150), (200, 225, 245)),
                  "crystal": ((190, 40, 30), (255, 170, 120)), "gem": ((190, 40, 30), (255, 170, 120))},
-    "celestial": {"body": ((236, 232, 220), (255, 255, 250)), "trim": ((170, 128, 40), (255, 228, 140)),
+    # Metals: a titanium hilt, gold fittings and a silver ring.
+    "celestial": {"body": ((92, 100, 114), (196, 204, 218)), "trim": ((150, 108, 30), (255, 224, 130)),
+                  "silver": ((150, 156, 168), (250, 252, 255)),
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255))},
     # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
     # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
@@ -77,6 +91,13 @@ MATERIALS = {
     "leaf": ("leaf", True),
     "petal": ("petal", True),
     "tassel": ("tassel", True),  # MeshStaffRenderer swings these with cloth physics (client/TasselPhysics)
+    "silver": ("silver", True),
+    # "orbit" parts float around the crystal and turn about the staff's axis in game ("rev": the other way);
+    # see MeshStaffRenderer.
+    "orbit_gold": ("trim", True),
+    "orbit_alt_gold": ("trim", True),  # a second gold ring that turns a little slower
+    "orbit_rev_silver": ("silver", True),
+    "glow_orbit_gem": ("gem", False),
 }
 
 
@@ -91,6 +112,12 @@ class Staff:
         self.part_of_face = []
         self.parts = []  # (material, z_min, z_max) per part, for the UV gradient
         self.part_uvs = []  # per part: None, or (across, along) fractions per vertex for a 2D pattern column
+
+    def part_verts(self, part):
+        """Vertex indices of one part."""
+        start = self.part_uvs[part][0]
+        end = self.part_uvs[part + 1][0] if part + 1 < len(self.part_uvs) else len(self.verts)
+        return range(start, end)
 
     def add(self, verts, faces, material, uvs=None):
         base = len(self.verts)
@@ -220,24 +247,24 @@ H = CRYSTAL_HEIGHT
 
 
 def build_apprentice(s):
-    shaft(s, 0.90, 0.034, 0.030, bulges=((0.28, 0.008, 0.03), (0.55, 0.006, 0.025), (0.82, 0.004, 0.02)))
-    lathe(s, [(0.004, -0.02), (0.030, -0.005), (0.036, 0.03), (0.030, 0.05)], 10, "trim")  # butt cap
+    shaft(s, 0.90, 0.017, 0.015, bulges=((0.28, 0.004, 0.03), (0.55, 0.003, 0.025), (0.82, 0.002, 0.02)))
+    lathe(s, [(0.003, -0.02), (0.015, -0.005), (0.019, 0.03), (0.015, 0.05)], 10, "trim")  # butt cap
     for z in (0.30, 0.36):
-        ring(s, (0, 0, z), 0.036, 0.008, "trim", normal=(0, 0, 1), segments=16, sides=6)  # leather wrap
+        ring(s, (0, 0, z), 0.019, 0.005, "trim", normal=(0, 0, 1), segments=16, sides=6)  # leather wrap
     # Three twigs grow from the top and curl up around the crystal.
     for k in range(3):
         a = 2 * math.pi * k / 3 + 0.3
         d = Vector((math.cos(a), math.sin(a), 0))
-        prong(s, (0, 0, 0.86), d * 0.085 + Vector((0, 0, 0.95)), d * 0.04 + Vector((0, 0, 1.10)), 0.022, 0.006, "body")
+        prong(s, (0, 0, 0.86), d * 0.085 + Vector((0, 0, 0.95)), d * 0.04 + Vector((0, 0, 1.10)), 0.014, 0.005, "body")
     crystal(s, (0, 0, H), 0.042, 0.075, 0.06, 6, "glow_crystal")
 
 
 def build_adept(s):
-    shaft(s, 0.88, 0.033, 0.031)
-    lathe(s, [(0.004, -0.03), (0.034, -0.01), (0.040, 0.03), (0.032, 0.05)], 12, "trim")
+    shaft(s, 0.88, 0.017, 0.015)
+    lathe(s, [(0.003, -0.03), (0.017, -0.01), (0.022, 0.03), (0.016, 0.05)], 12, "trim")
     for z in (0.25, 0.42, 0.62):
-        ring(s, (0, 0, z), 0.034, 0.009, "trim", normal=(0, 0, 1), segments=16, sides=6)
-    lathe(s, [(0.031, 0.84), (0.055, 0.88), (0.050, 0.92), (0.030, 0.94)], 14, "trim")  # collar
+        ring(s, (0, 0, z), 0.018, 0.006, "trim", normal=(0, 0, 1), segments=16, sides=6)
+    lathe(s, [(0.015, 0.84), (0.040, 0.88), (0.038, 0.92), (0.016, 0.94)], 14, "trim")  # collar
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
         d = Vector((math.cos(a), math.sin(a), 0))
@@ -249,14 +276,14 @@ def build_adept(s):
 
 
 def build_master(s):
-    shaft(s, 0.86, 0.034, 0.031, bulges=((0.35, 0.006, 0.05),))
-    lathe(s, [(0.004, -0.04), (0.036, -0.015), (0.044, 0.02), (0.033, 0.05)], 14, "trim")
+    shaft(s, 0.86, 0.017, 0.015, bulges=((0.35, 0.003, 0.05),))
+    lathe(s, [(0.003, -0.04), (0.018, -0.015), (0.024, 0.02), (0.016, 0.05)], 14, "trim")
     for z in (0.40, 0.46, 0.52):
-        ring(s, (0, 0, z), 0.035, 0.007, "trim", normal=(0, 0, 1), segments=16, sides=6)
-    lathe(s, [(0.031, 0.82), (0.060, 0.86), (0.045, 0.89), (0.030, 0.90)], 16, "trim")
+        ring(s, (0, 0, z), 0.018, 0.005, "trim", normal=(0, 0, 1), segments=16, sides=6)
+    lathe(s, [(0.015, 0.82), (0.045, 0.86), (0.036, 0.89), (0.015, 0.90)], 16, "trim")
     ring(s, (0, 0, H), 0.105, 0.013, "trim", normal=(0, 1, 0), segments=36)  # halo around the crystal
     for sx in (-1, 1):  # arms from the collar up to the halo
-        prong(s, (sx * 0.03, 0, 0.88), (sx * 0.09, 0, 0.88), (sx * 0.095, 0, 0.94), 0.012, 0.010, "trim")
+        prong(s, (sx * 0.02, 0, 0.88), (sx * 0.09, 0, 0.88), (sx * 0.095, 0, 0.94), 0.012, 0.010, "trim")
     lathe(s, [(0.012, H + 0.10), (0.016, H + 0.125), (0.003, H + 0.20)], 8, "trim")  # spire on the halo
     crystal(s, (0, 0, H), 0.055, 0.09, 0.075, 8, "glow_crystal")
     for sx in (-1, 1):
@@ -264,39 +291,44 @@ def build_master(s):
 
 
 def build_archmage(s):
-    shaft(s, 0.84, 0.035, 0.032)
-    lathe(s, [(0.006, -0.05), (0.034, -0.03), (0.046, 0.01), (0.034, 0.04)], 14, "trim")
-    crystal(s, (0, 0, -0.015), 0.022, 0.02, 0.04, 6, "glow_gem")  # pommel gem
-    lathe(s, [(0.032, 0.58), (0.046, 0.61), (0.046, 0.66), (0.032, 0.69)], 14, "trim")
-    lathe(s, [(0.031, 0.80), (0.064, 0.85), (0.052, 0.89), (0.030, 0.90)], 16, "trim")
+    shaft(s, 0.84, 0.018, 0.016)
+    lathe(s, [(0.004, -0.05), (0.018, -0.03), (0.026, 0.01), (0.017, 0.04)], 14, "trim")
+    crystal(s, (0, 0, -0.015), 0.016, 0.016, 0.03, 6, "glow_gem")  # pommel gem
+    lathe(s, [(0.016, 0.58), (0.026, 0.61), (0.026, 0.66), (0.016, 0.69)], 14, "trim")
+    lathe(s, [(0.015, 0.80), (0.048, 0.85), (0.040, 0.89), (0.016, 0.90)], 16, "trim")
     # A pointed diamond frame around the crystal, with swept wings below it.
     top, left, bottom, right = (0, 0, H + 0.16), (-0.10, 0, H), (0, 0, 0.88), (0.10, 0, H)
     for a, b in ((bottom, left), (left, top), (top, right), (right, bottom)):
         tube(s, [Vector(a), Vector(b)], 0.011, 8, "trim")
     for sx in (-1, 1):
-        prong(s, (sx * 0.04, 0, 0.86), (sx * 0.17, 0, 0.86), (sx * 0.16, 0, 1.02), 0.016, 0.004, "trim")
+        prong(s, (sx * 0.025, 0, 0.86), (sx * 0.17, 0, 0.86), (sx * 0.16, 0, 1.02), 0.016, 0.004, "trim")
         crystal(s, (sx * 0.10, 0, H), 0.014, 0.018, 0.018, 4, "glow_gem")
     crystal(s, (0, 0, H), 0.05, 0.11, 0.08, 6, "glow_crystal", band=0.35)
 
 
 def build_celestial(s):
-    shaft(s, 0.82, 0.034, 0.031)
-    lathe(s, [(0.006, -0.06), (0.036, -0.035), (0.050, 0.0), (0.035, 0.04)], 16, "trim")
-    crystal(s, (0, 0, -0.03), 0.026, 0.024, 0.05, 8, "glow_gem")
-    for z in (0.30, 0.55):
-        lathe(s, [(0.032, z - 0.03), (0.045, z), (0.032, z + 0.03)], 14, "trim")
-    lathe(s, [(0.031, 0.76), (0.070, 0.82), (0.058, 0.86), (0.032, 0.88)], 18, "trim")
-    for k in range(3):  # petals cupping the crystal
-        a = math.pi / 2 + 2 * math.pi * k / 3
+    """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, two
+    large rings (gold, and a tilted silver one) that turn around the crystal in opposite directions."""
+    top = 0.66
+    shaft(s, top, 0.016, 0.014)
+    lathe(s, [(0.004, -0.06), (0.018, -0.035), (0.028, 0.0), (0.018, 0.04)], 16, "trim")   # butt cap
+    crystal(s, (0, 0, -0.03), 0.018, 0.018, 0.04, 8, "glow_gem")                           # pommel gem
+    for z in (0.22, 0.44):
+        lathe(s, [(0.015, z - 0.025), (0.025, z), (0.015, z + 0.025)], 14, "silver")
+    lathe(s, [(0.014, top - 0.05), (0.032, top), (0.028, top + 0.03), (0.012, top + 0.045)], 18, "trim")  # head
+    for k in range(4):  # slender petals reaching up toward the crystal
+        a = math.pi / 4 + 2 * math.pi * k / 4
         d = Vector((math.cos(a), math.sin(a), 0))
-        prong(s, d * 0.04 + Vector((0, 0, 0.86)), d * 0.13 + Vector((0, 0, 0.88)), d * 0.07 + Vector((0, 0, 0.98)),
-              0.018, 0.004, "trim")
-    ring(s, (0, 0, H), 0.14, 0.012, "trim", normal=(0, 1, 0), segments=40)                  # main ring
-    ring(s, (0, 0, H), 0.125, 0.008, "trim", normal=(math.sin(1.0), math.cos(1.0), 0.35), segments=40)  # orbit
+        prong(s, d * 0.02 + Vector((0, 0, top + 0.03)), d * 0.065 + Vector((0, 0, top + 0.05)),
+              d * 0.05 + Vector((0, 0, top + 0.105)), 0.006, 0.0015, "trim", steps=8, sides=6)
     crystal(s, (0, 0, H), 0.06, 0.12, 0.10, 8, "glow_crystal", band=0.3)
-    for k in range(6):  # small stars on the main ring
+    # The floating rings: their lowest points clear the petals by a few hundredths of a block.
+    ring(s, (0, 0, H), 0.21, 0.012, "orbit_gold", normal=(0, 1, 0), segments=48)
+    ring(s, (0, 0, H), 0.204, 0.010, "orbit_alt_gold", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
+    ring(s, (0, 0, H), 0.185, 0.009, "orbit_rev_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35), segments=48)
+    for k in range(6):  # small stars on the gold ring, turning with it
         a = 2 * math.pi * k / 6 + math.pi / 6
-        crystal(s, (0.14 * math.cos(a), 0, H + 0.14 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_gem")
+        crystal(s, (0.21 * math.cos(a), 0, H + 0.21 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_orbit_gem")
 
 
 # --------------------------------------------------------------------------- skins (friends' requests, our own models)
@@ -431,7 +463,7 @@ def stone_cup(s, top):
     open_r = 0.040                                    # the socket's opening
     slope = (below - band * radius) / radius          # depth per unit of radius on the crystal's lower facets
     depth = open_r * slope
-    profile = [(0.026, top - 0.03), (0.042, top - 0.005), (0.054, top + 0.02), (0.056, rim_z)]
+    profile = [(0.018, top - 0.03), (0.040, top - 0.005), (0.054, top + 0.02), (0.056, rim_z)]
     out_n = sides * 2
     verts, faces = [], []
     for r_, z in profile:
@@ -471,16 +503,16 @@ def build_vaelen(s):
         return Vector((0.010 * math.sin(z * 9.0) * settle, 0.008 * math.sin(z * 6.5 + 1.0) * settle, z))
 
     def radius_at(z):
-        r = 0.033 - 0.006 * z / top
-        for bz, extra, width in ((0.20, 0.006, 0.03), (0.47, 0.007, 0.03), (0.66, 0.005, 0.025)):
+        r = 0.020 - 0.004 * z / top
+        for bz, extra, width in ((0.20, 0.004, 0.03), (0.47, 0.004, 0.03), (0.66, 0.003, 0.025)):
             r += extra * math.exp(-((z - bz) / width) ** 2)
         return r
 
     # The shaft: an uneven, lumpy cross-section with a couple of knots, so light catches it like a real branch.
-    knots = ((0.40, 1.2, 0.009), (0.62, 4.0, 0.007), (0.15, 2.6, 0.006))
+    knots = ((0.40, 1.2, 0.0055), (0.62, 4.0, 0.0045), (0.15, 2.6, 0.004))
     sides, rings = 32, 60
     height = bark_height(PATTERN_W["BARK"], SKIN_TEX_H)
-    crack_depth = 0.0065   # blocks: how far the darkest cracks sink below the ridges
+    crack_depth = 0.0042   # blocks: how far the darkest cracks sink below the ridges
     verts, faces, uvs = [], [], []
     for i in range(rings + 1):
         z = top * i / rings
@@ -514,9 +546,9 @@ def build_vaelen(s):
             f = i / 23
             z = 0.06 + 0.64 * f
             ang = phase + 2 * math.pi * 1.6 * f
-            rr = radius_at(z) + 0.004
+            rr = radius_at(z) + 0.0025
             pts.append(centre_at(z) + Vector((rr * math.cos(ang), rr * math.sin(ang), 0)))
-            radii.append(0.0075 * (1.0 - 0.6 * f))
+            radii.append(0.005 * (1.0 - 0.6 * f))
         tube(s, pts, radii, 4, "body")
 
     # Green energy seams in the bark.
@@ -528,26 +560,26 @@ def build_vaelen(s):
             ang = ang0 + 0.35 * math.sin(f * 11.0)
             rr = radius_at(z) + 0.0015
             pts.append(centre_at(z) + Vector((rr * math.cos(ang), rr * math.sin(ang), 0)))
-        tube(s, pts, 0.0025, 4, "glow_gem")
+        tube(s, pts, 0.0018, 4, "glow_gem")
 
     # Stone foot and two stone plates.
-    crystal(s, (0, 0, 0.015), 0.05, 0.05, 0.05, 5, "stone", band=0.45, twist=0.3)
+    crystal(s, (0, 0, 0.015), 0.032, 0.04, 0.04, 5, "stone", band=0.45, twist=0.3)
     for z, ang in ((0.33, 0.3), (0.56, 3.6)):
         c = centre_at(z)
         out = Vector((math.cos(ang), math.sin(ang), 0))
-        octa(s, c + out * (radius_at(z) - 0.004) - Vector((0, 0, 0.03)), (0, 0, 1), 0.07, 0.022, 0.012, "stone",
+        octa(s, c + out * (radius_at(z) - 0.003) - Vector((0, 0, 0.03)), (0, 0, 1), 0.06, 0.015, 0.008, "stone",
              side=out.cross(Vector((0, 0, 1))))
 
     # Gold bands and a stone cup at the top.
     for z in (0.26, 0.76):
         c = centre_at(z)
-        ring(s, c, radius_at(z) + 0.003, 0.0065, "trim", normal=(0, 0, 1), segments=12, sides=5)
+        ring(s, c, radius_at(z) + 0.002, 0.0045, "trim", normal=(0, 0, 1), segments=12, sides=5)
     stone_cup(s, top)
     # Two little branches under the crystal, each with a cloth tassel hanging from its tip. The tassels hang
     # straight down here (their rest pose); in game they swing (material "tassel": MeshStaffRenderer).
     for sx in (-1, 1):
         root = centre_at(0.79)
-        prong(s, (root.x + sx * 0.02, root.y, 0.79), (sx * 0.075, 0, 0.785), (sx * 0.112, 0, 0.83), 0.010, 0.004,
+        prong(s, (root.x + sx * 0.013, root.y, 0.79), (sx * 0.075, 0, 0.785), (sx * 0.112, 0, 0.83), 0.010, 0.004,
               "body", steps=6, sides=5)
         leaves(s, (sx * 0.112, 0, 0.830), (sx * 0.5, -0.3, 1.0), 0.018, count=3, turn=0.4 * sx)
         hang = Vector((sx * 0.112, 0.0, 0.815))
@@ -738,13 +770,68 @@ def petal_colour(across, along):
     return [col[c] + (cream[c] - col[c]) * edge for c in range(3)]
 
 
+def _hash(ix, iy, seed):
+    h = (ix * 374761393 + iy * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFFFF) / 65535.0
+
+
+def vnoise(x, y, seed, wrap_x=None):
+    """Smooth value noise in about 0..1 (cells of size 1); wraps across at wrap_x cells if given."""
+    x0, y0 = math.floor(x), math.floor(y)
+    fx, fy = x - x0, y - y0
+    sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    def at(ix, iy):
+        return _hash(ix % wrap_x if wrap_x else ix, iy, seed)
+    top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx
+    bot = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx
+    return top + (bot - top) * sy
+
+
+def surface(kind, col, across, along, px, py, w, h):
+    """Default surface detail painted over a column's colour so no material looks like smooth plastic.
+    across/along are 0..1 in the column, px/py its pixel, w/h the column's pixel size."""
+    if kind in ("glass", "none"):
+        return col
+    a, v = across * 6.0, along * h / 16.0                 # noise space: ~6 cells around, a cell per 16 px along
+    if kind == "wood":                                    # grain: long streaks along the staff, a few dark lines
+        streak = vnoise(a * 2.5, v * 0.25, 11, wrap_x=15)
+        line = abs(math.sin((across * 9.0 + 0.8 * vnoise(a, v * 0.3, 12, wrap_x=6)) * math.pi))
+        k = 0.84 + 0.26 * streak - 0.14 * (line > 0.93) + 0.06 * (_hash(px, py, 13) - 0.5)
+    elif kind == "metal":                                 # brushed: fine streaks, tarnished patches, sparkle
+        brush = _hash(px, py // 6, 21)
+        tarnish = vnoise(a * 0.8, v * 0.6, 22, wrap_x=5)
+        k = 0.90 + 0.10 * brush - 0.16 * max(0.0, 0.55 - tarnish) + 0.18 * (_hash(px, py, 23) > 0.985)
+    elif kind == "stone":                                 # mottled, speckled, with small pits
+        mottle = vnoise(a * 1.2, v * 1.2, 31, wrap_x=7)
+        k = 0.82 + 0.24 * mottle + 0.14 * (_hash(px, py, 32) - 0.5) - 0.18 * (_hash(px, py, 33) > 0.95)
+    elif kind == "moss":                                  # fuzzy, uneven greens
+        k = 0.78 + 0.30 * vnoise(a * 2.0, v * 2.0, 41, wrap_x=12) + 0.20 * (_hash(px, py, 42) - 0.5)
+    elif kind == "cloth":                                 # woven threads, a soft fold shading and fibre noise
+        weave = 1.0 if (px // 1 + py // 2) % 2 == 0 else 0.0
+        thread = 0.5 + 0.5 * math.sin(px * math.pi)       # light thread, dark gap
+        fold = vnoise(a * 0.7, v * 0.5, 51, wrap_x=4)
+        k = 0.86 + 0.06 * weave + 0.05 * thread + 0.12 * fold + 0.05 * (_hash(px, py, 52) - 0.5)
+    elif kind in METALS:
+        # Polished metal: a bright reflected band and a softer second one across the part, a dark core line
+        # between them (like a horizon reflected in a rod), fine brushing along it, and a little sparkle.
+        g = lambda c, w: math.exp(-((across - c) / w) ** 2)
+        refl = 0.58 + 0.62 * g(0.27, 0.09) + 0.28 * g(0.72, 0.07) - 0.22 * g(0.50, 0.07) - 0.12 * g(0.0, 0.10)
+        brush = _hash(px, py // 8, 71)
+        contrast = {"gold": 1.0, "silver": 1.25, "titanium": 0.85}[kind]
+        k = (1.0 + (refl - 1.0) * contrast) * (0.95 + 0.07 * brush) + 0.25 * (_hash(px, py, 72) > 0.992)
+    else:                                                 # matte: gentle mottling and grain
+        k = 0.90 + 0.14 * vnoise(a, v, 61, wrap_x=6) + 0.06 * (_hash(px, py, 62) - 0.5)
+    return [max(0.0, min(255.0, c * k)) for c in col]
+
+
 def make_texture(tier):
     """A small gradient texture: one 8-pixel column per palette entry, its first stop at the bottom."""
     name = f"{tier}_staff" if not tier.startswith("skin_") else tier
     pal = PALETTES[tier]
     starts, w = column_layout(pal)
     columns = list(pal)
-    th = SKIN_TEX_H if tier.startswith("skin_") else TEX
+    th = SKIN_TEX_H if tier.startswith("skin_") else TIER_TEX_H
     img = bpy.data.images.get(name) or bpy.data.images.new(name, w, th, alpha=True)
     rnd = random.Random(sum(map(ord, tier)))
     bark = bark_from_image(PATTERN_W["BARK"], th) or bark_pixels(PATTERN_W["BARK"], th, sum(map(ord, tier)))
@@ -768,7 +855,12 @@ def make_texture(tier):
                 col = bark[y][lx]
             else:
                 col = gradient(spec, t)
-            jitter = 1.0 + (rnd.random() - 0.5) * 0.06
+            if spec != "BARK":
+                kind = surface_kind(tier, columns[k])
+                if kind in METALS:
+                    col = gradient(spec, 0.35 + 0.45 * t)  # metal: little dark-to-light fade, the band does the work
+                col = surface(kind, col, (lx + 0.5) / column_width(spec), t, lx, y, column_width(spec), th)
+            jitter = 1.0 + (rnd.random() - 0.5) * 0.04
             i = (y * w + x) * 4
             for ch in range(3):
                 px[i + ch] = min(1.0, col[ch] / 255.0 * jitter)
@@ -814,6 +906,7 @@ def to_object(tier, staff, img):
     for n in names:
         mesh.materials.append(make_material(n, img))
     uv = mesh.uv_layers.new(name="UVMap")
+    part_centre = {}
     for poly, mat, part in zip(mesh.polygons, staff.face_mat, staff.part_of_face):
         poly.material_index = names.index(mat)
         column, smooth = MATERIALS[mat]
@@ -824,15 +917,30 @@ def to_object(tier, staff, img):
         cw = column_width(pal[column])
         u = (starts[k] + 0.5 * cw) / tex_w
         patterned = isinstance(pal[column], str) and uvs is not None
+        detailed = surface_kind(tier, column) not in ("glass", "none")
+        centre = part_centre.get(part)
+        if centre is None and detailed and uvs is None:
+            pv = [mesh.vertices[i].co for i in staff.part_verts(part)]
+            centre = part_centre[part] = (sum(c.x for c in pv) / len(pv), sum(c.y for c in pv) / len(pv))
         for li in poly.loop_indices:
             vi = mesh.loops[li].vertex_index
             if patterned:
                 across, along = uvs[vi - first]
                 uv.data[li].uv = ((starts[k] + (0.03 + 0.94 * across) * cw) / tex_w, 0.04 + 0.92 * along)
                 continue
-            z = mesh.vertices[vi].co.z
-            v = 0.08 + 0.84 * ((z - z0) / (z1 - z0) if z1 > z0 else 0.5)
-            uv.data[li].uv = (u, v)
+            co = mesh.vertices[vi].co
+            v = 0.08 + 0.84 * ((co.z - z0) / (z1 - z0) if z1 > z0 else 0.5)
+            if detailed:
+                # Spread the surface around the part (mirrored, so there's no seam), from its own UVs if it has
+                # them, else from the angle around its centre.
+                if uvs is not None:
+                    across = uvs[vi - first][0]
+                else:
+                    ang = math.atan2(co.y - centre[1], co.x - centre[0]) / (2 * math.pi) + 0.5
+                    across = 1.0 - abs(2.0 * ang - 1.0)
+                uv.data[li].uv = ((starts[k] + (0.06 + 0.88 * across) * cw) / tex_w, v)
+            else:
+                uv.data[li].uv = (u, v)
     # Make every part's faces point outwards.
     bm = bmesh.new()
     bm.from_mesh(mesh)

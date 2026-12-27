@@ -423,6 +423,9 @@ public final class StaffScreen extends Screen {
     }
 
     private static String kindName(SpellDef def) {
+        if (def.trigger() == TriggerKind.TIMER) {
+            return "Projectile with timer";
+        }
         if (def.trigger() != TriggerKind.NONE) {
             return "Projectile with trigger";
         }
@@ -443,8 +446,13 @@ public final class StaffScreen extends Screen {
             lines.add(Component.literal("Casts " + def.draw() + " spells at once"));
         } else if (def.kind() == SpellKind.MODIFIER) {
             lines.add(Component.literal("Changes the next spell"));
+        } else if (def.trigger() == TriggerKind.TIMER) {
+            lines.add(Component.literal("Casts the next spell a moment after it's cast"));
         } else if (def.trigger() != TriggerKind.NONE) {
             lines.add(Component.literal("Casts the next spell where it hits"));
+        }
+        if (!def.description().isEmpty()) {
+            lines.add(Component.literal(def.description()).withColor(GREY));
         }
         if (def.castDelayDelta() != 0) {
             lines.add(Component.literal("Cast delay: " + signed(def.castDelayDelta() / 20.0) + " s"));

@@ -45,16 +45,16 @@ public final class ModSounds {
 
     public static SoundEvent cast(String particleKey) {
         return switch (particleKey) {
-            case "flame" -> FIRE_CAST;
-            case "arcane" -> ARCANE_CAST;
+            case "flame", "bomb" -> FIRE_CAST;
+            case "arcane", "arrow", "dig", "teleport" -> ARCANE_CAST;
             default -> SPARK_CAST;
         };
     }
 
     public static SoundEvent impact(String particleKey) {
         return switch (particleKey) {
-            case "flame" -> FIRE_IMPACT;
-            case "arcane" -> ARCANE_IMPACT;
+            case "flame", "bomb" -> FIRE_IMPACT;
+            case "arcane", "arrow", "dig", "teleport" -> ARCANE_IMPACT;
             default -> SPARK_IMPACT;
         };
     }

@@ -143,6 +143,15 @@ Still unverified (needs a game run):
 - Hold-to-fire: that holding right-click repeats at the cast delay, that there is no re-equip dip on each shot, and that
   holding does not slow you down (all three were written against the 26.3 jar but never run)
 
+- Second batch of spells (2026-12-13), engine rules self-tested, in-game behaviour not yet: Magic Arrow,
+  Bouncing Burst, Bomb, Chainsaw, Digging Bolt, Teleport Bolt, Spark Bolt with Timer; modifiers Bounce, Homing,
+  Accelerating Shot, Explosive Projectile, Critical Plus, Fire Trail, Add Trigger, Add Timer, Add Mana; multicasts
+  Quadruple Spell, Double/Triple Scatter Spell. Explosions and digging break blocks.
+- Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
+- Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
+  three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
+  thick. (The ring rotation was reported to jerk at points; still to fix, with a different spin direction per ring.)
+
 ## Known limits (Phase 1)
 
 - The staff screen offers every spell for free (no spell items yet).

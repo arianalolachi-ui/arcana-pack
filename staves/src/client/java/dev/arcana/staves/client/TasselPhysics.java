@@ -21,9 +21,10 @@ import java.util.WeakHashMap;
  * Segment lengths are then restored a few times, so a chain bends and swings but never stretches. The renderer
  * bends each tassel along its chain, interpolated between ticks so it moves smoothly at any frame rate.
  *
- * <p>Chains live in the staff's own frame (x right, y up along the staff, z back) in units of one tassel length,
- * with the top point fixed at the origin. The staff's frame is taken as upright and facing the way the player
- * faces: an approximation of the real held pose that is good enough for cloth.
+ * <p>Chains live in world axes (y up), in units of one tassel length, with the top point fixed at the origin: gravity
+ * is straight down and the staff's motion is its real motion, whatever angle it's held at. The renderer turns them
+ * into the staff's own frame with the exact matrix it draws the staff with (MeshStaffRenderer.toModelFrame), so
+ * the hold angle in first and third person, swings and any future staff pose are all accounted for.
  *
  * <p>Bounded: players within {@link #RANGE} blocks only, 2 chains of 7 points each; idle states are dropped.
  */
@@ -108,27 +109,17 @@ public final class TasselPhysics {
             pos = pos.add(StaffSwing.arcOffset(player, swing).scale(SWING_SHARE));
         }
 
-        // The staff's acceleration this tick, in its own frame.
+        // The staff's acceleration this tick, in world axes.
         double ax = 0, ay = 0, az = 0;
         if (s.p1 != null && s.p2 != null && pos.distanceTo(s.p1) < TELEPORT && s.p1.distanceTo(s.p2) < TELEPORT) {
             Vec3 a = pos.subtract(s.p1.scale(2.0)).add(s.p2);
-            double yaw = Math.toRadians(firstPerson ? player.getYRot() : player.yBodyRot);
-            Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-            Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-            ax = a.dot(right) / LENGTH;
+            ax = a.x / LENGTH;
             ay = a.y / LENGTH;
-            az = -a.dot(forward) / LENGTH;
+            az = a.z / LENGTH;
         }
         s.p2 = s.p1;
         s.p1 = pos;
-
-        // In first person the staff is drawn in the view, so looking up or down tilts gravity against it.
         double gy = -GRAVITY, gz = 0;
-        if (firstPerson) {
-            double pitch = Math.toRadians(player.getXRot());
-            gy = -GRAVITY * Math.cos(pitch);
-            gz = -GRAVITY * Math.sin(pitch);
-        }
 
         for (int k = 0; k < 2; k++) {
             double[] c = s.cur[k], p = s.prev[k];
@@ -172,9 +163,15 @@ public final class TasselPhysics {
     }
 
     /**
-     * The two chains for this stack, between the last two ticks: [tassel][point * 3 + axis], in tassel lengths in the
-     * staff's frame. Null when nobody nearby holds this stack (the tassels then hang straight).
+     * The two chains for this stack, between the last two ticks: [tassel][point * 3 + axis], in tassel lengths in
+     * world axes. Null when nobody nearby holds this stack (the tassels then hang straight).
      */
+    /** True when this stack is the local player's, drawn in the first-person hand (view space, not world). */
+    public static boolean inFirstPersonHand(ItemStack stack) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.options.getCameraType().isFirstPerson() && stack == mc.player.getMainHandItem();
+    }
+
     public static float[][] pose(ItemStack stack) {
         State s = BY_STACK.get(stack);
         if (s == null) {

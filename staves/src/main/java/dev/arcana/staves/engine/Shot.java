@@ -16,6 +16,12 @@ import java.util.List;
  *   <li>A modifier draws one more spell after itself and applies to it; a multicast draws several at
  *       once. Modifiers only affect spells drawn in the same shot.</li>
  *   <li>A trigger spell draws its payload from the following spells, with fresh modifiers.</li>
+ *   <li>Add Trigger / Add Timer are modifiers that give the next projectile drawn in the shot a trigger (if it has
+ *       none) and are used up by it, so it draws a payload like a "with trigger" spell. Modifiers between them and
+ *       the projectile still apply to it. (Noita looks ahead for the projectile instead; same result here.)</li>
+ *   <li>A multicast may also change the spells it draws (the scatter spells add spread).</li>
+ *   <li>A spell that resets the cast delay (the chainsaw) sets the shot's delay, the staff's own included, back to
+ *       zero before adding its own change.</li>
  *   <li>Each spell costs mana from the staff's own pool when it is drawn. A spell that cannot be
  *       afforded is skipped (it "fizzles") and the next spell is drawn in its place.</li>
  *   <li><b>Wrap-around.</b> When a modifier, multicast or trigger needs another spell and the row has
@@ -148,6 +154,9 @@ public final class Shot {
 
     private void play(SpellDef s, Mods[] mods, List<Emission> out) {
         mana -= s.manaCost();
+        if (s.resetsCastDelay()) {
+            castDelay = 0;
+        }
         castDelay += s.castDelayDelta();
         rechargeAcc += s.rechargeDelta();
         switch (s.kind()) {
@@ -155,20 +164,36 @@ public final class Shot {
                 mods[0] = s.modifier().apply(mods[0]);
                 draw(1, true, mods, out);
             }
-            case MULTICAST -> draw(s.draw(), true, mods, out);
+            case MULTICAST -> {
+                if (s.modifier() != null) {
+                    mods[0] = s.modifier().apply(mods[0]);
+                }
+                draw(s.draw(), true, mods, out);
+            }
             default -> {
-                List<Emission> payload = drawPayload(s);
-                out.add(new Emission(s, mods[0], payload));
+                // An Add Trigger / Add Timer earlier in the shot gives the first projectile after it a trigger, if it
+                // has none of its own, and is used up by it.
+                Mods m = mods[0];
+                TriggerKind trigger = s.trigger();
+                if (s.bolt() != null && m.addTrigger() != TriggerKind.NONE) {
+                    if (trigger == TriggerKind.NONE) {
+                        trigger = m.addTrigger();
+                    }
+                    m = m.withAddTrigger(TriggerKind.NONE);
+                    mods[0] = m;
+                }
+                List<Emission> payload = drawPayload(trigger, s.draw());
+                out.add(new Emission(s, m, trigger, payload));
             }
         }
     }
 
-    private List<Emission> drawPayload(SpellDef s) {
-        if (s.trigger() == TriggerKind.NONE) {
+    private List<Emission> drawPayload(TriggerKind trigger, int count) {
+        if (trigger == TriggerKind.NONE) {
             return List.of();
         }
         List<Emission> child = new ArrayList<>();
-        draw(Math.max(1, s.draw()), true, new Mods[]{Mods.NONE}, child);
+        draw(Math.max(1, count), true, new Mods[]{Mods.NONE}, child);
         return List.copyOf(child);
     }
 }

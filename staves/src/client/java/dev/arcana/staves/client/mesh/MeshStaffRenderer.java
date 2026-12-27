@@ -20,6 +20,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Util;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +58,9 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     public static final float CRYSTAL_HEIGHT = 0.99f;
 
     private static final float SPIN_DEG_PER_SEC = 40f;
+    /** Orbiting rings ("orbit" materials) turn this much faster than the crystal, and float this much higher. */
+    private static final float ORBIT_SPEED = 1.6f;
+    private static final float ORBIT_BOB = 1.4f;
     private static final float BOB_BLOCKS = 0.012f;
     private static final float BOB_PERIOD_SEC = 2.6f;
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -97,6 +101,8 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
      * Tassels (material "tassel"): per corner, which tassel (0 = left, 1 = right, -1 = not a tassel), how far down it
      * is (0 at the top, 1 at the tip) and its offset from the hanging line; and each tassel's top point and length.
      */
+    /** How far down a tassel (0 top, 1 tip) it is fully free to swing; above that it stiffens toward the knot. */
+    private static final float TASSEL_FREE_DEPTH = 0.55f;
     private final int[] tasselOf;
     private final float[] tasselDepth, tasselDx, tasselDz;
     private final float[][] tasselTop = new float[2][3];
@@ -178,7 +184,60 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
 
     @Override
     public float[][] extractArgument(ItemStack stack) {
-        return hasTassels ? TasselPhysics.pose(stack) : null;
+        if (!hasTassels) {
+            return null;
+        }
+        float[][] chains = TasselPhysics.pose(stack);
+        if (chains == null) {
+            return null;
+        }
+        // A third row says which space the staff is drawn in: 1 = the first-person hand (view space), 0 = world.
+        return new float[][]{chains[0], chains[1], {TasselPhysics.inFirstPersonHand(stack) ? 1f : 0f}};
+    }
+
+    /** Above this scale a pose is a GUI one (items there are drawn in pixels); tassels hang straight there. */
+    private static final float GUI_SCALE = 4f;
+
+    /**
+     * Turns the world-axis chains into the staff's own frame, using the matrix the staff is drawn with right now, so
+     * the tassels hang and swing correctly at whatever angle the staff is held (first person, third person, swings,
+     * any future hold pose). Null when the pose isn't a world or hand one.
+     */
+    private static float[][] toModelFrame(float[][] arg, Matrix4f m) {
+        if (arg == null) {
+            return null;
+        }
+        Vector3f cx = new Vector3f(m.m00(), m.m01(), m.m02());
+        Vector3f cy = new Vector3f(m.m10(), m.m11(), m.m12());
+        Vector3f cz = new Vector3f(m.m20(), m.m21(), m.m22());
+        float scale = cy.length();
+        if (scale < 1.0e-6f || scale > GUI_SCALE) {
+            return null;
+        }
+        cx.normalize();
+        cy.normalize();
+        cz.normalize();
+        // In the first-person hand the matrix is in view space; the camera rotation takes view axes to world axes.
+        Quaternionf toView = arg[2][0] > 0.5f
+                ? Minecraft.getInstance().gameRenderer.mainCamera().rotation().conjugate(new Quaternionf())
+                : null;
+        float[][] out = new float[2][];
+        Vector3f w = new Vector3f();
+        for (int k = 0; k < 2; k++) {
+            float[] src = arg[k];
+            float[] dst = new float[src.length];
+            for (int i = 0; i < src.length; i += 3) {
+                w.set(src[i], src[i + 1], src[i + 2]);
+                if (toView != null) {
+                    w.rotate(toView);
+                }
+                dst[i] = w.dot(cx);
+                dst[i + 1] = w.dot(cy);
+                dst[i + 2] = w.dot(cz);
+            }
+            out[k] = dst;
+        }
+        return out;
     }
 
     public static void init() {
@@ -192,8 +251,9 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         float spin = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC) % 360.0);
         float bob = (float) (Math.sin(sec * 2 * Math.PI / BOB_PERIOD_SEC) * BOB_BLOCKS);
         float shimmerPhase = (float) ((sec * SHIMMER_SPEED) % (2 * Math.PI));
+        float[][] local = toModelFrame(chains, poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
-                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, bob, shimmerPhase, sec, chains));
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, bob, shimmerPhase, sec, local));
         if (hasCrystal) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
@@ -223,6 +283,13 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
             boolean spinning = crystal[t];
             if (spinning != glass) {
                 continue;
+            }
+            float orbit = mesh.orbit[t];
+            float ocos = 1f, osin = 0f;
+            if (orbit != 0f) {
+                float a = spin * ORBIT_SPEED * orbit;
+                ocos = (float) Math.cos(a);
+                osin = (float) Math.sin(a);
             }
             int lightHere = mesh.glow[t] ? FULL_BRIGHT : light;
             int base = t * 3 * ObjMesh.STRIDE;
@@ -278,9 +345,17 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                     int a = Math.min((int) f, TasselPhysics.POINTS - 2);
                     float w = f - a;
                     float len = tasselLength[k];
-                    x = tasselTop[k][0] + (ch[a * 3] + (ch[a * 3 + 3] - ch[a * 3]) * w) * len + tasselDx[corner];
-                    y = tasselTop[k][1] + (ch[a * 3 + 1] + (ch[a * 3 + 4] - ch[a * 3 + 1]) * w) * len;
-                    z = tasselTop[k][2] + (ch[a * 3 + 2] + (ch[a * 3 + 5] - ch[a * 3 + 2]) * w) * len + tasselDz[corner];
+                    float bx = tasselTop[k][0] + (ch[a * 3] + (ch[a * 3 + 3] - ch[a * 3]) * w) * len + tasselDx[corner];
+                    float by = tasselTop[k][1] + (ch[a * 3 + 1] + (ch[a * 3 + 4] - ch[a * 3 + 1]) * w) * len;
+                    float bz = tasselTop[k][2] + (ch[a * 3 + 2] + (ch[a * 3 + 5] - ch[a * 3 + 2]) * w) * len
+                            + tasselDz[corner];
+                    // Firmly tied at the top: the upper part keeps its modelled shape and hands over to the
+                    // simulated chain smoothly by TASSEL_FREE_DEPTH, so only the lower part swings freely.
+                    float hang = Math.max(0f, Math.min(1f, tasselDepth[corner] / TASSEL_FREE_DEPTH));
+                    float free = hang * hang * (3 - 2 * hang);
+                    x += (bx - x) * free;
+                    y += (by - y) * free;
+                    z += (bz - z) * free;
                 }
                 if (spinning) {
                     float rx = x - pivotX, rz = z - pivotZ;
@@ -296,6 +371,16 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                         y += ny * GLINT_LIFT;
                         z += nz * GLINT_LIFT;
                     }
+                }
+                if (orbit != 0f) {
+                    // Floating rings: turn about the crystal's axis and bob a little more than the crystal.
+                    float rx = x - pivotX, rz = z - pivotZ;
+                    x = pivotX + rx * ocos - rz * osin;
+                    z = pivotZ + rx * osin + rz * ocos;
+                    y += bob * ORBIT_BOB;
+                    float tnx = nx * ocos - nz * osin;
+                    nz = nx * osin + nz * ocos;
+                    nx = tnx;
                 }
                 m.transformPosition(x, y, z, p);
                 n.transform(nx, ny, nz, q).normalize();
