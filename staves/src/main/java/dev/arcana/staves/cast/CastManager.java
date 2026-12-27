@@ -77,7 +77,8 @@ public final class CastManager {
             return false;
         }
         StaffStats stats = tier.stats();
-        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now));
+        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
+                CasterRules.of(player, false));
         stack.set(ModComponents.STAFF_DATA, data.afterShot(result, now));
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana: the staff moved on but nothing flew.

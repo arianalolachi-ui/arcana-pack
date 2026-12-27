@@ -1,0 +1,97 @@
+package dev.arcana.perks.state;
+
+import dev.arcana.perks.ArcanaPerks;
+import dev.arcana.perks.engine.Perk;
+import dev.arcana.perks.engine.PerkRun;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Who has which perks. The run ({@link RunData}) is what counts and what is saved; every player carries a copy of
+ * their own list, which their client gets too (icons, aim preview, sightline).
+ */
+public final class PerkManager {
+
+    private static final AttachmentType<List<String>> TAKEN = AttachmentRegistry.create(ArcanaPerks.id("taken"),
+            b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
+
+    private PerkManager() {
+    }
+
+    public static void init() {
+        ServerPlayerEvents.JOIN.register(player -> {
+            MinecraftServer server = player.level().getServer();
+            if (run(server).join(player.getUUID())) {
+                RunData.of(server).setDirty();
+            }
+            refresh(player);
+        });
+        // Perks survive death for now: what death means in a run is still an open question (docs/DESIGN.md).
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> refresh(after));
+    }
+
+    /** The player's perk ids in the order they were taken, one entry per copy. Works on both sides. */
+    public static List<String> taken(Player player) {
+        return player.getAttachedOrElse(TAKEN, List.of());
+    }
+
+    public static boolean has(Player player, Perk perk) {
+        return taken(player).contains(perk.id());
+    }
+
+    public static PerkRun run(MinecraftServer server) {
+        return RunData.of(server).run();
+    }
+
+    /** Gives a player a perk. Returns all they got from it, or nothing if they can't take it. */
+    public static List<Perk> take(ServerPlayer player, Perk perk) {
+        MinecraftServer server = player.level().getServer();
+        List<Perk> got = run(server).take(player.getUUID(), perk);
+        changed(server);
+        return got;
+    }
+
+    public static int remove(ServerPlayer player, Perk perk) {
+        MinecraftServer server = player.level().getServer();
+        int copies = run(server).remove(player.getUUID(), perk);
+        changed(server);
+        return copies;
+    }
+
+    public static void clear(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        run(server).clear(player.getUUID());
+        changed(server);
+    }
+
+    /** Starts over with another offer list: nobody has any perks, and rerolls are cheap again. */
+    public static void newRun(MinecraftServer server, long seed) {
+        List<UUID> members = run(server).members();
+        RunData.of(server).start(seed);
+        members.forEach(run(server)::join);
+        changed(server);
+    }
+
+    /** Call after anything changed in the run: saves it and brings the players' copies up to date. */
+    public static void changed(MinecraftServer server) {
+        RunData.of(server).setDirty();
+        server.getPlayerList().getPlayers().forEach(PerkManager::refresh);
+    }
+
+    private static void refresh(ServerPlayer player) {
+        List<String> now = run(player.level().getServer()).perksOf(player.getUUID());
+        if (!now.equals(taken(player))) {
+            player.setAttached(TAKEN, now);
+        }
+        PerkEffects.applyAttributes(player, now);
+    }
+}
