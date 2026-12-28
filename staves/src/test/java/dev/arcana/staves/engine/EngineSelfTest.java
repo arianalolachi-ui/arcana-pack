@@ -75,6 +75,27 @@ public final class EngineSelfTest {
         // A blend is never darker than the darker of the two.
         int half = CrystalColour.mix(0xFF0000, 0x0000FF, 0.5);
         check((half >> 16 & 0xFF) > 170 && (half & 0xFF) > 170, "colour: red and blue meet in a bright purple");
+        // Metal that follows the crystal: the same rule in calmer shades.
+        check(CrystalColour.metalRamp(Spells.deck(List.of("", "damage_plus"))) == null,
+                "colour: metal keeps its own colour when the crystal does");
+        int[] metal = CrystalColour.metalRamp(threeToOne);
+        check(metal.length == CrystalColour.RAMP && metal[0] == CrystalColour.Type.SPARK.metalAt(0)
+                && metal[top / 2] == CrystalColour.Type.SPARK.metalAt(0.5)
+                && metal[top] == CrystalColour.Type.ARCANE.metalAt(1), "colour: metal has the crystal's types in its places");
+        for (CrystalColour.Type type : CrystalColour.Type.values()) {
+            check(type == CrystalColour.Type.LIGHT // nearly colourless already
+                            || spread(type.metalAt(0)) + spread(type.metalAt(1)) < spread(type.at(0)) + spread(type.at(1)),
+                    "colour: " + type + " is calmer on metal than in the crystal");
+        }
+        // Fire's two ends stay easy to tell apart on metal: the bottom is clearly redder.
+        int low = CrystalColour.Type.FIRE.metalAt(0), high = CrystalColour.Type.FIRE.metalAt(1);
+        check((high >> 8 & 0xFF) - (low >> 8 & 0xFF) >= 60, "colour: fire on metal runs from red to orange");
+    }
+
+    /** How strong a colour is: its largest channel minus its smallest. */
+    private static int spread(int rgb) {
+        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
+        return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
     }
 
     private record Step(int tick, ShotResult result) {

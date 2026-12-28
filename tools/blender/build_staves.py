@@ -44,7 +44,7 @@ TIER_TEX_H = 128        # tier textures' height; the bottom TEX_H/32 rows stay w
 SURFACE = {"body": "wood", "trim": "metal", "stone": "stone", "moss": "moss", "tassel": "cloth",
            "crystal": "glass", "gem": "glass", "leaf": "none", "petal": "none", "silver": "silver"}
 # Per staff overrides of SURFACE: polished metals get a mirror-like band across them instead of a flat colour.
-TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued"}}
+TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued"}}
 METALS = ("gold", "silver", "titanium", "blued")
 
 
@@ -68,10 +68,12 @@ PALETTES = {
                  "crystal": ((190, 40, 30), (255, 170, 120)), "gem": ((190, 40, 30), (255, 170, 120))},
     # Metals: a titanium hilt, gold fittings, and three rings: gold, soft blue titanium ("ring") and silver. The blue is
     # as light as the gold and silver, with a colour strength halfway between them, so that no ring stands out.
+    # The game tints "ring_bare", the same metal without colour, to match the crystal (engine/CrystalColour.metalRamp).
     "celestial": {"body": ((92, 100, 114), (196, 204, 218)), "trim": ((150, 108, 30), (255, 224, 130)),
                   "silver": ((150, 156, 168), (250, 252, 255)),
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255)),
-                  "ring": ((80, 101, 145), (136, 168, 220), (213, 235, 255))},
+                  "ring": ((80, 101, 145), (136, 168, 220), (213, 235, 255)),
+                  "ring_bare": ((190, 190, 192), (225, 225, 228), (255, 255, 255))},
     # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
     # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
     "skin_vaelen": {"body": "BARK", "trim": ((150, 108, 40), (245, 212, 122)),
@@ -99,7 +101,7 @@ MATERIALS = {
     # "orbit_tumble" top to bottom.
     "orbit_left_gold": ("trim", True),
     "orbit_left_setting": ("trim", False),  # flat-sided gold settings on that ring
-    "orbit_right_ring": ("ring", True),
+    "orbit_right_tint": ("ring", True),  # takes the crystal's colours in game (MeshStaffRenderer: "tint")
     "orbit_tumble_silver": ("silver", True),
     "glow_orbit_left_glass": ("gem", False),  # its small crystals, see-through (MeshStaffRenderer: "glass")
 }
@@ -488,7 +490,7 @@ def build_celestial(s):
     gem(s, (0, 0, H), long_star(), (-0.075, -0.050, 0.060, 0.090))  # few cuts: the rings use most of the budget
     # The floating rings (they bob 0.017 up and down in game, MeshStaffRenderer).
     ring(s, (0, 0, H), 0.21, 0.012, "orbit_left_gold", normal=(0, 1, 0), segments=48)
-    ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_ring", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
+    ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_tint", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
     ring(s, (0, 0, H), 0.152, 0.008, "orbit_tumble_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35),
          segments=48)
     for k in range(6):  # small crystals around the outside of the gold ring, pointing outward and turning with it
@@ -1142,6 +1144,15 @@ def build(tier):
     mtl = obj_path[:-4] + ".mtl"
     if os.path.exists(mtl):
         os.remove(mtl)  # the mod reads material names from the OBJ only
+    pal = PALETTES[tier]
+    if "ring_bare" in pal:  # tells the game where the colourless metal is (ObjMesh.tintU)
+        starts, width = column_layout(pal)
+        columns = list(pal)
+        shift = (starts[columns.index("ring_bare")] - starts[columns.index("ring")]) / width
+        with open(obj_path, encoding="utf-8", newline="") as f:
+            obj = f.read()
+        with open(obj_path, "w", encoding="utf-8", newline="") as f:
+            f.write(f"# tint_u {shift:.6f}\n" + obj)
     os.makedirs(BLEND_DIR, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, f"{name}.blend"), relative_remap=True,
                                 compress=True)

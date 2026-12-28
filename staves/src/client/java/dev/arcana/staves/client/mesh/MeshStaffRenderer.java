@@ -43,7 +43,8 @@ import java.util.function.Consumer;
  * see-through glass with a light band sweeping over them, and spin slowly around the staff's axis and bob along it.
  * Their colour comes from the spells in the staff's row (CrystalRamps), or from the texture when that has none.
  * Names containing {@code glass} are the same see-through glass in the texture's own colour, without the spin (the
- * small crystals on the celestial staff's outer ring, which turn with it).
+ * small crystals on the celestial staff's outer ring, which turn with it). Names containing {@code tint} are metal that
+ * follows the crystal's colours in calmer shades (its second ring), or keeps the texture's when the row has none.
  *
  * <p>Cost: the mesh is read once per resource reload; each frame writes its vertices once per visible staff (staff
  * meshes are kept to a few thousand triangles, tools/blender/build_staves.py checks the budget).
@@ -114,11 +115,12 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     private final boolean hasCrystal;
     /** Anything see-through to draw: crystals or other glass. */
     private final boolean hasGlass;
+    private final boolean hasTint;
     /** Per triangle: true when it belongs to a spinning crystal. */
     private final boolean[] crystal;
     /** Spin pivot (mesh space x, z): centre of the crystal triangles' bounds. */
     private final float pivotX, pivotZ;
-    /** Per crystal corner: its place in a colour ramp, by height (0 = the crystal's bottom). */
+    /** Per crystal or tinted-metal corner: its place in a colour ramp, by height (0 = that part's bottom). */
     private final int[] rampIndex;
     /** Per glass triangle: the first triangle of its flat facet, so a facet cut into slices still shades as one. */
     private final int[] facet;
@@ -140,13 +142,15 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         this.renderType = RenderTypes.entityCutout(texture);
         this.glassType = RenderTypes.entityTranslucent(texture);
         this.outlineType = RenderTypes.outline(texture);
-        boolean any = false, anyGlass = false;
+        boolean any = false, anyGlass = false, anyTint = false;
         for (int t = 0; t < mesh.triangles; t++) {
             any |= mesh.crystal[t];
             anyGlass |= mesh.glass[t];
+            anyTint |= mesh.tint[t];
         }
         this.hasCrystal = any;
         this.hasGlass = anyGlass;
+        this.hasTint = anyTint;
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
         for (int t = 0; t < mesh.triangles; t++) {
             if (!crystal[t]) {
@@ -162,7 +166,9 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         }
         this.pivotX = minX <= maxX ? (minX + maxX) / 2 : 0;
         this.pivotZ = minZ <= maxZ ? (minZ + maxZ) / 2 : 0;
-        this.rampIndex = rampIndices(mesh);
+        this.rampIndex = new int[mesh.triangles * 3];
+        rampIndices(mesh, mesh.crystal, rampIndex);
+        rampIndices(mesh, mesh.tint, rampIndex);
         this.facet = facets(mesh);
 
         int corners = mesh.triangles * 3;
@@ -212,21 +218,20 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         }
     }
 
-    private static int[] rampIndices(ObjMesh mesh) {
+    /** Fills in the ramp places of one part's corners, bottom to top. */
+    private static void rampIndices(ObjMesh mesh, boolean[] part, int[] out) {
         float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
         for (int c = 0; c < mesh.triangles * 3; c++) {
-            if (mesh.crystal[c / 3]) {
+            if (part[c / 3]) {
                 lo = Math.min(lo, mesh.data[c * ObjMesh.STRIDE + 1]);
                 hi = Math.max(hi, mesh.data[c * ObjMesh.STRIDE + 1]);
             }
         }
-        int[] out = new int[mesh.triangles * 3];
         for (int c = 0; c < out.length; c++) {
-            if (mesh.crystal[c / 3] && hi > lo) {
+            if (part[c / 3] && hi > lo) {
                 out[c] = Math.round((mesh.data[c * ObjMesh.STRIDE + 1] - lo) / (hi - lo) * (CrystalColour.RAMP - 1));
             }
         }
-        return out;
     }
 
     private static int[] facets(ObjMesh mesh) {
@@ -246,18 +251,19 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     }
 
     /**
-     * What a frame needs to know about one staff: its crystal's colours (CrystalRamps; null = the texture's own) and
-     * its tassels (null = none, or hanging straight). Minecraft redraws an inventory icon when this changes, which
+     * What a frame needs to know about one staff: the colours of its crystal and of metal that follows the crystal
+     * (CrystalRamps; null = the texture's own), and its tassels (null = none, or hanging straight). Minecraft redraws an inventory icon when this changes, which
      * is why a row's colours are always the same array.
      */
-    public record Look(int[] ramp, float[][] chains) {
+    public record Look(int[] ramp, int[] metal, float[][] chains) {
     }
 
     @Override
     public Look extractArgument(ItemStack stack) {
         int[] ramp = hasCrystal ? CrystalRamps.of(stack) : null;
         float[][] chains = tassels(stack);
-        return ramp == null && chains == null ? null : new Look(ramp, chains);
+        int[] metal = hasTint ? CrystalRamps.metalOf(stack) : null;
+        return ramp == null && metal == null && chains == null ? null : new Look(ramp, metal, chains);
     }
 
     private float[][] tassels(ItemStack stack) {
@@ -330,9 +336,10 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         float bob = (float) (Math.sin(sec * 2 * Math.PI / BOB_PERIOD_SEC) * BOB_BLOCKS);
         float shimmerPhase = (float) ((sec * SHIMMER_SPEED) % (2 * Math.PI));
         int[] ramp = look == null ? null : look.ramp();
+        int[] metal = look == null ? null : look.metal();
         float[][] local = toModelFrame(look == null ? null : look.chains(), poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
-                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, null, 0));
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, metal, 0));
         if (hasGlass) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
@@ -445,6 +452,10 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                     }
                     color = alpha << 24 | (int) ((tint >> 16 & 0xFF) * bright) << 16
                             | (int) ((tint >> 8 & 0xFF) * bright) << 8 | (int) ((tint & 0xFF) * bright);
+                } else if (ramp != null && mesh.tint[t]) {
+                    // Metal in the crystal's colours: the texture's colourless version of it, tinted.
+                    color = 0xFF000000 | ramp[rampIndex[t * 3 + Math.min(c, 2)]];
+                    u += mesh.tintU;
                 }
                 int corner = t * 3 + Math.min(c, 2);
                 if (chains != null && tasselOf[corner] >= 0) {

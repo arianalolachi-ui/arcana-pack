@@ -24,6 +24,13 @@ public final class ObjMesh {
     public final boolean[] crystal;
     /** Per triangle: see-through glass: every {@link #crystal}, and materials whose name contains {@code glass}. */
     public final boolean[] glass;
+    /** Per triangle: metal that takes the crystal's colours: materials whose name contains {@code tint}. */
+    public final boolean[] tint;
+    /**
+     * How far right (U) of a {@link #tint} material's own colours the texture holds the same metal without colour, to be
+     * tinted. From the mesh file's "# tint_u" line, which tools/blender/build_staves.py writes; 0 without one.
+     */
+    public final float tintU;
     /** Floating-ring kinds (see {@link #orbit}). */
     public static final byte NO_ORBIT = 0, ORBIT_LEFT = 1, ORBIT_RIGHT = 2, ORBIT_TUMBLE = 3;
     /**
@@ -38,7 +45,10 @@ public final class ObjMesh {
     public final float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
     public final float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 
-    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] glass, boolean[] tassel, byte[] orbit) {
+    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] glass, boolean[] tassel, byte[] orbit,
+                    boolean[] tint, float tintU) {
+        this.tint = tint;
+        this.tintU = tintU;
         this.orbit = orbit;
         this.data = data;
         this.glow = glow;
@@ -64,6 +74,9 @@ public final class ObjMesh {
         List<Boolean> glass = new ArrayList<>();
         List<Boolean> tassel = new ArrayList<>();
         List<Byte> orbit = new ArrayList<>();
+        List<Boolean> tint = new ArrayList<>();
+        float tintU = 0;
+        boolean tinted = false;
         byte orbiting = NO_ORBIT;
         boolean glowing = false;
         boolean crystalline = false;
@@ -74,6 +87,9 @@ public final class ObjMesh {
         while ((line = in.readLine()) != null) {
             lineNo++;
             line = line.trim();
+            if (line.startsWith("# tint_u ")) {
+                tintU = Float.parseFloat(line.substring(9).trim());
+            }
             if (line.isEmpty() || line.charAt(0) == '#') {
                 continue;
             }
@@ -89,6 +105,7 @@ public final class ObjMesh {
                     seeThrough = crystalline || name.contains("glass");
                     cloth = name.startsWith("tassel");
                     orbiting = orbitKind(name);
+                    tinted = name.contains("tint");
                 }
                 case "f" -> {
                     if (t.length < 4) {
@@ -112,6 +129,7 @@ public final class ObjMesh {
                         glass.add(seeThrough);
                         tassel.add(cloth);
                         orbit.add(orbiting);
+                        tint.add(tinted);
                     }
                 }
                 default -> {
@@ -126,14 +144,16 @@ public final class ObjMesh {
         boolean[] gl = new boolean[glow.size()];
         boolean[] ts = new boolean[glow.size()];
         byte[] o = new byte[glow.size()];
+        boolean[] ti = new boolean[glow.size()];
         for (int i = 0; i < g.length; i++) {
             g[i] = glow.get(i);
             c[i] = crystal.get(i);
             gl[i] = glass.get(i);
             ts[i] = tassel.get(i);
             o[i] = orbit.get(i);
+            ti[i] = tint.get(i);
         }
-        return new ObjMesh(out.toArray(), g, c, gl, ts, o);
+        return new ObjMesh(out.toArray(), g, c, gl, ts, o, ti, tintU);
     }
 
     static byte orbitKind(String material) {

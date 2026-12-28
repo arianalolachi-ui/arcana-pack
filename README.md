@@ -258,6 +258,12 @@ Still unverified (needs a game run):
   (CIELAB lightness 51, 51 and 52 measured on the texture), with a colour strength between theirs (19; gold 36,
   silver 2), so that it doesn't stand out. Colours tried: `docs/celestial_ring_colours.png` and, for the shade of
   blue, `docs/celestial_ring_blues.png` (number 2 is on the staff); both are Blender renders.
+- The same ring takes the crystal's colours when the row has coloured spells (2026-12-27; material `tint`,
+  `CrystalColour.metalRamp`): the crystal's gradient from bottom to top, in calmer metal shades of each spell type that
+  sit with the gold and silver. Fire and digging keep more of the difference between their two ends, spark and arcane a
+  little more. Without a coloured spell it keeps the soft blue. Pictures (Blender renders):
+  `docs/celestial_ring_crystal_colours.png` (the options) and `docs/celestial_ring_final.png` (as built). Checked by
+  running the old and new renderer code outside the game: only this ring is drawn differently, on all six meshes.
 - Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
   `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
   each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and
