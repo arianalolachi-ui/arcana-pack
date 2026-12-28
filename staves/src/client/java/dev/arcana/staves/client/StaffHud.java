@@ -8,6 +8,7 @@ import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -31,6 +32,8 @@ public final class StaffHud {
     private static final int BAR_W = 90;
     private static final int BAR_H = 5;
     private static final int MARGIN = 6;
+    /** The bestiary draws its health bar in the top row, so these bars start one row lower next to it. */
+    private static final int TOP = MARGIN + (FabricLoader.getInstance().isModLoaded("arcana_bestiary") ? BAR_H + 4 : 0);
     private static final int ICON = 10;
 
     private static final int FRAME = 0xC0101018;
@@ -68,7 +71,7 @@ public final class StaffHud {
         double now = mc.level.getGameTime() + partial;
 
         int x = g.guiWidth() - MARGIN - BAR_W;
-        int y = MARGIN;
+        int y = TOP;
 
         // Mana
         double mana = data.mana() < 0 ? st.manaMax()

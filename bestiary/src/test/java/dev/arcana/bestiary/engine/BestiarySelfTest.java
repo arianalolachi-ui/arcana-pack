@@ -1,0 +1,481 @@
+package dev.arcana.bestiary.engine;
+
+import dev.arcana.bestiary.engine.Brain.Action;
+import dev.arcana.bestiary.engine.Brain.Move;
+import dev.arcana.bestiary.engine.Brain.Senses;
+import dev.arcana.bestiary.engine.Brain.State;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+
+/**
+ * Plain-Java checks for the enemy and health rules. No JUnit, no Minecraft.
+ * Run from the repo root:
+ *   javac -d /tmp/arcana-out bestiary/src/main/java/dev/arcana/bestiary/engine/*.java \
+ *         bestiary/src/test/java/dev/arcana/bestiary/engine/BestiarySelfTest.java
+ *   java -cp /tmp/arcana-out dev.arcana.bestiary.engine.BestiarySelfTest
+ */
+public final class BestiarySelfTest {
+    private static int checks = 0;
+    private static int failures = 0;
+
+    private static void check(boolean ok, String what) {
+        checks++;
+        if (!ok) {
+            failures++;
+            System.out.println("FAIL: " + what);
+        }
+    }
+
+    private static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    private static boolean throwsBad(Runnable r) {
+        try {
+            r.run();
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
+    /** Damage of the staves' plain Spark Bolt, for how many hits an enemy should take. */
+    private static final double SPARK = 3.0;
+
+    private static Senses at(double distance) {
+        return new Senses(true, distance, 0.0, true, false);
+    }
+
+    private static Senses hidden(double distance) {
+        return new Senses(true, distance, 0.0, false, false);
+    }
+
+    private static Senses hurtAt(double distance, boolean clearLine) {
+        return new Senses(true, distance, 0.0, clearLine, true);
+    }
+
+    /** A brain and everything it did, tick by tick. */
+    private static final class Sim {
+        final Brain brain;
+        final List<Action> log = new ArrayList<>();
+
+        Sim(EnemyStats stats, long seed) {
+            brain = new Brain(stats, new SplittableRandom(seed));
+        }
+
+        Action tick(Senses s) {
+            Action a = brain.tick(s);
+            log.add(a);
+            return a;
+        }
+
+        Sim run(Senses s, int ticks) {
+            for (int i = 0; i < ticks; i++) {
+                tick(s);
+            }
+            return this;
+        }
+
+        /** First tick at or after {@code from} where the brain is in {@code state}, or -1. */
+        int first(State state, int from) {
+            for (int i = from; i < log.size(); i++) {
+                if (log.get(i).state() == state) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        List<Integer> windups(Attack.Kind kind) {
+            List<Integer> out = new ArrayList<>();
+            for (int i = 0; i < log.size(); i++) {
+                if (log.get(i).windup() != null && log.get(i).windup().kind() == kind) {
+                    out.add(i);
+                }
+            }
+            return out;
+        }
+
+        List<Integer> strikes(Attack.Kind kind) {
+            List<Integer> out = new ArrayList<>();
+            for (int i = 0; i < log.size(); i++) {
+                if (log.get(i).strike() != null && log.get(i).strike().kind() == kind) {
+                    out.add(i);
+                }
+            }
+            return out;
+        }
+    }
+
+    private static Sim sim(EnemyType type) {
+        return new Sim(type.stats(), 1);
+    }
+
+    /** A copy of an enemy's stats that never or always flees. */
+    private static EnemyStats flee(EnemyType type, double chance) {
+        EnemyStats s = type.stats();
+        return new EnemyStats(s.maxHealth(), s.speed(), s.resistances(), s.headMultiplier(), s.wetDamagePerSec(),
+                s.sightRange(), s.sightSlopeDeg(), s.alertTicks(), chance, s.attacks());
+    }
+
+    private static Attack attack(EnemyType type, Attack.Kind kind) {
+        return type.stats().attacks().stream().filter(a -> a.kind() == kind).findFirst().orElse(null);
+    }
+
+    public static void main(String[] args) {
+        health();
+        playerRules();
+        statBlocks();
+        sight();
+        noticing();
+        attackTiming();
+        attackChoice();
+        fleeing();
+        losingTheTarget();
+        repeatable();
+
+        System.out.println("bestiary self-test: " + checks + " checks, " + failures + " failures");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+
+    private static void health() {
+        Resistances none = Resistances.BASE;
+        Health h = Health.full(100);
+        Health.Hit hit = h.hit(DamageType.MELEE, 30, none);
+        check(near(hit.after().current(), 70) && near(hit.dealt(), 30) && !hit.killed(), "health: 100 - 30 = 70");
+        check(near(h.current(), 100), "health: a hit leaves the old value alone");
+        check(near(hit.after().fraction(), 0.7), "health: 70 of 100 is 0.7 of the bar");
+        Health.Hit kill = hit.after().hit(DamageType.MELEE, 500, none);
+        check(kill.after().dead() && kill.killed() && near(kill.dealt(), 70), "health: overkill takes only what was left");
+        Health.Hit again = kill.after().hit(DamageType.MELEE, 10, none);
+        check(!again.killed() && near(again.dealt(), 0), "health: the dead can't be killed twice");
+        check(kill.after().heal(50).dead(), "health: healing does not revive");
+        check(near(hit.after().heal(10).current(), 80), "health: heals 10");
+        check(near(hit.after().heal(500).current(), 100), "health: healing stops at the maximum");
+        check(near(h.hit(DamageType.MELEE, -5, none).after().current(), 100), "health: negative damage does not heal");
+        check(near(hit.after().heal(-5).current(), 70), "health: negative healing does not hurt");
+        check(near(h.hit(DamageType.MELEE, Double.NaN, none).after().current(), 100), "health: NaN damage is ignored");
+        check(h.hit(DamageType.OTHER, Double.POSITIVE_INFINITY, none).killed(), "health: endless damage kills");
+        check(near(h.hit(DamageType.FIRE, Double.POSITIVE_INFINITY, none.with(DamageType.FIRE, 0)).after().current(), 100),
+                "health: immune means immune, whatever the amount");
+        check(throwsBad(() -> new Health(1, 0)) && throwsBad(() -> new Health(1, Double.NaN)), "health: needs a real maximum");
+
+        // Two pellets on the same tick both count: no immunity after a hit.
+        Health two = h.hit(DamageType.PROJECTILE, 7, none).after().hit(DamageType.PROJECTILE, 7, none).after();
+        check(near(two.current(), 86), "health: two pellets at once take 14, got " + (100 - two.current()));
+
+        Resistances half = none.with(DamageType.FIRE, 0.5);
+        check(near(half.factor(DamageType.FIRE), 0.5) && near(none.factor(DamageType.FIRE), 1), "resistances: with() copies");
+        check(near(half.factor(DamageType.FALL), 0), "resistances: with() keeps the others");
+        check(throwsBad(() -> none.with(DamageType.FIRE, -1)), "resistances: no negative factor (damage that heals)");
+    }
+
+    private static void playerRules() {
+        Health p = Health.full(PlayerRules.MAX_HEALTH);
+        check(near(p.max(), 100), "player: 100 health");
+        check(near(PlayerRules.fromVanilla(20), 100), "player: 20 vanilla points = 100");
+        check(near(PlayerRules.damageTaken(DamageType.OTHER, 1, true), 5), "player: a cactus prick takes 5");
+        check(near(PlayerRules.damageTaken(DamageType.MELEE, 7, false), 7), "player: our own numbers count as they are");
+        check(near(PlayerRules.damageTaken(DamageType.EXPLOSION, 10, true), 20), "player: a vanilla blast is scaled, then cut");
+        check(near(PlayerRules.damageTaken(DamageType.EXPLOSION, 45, false), 18), "player: our own blast is only cut");
+        check(near(PlayerRules.damageTaken(DamageType.FALL, 1000, true), 0), "player: no fall takes anything");
+        check(PlayerRules.LOW_HEALTH > 30 && PlayerRules.LOW_HEALTH < 35, "player: the bar warns at about a third");
+        check(near(p.hit(DamageType.FALL, 1000, PlayerRules.RESISTANCES).after().current(), 100), "player: no fall damage");
+        double bomb = p.hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), PlayerRules.RESISTANCES).dealt();
+        check(near(bomb, 18), "player: a bomb at its centre takes 18, got " + bomb);
+        check(near(p.hit(DamageType.PROJECTILE, 7, PlayerRules.RESISTANCES).dealt(), 7), "player: pellets hurt in full");
+    }
+
+    private static void statBlocks() {
+        check(EnemyType.values().length == 5, "stats: five enemies");
+        for (EnemyType t : EnemyType.values()) {
+            EnemyStats s = t.stats();
+            check(s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
+            check(s.speed() > 0 && s.speed() < 1, "stats: " + t + " is slower than a player");
+            check(near(s.fullHealth().hit(DamageType.FALL, 99, s.resistances()).dealt(), 0), "stats: " + t + " no fall damage");
+            check(s.fleeChance() > 0 && s.fleeChance() <= 1, "stats: " + t + " can flee");
+            for (Attack a : s.attacks()) {
+                check(a.damageMax() < PlayerRules.MAX_HEALTH / 4, "stats: " + t + " needs more than four blows to kill");
+                check(a.maxRange() <= s.sightRange(), "stats: " + t + " can see as far as it can attack");
+            }
+        }
+        // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
+        int[] hits = {2, 1, 4, 3, 25};
+        for (EnemyType t : EnemyType.values()) {
+            Health h = t.stats().fullHealth();
+            int n = 0;
+            while (!h.dead()) {
+                h = h.hit(DamageType.PROJECTILE, SPARK, t.stats().resistances()).after();
+                n++;
+            }
+            check(n == hits[t.ordinal()], "stats: " + t + " dies to " + hits[t.ordinal()] + " sparks, took " + n);
+        }
+        EnemyStats sapper = EnemyType.SAPPER.stats();
+        EnemyStats gunner = EnemyType.SCATTERGUNNER.stats();
+        EnemyStats adept = EnemyType.CINDER_ADEPT.stats();
+        check(!sapper.fullHealth().hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), sapper.resistances()).killed(),
+                "stats: a Sapper survives its own bomb");
+        check(gunner.fullHealth().hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), gunner.resistances()).killed(),
+                "stats: a Sapper's bomb kills a Scattergunner");
+        check(near(adept.fullHealth().hit(DamageType.FIRE, 1000, adept.resistances()).dealt(), 0), "stats: Adept: fire does nothing");
+        check(adept.wetDamagePerSec() > 0 && near(sapper.wetDamagePerSec(), 0), "stats: water hurts only the Adept");
+        check(gunner.maxHealth() - SPARK * gunner.headMultiplier() < 1, "stats: a spark to the head all but kills a Scattergunner");
+        check(EnemyType.SAPPER.stats().speed() < EnemyType.SHAMBLER.stats().speed()
+                && EnemyType.SHAMBLER.stats().speed() < gunner.speed()
+                && gunner.speed() < EnemyType.SKITTERLING.stats().speed(), "stats: Sapper slowest, Skitterling fastest");
+
+        // The harder it hits, the longer the warning.
+        int blow = attack(EnemyType.CINDER_ADEPT, Attack.Kind.MELEE).windupTicks();
+        int fireball = attack(EnemyType.CINDER_ADEPT, Attack.Kind.SHOOT).windupTicks();
+        int bomb = attack(EnemyType.SAPPER, Attack.Kind.SHOOT).windupTicks();
+        int volley = attack(EnemyType.SCATTERGUNNER, Attack.Kind.SHOOT).windupTicks();
+        check(blow < fireball && fireball < bomb && bomb < volley, "stats: wind-ups: blow < fireball < bomb < volley");
+
+        SplittableRandom r = new SplittableRandom(5);
+        Attack claws = attack(EnemyType.SHAMBLER, Attack.Kind.MELEE);
+        Attack gun = attack(EnemyType.SCATTERGUNNER, Attack.Kind.SHOOT);
+        boolean damageOk = true;
+        int threes = 0;
+        int fours = 0;
+        for (int i = 0; i < 1000; i++) {
+            double d = claws.rollDamage(r);
+            damageOk &= d >= claws.damageMin() && d <= claws.damageMax();
+            int n = gun.rollShots(r);
+            threes += n == 3 ? 1 : 0;
+            fours += n == 4 ? 1 : 0;
+        }
+        check(damageOk, "stats: rolled damage stays between the least and the most");
+        check(threes + fours == 1000 && threes > 400 && fours > 400, "stats: volleys of 3 and 4, got " + threes + " and " + fours);
+        check(throwsBad(() -> Attack.melee(2, 5, 5, 10, 1, 2)), "stats: an attack must outlast its wind-up");
+        check(throwsBad(() -> Attack.melee(2, 5, 8, 7, 1, 2)), "stats: a cooldown can't be shorter than the attack");
+        check(throwsBad(() -> Attack.shoot(null, 1, 1, 0, 5, 1, 2, 3)), "stats: a shooter needs a shot");
+    }
+
+    private static void sight() {
+        EnemyStats shambler = EnemyType.SHAMBLER.stats();
+        EnemyStats gunner = EnemyType.SCATTERGUNNER.stats();
+        check(shambler.canSee(26, 0, true) && !shambler.canSee(26.1, 0, true), "sight: ends at its range");
+        check(!shambler.canSee(3, 0, false), "sight: not through walls");
+        check(shambler.canSee(10, 90, true) && shambler.canSee(10, -90, true), "sight: a Shambler sees straight up and down");
+        check(gunner.canSee(10, 60, true) && !gunner.canSee(10, 61, true) && !gunner.canSee(10, -61, true),
+                "sight: a Scattergunner misses what is steeply above or below");
+        // It looks around twice a second and no more, however long it runs.
+        Sim s = sim(EnemyType.SHAMBLER);
+        int looks = 0;
+        for (int i = 0; i < 200; i++) {
+            looks += s.brain.willLook() ? 1 : 0;
+            s.tick(Senses.NOTHING);
+        }
+        check(looks == 20, "sight: 20 looks in 200 ticks, got " + looks);
+    }
+
+    private static void noticing() {
+        for (EnemyType t : EnemyType.values()) {
+            Sim s = sim(t).run(Senses.NOTHING, 50);
+            check(s.log.stream().allMatch(a -> a.state() == State.IDLE && a.move() == Move.WANDER && !a.noticed()),
+                    "notice: " + t + " wanders while nobody is around");
+            s.run(at(24), 100);
+            int seen = -1;
+            int count = 0;
+            for (int i = 0; i < s.log.size(); i++) {
+                if (s.log.get(i).noticed()) {
+                    seen = seen < 0 ? i : seen;
+                    count++;
+                }
+            }
+            check(count == 1 && seen >= 50 && seen < 60, "notice: " + t + " notices once, within 10 ticks, at " + seen);
+            int chase = s.first(State.CHASE, 0);
+            check(chase - seen == t.stats().alertTicks(), "notice: " + t + " waits its " + t.stats().alertTicks()
+                    + " alert ticks, waited " + (chase - seen));
+            check(s.log.get(chase).move() == Move.TOWARD, "notice: " + t + " then goes for the target");
+        }
+    }
+
+    private static void attackTiming() {
+        // Standing next to the target: blows land a wind-up after they start, one per cooldown, for every enemy.
+        for (EnemyType t : EnemyType.values()) {
+            Attack a = attack(t, Attack.Kind.MELEE);
+            Sim s = sim(t).run(at(1.0), 400);
+            List<Integer> starts = s.windups(Attack.Kind.MELEE);
+            List<Integer> lands = s.strikes(Attack.Kind.MELEE);
+            check(lands.size() > 10, "timing: " + t + " keeps hitting, " + lands.size() + " blows");
+            boolean windup = true;
+            boolean reached = true;
+            for (int i = 0; i < lands.size(); i++) {
+                windup &= lands.get(i) - starts.get(i) == a.windupTicks();
+                reached &= s.log.get(lands.get(i)).inReach();
+            }
+            check(windup && reached, "timing: " + t + " lands each blow " + a.windupTicks() + " ticks after starting it");
+            // A Scattergunner also fires at arm's length between blows, so only the shortest gap is fixed.
+            int shortest = Integer.MAX_VALUE;
+            for (int i = 1; i < starts.size(); i++) {
+                shortest = Math.min(shortest, starts.get(i) - starts.get(i - 1));
+            }
+            check(shortest == a.cooldownTicks(), "timing: " + t + " swings every " + a.cooldownTicks() + " ticks, got " + shortest);
+        }
+        // Shots at a distance: one volley per cooldown.
+        for (EnemyType t : List.of(EnemyType.SAPPER, EnemyType.SCATTERGUNNER, EnemyType.CINDER_ADEPT)) {
+            Attack a = attack(t, Attack.Kind.SHOOT);
+            List<Integer> starts = sim(t).run(at(12), 400).windups(Attack.Kind.SHOOT);
+            boolean even = starts.size() > 5;
+            for (int i = 1; i < starts.size(); i++) {
+                even &= starts.get(i) - starts.get(i - 1) == a.cooldownTicks();
+            }
+            check(even, "timing: " + t + " fires every " + a.cooldownTicks() + " ticks: " + starts);
+        }
+        // The attack keeps it busy for exactly its hold time, standing still.
+        {
+            Attack a = attack(EnemyType.SAPPER, Attack.Kind.SHOOT);
+            Sim s = sim(EnemyType.SAPPER).run(at(12), 200);
+            int start = s.windups(Attack.Kind.SHOOT).get(0);
+            int free = s.first(State.CHASE, start);
+            check(free - start == a.holdTicks(), "timing: a throw takes " + a.holdTicks() + " ticks, took " + (free - start));
+            check(s.log.subList(start, free).stream().allMatch(x -> x.move() == Move.STAY), "timing: it stands still to throw");
+        }
+        // Stepping back during the wind-up dodges a blow, but not a shot.
+        {
+            Sim s = sim(EnemyType.SHAMBLER);
+            while (s.tick(at(1.0)).windup() == null) {
+                // wait for the swing
+            }
+            s.run(at(4.0), 4);
+            Action land = s.log.get(s.log.size() - 1);
+            check(land.strike() != null && !land.inReach(), "timing: a blow misses a target that stepped back");
+            Sim g = sim(EnemyType.SCATTERGUNNER);
+            while (g.tick(at(10)).windup() == null) {
+                // wait for the volley
+            }
+            g.run(hidden(10), 12);
+            check(g.log.get(g.log.size() - 1).strike() != null, "timing: a volley goes off even if you duck behind a wall");
+        }
+    }
+
+    private static void attackChoice() {
+        // Lunges start only beyond arm's length and within a few blocks.
+        Sim near = sim(EnemyType.SHAMBLER).run(at(1.0), 200);
+        Sim mid = sim(EnemyType.SHAMBLER).run(at(4.0), 200);
+        Sim far = sim(EnemyType.SHAMBLER).run(at(9.0), 200);
+        check(near.windups(Attack.Kind.LUNGE).isEmpty() && !near.windups(Attack.Kind.MELEE).isEmpty(), "choice: close up, claws only");
+        List<Integer> lunges = mid.windups(Attack.Kind.LUNGE);
+        check(mid.windups(Attack.Kind.MELEE).isEmpty() && lunges.size() > 2 && lunges.get(1) - lunges.get(0) == 40,
+                "choice: at 4 blocks it lunges every 2 s: " + lunges);
+        check(far.log.stream().allMatch(a -> a.windup() == null), "choice: at 9 blocks a Shambler can only walk");
+        check(far.log.get(199).move() == Move.TOWARD, "choice: and it does walk");
+
+        // No minimum range for the gun; the bomb is not thrown at arm's length.
+        check(!sim(EnemyType.SCATTERGUNNER).run(at(2.0), 200).windups(Attack.Kind.SHOOT).isEmpty(),
+                "choice: a Scattergunner fires at 2 blocks");
+        check(sim(EnemyType.SAPPER).run(at(1.0), 200).windups(Attack.Kind.SHOOT).isEmpty(),
+                "choice: a Sapper does not throw at its own feet");
+        // Shooters keep coming between volleys: nothing in Noita's files makes them keep their distance.
+        Sim gun = sim(EnemyType.SCATTERGUNNER).run(at(10), 300);
+        check(gun.log.stream().anyMatch(a -> a.move() == Move.TOWARD) && gun.log.stream().noneMatch(a -> a.move() == Move.AWAY),
+                "choice: a Scattergunner walks closer and never backs off unhurt");
+        // Out of shooting range but in sight: it walks.
+        Sim out = sim(EnemyType.SCATTERGUNNER).run(at(30), 100);
+        check(out.log.stream().allMatch(a -> a.windup() == null) && out.log.get(99).move() == Move.TOWARD,
+                "choice: a Scattergunner that sees you at 30 blocks comes closer first");
+        // Never through a wall.
+        check(sim(EnemyType.CINDER_ADEPT).run(hidden(8), 200).log.stream().allMatch(a -> a.windup() == null && a.state() == State.IDLE),
+                "choice: nothing happens through a wall");
+    }
+
+    private static void fleeing() {
+        // How often each one runs when hurt matches its chance.
+        for (EnemyType t : EnemyType.values()) {
+            int fled = 0;
+            for (int seed = 0; seed < 4000; seed++) {
+                Sim s = new Sim(t.stats(), seed);
+                fled += s.tick(hurtAt(12, true)).state() == State.FLEE ? 1 : 0;
+            }
+            check(Math.abs(fled / 4000.0 - t.stats().fleeChance()) < 0.03, "flee: " + t + " runs " + t.stats().fleeChance()
+                    + " of the time, got " + fled / 4000.0);
+        }
+        // Running: away, no attacks, for 2 to 4 seconds, then back to the chase.
+        EnemyStats coward = flee(EnemyType.CINDER_ADEPT, 1.0);
+        boolean timeOk = true;
+        boolean awayOk = true;
+        for (int seed = 0; seed < 200; seed++) {
+            Sim s = new Sim(coward, seed);
+            s.tick(hurtAt(12, true));
+            int ticks = 1;
+            while (s.tick(at(12)).state() == State.FLEE) {
+                ticks++;
+            }
+            timeOk &= ticks >= Brain.FLEE_MIN_TICKS - 1 && ticks <= Brain.FLEE_MAX_TICKS;
+            awayOk &= s.log.subList(0, ticks).stream().allMatch(a -> a.move() == Move.AWAY && a.windup() == null && a.strike() == null);
+            awayOk &= s.log.get(ticks).state() == State.ATTACK || s.log.get(ticks).state() == State.CHASE;
+        }
+        check(timeOk, "flee: lasts 40 to 80 ticks");
+        check(awayOk, "flee: runs away without attacking, then comes back");
+        // Being hurt in the middle of a wind-up: a fleeing enemy loses the attack, a brave one finishes it.
+        for (boolean runs : new boolean[]{true, false}) {
+            Sim s = new Sim(flee(EnemyType.SCATTERGUNNER, runs ? 1.0 : 0.0), 3);
+            while (s.tick(at(10)).windup() == null) {
+                // wait for the volley
+            }
+            s.tick(hurtAt(10, true));
+            s.run(at(10), 11);
+            boolean fired = !s.strikes(Attack.Kind.SHOOT).isEmpty();
+            check(fired != runs, "flee: hurt while aiming, " + (runs ? "it runs and doesn't fire" : "it fires anyway"));
+        }
+        // Shot from out of sight: it comes for you.
+        Sim s = new Sim(flee(EnemyType.SHAMBLER, 0.0), 1);
+        Action a = s.tick(hurtAt(15, false));
+        check(a.state() == State.CHASE && a.noticed() && a.move() == Move.LAST_SEEN, "flee: hurt from hiding, it fights back");
+    }
+
+    private static void losingTheTarget() {
+        Sim s = sim(EnemyType.SHAMBLER).run(at(12), 40);
+        int from = s.log.size();
+        s.run(hidden(12), 200);
+        int lost = -1;
+        for (int i = from; i < s.log.size() && lost < 0; i++) {
+            lost = s.log.get(i).move() == Move.LAST_SEEN ? i : -1;
+        }
+        int idle = s.first(State.IDLE, from);
+        check(lost >= from && lost < from + Brain.LOOK_EVERY, "lost: it misses you within half a second");
+        check(idle - lost == Brain.MEMORY_TICKS - 1 || idle - lost == Brain.MEMORY_TICKS, "lost: gives up after 5 s, took "
+                + (idle - lost) + " ticks");
+        // Hiding stops a shooter: it remembers you, but starts nothing once it has seen that you are gone.
+        Sim adept = sim(EnemyType.CINDER_ADEPT).run(at(12), 60).run(hidden(12), 90);
+        List<Integer> fireballs = adept.windups(Attack.Kind.SHOOT);
+        check(!fireballs.isEmpty() && fireballs.get(fireballs.size() - 1) < 60 + Brain.LOOK_EVERY
+                && adept.log.get(149).move() == Move.LAST_SEEN, "lost: no new fireballs through a wall: " + fireballs);
+        Sim gone = sim(EnemyType.SHAMBLER).run(at(12), 40).run(Senses.NOTHING, 1);
+        check(gone.log.get(40).state() == State.IDLE, "lost: a dead target is dropped at once");
+        s.run(at(12), 20);
+        check(s.log.get(s.log.size() - 1).state() == State.CHASE, "lost: it can notice you again");
+    }
+
+    /** Random situations for every enemy: the same seed gives the same run, and no rule is ever broken. */
+    private static void repeatable() {
+        boolean same = true;
+        boolean sane = true;
+        for (EnemyType t : EnemyType.values()) {
+            for (int seed = 0; seed < 50; seed++) {
+                SplittableRandom world = new SplittableRandom(seed);
+                Brain a = new Brain(t.stats(), new SplittableRandom(seed));
+                Brain b = new Brain(t.stats(), new SplittableRandom(seed));
+                int starts = 0;
+                int strikes = 0;
+                for (int i = 0; i < 1000; i++) {
+                    Senses s = new Senses(world.nextInt(50) != 0, world.nextDouble(30), world.nextDouble(-90, 90),
+                            world.nextInt(4) != 0, world.nextInt(40) == 0);
+                    Action x = a.tick(s);
+                    same &= x.equals(b.tick(s));
+                    starts += x.windup() != null ? 1 : 0;
+                    strikes += x.strike() != null ? 1 : 0;
+                    sane &= (x.windup() == null && x.strike() == null) || x.state() == State.ATTACK;
+                    sane &= x.strike() != null || !x.inReach();
+                    sane &= strikes <= starts;
+                }
+                sane &= starts > 0;
+            }
+        }
+        check(same, "repeatable: the same seed gives the same run");
+        check(sane, "repeatable: attacks only in ATTACK, and never a strike without a wind-up");
+    }
+}

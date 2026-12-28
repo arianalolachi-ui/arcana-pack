@@ -23,7 +23,7 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 | `staves/` | Mod 1: staff + spell engine. `engine/` is pure Java (no Minecraft types); `cast/`, `component/`, `item/`, `registry/`, `command/` are the Minecraft glue; `src/client/` is client-only |
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
 | `staves/src/gametest/` | In-world tests of the terrain rules and the kick (`rules/`), run by `runLoadCheck`; not in the jar |
-| `bestiary/` | Mod 2: enemies. `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests that in a real world |
+| `bestiary/` | Mod 2: enemies and player health. `engine/` is pure Java (enemy and health rules); `health/` puts player health in the game; `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests both in a real world; `src/client/` is the health bar |
 | `perks/` | Mod 3: perks, a test altar and rerolls (needs `staves`). `engine/` is pure Java; the full list and build plan are in `docs/PERKS.md` |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |

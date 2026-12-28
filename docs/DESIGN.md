@@ -108,6 +108,45 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
   does not slow or stop sprinting, and it turns off the re-equip dip that would otherwise play on every shot.
 - `/staff` commands stand in for the spell-arranging screen until Phase 2 (a GUI).
 
+## 3b. Enemy and health rules (player health is in the game, enemies are not yet)
+
+`bestiary/` has its own pure-Java `engine/` with a self-test (160 checks, `./gradlew :bestiary:engineSelfTest`). The
+shape follows Noita (section 9); the numbers are ours and wait for play-testing.
+
+- **One health scale** (`Health`, `Resistances`): a player has 100, and staff damage is already on the same scale (a
+  Spark Bolt's 3 kills each enemy in about as many hits as in Noita). Vanilla damage to a player counts x5
+  (`PlayerRules`). No fall damage for anyone, no natural regeneration, no immunity after a hit; players take 40% of
+  explosion damage.
+- **Player health in the game** (`health/PlayerHealth`, `health/HitRules`, three mixins; in-world tests in
+  `PlayerHealthGameTest`):
+  - The base value of the max-health attribute, 100 instead of 20, marks a player as being on these rules. It is saved
+    and sent to the client by the game itself. Whatever raises the maximum later (hearts, perks) adds an attribute
+    modifier and leaves the base alone.
+  - A hit's number is in our points if its damage type belongs to a mod or a player dealt it (staff, kick). Everything
+    else is Minecraft's and counts x5, and so does Minecraft's healing (`player.heal`); to heal in our points, set the
+    health. `/damage` and potions are Minecraft's.
+  - Every hit of our own lands, on players and on enemies, so all bolts of a burst count. Minecraft's own damage keeps
+    the game's half second of protection: fire, lava and cactus hurt every tick and rely on it.
+  - No hunger either (section 9): the food level stays full, so players can always sprint.
+  - The bar (`client/HealthHud`) is in the top right corner like Noita's, above the staff's mana, with the number next
+    to it. A hit's loss stays pale for a moment, and the frame blinks red at 33 or less. Hearts and food are hidden.
+  - **Off switch for tests:** `/gamerule arcana_bestiary:player_health false` gives Minecraft's health, hunger and
+    fall damage back in that world. Players keep the same share of their health when it changes.
+  - Not done: Noita's red screen edges at low health; absorption (golden apples) is not scaled or shown.
+  - A staff's own blast has a damage type of its own that counts as an explosion (`arcana_staves:spell_blast`), so a Bomb
+    at its centre takes 17 from the player who threw it.
+- **Stat blocks** (`EnemyType`, `EnemyStats`, `Attack`, `EnemyShot`): health, speed, resistances, head damage, sight,
+  flee chance, and attacks with range, wind-up, busy time and cooldown.
+- **Behaviour** (`Brain`), one tick at a time: idle, notice, chase, attack, flee. It uses the first attack that is ready
+  and in range, a blow before a lunge or shot. Stepping back during the wind-up dodges a blow; a shot goes off anyway.
+  Shooters keep walking closer between shots. It looks around only every 10 ticks, so each enemy costs at most two
+  line-of-sight checks a second.
+- **Our guesses, because Noita decides them in its compiled engine:** how long an enemy runs away (2 to 4 s) and
+  remembers a target it can't see (5 s); that fleeing cancels an attack being wound up; that stepping back dodges
+  a blow; that the alert pause comes before the chase; and walking speeds. Noita's settings suggest all five move at less than half the player's speed;
+  ours are somewhat faster, since a player in 3D gets away more easily.
+- **Not in yet:** fights between enemy groups, eating corpses, and how blast damage falls off with distance.
+
 ## 4. Staff models and skins
 
 - Built-in tier models: axis-aligned boxes laid on the up-right diagonal (same orientation as vanilla tools), no
@@ -277,14 +316,21 @@ place. This is what the engine and item now do (section 3).
   - **Wind-ups** (animation frame of the hit times frame length): melee 0.15 to 0.3 s, fireball about 0.3 s, TNT throw
     about 0.5 s, shotgun about 0.6 s. The harder the hit, the longer the warning.
   - **Noticing:** they look for targets every half second, need a clear line of sight, and see about 28 to 44 blocks
-    sideways. The shotgunner sees in a narrower cone.
+    sideways. They see to both sides, so there is no sneaking up from behind; the shotgunner alone misses what is more
+    than 60 degrees above or below it. The zombie, miner and shotgunner have a short "alert" animation (0.2 to 0.5 s);
+    the other two have none.
+  - **Being hurt:** someone who hurts them is attacked back unless the flee roll comes up. Nothing in the files gives
+    a moment of immunity after a hit, for them or the player, so every pellet of a volley counts. Vanilla Minecraft does give one.
   - **Factions:** Sappers and Scattergunners share a faction (`orcs`) that is hostile to zombies in one direction only.
     The table (`genome_relations.csv`) doesn't say which side starts it: needs an in-game test.
   - **Spawns:** each spot rolls a weighted list. Small spots: Shambler 40%, Sapper 20%, Skitterling 16%, Scattergunner
     8%, a slime that spits toxic blobs 8%, nothing 8%. The fire mage is only in the separate "big" list (12% of rolls,
     against 41% for nothing), and with 7 to 30 times the health of the others it plays as a mini-boss. That list also
     holds two bigger acid spitters, a burning skull, and a rare shaman and worm, which we have no version of yet.
-  - **Player rules:** 100 health, no fall damage, and nothing in the player's files heals over time. The player takes
+  - **Player rules:** 100 health, no fall damage, and nothing in the player's files heals over time. Nor does the
+    player starve: a stomach only punishes eating too much, and the one script that hurts a hungry player belongs to a
+    perk (`scripts/perks/food_clock.lua`). The interface warns at 33 health (`UI_LOW_HP_THRESHOLD` in
+    `magic_numbers.xml`) by flashing the bar and reddening the screen edges (`shaders/post_final.frag`). The player takes
     only 35% of explosion damage, so TNT and fireball blasts (50 on paper) do at most about 18. How damage falls off
     with distance is in the engine: needs an in-game test.
   - Every kill drops gold: 10, or more for enemies above 25 health (30 for the fire mage).
@@ -366,4 +412,5 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
 | Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
+| Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
 | Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
