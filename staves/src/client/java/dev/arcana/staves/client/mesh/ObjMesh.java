@@ -22,6 +22,8 @@ public final class ObjMesh {
     public final boolean[] glow;
     /** Per triangle: material name contains {@code crystal} (animated by the renderer). */
     public final boolean[] crystal;
+    /** Per triangle: see-through glass: every {@link #crystal}, and materials whose name contains {@code glass}. */
+    public final boolean[] glass;
     /** Floating-ring kinds (see {@link #orbit}). */
     public static final byte NO_ORBIT = 0, ORBIT_LEFT = 1, ORBIT_RIGHT = 2, ORBIT_TUMBLE = 3;
     /**
@@ -36,11 +38,12 @@ public final class ObjMesh {
     public final float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
     public final float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 
-    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] tassel, byte[] orbit) {
+    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] glass, boolean[] tassel, byte[] orbit) {
         this.orbit = orbit;
         this.data = data;
         this.glow = glow;
         this.crystal = crystal;
+        this.glass = glass;
         this.tassel = tassel;
         this.triangles = glow.length;
         for (int i = 0; i < data.length; i += STRIDE) {
@@ -58,11 +61,13 @@ public final class ObjMesh {
         FloatList out = new FloatList();
         List<Boolean> glow = new ArrayList<>();
         List<Boolean> crystal = new ArrayList<>();
+        List<Boolean> glass = new ArrayList<>();
         List<Boolean> tassel = new ArrayList<>();
         List<Byte> orbit = new ArrayList<>();
         byte orbiting = NO_ORBIT;
         boolean glowing = false;
         boolean crystalline = false;
+        boolean seeThrough = false;
         boolean cloth = false;
         String line;
         int lineNo = 0;
@@ -81,6 +86,7 @@ public final class ObjMesh {
                     String name = t.length > 1 ? t[1].toLowerCase() : "";
                     glowing = name.startsWith("glow");
                     crystalline = name.contains("crystal");
+                    seeThrough = crystalline || name.contains("glass");
                     cloth = name.startsWith("tassel");
                     orbiting = orbitKind(name);
                 }
@@ -103,6 +109,7 @@ public final class ObjMesh {
                         }
                         glow.add(glowing);
                         crystal.add(crystalline);
+                        glass.add(seeThrough);
                         tassel.add(cloth);
                         orbit.add(orbiting);
                     }
@@ -116,15 +123,17 @@ public final class ObjMesh {
         }
         boolean[] g = new boolean[glow.size()];
         boolean[] c = new boolean[glow.size()];
+        boolean[] gl = new boolean[glow.size()];
         boolean[] ts = new boolean[glow.size()];
         byte[] o = new byte[glow.size()];
         for (int i = 0; i < g.length; i++) {
             g[i] = glow.get(i);
             c[i] = crystal.get(i);
+            gl[i] = glass.get(i);
             ts[i] = tassel.get(i);
             o[i] = orbit.get(i);
         }
-        return new ObjMesh(out.toArray(), g, c, ts, o);
+        return new ObjMesh(out.toArray(), g, c, gl, ts, o);
     }
 
     static byte orbitKind(String material) {

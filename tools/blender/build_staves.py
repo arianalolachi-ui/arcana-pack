@@ -101,7 +101,7 @@ MATERIALS = {
     "orbit_left_setting": ("trim", False),  # flat-sided gold settings on that ring
     "orbit_right_ring": ("ring", True),
     "orbit_tumble_silver": ("silver", True),
-    "glow_orbit_left_gem": ("gem", False),
+    "glow_orbit_left_glass": ("gem", False),  # its small crystals, see-through (MeshStaffRenderer: "glass")
 }
 
 
@@ -492,7 +492,7 @@ def build_celestial(s):
     ring(s, (0, 0, H), 0.152, 0.008, "orbit_tumble_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35),
          segments=48)
     for k in range(6):  # small crystals around the outside of the gold ring, pointing outward and turning with it
-        ring_gem(s, (0, 0, H), 2 * math.pi * k / 6 + math.pi / 6, "glow_orbit_left_gem", "orbit_left_setting")
+        ring_gem(s, (0, 0, H), 2 * math.pi * k / 6 + math.pi / 6, "glow_orbit_left_glass", "orbit_left_setting")
 
 
 # --------------------------------------------------------------------------- skins (friends' requests, our own models)

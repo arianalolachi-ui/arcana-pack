@@ -249,6 +249,10 @@ Still unverified (needs a game run):
   a small gold setting on the outside of the ring; before, all six stood upright and were sunk into the ring. No
   crystal face enters the metal, and over a full turn and bob they clear the petals by 0.018 blocks and the second
   ring by 0.029.
+- The celestial staff's six ring crystals are see-through glass like the main crystals (2026-12-27; materials named
+  `glass` in `MeshStaffRenderer`), 50 to 80% opaque, with the same light band and glints. Checked by running the
+  renderer's own code outside the game: they go out in the see-through pass, stay seated in their settings, and
+  everything else on all six meshes is drawn exactly as before.
 - The celestial staff's second ring in soft blue titanium (2026-12-27, the `ring` colours in
   `tools/blender/build_staves.py`), so the three rings are three metals. It is as light as the gold and silver rings
   (CIELAB lightness 51, 51 and 52 measured on the texture), with a colour strength between theirs (19; gold 36,

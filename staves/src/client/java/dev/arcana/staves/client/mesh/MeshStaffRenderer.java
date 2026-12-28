@@ -42,6 +42,8 @@ import java.util.function.Consumer;
  * <p>Materials: names starting with {@code glow} are drawn full-bright; names containing {@code crystal} are
  * see-through glass with a light band sweeping over them, and spin slowly around the staff's axis and bob along it.
  * Their colour comes from the spells in the staff's row (CrystalRamps), or from the texture when that has none.
+ * Names containing {@code glass} are the same see-through glass in the texture's own colour, without the spin (the
+ * small crystals on the celestial staff's outer ring, which turn with it).
  *
  * <p>Cost: the mesh is read once per resource reload; each frame writes its vertices once per visible staff (staff
  * meshes are kept to a few thousand triangles, tools/blender/build_staves.py checks the budget).
@@ -110,13 +112,15 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     /** Writes the glow silhouette (a staff on the ground that you aim at, client/InteractHighlight). */
     private final RenderType outlineType;
     private final boolean hasCrystal;
+    /** Anything see-through to draw: crystals or other glass. */
+    private final boolean hasGlass;
     /** Per triangle: true when it belongs to a spinning crystal. */
     private final boolean[] crystal;
     /** Spin pivot (mesh space x, z): centre of the crystal triangles' bounds. */
     private final float pivotX, pivotZ;
     /** Per crystal corner: its place in a colour ramp, by height (0 = the crystal's bottom). */
     private final int[] rampIndex;
-    /** Per crystal triangle: the first triangle of its flat facet, so a facet cut into slices still shades as one. */
+    /** Per glass triangle: the first triangle of its flat facet, so a facet cut into slices still shades as one. */
     private final int[] facet;
     /**
      * Tassels (material "tassel"): per corner, which tassel (0 = left, 1 = right, -1 = not a tassel), how far down it
@@ -136,11 +140,13 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         this.renderType = RenderTypes.entityCutout(texture);
         this.glassType = RenderTypes.entityTranslucent(texture);
         this.outlineType = RenderTypes.outline(texture);
-        boolean any = false;
-        for (boolean b : mesh.crystal) {
-            any |= b;
+        boolean any = false, anyGlass = false;
+        for (int t = 0; t < mesh.triangles; t++) {
+            any |= mesh.crystal[t];
+            anyGlass |= mesh.glass[t];
         }
         this.hasCrystal = any;
+        this.hasGlass = anyGlass;
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
         for (int t = 0; t < mesh.triangles; t++) {
             if (!crystal[t]) {
@@ -227,9 +233,9 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         int[] out = new int[mesh.triangles];
         for (int t = 0; t < out.length; t++) {
             out[t] = t;
-            for (int o = 0; mesh.crystal[t] && o < t; o++) {
+            for (int o = 0; mesh.glass[t] && o < t; o++) {
                 int i = t * 3 * ObjMesh.STRIDE + 5, j = o * 3 * ObjMesh.STRIDE + 5; // the first corners' normals
-                if (mesh.crystal[o] && mesh.data[i] * mesh.data[j] + mesh.data[i + 1] * mesh.data[j + 1]
+                if (mesh.glass[o] && mesh.crystal[o] == mesh.crystal[t] && mesh.data[i] * mesh.data[j] + mesh.data[i + 1] * mesh.data[j + 1]
                         + mesh.data[i + 2] * mesh.data[j + 2] > 0.9999f) {
                     out[t] = o;
                     break;
@@ -327,7 +333,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         float[][] local = toModelFrame(look == null ? null : look.chains(), poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
                 (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, null, 0));
-        if (hasCrystal) {
+        if (hasGlass) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
                     (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null, ramp, 0));
@@ -358,8 +364,8 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     }
 
     /**
-     * Writes one pass: the solid triangles; the crystal triangles as tinted glass with the shimmer band; or the
-     * crystal triangles again as white glints, bright on the facets that mirror the light toward the viewer and on
+     * Writes one pass: the solid triangles; the glass triangles as tinted glass with the shimmer band; or the
+     * glass triangles again as white glints, bright on the facets that mirror the light toward the viewer and on
      * the occasional twinkling facet, skipped where there is no glint. The silhouette pass writes every triangle in
      * one flat colour, for the glow outline.
      */
@@ -376,7 +382,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         float[] d = mesh.data;
         for (int t = 0; t < mesh.triangles; t++) {
             boolean spinning = crystal[t];
-            if (pass != SILHOUETTE && spinning != glass) {
+            if (pass != SILHOUETTE && mesh.glass[t] != glass) {
                 continue;
             }
             Matrix3f ring = rings[mesh.orbit[t]];
@@ -389,10 +395,17 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                 facetTint = FACET_TINT_MIN + (1 - FACET_TINT_MIN) * ((h >>> 8 & 0xFF) / 255f);
             }
             if (pass == GLINT) {
-                // Facet normal (crystal facets are flat-shaded), spun, then into view space.
+                // Facet normal (glass facets are flat-shaded), turned as the glass is, then into view space.
                 float fnx = d[base + 5], fny = d[base + 6], fnz = d[base + 7];
-                float snx = fnx * cos - fnz * sin, snz = fnx * sin + fnz * cos;
-                n.transform(snx, fny, snz, q).normalize();
+                if (spinning) {
+                    q.set(fnx * cos - fnz * sin, fny, fnx * sin + fnz * cos);
+                } else {
+                    q.set(fnx, fny, fnz);
+                }
+                if (ring != null) {
+                    ring.transform(q);
+                }
+                n.transform(q).normalize();
                 float spec = Math.max(0f, q.x * HALF_X + q.y * HALF_Y + q.z * HALF_Z);
                 spec = (float) Math.pow(spec, GLINT_POWER);
                 int h = facet[t] * 0x85EBCA6B;
@@ -416,7 +429,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                 } else if (pass == GLINT) {
                     color = glintAlpha << 24 | 0xFFFFFF;
                     v = HIGHLIGHT_V; // the texture's white bottom row
-                } else if (spinning) {
+                } else if (glass) {
                     // Shimmer: a band of light running up and around the crystal (in its own, unspun frame,
                     // so the band travels across the facets as the crystal turns).
                     float around = (float) Math.atan2(z - pivotZ, x - pivotX);
@@ -426,7 +439,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                     float bright = facetTint * (SHIMMER_BASE + (1 - SHIMMER_BASE) * glint);
                     int alpha = (int) (255 * (GLASS_ALPHA + (1 - GLASS_ALPHA) * 0.6f * glint));
                     int tint = 0xFFFFFF;
-                    if (ramp != null) {
+                    if (ramp != null && spinning) {
                         tint = ramp[rampIndex[t * 3 + Math.min(c, 2)]];
                         v = HIGHLIGHT_V; // white in the texture, so only the row's colour shows
                     }
@@ -462,12 +475,12 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                     float tnx = nx * cos - nz * sin;
                     nz = nx * sin + nz * cos;
                     nx = tnx;
-                    if (pass == GLINT) {
-                        // A hair outside the glass, so the glint never fights it for depth.
-                        x += nx * GLINT_LIFT;
-                        y += ny * GLINT_LIFT;
-                        z += nz * GLINT_LIFT;
-                    }
+                }
+                if (pass == GLINT) {
+                    // A hair outside the glass, so the glint never fights it for depth.
+                    x += nx * GLINT_LIFT;
+                    y += ny * GLINT_LIFT;
+                    z += nz * GLINT_LIFT;
                 }
                 if (ring != null) {
                     // Floating rings: each kind turns its own way about the crystal's centre, and bobs a little
