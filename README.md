@@ -14,11 +14,14 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
 | `bestiary/` | The second mod: enemies. So far it keeps every Minecraft mob out of the world |
+| `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
+| `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
 | `docs/DESIGN.md` | Staff rules, tiers, spells, roadmap, Noita-check list |
 | `docs/PHASE1_PLAN.md` | Phase 1 goal, milestones, exit criteria |
+| `docs/PERKS.md` | Every Noita perk, how a run offers them, and where ours stand |
 | `tools/kanban/` | Source of the project's kanban board page (a claude.ai artifact) |
 | `.claude/skills/noita-reference/` | Claude Code skill: unpacks your own Noita install's data (outside this repo) and looks up spells, perks, biomes, text |
 
@@ -94,6 +97,22 @@ Each time you join a world in the dev client you are also handed a **Test Staff 
 hotbar slot 1, selected, holding every projectile spell (triggers included) in the order they are registered, with
 no modifiers or multicasts. The previous one is removed first. Code: `staves/src/main/java/dev/arcana/staves/dev/DevTestStaff.java`.
 
+### Trying perks
+
+`./gradlew :perks:runClient` starts the dev client with the staves and perks mods. In a world with commands allowed:
+
+```
+/perk altar             an altar with three perks in front of you, and a reroll stone beside it
+/perk give ricochet     take a perk without an altar (Tab lists them, /perk all explains them)
+/perk list, remove <perk>, clear, reroll, upcoming, newrun
+```
+Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
+perks (free until gold is in the game). Your perks show at the top left. If you swapped the staff's mouse buttons so
+that left click casts, put the staff away to take a perk: right-click only aims then.
+
+`./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
+world.
+
 ## What has been verified
 
 On 2026-12-03 (and again on 2026-12-08 for the per-shot casting update) the code was compiled with `javac` against the real **26.3 client jar** and **Fabric API 0.166.2+26.3**
@@ -139,6 +158,12 @@ The same day, removing the Minecraft mobs passed 5 in-world tests (`bestiary/src
 turned away for every spawn reason except a command; no biome lists one; a mob type of our own, an armour stand and lit
 TNT get in; the dev menu's husk can be summoned and is let in again; the End's way home is open without a dragon.
 
+On 2026-12-27 the **perks mod** (`docs/PERKS.md`, step 1) was checked without a game window: `./gradlew build` passes, the
+perk rules self-test has 47 checks and the staff engine 151, 0 failures. `:perks:runLoadCheck` runs 11 in-world tests:
+taking a perk and the others vanishing, two players picking from one altar, Lucky Altars, rerolls, breaking an altar,
+Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
+coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
+
 Still unverified (needs a game run):
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
@@ -147,6 +172,9 @@ Still unverified (needs a game run):
   both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
   (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
   the kick feels is untuned.
+- Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
+  perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
+  shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,

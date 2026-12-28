@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "arcana_perks:block/perk_altar_top",
+    "side": "arcana_perks:block/perk_altar_side",
+    "bottom": "arcana_perks:block/perk_altar_bottom"
+  }
+}
