@@ -41,7 +41,7 @@ public final class PerkShots {
         int keen = PerkRun.count(taken, Perks.KEEN_STRIKES);
         int seeking = PerkRun.count(taken, Perks.SEEKING_SPELLS);
         int returning = PerkRun.count(taken, Perks.RETURNING_SPELLS);
-        int heavy = PerkRun.count(taken, Perks.HEAVY_IMPACT);
+        int forceful = PerkRun.count(taken, Perks.FORCEFUL_SPELLS);
         int focus = PerkRun.count(taken, Perks.STEADY_FOCUS);
         int ricochet = PerkRun.count(taken, Perks.RICOCHET);
         int swift = PerkRun.count(taken, Perks.SWIFT_SPELLS);
@@ -49,7 +49,7 @@ public final class PerkShots {
         int repeats = echo ? PerkRun.count(taken, Perks.ECHOING_SPELLS) : 0;
 
         Mods start = Mods.NONE.addCrit(CRIT * keen).addHoming(HOMING * seeking);
-        if (returning + heavy + focus + ricochet + swift + sight == 0) {
+        if (returning + forceful + focus + ricochet + swift + sight == 0) {
             return new ShotRules(start, m -> m, 0, repeats);
         }
         double speed = Math.pow(RETURN_SPEED, returning) * Math.pow(SWIFT_SPEED, swift) * Math.pow(SIGHT_SPEED, sight);
@@ -59,7 +59,7 @@ public final class PerkShots {
                 .addSpread(FOCUS_SPREAD * focus + SIGHT_SPREAD * sight)
                 .addLifetime(RETURN_LIFETIME * returning + BOUNCE_LIFETIME * ricochet)
                 .addBounces(BOUNCES * ricochet)
-                .addKnockback(KNOCKBACK * heavy)
+                .addKnockback(KNOCKBACK * forceful)
                 .addReturning(RETURN_PULL * returning),
                 FOCUS_DELAY * focus, repeats);
     }

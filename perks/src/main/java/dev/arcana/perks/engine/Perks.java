@@ -21,8 +21,8 @@ public final class Perks {
     public static final Perk SEEKING_SPELLS = reg(Perk.single("seeking_spells", "Seeking Spells",
             "Your spells bend a little toward enemies."));
     public static final Perk RETURNING_SPELLS = reg(Perk.single("returning_spells", "Returning Spells",
-            "Your spells fly faster and hit harder, then curve back to you."));
-    public static final Perk HEAVY_IMPACT = reg(Perk.rare("heavy_impact", "Heavy Impact",
+            "Your spells curve back to you. They are quicker and hit harder too."));
+    public static final Perk FORCEFUL_SPELLS = reg(Perk.rare("forceful_spells", "Forceful Spells",
             "Your spells push enemies away harder."));
     public static final Perk STEADY_FOCUS = reg(Perk.rare("steady_focus", "Steady Focus",
             "Your spells hit harder and spread less, but you cast a little slower."));
@@ -33,7 +33,7 @@ public final class Perks {
     public static final Perk ECHOING_SPELLS = reg(Perk.stacking("echoing_spells", "Echoing Spells",
             "Half of your shots fire twice. Projectiles hurt you more."));
     public static final Perk SIGHTLINE = reg(Perk.rare("sightline", "Sightline",
-            "Your staff shows where it points. Your spells fly faster and spread less."));
+            "A line shows where your staff points. Spells get there sooner and closer to it."));
 
     // ---- You ----
     public static final Perk FLEET_FEET = reg(Perk.stacking("fleet_feet", "Fleet Feet",

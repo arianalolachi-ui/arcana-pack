@@ -232,8 +232,8 @@ public final class PerkSelfTest {
         check(near(first(List.of(keen, keen), "spark_bolt").critChance(), 0.20), "g2: two Keen Strikes, +20 points");
         check(near(first(List.of(keen), "double_spell", "spark_bolt", "spark_bolt").critChance(), 0.10),
                 "g2: a multicast doesn't add to it");
-        check(first(List.of(Perks.HEAVY_IMPACT.id()), "double_spell", "spark_bolt", "spark_bolt").knockback()
-                == 2 * PerkShots.KNOCKBACK, "g3: Heavy Impact adds up in a multicast");
+        check(first(List.of(Perks.FORCEFUL_SPELLS.id()), "double_spell", "spark_bolt", "spark_bolt").knockback()
+                == 2 * PerkShots.KNOCKBACK, "g3: Forceful Spells adds up in a multicast");
         Mods back = first(List.of(Perks.RETURNING_SPELLS.id()), "spark_bolt");
         check(back.returning() == PerkShots.RETURN_PULL && back.speedMult() == PerkShots.RETURN_SPEED
                 && back.damageAdd() == PerkShots.RETURN_DAMAGE, "g4: Returning Spells");

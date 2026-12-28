@@ -246,7 +246,12 @@ place. This is what the engine and item now do (section 3).
 - [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
 - [ ] Enemy roster per biome, bosses and where they sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
-- [ ] Perk and shop rules.
+- [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;
+  confirmed from the scripts). All 106 perks, how altars, rerolls and stacking work, how perks change a shot, and what
+  still needs a test in Noita: **`docs/PERKS.md`**. In short: one shuffled list per run, read from the front by altars
+  and from the back by rerolls; three to choose from, the rest vanish; perks that change shots run once per projectile
+  played, on values the whole shot shares.
+- [ ] Shop rules.
 
 ## 10. Known gaps (Phase 1)
 
