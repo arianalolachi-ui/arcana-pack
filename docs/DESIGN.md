@@ -30,12 +30,13 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 
 1. A shot draws the next spell from the row (normally 1). A **projectile** fires. A **modifier** draws one more spell
    and applies to it. A **multicast** draws N more, all in the same shot. A **"with trigger"** projectile draws one
-   payload that is fired where the bolt hits (the payload gets fresh modifiers). Modifiers only affect the shot they
-   are drawn in; the next shot starts clean.
+   payload that is fired where the bolt hits. Modifiers affect every projectile of the shot they are drawn in, also
+   those drawn before them; the next shot starts clean. A payload is a shot of its own, so modifiers don't cross into
+   it or out of it.
 2. The staff then sits at the next spell. Pull again (or keep holding) and that spell is next. Empty slots are skipped.
 3. Each spell costs its **mana** when it is drawn, and adds its **cast-delay** delta to the staff's base cast delay
-   (never below 0). The wait before the next shot is that delay (at least one tick, so a staff never fires twice
-   in one tick).
+   (never below 0). The cast delay of spells in a payload doesn't count; their mana and recharge do. The wait before
+   the next shot is that delay (at least one tick, so a staff never fires twice in one tick).
 4. When a shot draws the last spell (or wraps, rule 10) the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
    goes back to the first spell. Recharge changes from spells (a spell can add or remove recharge time) are summed over
    the whole pass and applied here, then reset. **Assumption:** the longer of cast delay and recharge wins (section 9).
@@ -290,11 +291,38 @@ place. This is what the engine and item now do (section 3).
 
 - **Second spell batch (2026-12-13, from `data/scripts/gun/gun_actions.lua`, confirmed from the scripts; numbers are
   ours).** Add Trigger / Add Timer (`ADD_TRIGGER`, `ADD_TIMER`): look ahead past modifiers to the next projectile,
-  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours is a
-  modifier that gives the next projectile a trigger and is used up by it; same outcome for ordinary rows. Not
-  checked: whether Noita charges the skipped projectile's mana. Scatter spells (`SCATTER_2`...) are multicasts that
+  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours works
+  the same way since 2026-12-27, see the check below. Scatter spells (`SCATTER_2`...) are multicasts that
   also add spread. Add Mana (`MANA_REDUCE`) is a modifier with negative mana cost and a little cast delay. Chainsaw
-  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, by our reading; needs an in-game
-  check) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
+  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, confirmed
+  2026-12-27) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
   knowledge, not found in the scripts; needs a check). Bounce adds bounces; Explosive Projectile adds explosion
   radius and slows the shot; Accelerating Shot starts slow and speeds up.
+- **Modifier rules checked again (2026-12-27, confirmed from the scripts unless noted).**
+  - *Chainsaw* (`_start_shot` in `gun.lua`, `CHAINSAW` in `gun_actions.lua`): a shot starts from a copy of the wand's
+    own values, cast delay included, and the chainsaw sets that to zero. It also shortens the recharge a little and
+    adds some spread. Ours does all three (self-test n6; the amounts are ours).
+  - *Add Trigger / Add Timer* (`ADD_TRIGGER`): the cards it skips to are moved aside, not drawn, so neither the
+    projectile nor the modifiers before it cost mana, and the projectile's own cast delay is not added. A multicast in
+    between is skipped without effect. The added trigger replaces the projectile's own. If no castable spell is left
+    after the projectile, it fires as a plain one, with its own cast delay. It never wraps to find a projectile. Ours
+    does the same (`Shot.fireNextWith`, self-test n1 to n5 and o1 to o6).
+  - *Explosions and the caster* (`explosion_dont_damage_shooter`, off by default, set per projectile): the bomb and the
+    firebolt hurt whoever cast them; the spark bolt, magic arrow, energy orb, bouncing burst, chainsaw, digging bolt
+    and teleport bolt don't. Explosive Projectile doesn't touch the flag, so an explosive spark bolt should spare its
+    caster (inferred; needs an in-game test). Ours has the same setting per spell (`BoltParams.blastHurtsCaster`): on
+    for Bomb and both Fire Bolts, off for the rest. A blast that spares its caster doesn't push them either (our choice).
+  - *Critical hits:* the scripts and entity files hold no base multiplier (it is in the compiled engine), so our 5x
+    still needs an in-game test.
+  - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
+    in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
+  p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
+  - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
+    the shot, also those drawn before the modifier. To test: Double Spell, Spark Bolt, Bounce, Spark Bolt, fired at a
+    wall. Both bounce: as we have it. Only one does: a modifier reaches only what is drawn after it.
+  - A trigger's payload is a shot with values of its own, cast delay included, so the cast delay of payload spells (and
+    a chainsaw's reset) doesn't reach the wand. Recharge is one shared value, so payload spells do change it. To test: Spark
+    Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt, holding fire. The second shot follows at once: as
+    we have it. It comes about 0.7 s late: payload cast delay does count. (Explosive Projectile, Spark Bolt, Spark Bolt
+    shows what that pause looks like.)
