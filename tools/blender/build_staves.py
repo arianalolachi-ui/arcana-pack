@@ -171,12 +171,17 @@ def frames_along(path, closed=False):
     return out
 
 
-def tube(staff, path, radii, sides, material, closed=False):
-    """A tube swept along a path, radius per point; open tubes get flat end caps."""
+def tube(staff, path, radii, sides, material, closed=False, hand=None):
+    """A tube swept along a path, radius per point; open tubes get flat end caps. For branches in left and right pairs,
+    `hand` (1 right, -1 left) makes the left one, texture included, the mirror image of the right one. It also spreads
+    a pattern such as bark over every side: without it, an odd number of sides leaves one with a stretched strip."""
     path = [Vector(p) for p in path]
     if isinstance(radii, (int, float)):
         radii = [radii] * len(path)
     frames = frames_along(path, closed)
+    if hand == -1:
+        frames = [(-nm, bn) for nm, bn in frames]
+    half = sides // 2
     verts, faces, uvs = [], [], []
     run = 0.0
     for idx, (p, r, (nm, bn)) in enumerate(zip(path, radii, frames)):
@@ -187,7 +192,11 @@ def tube(staff, path, radii, sides, material, closed=False):
         for s in range(sides):
             a = 2 * math.pi * s / sides
             verts.append(p + r * (math.cos(a) * nm + math.sin(a) * bn))
-            uvs.append((1.0 - abs(2.0 * s / sides - 1.0), along))  # mirrored around: no seam either
+            if hand:  # out over half the sides and back over the rest
+                around = s / half if s <= half else (sides - s) / (sides - half)
+            else:
+                around = 1.0 - abs(2.0 * s / sides - 1.0)
+            uvs.append((around, along))  # mirrored around: no seam either
     rings = len(path)
     for i in range(rings if closed else rings - 1):
         j = (i + 1) % rings
@@ -248,10 +257,10 @@ def bezier(p0, p1, p2, steps):
     return [(1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2 for t in (i / steps for i in range(steps + 1))]
 
 
-def prong(staff, p0, p1, p2, r0, r1, material, steps=10, sides=7):
-    """A curved horn tapering from r0 to r1."""
+def prong(staff, p0, p1, p2, r0, r1, material, steps=10, sides=7, hand=None):
+    """A curved horn tapering from r0 to r1 (`hand`: see tube)."""
     path = bezier(p0, p1, p2, steps)
-    tube(staff, path, [r0 + (r1 - r0) * i / steps for i in range(steps + 1)], sides, material)
+    tube(staff, path, [r0 + (r1 - r0) * i / steps for i in range(steps + 1)], sides, material, hand=hand)
 
 
 def crystal(staff, centre, radius, top, bottom, sides, material, band=0.25, twist=0.0):
@@ -792,7 +801,7 @@ def build_vaelen(s):
     for sx in (-1, 1):
         root = centre_at(0.79)
         prong(s, (root.x + sx * 0.013, root.y, 0.79), (sx * 0.075, 0, 0.785), (sx * 0.112, 0, 0.83), 0.010, 0.004,
-              "body", steps=6, sides=5)
+              "body", steps=6, sides=5, hand=sx)
         leaves(s, (sx * 0.112, 0, 0.830), (sx * 0.5, -0.3, 1.0), 0.018, count=3, turn=0.4 * sx)
         hang = Vector((sx * 0.112, 0.0, 0.815))
         steps = 12
@@ -807,10 +816,10 @@ def build_vaelen(s):
         prong(s, (sx * 0.050, 0, top + 0.012), (sx * 0.16, 0, h + 0.02), (sx * 0.12, 0, H + 0.13), 0.015, 0.004,
               "body", steps=10, sides=6)
         prong(s, (sx * 0.125, 0, H - 0.02), (sx * 0.19, 0, H + 0.01), (sx * 0.21, 0, H + 0.08), 0.008, 0.002,
-              "body", steps=6, sides=5)
+              "body", steps=6, sides=5, hand=sx)
     for sx in (-1, 1):
         prong(s, (sx * 0.032, 0.040, top + 0.010), (sx * 0.08, 0.10, h + 0.03), (sx * 0.07, 0.11, H + 0.05),
-              0.010, 0.003, "body", steps=8, sides=5)
+              0.010, 0.003, "body", steps=8, sides=5, hand=sx)
 
     # Sprigs of leaves on the cup, the plates and the bands.
     for k, (x, y, z, size) in enumerate(((0.054, 0.016, top + 0.026, 0.030), (-0.052, -0.020, top + 0.026, 0.028),
