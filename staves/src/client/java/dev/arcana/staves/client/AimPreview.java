@@ -1,5 +1,7 @@
 package dev.arcana.staves.client;
 
+import dev.arcana.staves.cast.BoltMotion;
+import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.McUtil;
 import dev.arcana.staves.cast.StaffGeometry;
 import dev.arcana.staves.component.StaffData;
@@ -31,8 +33,8 @@ import java.util.List;
  * The aim preview: while the aim button is held, a dotted line along the path the next shot's bolt(s) would take,
  * and a ring where they would hit a block. Worked out on the client with the same engine and bolt motion as the
  * server (cast/Bolt): the next shot is played on a copy of the staff's state (Shot is a pure function), and each
- * bolt is stepped tick by tick with its speed, lifetime and gravity. Staff spread is left out (the line shows the
- * aim, not the scatter), and so are entities in the way.
+ * bolt is stepped tick by tick with its speed, lifetime, gravity and pull back to its caster. Staff spread is
+ * left out (the line shows the aim, not the scatter), and so are entities in the way.
  *
  * <p>Bounded: at most {@link #MAX_DOTS} dots a tick, and at most {@link #MAX_PATHS} distinct paths per shot.
  */
@@ -57,7 +59,8 @@ public final class AimPreview {
         }
         StaffStats stats = staff.tier().stats();
         long now = level.getGameTime();
-        ShotResult shot = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now));
+        ShotResult shot = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
+                CasterRules.of(player, true));
         int alpha = data.isReady(now) ? READY_ALPHA : NOT_READY_ALPHA;
         Vec3 origin = StaffGeometry.castOrigin(player);
         Vec3 aim = StaffGeometry.aimFrom(player, origin);
@@ -70,15 +73,15 @@ public final class AimPreview {
                 continue;
             }
             Mods m = e.mods();
-            double speed = p.speed() * m.speedMult();
-            int life = Math.max(1, (int) Math.round(p.lifetimeTicks() * m.lifetimeMult()));
-            String key = speed + "/" + life + "/" + p.gravity();
+            double speed = BoltMotion.speed(p, m);
+            int life = BoltMotion.lifetime(p, m);
+            String key = speed + "/" + life + "/" + p.gravity() + "/" + m.returning();
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
             drawn.add(key);
             int rgb = McUtil.releaseColour(p.particle());
-            path(level, player, origin, aim.scale(speed), life, p.gravity(), alpha << 24 | rgb, dots);
+            path(level, player, origin, aim.scale(speed), life, p.gravity(), m.returning(), alpha << 24 | rgb, dots);
             if (drawn.size() >= MAX_PATHS) {
                 break;
             }
@@ -86,7 +89,7 @@ public final class AimPreview {
     }
 
     private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, double gravity,
-                             int argb, int[] dots) {
+                             double returning, int argb, int[] dots) {
         ColorParticleOption dot = ColorParticleOption.create(ModParticles.AIM_DOT, argb);
         Vec3 pos = origin;
         double untilNext = FIRST_DOT;
@@ -117,6 +120,9 @@ public final class AimPreview {
             }
             pos = end;
             vel = vel.add(0.0, -gravity, 0.0);
+            if (returning > 0) {
+                vel = BoltMotion.pullBack(vel, pos, player.getBoundingBox().getCenter(), returning);
+            }
         }
     }
 }

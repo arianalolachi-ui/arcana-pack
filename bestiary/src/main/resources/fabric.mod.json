@@ -16,6 +16,9 @@
     "main": [
       "dev.arcana.bestiary.ArcanaBestiary",
       "dev.arcana.bestiary.vanilla.NoMinecraftMobs"
+    ],
+    "client": [
+      "dev.arcana.bestiary.client.ArcanaBestiaryClient"
     ]
   },
   "mixins": [

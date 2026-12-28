@@ -44,6 +44,8 @@ import java.util.List;
  *       wraps), the staff reloads: the wait is the larger of the cast delay and the recharge time (base
  *       plus collected changes), and the staff is back at the start. The larger-wins rule is an
  *       assumption, see docs/DESIGN.md.</li>
+ *   <li>The caster can bring {@link ShotRules} of their own (perks): values every shot and payload starts from, and
+ *       changes made each time a projectile is played (not when an Add Trigger fires one).</li>
  * </ul>
  *
  * <p>Inside a shot the row is handled as three groups of slot numbers, like Noita's deck, discard pile
@@ -64,14 +66,19 @@ public final class Shot {
 
     private int rechargeAcc;
     private int fizzles;
+    private ShotRules rules = ShotRules.NONE;
     /** Slots that did something in this shot, in order (payloads and modifiers included, skipped spells not). */
     private final List<Integer> played = new ArrayList<>();
 
     /** What one shot builds up as its spells are drawn. A trigger's payload is a shot of its own, so it has its own. */
     private static final class State {
-        Mods mods = Mods.NONE;
+        Mods mods;
         int castDelay;
         final List<Emission> fired = new ArrayList<>();
+
+        State(Mods start) {
+            mods = start;
+        }
 
         /** What the shot fires, each with all of the shot's modifiers, also those drawn after it. */
         List<Emission> emissions() {
@@ -102,6 +109,12 @@ public final class Shot {
      */
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
                                   int drawCount) {
+        return fire(stats, deck, state, mana, drawCount, ShotRules.NONE);
+    }
+
+    /** @param rules what the caster changes about the shot, whatever staff they hold (their perks) */
+    public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
+                                  int drawCount, ShotRules rules) {
         if (deck.isEmpty()) {
             return new ShotResult(List.of(), 0, 0.0, mana, 0, false, WandState.START, List.of());
         }
@@ -110,7 +123,8 @@ public final class Shot {
 
         Shot shot = new Shot(List.copyOf(deck), from.pos(), Math.max(0.0, mana));
         shot.rechargeAcc = from.rechargeAcc();
-        State root = new State();
+        shot.rules = rules;
+        State root = new State(rules.start());
         root.castDelay = stats.castDelayTicks();
         shot.draw(Math.max(1, drawCount), false, root);
 
@@ -167,7 +181,23 @@ public final class Shot {
         }
         played.add(slot);
         play(s, st);
+        if (s.bolt() != null) {
+            applyRules(st);
+        }
         return true;
+    }
+
+    /** What the caster's {@link ShotRules} do each time a projectile is played. */
+    private void applyRules(State st) {
+        st.mods = rules.perProjectile().apply(st.mods);
+        st.castDelay += rules.castDelayDelta();
+        for (int i = 0; i < rules.repeats(); i++) {
+            // The last spell played, once more and for free. After a plain projectile that is the projectile; after a
+            // trigger it is the last spell of its payload, which then flies from the staff (as in Noita).
+            SpellDef last = row.get(played.getLast());
+            mana += last.manaCost(); // play() takes it off again
+            play(last, st);
+        }
     }
 
     private void play(SpellDef s, State st) {
@@ -245,7 +275,7 @@ public final class Shot {
         if (trigger == TriggerKind.NONE) {
             return List.of();
         }
-        State payload = new State();
+        State payload = new State(rules.start());
         draw(Math.max(1, count), true, payload);
         return payload.emissions();
     }

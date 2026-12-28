@@ -608,6 +608,65 @@ public final class EngineSelfTest {
             ShotResult u = Shot.fire(BASE, deck("spark_bolt_trigger", "chainsaw"), WandState.START, 100);
             check(u.reloaded() && u.waitTicks() == 30 - 4, "p4: its recharge change counts, got " + u.waitTicks());
         }
+        // (c1) Caster rules (perks): the starting modifiers reach the shot and its payload.
+        {
+            ShotRules crit = new ShotRules(Mods.NONE.addCrit(0.1), m -> m, 0, 0);
+            ShotResult s = Shot.fire(BASE, deck("critical_plus", "spark_bolt_trigger", "fire_bolt"), WandState.START, 100,
+                    1, crit);
+            Emission e = s.emissions().get(0);
+            check(Math.abs(e.mods().critChance() - 0.25) < 1e-9, "c1: 10 + 15 points on the trigger bolt");
+            check(Math.abs(e.payload().get(0).mods().critChance() - 0.10) < 1e-9, "c1: 10 points on the payload");
+        }
+        // (c2) A change per projectile adds up over the shot and reaches all of it; a payload counts for itself.
+        {
+            ShotRules push = new ShotRules(Mods.NONE, m -> m.addKnockback(0.5), 0, 0);
+            ShotResult two = Shot.fire(BASE, deck("double_spell", "spark_bolt", "fire_bolt"), WandState.START, 100, 1, push);
+            check(two.emissions().size() == 2 && two.emissions().stream().allMatch(e -> e.mods().knockback() == 1.0),
+                    "c2: both projectiles of a double spell get it twice");
+            Emission t = Shot.fire(BASE, deck("spark_bolt_trigger", "fire_bolt"), WandState.START, 100, 1, push)
+                    .emissions().get(0);
+            check(t.mods().knockback() == 0.5 && t.payload().get(0).mods().knockback() == 0.5,
+                    "c2: once for the trigger bolt, once for its payload");
+        }
+        // (c3) A projectile fired by Add Trigger is not played, so nothing per projectile happens for it.
+        {
+            ShotRules push = new ShotRules(Mods.NONE, m -> m.addKnockback(0.5), 5, 1);
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "spark_bolt", "fire_bolt"), WandState.START, 100, 1, push);
+            Emission e = s.emissions().get(0);
+            check(s.emissions().size() == 1 && e.mods().knockback() == 0.0 && s.waitTicks() == 30,
+                    "c3: the triggered spark is left alone");
+            check(e.payload().size() == 2 && e.payload().get(0).mods().knockback() == 0.5, "c3: its payload is played");
+        }
+        // (c4) Extra cast delay counts per projectile played, not for payloads, and comes after a chainsaw's reset.
+        {
+            ShotRules slow = new ShotRules(Mods.NONE, m -> m, 1, 0);
+            ShotResult two = Shot.fire(BASE, deck("double_spell", "spark_bolt", "spark_bolt", "spark_bolt"),
+                    WandState.START, 100, 1, slow);
+            check(two.waitTicks() == 10 + 2 + 2, "c4: two projectiles, +2 ticks, got " + two.waitTicks());
+            ShotResult t = Shot.fire(BASE, deck("spark_bolt_trigger", "spark_bolt", "spark_bolt"), WandState.START, 100,
+                    1, slow);
+            check(t.waitTicks() == 10 + 1, "c4: the payload adds nothing, got " + t.waitTicks());
+            ShotResult saw = Shot.fire(BASE, deck("chainsaw", "spark_bolt"), WandState.START, 100, 1, slow);
+            check(saw.waitTicks() == 1, "c4: a chainsaw then waits 1, got " + saw.waitTicks());
+        }
+        // (c5) A repeat fires the projectile again for free, its own cast delay included, without using up a spell.
+        {
+            ShotRules again = new ShotRules(Mods.NONE, m -> m.addKnockback(0.5), 0, 1);
+            ShotResult s = Shot.fire(BASE, deck("fire_bolt", "spark_bolt"), WandState.START, 100, 1, again);
+            check(s.emissions().size() == 2 && s.manaLeft() == 88 && s.next().pos() == 1 && s.castSlots().equals(List.of(0)),
+                    "c5: two fire bolts for the mana of one");
+            check(s.waitTicks() == 10 + 3 + 3, "c5: the fire bolt's delay counts twice, got " + s.waitTicks());
+            check(s.emissions().get(1).mods().knockback() == 0.5, "c5: a repeat is not another projectile played");
+        }
+        // (c6) After a trigger the repeat is the payload's last spell, fired from the staff.
+        {
+            ShotRules again = new ShotRules(Mods.NONE, m -> m, 0, 1);
+            ShotResult s = Shot.fire(BASE, deck("spark_bolt_trigger", "fire_bolt", "arcane_orb"), WandState.START, 100, 1,
+                    again);
+            List<String> fired = s.emissions().stream().map(e -> e.spell().id()).toList();
+            check(fired.equals(List.of("spark_bolt_trigger", "fire_bolt")), "c6: trigger, then its payload spell: " + fired);
+            check(s.emissions().get(0).payload().size() == 2, "c6: the payload itself is doubled too");
+        }
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
