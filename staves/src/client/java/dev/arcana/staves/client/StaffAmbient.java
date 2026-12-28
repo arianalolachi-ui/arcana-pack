@@ -1,6 +1,7 @@
 package dev.arcana.staves.client;
 
 import dev.arcana.staves.cast.StaffGeometry;
+import dev.arcana.staves.client.mesh.CrystalRamps;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.item.StaffItem;
 import net.minecraft.client.Minecraft;
@@ -8,6 +9,7 @@ import dev.arcana.staves.registry.ModParticles;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -38,9 +40,13 @@ public final class StaffAmbient {
     private StaffAmbient() {
     }
 
-    /** Star colour per tier: each staff's crystal colour, lightened (tools/blender/build_staves.py palettes). */
-    private static ParticleOptions particle(StaffTier tier) {
-        int rgb = switch (tier) {
+    /**
+     * Star colour: a random spot in the upper half of the crystal's gradient when the spell row gives it one
+     * (CrystalRamps), else the tier's crystal colour, lightened (tools/blender/build_staves.py palettes).
+     */
+    private static ParticleOptions particle(StaffTier tier, ItemStack stack, ThreadLocalRandom r) {
+        int[] ramp = CrystalRamps.of(stack);
+        int rgb = ramp != null ? ramp[r.nextInt(ramp.length / 2, ramp.length)] : switch (tier) {
             case APPRENTICE -> 0x9CCBFF;
             case ADEPT -> 0x9CFFBE;
             case MASTER -> 0xDDA8FF;
@@ -61,7 +67,7 @@ public final class StaffAmbient {
             if (!(player.getMainHandItem().getItem() instanceof StaffItem staff)) {
                 continue;
             }
-            ParticleOptions particle = particle(staff.tier());
+            ParticleOptions particle = particle(staff.tier(), player.getMainHandItem(), r);
             if (particle == null || player.position().distanceToSqr(viewer) > RANGE_SQR
                     || StaffSwing.current(player.getMainHandItem()) != null) {
                 continue;

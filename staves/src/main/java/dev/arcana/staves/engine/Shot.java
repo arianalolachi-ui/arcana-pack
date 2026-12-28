@@ -14,12 +14,20 @@ import java.util.List;
  *   <li>A shot draws {@code drawCount} spells from the current position (normally 1) and the staff
  *       moves past them. The next shot carries on from there, so a held button walks along the row.</li>
  *   <li>A modifier draws one more spell after itself and applies to it; a multicast draws several at
- *       once. Modifiers only affect spells drawn in the same shot.</li>
- *   <li>A trigger spell draws its payload from the following spells, with fresh modifiers.</li>
- *   <li>Add Trigger / Add Timer are modifiers that give the next projectile drawn in the shot a trigger (if it has
- *       none) and are used up by it, so it draws a payload like a "with trigger" spell. Modifiers between them and
- *       the projectile still apply to it. (Noita looks ahead for the projectile instead; same result here.)</li>
- *   <li>A multicast may also change the spells it draws (the scatter spells add spread).</li>
+ *       once. A modifier affects every projectile of its shot, those drawn before it included, and nothing in
+ *       other shots.</li>
+ *   <li>A trigger spell draws its payload from the following spells. The payload is a shot of its own: its modifiers
+ *       stay inside it, the outer shot's don't reach it, and the cast delay of its spells (or a reset of it) doesn't
+ *       count for the staff. Its mana and recharge changes do.</li>
+ *   <li>Add Trigger / Add Timer draw nothing. They look ahead in the row, never wrapping, for the next projectile and
+ *       fire it with their trigger (instead of its own, if it has one). The spells looked past are set aside with it,
+ *       unpaid: modifiers among them still apply, multicasts and other Add Triggers do nothing. The projectile is
+ *       fired, not played, so its own delay, recharge and other changes don't count. Its payload is then drawn as for
+ *       any trigger. If only modifiers and multicasts are left for a payload, the projectile is played as an ordinary
+ *       one instead, still unpaid. With no projectile ahead nothing is fired and the spells stay in the row, though
+ *       the modifiers looked at have changed the shot.</li>
+ *   <li>A multicast or projectile may also change the shot's modifiers (the scatter spells and the chainsaw add
+ *       spread).</li>
  *   <li>A spell that resets the cast delay (the chainsaw) sets the shot's delay, the staff's own included, back to
  *       zero before adding its own change.</li>
  *   <li>Each spell costs mana from the staff's own pool when it is drawn. A spell that cannot be
@@ -30,8 +38,8 @@ import java.util.List;
  *       a spell can never draw itself. A wrap ends the pass: the staff recharges after that shot even
  *       if spells were left over. The shot's own first draw never wraps. After a skipped spell, the
  *       replacement search does not wrap either; only a fresh draw that finds the row empty does.</li>
- *   <li>The wait after a shot is the staff's cast delay plus every drawn spell's delay change,
- *       never below zero.</li>
+ *   <li>The wait after a shot is the staff's cast delay plus the delay change of every spell drawn outside a
+ *       payload, never below zero.</li>
  *   <li>Recharge changes from spells collect across the whole pass. When a shot runs the row out (or
  *       wraps), the staff reloads: the wait is the larger of the cast delay and the recharge time (base
  *       plus collected changes), and the staff is back at the start. The larger-wins rule is an
@@ -40,8 +48,9 @@ import java.util.List;
  *
  * <p>Inside a shot the row is handled as three groups of slot numbers, like Noita's deck, discard pile
  * and hand: {@code drawPile} (still to come this pass, in order), {@code used} (drawn in earlier shots
- * of this pass, or skipped for mana) and the slots played in this shot (in neither list). Between
- * shots only the position is saved: without a wrap the draw pile is always the tail of the row.
+ * of this pass, skipped for mana, or set aside by an Add Trigger) and the slots played in this shot (in
+ * neither list). Between shots only the position is saved: without a wrap the draw pile is always the
+ * tail of the row.
  *
  * <p>No Minecraft types here, so it can be tested with plain Java.
  */
@@ -53,12 +62,22 @@ public final class Shot {
     private boolean wrapped;
     private double mana;
 
-    private int castDelay;
     private int rechargeAcc;
     private int fizzles;
-    private final List<Emission> emissions = new ArrayList<>();
-    /** Slots played in this shot, in draw order (payloads and modifiers included, skipped spells not). */
+    /** Slots that did something in this shot, in order (payloads and modifiers included, skipped spells not). */
     private final List<Integer> played = new ArrayList<>();
+
+    /** What one shot builds up as its spells are drawn. A trigger's payload is a shot of its own, so it has its own. */
+    private static final class State {
+        Mods mods = Mods.NONE;
+        int castDelay;
+        final List<Emission> fired = new ArrayList<>();
+
+        /** What the shot fires, each with all of the shot's modifiers, also those drawn after it. */
+        List<Emission> emissions() {
+            return fired.stream().map(e -> new Emission(e.spell(), mods, e.trigger(), e.payload())).toList();
+        }
+    }
 
     private Shot(List<SpellDef> row, int pos, double mana) {
         this.row = row;
@@ -90,11 +109,12 @@ public final class Shot {
         WandState from = state.pos() >= 0 && state.pos() < deck.size() ? state : WandState.START;
 
         Shot shot = new Shot(List.copyOf(deck), from.pos(), Math.max(0.0, mana));
-        shot.castDelay = stats.castDelayTicks();
         shot.rechargeAcc = from.rechargeAcc();
-        shot.draw(Math.max(1, drawCount), false, new Mods[]{Mods.NONE}, shot.emissions);
+        State root = new State();
+        root.castDelay = stats.castDelayTicks();
+        shot.draw(Math.max(1, drawCount), false, root);
 
-        int delay = Math.max(0, shot.castDelay);
+        int delay = Math.max(0, root.castDelay);
         boolean reloaded = shot.drawPile.isEmpty() || shot.wrapped;
         int wait;
         WandState next;
@@ -105,21 +125,19 @@ public final class Shot {
             wait = delay;
             next = new WandState(shot.drawPile.peekFirst(), shot.rechargeAcc);
         }
-        return new ShotResult(List.copyOf(shot.emissions), shot.fizzles, Math.max(0.0, mana) - shot.mana,
+        return new ShotResult(root.emissions(), shot.fizzles, Math.max(0.0, mana) - shot.mana,
                 shot.mana, wait, reloaded, next,
                 List.copyOf(shot.played));
     }
 
     /**
-     * Draws {@code n} spells, adding what they produce to {@code out}. A spell that cannot be afforded is
-     * skipped and the following ones are tried in its place. {@code mods} is a one-element holder so that
-     * a modifier drawn here changes what later draws in the same shot see. {@code canWrap} is false only
-     * for the shot's own draw.
+     * Draws {@code n} spells into the shot {@code st}. A spell that cannot be afforded is skipped and the
+     * following ones are tried in its place. {@code canWrap} is false only for the shot's own draw.
      */
-    private void draw(int n, boolean canWrap, Mods[] mods, List<Emission> out) {
+    private void draw(int n, boolean canWrap, State st) {
         for (int i = 0; i < n; i++) {
-            if (!drawOne(canWrap, mods, out)) {
-                while (!drawPile.isEmpty() && !drawOne(canWrap, mods, out)) {
+            if (!drawOne(canWrap, st)) {
+                while (!drawPile.isEmpty() && !drawOne(canWrap, st)) {
                     // keep trying the next spell until one is affordable or the row runs out
                 }
             }
@@ -127,7 +145,7 @@ public final class Shot {
     }
 
     /** @return false if the drawn spell was skipped for mana (so a replacement should be tried) */
-    private boolean drawOne(boolean canWrap, Mods[] mods, List<Emission> out) {
+    private boolean drawOne(boolean canWrap, State st) {
         if (drawPile.isEmpty()) {
             if (!canWrap) {
                 return true;
@@ -148,52 +166,87 @@ public final class Shot {
             return false;
         }
         played.add(slot);
-        play(s, mods, out);
+        play(s, st);
         return true;
     }
 
-    private void play(SpellDef s, Mods[] mods, List<Emission> out) {
+    private void play(SpellDef s, State st) {
         mana -= s.manaCost();
-        if (s.resetsCastDelay()) {
-            castDelay = 0;
-        }
-        castDelay += s.castDelayDelta();
-        rechargeAcc += s.rechargeDelta();
+        affectShot(s, st);
         switch (s.kind()) {
             case MODIFIER -> {
-                mods[0] = s.modifier().apply(mods[0]);
-                draw(1, true, mods, out);
-            }
-            case MULTICAST -> {
-                if (s.modifier() != null) {
-                    mods[0] = s.modifier().apply(mods[0]);
+                if (s.addedTrigger() != TriggerKind.NONE) {
+                    fireNextWith(s.addedTrigger(), st);
+                } else {
+                    draw(1, true, st);
                 }
-                draw(s.draw(), true, mods, out);
             }
-            default -> {
-                // An Add Trigger / Add Timer earlier in the shot gives the first projectile after it a trigger, if it
-                // has none of its own, and is used up by it.
-                Mods m = mods[0];
-                TriggerKind trigger = s.trigger();
-                if (s.bolt() != null && m.addTrigger() != TriggerKind.NONE) {
-                    if (trigger == TriggerKind.NONE) {
-                        trigger = m.addTrigger();
-                    }
-                    m = m.withAddTrigger(TriggerKind.NONE);
-                    mods[0] = m;
-                }
-                List<Emission> payload = drawPayload(trigger, s.draw());
-                out.add(new Emission(s, m, trigger, payload));
+            case MULTICAST -> draw(s.draw(), true, st);
+            default -> fire(s, s.trigger(), drawPayload(s.trigger(), s.draw()), st);
+        }
+    }
+
+    /** Adds a projectile to the shot; {@link State#emissions} gives it its modifiers once the shot is complete. */
+    private static void fire(SpellDef s, TriggerKind trigger, List<Emission> payload, State st) {
+        st.fired.add(new Emission(s, Mods.NONE, trigger, payload));
+    }
+
+    /** What playing a spell changes about its shot, apart from mana and what it draws or fires. */
+    private void affectShot(SpellDef s, State st) {
+        if (s.resetsCastDelay()) {
+            st.castDelay = 0;
+        }
+        st.castDelay += s.castDelayDelta();
+        rechargeAcc += s.rechargeDelta();
+        if (s.modifier() != null) {
+            st.mods = s.modifier().apply(st.mods);
+        }
+    }
+
+    /** Add Trigger / Add Timer: fires the next projectile in the row with the {@code added} trigger (class rules). */
+    private void fireNextWith(TriggerKind added, State st) {
+        List<Integer> effective = new ArrayList<>();
+        int seen = 0;
+        SpellDef target = null;
+        for (int slot : drawPile) {
+            seen++;
+            SpellDef s = row.get(slot);
+            if (castable(s)) {
+                target = s;
+                effective.add(slot);
+                break;
+            }
+            if (s.kind() == SpellKind.MODIFIER && s.addedTrigger() == TriggerKind.NONE) {
+                affectShot(s, st);
+                effective.add(slot);
             }
         }
+        if (target == null || target.bolt() == null) {
+            return;
+        }
+        for (int i = 0; i < seen; i++) {
+            used.add(drawPile.pollFirst());
+        }
+        played.addAll(effective);
+        if (drawPile.stream().anyMatch(slot -> castable(row.get(slot)))) {
+            fire(target, added, drawPayload(added, 1), st);
+        } else {
+            affectShot(target, st);
+            fire(target, target.trigger(), List.of(), st);
+        }
+    }
+
+    /** Whether a spell does something by itself, rather than only changing or drawing others. */
+    private static boolean castable(SpellDef s) {
+        return s.kind() != SpellKind.MODIFIER && s.kind() != SpellKind.MULTICAST;
     }
 
     private List<Emission> drawPayload(TriggerKind trigger, int count) {
         if (trigger == TriggerKind.NONE) {
             return List.of();
         }
-        List<Emission> child = new ArrayList<>();
-        draw(Math.max(1, count), true, new Mods[]{Mods.NONE}, child);
-        return List.copyOf(child);
+        State payload = new State();
+        draw(Math.max(1, count), true, payload);
+        return payload.emissions();
     }
 }

@@ -5,8 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "FirstPersonHandsMixin",
+    "FirstPersonKickMixin",
     "HandsItemUsedMixin",
     "HumanoidModelMixin",
+    "MinecraftGlowMixin",
     "MinecraftStaffControlsMixin"
   ],
   "injectors": {

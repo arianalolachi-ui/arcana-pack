@@ -9,6 +9,8 @@ placeholders and can be renamed with a search-and-replace.
 - **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
   are our own.
+- **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
+  there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
 - Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
   it). The list of things to check is in section 9.
 
@@ -30,12 +32,13 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 
 1. A shot draws the next spell from the row (normally 1). A **projectile** fires. A **modifier** draws one more spell
    and applies to it. A **multicast** draws N more, all in the same shot. A **"with trigger"** projectile draws one
-   payload that is fired where the bolt hits (the payload gets fresh modifiers). Modifiers only affect the shot they
-   are drawn in; the next shot starts clean.
+   payload that is fired where the bolt hits. Modifiers affect every projectile of the shot they are drawn in, also
+   those drawn before them; the next shot starts clean. A payload is a shot of its own, so modifiers don't cross into
+   it or out of it.
 2. The staff then sits at the next spell. Pull again (or keep holding) and that spell is next. Empty slots are skipped.
 3. Each spell costs its **mana** when it is drawn, and adds its **cast-delay** delta to the staff's base cast delay
-   (never below 0). The wait before the next shot is that delay (at least one tick, so a staff never fires twice
-   in one tick).
+   (never below 0). The cast delay of spells in a payload doesn't count; their mana and recharge do. The wait before
+   the next shot is that delay (at least one tick, so a staff never fires twice in one tick).
 4. When a shot draws the last spell (or wraps, rule 10) the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
    goes back to the first spell. Recharge changes from spells (a spell can add or remove recharge time) are summed over
    the whole pass and applied here, then reset. **Assumption:** the longer of cast delay and recharge wins (section 9).
@@ -263,6 +266,15 @@ place. This is what the engine and item now do (section 3).
   lava and the end at the bottom. Side areas sit off the
   shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
   plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
+- [x] **The kick (read 2026-12-27; `KickComponent` in `tools_modding/component_documentation.txt`, the reset values in
+  `data/scripts/perks/perk_list.lua` under `STRONG_KICK`, `kick_pos` in `data/entities/player_base.xml`; the hit itself
+  is in the compiled engine).** The kick has its own key and works with a wand in hand. It reaches only a few pixels
+  around the foot and does about 1 of the player's 100 health: it is for shoving, not killing. Creatures are nudged a
+  little and loose physics objects are thrown; a fused bomb is such an object. A creature that carries a wand drops it
+  when kicked, unless it is marked immune (`is_immune_to_kicks`). Some objects react to being kicked (`script_kick`:
+  runestones, dice, music machines and so on). It doesn't dig; a perk adds damage, force and ice cracking, and another
+  turns the kick into telekinesis. Still needs an in-game look: how often you can kick, and whether a kicked creature
+  always drops its wand. Ours: `rules/Kick`, section 11.
 - [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
 - [x] **First-biome enemies (2026-12-27, Noita version `9dbd52ce`; confirmed from the files unless marked).** Read from
   `data/scripts/biomes/coalmine.lua` (spawn tables), `data/entities/animals/*.xml`, the shared bases
@@ -315,11 +327,55 @@ place. This is what the engine and item now do (section 3).
 
 - **Second spell batch (2026-12-13, from `data/scripts/gun/gun_actions.lua`, confirmed from the scripts; numbers are
   ours).** Add Trigger / Add Timer (`ADD_TRIGGER`, `ADD_TIMER`): look ahead past modifiers to the next projectile,
-  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours is a
-  modifier that gives the next projectile a trigger and is used up by it; same outcome for ordinary rows. Not
-  checked: whether Noita charges the skipped projectile's mana. Scatter spells (`SCATTER_2`...) are multicasts that
+  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours works
+  the same way since 2026-12-27, see the check below. Scatter spells (`SCATTER_2`...) are multicasts that
   also add spread. Add Mana (`MANA_REDUCE`) is a modifier with negative mana cost and a little cast delay. Chainsaw
-  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, by our reading; needs an in-game
-  check) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
+  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, confirmed
+  2026-12-27) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
   knowledge, not found in the scripts; needs a check). Bounce adds bounces; Explosive Projectile adds explosion
   radius and slows the shot; Accelerating Shot starts slow and speeds up.
+- **Modifier rules checked again (2026-12-27, confirmed from the scripts unless noted).**
+  - *Chainsaw* (`_start_shot` in `gun.lua`, `CHAINSAW` in `gun_actions.lua`): a shot starts from a copy of the wand's
+    own values, cast delay included, and the chainsaw sets that to zero. It also shortens the recharge a little and
+    adds some spread. Ours does all three (self-test n6; the amounts are ours).
+  - *Add Trigger / Add Timer* (`ADD_TRIGGER`): the cards it skips to are moved aside, not drawn, so neither the
+    projectile nor the modifiers before it cost mana, and the projectile's own cast delay is not added. A multicast in
+    between is skipped without effect. The added trigger replaces the projectile's own. If no castable spell is left
+    after the projectile, it fires as a plain one, with its own cast delay. It never wraps to find a projectile. Ours
+    does the same (`Shot.fireNextWith`, self-test n1 to n5 and o1 to o6).
+  - *Explosions and the caster* (`explosion_dont_damage_shooter`, off by default, set per projectile): the bomb and the
+    firebolt hurt whoever cast them; the spark bolt, magic arrow, energy orb, bouncing burst, chainsaw, digging bolt
+    and teleport bolt don't. Explosive Projectile doesn't touch the flag, so an explosive spark bolt should spare its
+    caster (inferred; needs an in-game test). Ours has the same setting per spell (`BoltParams.blastHurtsCaster`): on
+    for Bomb and both Fire Bolts, off for the rest. A blast that spares its caster doesn't push them either (our choice).
+  - *Critical hits:* the scripts and entity files hold no base multiplier (it is in the compiled engine), so our 5x
+    still needs an in-game test.
+  - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
+    in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
+  p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
+  - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
+    the shot, also those drawn before the modifier. To test: Double Spell, Spark Bolt, Bounce, Spark Bolt, fired at a
+    wall. Both bounce: as we have it. Only one does: a modifier reaches only what is drawn after it.
+  - A trigger's payload is a shot with values of its own, cast delay included, so the cast delay of payload spells (and
+    a chainsaw's reset) doesn't reach the wand. Recharge is one shared value, so payload spells do change it. To test: Spark
+    Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt, holding fire. The second shot follows at once: as
+    we have it. It comes about 0.7 s late: payload cast delay does count. (Explosive Projectile, Spark Bolt, Spark Bolt
+    shows what that pause looks like.)
+
+## 11. Minecraft features taken out
+
+The test is section 1's question: is this in Noita? The terrain rules live in `staves/` under `rules/` for now, and move
+to `core` or `world` when those exist; removing the mobs lives in `bestiary/` under `vanilla/`. The server rules have
+in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadCheck` and `:bestiary:runLoadCheck`).
+
+| Minecraft feature | Now | Code |
+|---|---|---|
+| Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
+| Digging by hand | An empty hand can't break blocks outside Creative. Held items still mine, for now | `rules/NoHandDigging` |
+| Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
+| Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
+| Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
+| All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
+| Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
+| Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |

@@ -22,6 +22,8 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 |---|---|
 | `staves/` | Mod 1: staff + spell engine. `engine/` is pure Java (no Minecraft types); `cast/`, `component/`, `item/`, `registry/`, `command/` are the Minecraft glue; `src/client/` is client-only |
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
+| `staves/src/gametest/` | In-world tests of the terrain rules and the kick (`rules/`), run by `runLoadCheck`; not in the jar |
+| `bestiary/` | Mod 2: enemies. `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests that in a real world |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
 | `art/staves/` | Editable Blender sources of the staff meshes (`*.blend`), built by `tools/blender/build_staves.py` |
@@ -38,7 +40,8 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
-./gradlew :staves:runLoadCheck       # headless server makes a world with the mod and exits (catches load crashes)
+./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
+./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
 python tools/generate_sounds.py      # regenerate the synthesized spell sounds (needs numpy, soundfile)
@@ -49,6 +52,8 @@ Use a temp folder outside the repo for `javac` output.
 
 ## Rules
 
+0. **"Is this in Noita?"** Start every feature and every open question there (the user's rule for the whole project). If
+   the answer is no, the user wants it removed: `docs/DESIGN.md` sections 1 and 11.
 1. **Design-faithful, asset-original.** Match Noita's structure and rules; never copy its art, sounds, text, code or
    data. Our names, numbers, textures and models are our own.
 2. **Never put Noita files in this repo** (the repo is public, and Noita's Modding Agreement forbids redistributing

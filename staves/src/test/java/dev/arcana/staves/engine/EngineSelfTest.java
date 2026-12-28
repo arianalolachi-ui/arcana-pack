@@ -22,6 +22,61 @@ public final class EngineSelfTest {
         }
     }
 
+    /** The crystal's colour from the row (CrystalColour). */
+    private static void crystalColours() {
+        int top = CrystalColour.RAMP - 1;
+        // Nothing with a colour in the row: keep the tier's own.
+        check(CrystalColour.ramp(Spells.deck(List.of())) == null, "colour: an empty row has no gradient");
+        check(CrystalColour.ramp(Spells.deck(List.of("", "", ""))) == null, "colour: empty slots have no gradient");
+        check(CrystalColour.ramp(Spells.deck(List.of("damage_plus", "double_spell", "homing"))) == null,
+                "colour: modifiers and multicasts alone have no gradient");
+        // One type: its own two shades, bottom to top.
+        int[] fire = CrystalColour.ramp(Spells.deck(List.of("fire_bolt")));
+        check(fire.length == CrystalColour.RAMP && fire[0] == CrystalColour.Type.FIRE.at(0)
+                && fire[top] == CrystalColour.Type.FIRE.at(1), "colour: one fire bolt is fire from bottom to top");
+        check(java.util.Arrays.equals(fire, CrystalColour.ramp(Spells.deck(
+                List.of("damage_plus", "fire_bolt", "", "double_spell", "fire_bolt_trigger", "bomb")))),
+                "colour: neutral spells, empty slots and more of the same type change nothing");
+        check(java.util.Arrays.equals(fire, CrystalColour.ramp(Spells.deck(List.of("fire_trail")))),
+                "colour: a modifier that adds fire counts as fire");
+        // Two types: the common one at the bottom, each filling its share of the height.
+        List<SpellDef> threeToOne = Spells.deck(List.of("arcane_orb", "spark_bolt", "spark_bolt_timer", "spark_bolt"));
+        List<CrystalColour.Share> shares = CrystalColour.shares(threeToOne);
+        check(shares.size() == 2 && shares.get(0).type() == CrystalColour.Type.SPARK
+                && Math.abs(shares.get(0).weight() - 0.75) < 1e-9
+                && shares.get(1).type() == CrystalColour.Type.ARCANE
+                && Math.abs(shares.get(1).weight() - 0.25) < 1e-9, "colour: 3 sparks and 1 arcane are 75% and 25%");
+        int[] mixed = CrystalColour.ramp(threeToOne);
+        check(mixed[0] == CrystalColour.Type.SPARK.at(0) && mixed[top / 2] == CrystalColour.Type.SPARK.at(0.5)
+                && mixed[top] == CrystalColour.Type.ARCANE.at(1), "colour: spark up to the middle, arcane at the tip");
+        check(mixed[top * 3 / 4] == CrystalColour.mix(CrystalColour.Type.SPARK.at(0.75),
+                CrystalColour.Type.ARCANE.at(0.75), 0.5), "colour: an even blend on the line between the shares");
+        // Ties stay in row order.
+        check(CrystalColour.shares(Spells.deck(List.of("teleport_bolt", "fire_bolt"))).get(0).type()
+                == CrystalColour.Type.VOID, "colour: a tie goes to the spell that comes first");
+        // Only the main types show, and their shares fill the crystal.
+        List<CrystalColour.Share> many = CrystalColour.shares(Spells.deck(List.of("digging_bolt", "fire_bolt",
+                "fire_bolt", "spark_bolt", "spark_bolt", "arcane_orb", "arcane_orb", "arcane_orb")));
+        check(many.size() == CrystalColour.MAIN_TYPES && many.get(0).type() == CrystalColour.Type.ARCANE
+                && many.stream().noneMatch(s -> s.type() == CrystalColour.Type.EARTH),
+                "colour: the rarest of four types is left out");
+        check(Math.abs(many.stream().mapToDouble(CrystalColour.Share::weight).sum() - 1) < 1e-9,
+                "colour: the shares add up to the whole crystal");
+        // Every projectile in the game has a colour, and no neighbouring colours in a ramp jump.
+        check(Spells.all().stream().filter(d -> d.kind() == SpellKind.PROJECTILE)
+                .allMatch(d -> CrystalColour.typeOf(d) != null), "colour: every projectile has a type");
+        int jump = 0;
+        for (int i = 0; i < top; i++) {
+            for (int shift = 0; shift <= 16; shift += 8) {
+                jump = Math.max(jump, Math.abs((mixed[i] >> shift & 0xFF) - (mixed[i + 1] >> shift & 0xFF)));
+            }
+        }
+        check(jump <= 40, "colour: a smooth gradient, biggest step " + jump);
+        // A blend is never darker than the darker of the two.
+        int half = CrystalColour.mix(0xFF0000, 0x0000FF, 0.5);
+        check((half >> 16 & 0xFF) > 170 && (half & 0xFF) > 170, "colour: red and blue meet in a bright purple");
+    }
+
     private record Step(int tick, ShotResult result) {
     }
 
@@ -82,6 +137,7 @@ public final class EngineSelfTest {
     private static final StaffStats BASE = new StaffStats(8, 100, 0, 10, 30, 0);
 
     public static void main(String[] args) {
+        crystalColours();
         // (a) Timing: three sparks, delay 10, recharge 30. Holding fires one per delay, then reloads.
         {
             Run r = hold(BASE, deck("spark_bolt", "spark_bolt", "spark_bolt"), 100, 500);
@@ -373,7 +429,7 @@ public final class EngineSelfTest {
                     "n1: the spark carries a hit trigger");
             check(e.payload().size() == 1 && e.payload().get(0).spell() == Spells.FIRE_BOLT,
                     "n1: its payload is the fire bolt");
-            check(e.mods().addTrigger() == TriggerKind.NONE, "n1: the added trigger is used up");
+            check(s.reloaded() && s.castSlots().equals(List.of(0, 1, 2)), "n1: all three slots cast, got " + s.castSlots());
         }
         // (n2) Modifiers between Add Trigger and the projectile still apply to it.
         {
@@ -383,11 +439,19 @@ public final class EngineSelfTest {
             check(e.trigger() == TriggerKind.HIT && Math.abs(e.mods().damageAdd() - 3.0) < 1e-9
                     && e.payload().size() == 1, "n2: damage plus applies to the triggered spark");
         }
-        // (n3) Add Trigger is used by one projectile only: in a double spell the second projectile has no trigger.
+        // (n3) Add Trigger looks past a multicast, which then does nothing: one triggered spark, the orb is still to come.
         {
             ShotResult s = Shot.fire(BASE, deck("add_trigger", "double_spell", "spark_bolt", "fire_bolt", "arcane_orb"),
                     WandState.START, 100);
-            List<TriggerKind> kinds = s.emissions().stream().map(Emission::trigger).toList();
+            check(s.emissions().size() == 1 && s.emissions().get(0).trigger() == TriggerKind.HIT
+                    && s.emissions().get(0).payload().size() == 1, "n3: one triggered spark with one payload");
+            check(!s.reloaded() && s.next().pos() == 4 && s.waitTicks() == 10,
+                    "n3: the double spell adds no delay and the orb is next, got pos " + s.next().pos());
+            check(s.castSlots().equals(List.of(0, 2, 3)), "n3: the double spell isn't shown as cast: " + s.castSlots());
+            // Only one projectile gets the trigger: in a double spell around it, the second one is ordinary.
+            ShotResult d = Shot.fire(BASE, deck("double_spell", "add_trigger", "spark_bolt", "fire_bolt", "arcane_orb"),
+                    WandState.START, 100);
+            List<TriggerKind> kinds = d.emissions().stream().map(Emission::trigger).toList();
             check(kinds.equals(List.of(TriggerKind.HIT, TriggerKind.NONE)),
                     "n3: first projectile triggered, second not: " + kinds);
         }
@@ -399,10 +463,11 @@ public final class EngineSelfTest {
             ShotResult t2 = Shot.fire(BASE, deck("add_timer", "spark_bolt", "fire_bolt"), WandState.START, 100);
             check(t2.emissions().get(0).trigger() == TriggerKind.TIMER, "n4: Add Timer gives a timer trigger");
         }
-        // (n5) A spell's own trigger wins over an added one.
+        // (n5) An added trigger replaces the spell's own.
         {
             ShotResult s = Shot.fire(BASE, deck("add_timer", "spark_bolt_trigger", "fire_bolt"), WandState.START, 100);
-            check(s.emissions().get(0).trigger() == TriggerKind.HIT, "n5: the spell's own hit trigger is kept");
+            check(s.emissions().get(0).trigger() == TriggerKind.TIMER && s.emissions().get(0).payload().size() == 1,
+                    "n5: the added timer replaces the hit trigger");
         }
         // (n6) The chainsaw resets the cast delay, the staff's own (10) and earlier spells' included.
         {
@@ -411,6 +476,11 @@ public final class EngineSelfTest {
             ShotResult s2 = Shot.fire(BASE, deck("chainsaw", "damage_plus", "spark_bolt", "fire_bolt"),
                     WandState.START, 100);
             check(s2.waitTicks() == 0, "n6: chainsaw alone: wait 0, got " + s2.waitTicks());
+            // It also shortens the recharge and adds spread, to itself and to what follows it in the shot.
+            ShotResult s3 = Shot.fire(BASE, deck("double_spell", "chainsaw", "spark_bolt"), WandState.START, 100);
+            check(s3.reloaded() && s3.waitTicks() == 30 - 4, "n6: recharge 30 - 4, got " + s3.waitTicks());
+            check(s3.emissions().size() == 2 && s3.emissions().stream()
+                    .allMatch(e -> Math.abs(e.mods().spreadAddDeg() - 4.0) < 1e-9), "n6: the chainsaw adds 4 spread");
         }
         // (n7) Add Mana gives mana: with 0 mana it pays for the spark after it.
         {
@@ -436,6 +506,107 @@ public final class EngineSelfTest {
             Mods m = s.emissions().get(0).mods();
             check(m.bounces() == 20 && m.homing() > 0 && Math.abs(m.critChance() - 0.30) < 1e-9 && m.fireTrail()
                     && m.explosionAdd() > 0 && m.accel() > 1.0, "n9: bounce x2, homing, crit x2, trail, explosion, accel");
+        }
+
+        // ---- Add Trigger as in Noita (2026-12-27) ----
+        // (o1) The spells it looks past and the projectile cost no mana; only it and the payload are paid.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "damage_plus", "arcane_orb", "spark_bolt"),
+                    WandState.START, 15);
+            check(s.emissions().size() == 1 && s.fizzles() == 0 && Math.abs(s.manaSpent() - 15) < 1e-9
+                    && s.emissions().get(0).payload().size() == 1, "o1: 10 + 5 mana spent, got " + s.manaSpent());
+            // The modifier's delay (2) counts, the orb's own (6) doesn't. The last shot waits for the recharge (30), so
+            // measure with a spell left over.
+            ShotResult t = Shot.fire(BASE, deck("add_trigger", "damage_plus", "arcane_orb", "spark_bolt", "spark_bolt"),
+                    WandState.START, 100);
+            check(!t.reloaded() && t.waitTicks() == 10 + 2, "o1: the orb's delay isn't added, got " + t.waitTicks());
+        }
+        // (o2) The fired projectile isn't played: a chainsaw fired this way doesn't reset the cast delay or add spread.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "chainsaw", "spark_bolt", "spark_bolt"),
+                    WandState.START, 100);
+            check(s.waitTicks() == 10 && s.emissions().get(0).mods().spreadAddDeg() == 0.0,
+                    "o2: delay stays 10, got " + s.waitTicks());
+        }
+        // (o3) Nothing castable left for a payload: an ordinary, still unpaid shot with the spell's own delay.
+        {
+            ShotResult s = Shot.fire(BASE, deck("spark_bolt", "add_trigger", "arcane_orb", "damage_plus"),
+                    new WandState(1, 0), 10);
+            check(s.emissions().size() == 1 && s.emissions().get(0).spell() == Spells.ARCANE_ORB
+                    && s.emissions().get(0).trigger() == TriggerKind.NONE && s.emissions().get(0).payload().isEmpty(),
+                    "o3: a plain orb, no payload taken from the start of the row");
+            check(Math.abs(s.manaSpent() - 10) < 1e-9 && s.waitTicks() == 10 + 6 && !s.reloaded()
+                    && s.next().pos() == 3, "o3: 10 mana, wait 16, damage plus next; got " + s.waitTicks());
+            // A spell with its own trigger is ordinary too: its trigger has nothing to cast.
+            ShotResult t = Shot.fire(BASE, deck("add_timer", "spark_bolt_trigger"), WandState.START, 100);
+            check(t.emissions().size() == 1 && t.emissions().get(0).payload().isEmpty(), "o3: no payload to draw");
+        }
+        // (o4) No projectile ahead: it fires nothing and never wraps to look for one.
+        {
+            ShotResult s = Shot.fire(BASE, deck("spark_bolt", "add_trigger"), new WandState(1, 0), 100);
+            check(s.emissions().isEmpty() && s.reloaded() && Math.abs(s.manaSpent() - 10) < 1e-9,
+                    "o4: add trigger at the end of the row fires nothing");
+            ShotResult t = Shot.fire(BASE, deck("spark_bolt", "add_trigger", "damage_plus"), new WandState(1, 0), 100);
+            check(t.emissions().isEmpty() && !t.reloaded() && t.next().pos() == 2 && t.waitTicks() == 10 + 2,
+                    "o4: the modifier it looked at stays in the row, got pos " + t.next().pos());
+        }
+        // (o5) A second Add Trigger in between does nothing; the first one's trigger is used.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "add_timer", "spark_bolt", "fire_bolt"),
+                    WandState.START, 22);
+            check(s.emissions().size() == 1 && s.emissions().get(0).trigger() == TriggerKind.HIT
+                    && Math.abs(s.manaSpent() - 22) < 1e-9, "o5: hit trigger, add timer unpaid; spent " + s.manaSpent());
+        }
+        // (o6) What it set aside can come back in the same shot when the payload wraps.
+        {
+            ShotResult s = Shot.fire(BASE, deck("add_trigger", "spark_bolt", "double_spell", "fire_bolt"),
+                    WandState.START, 100);
+            List<SpellDef> payload = s.emissions().get(0).payload().stream().map(Emission::spell).toList();
+            check(s.reloaded() && payload.equals(List.of(Spells.FIRE_BOLT, Spells.SPARK_BOLT)),
+                    "o6: the double spell's second draw is the spark again");
+        }
+        // (p1) Whose explosion hurts the caster: bombs and fire bolts, nothing else, also after a modifier.
+        {
+            List<String> hurts = Spells.all().stream().filter(d -> d.bolt() != null && d.bolt().blastHurtsCaster())
+                    .map(SpellDef::id).toList();
+            check(hurts.equals(List.of("fire_bolt", "bomb", "fire_bolt_trigger")), "p1: blasts that hurt you: " + hurts);
+            BoltParams b = Spells.BOMB.bolt().bounce(1).explode(2.0, false).effect(BoltParams.Effect.DIG, 1.0);
+            check(b.blastHurtsCaster(), "p1: changing a bolt's numbers keeps the setting");
+        }
+
+        // ---- One set of values per shot, as in Noita (2026-12-27) ----
+        // (p2) A modifier changes every projectile of its shot, also one drawn before it, and nothing in the next shot.
+        {
+            List<SpellDef> d = deck("double_spell", "spark_bolt", "damage_plus", "spark_bolt", "spark_bolt");
+            ShotResult s = Shot.fire(BASE, d, WandState.START, 100);
+            check(s.emissions().size() == 2 && s.emissions().stream().allMatch(e -> e.mods().damageAdd() == 3.0),
+                    "p2: both sparks get +3 damage");
+            ShotResult t = Shot.fire(BASE, d, s.next(), s.manaLeft());
+            check(t.emissions().get(0).mods().equals(Mods.NONE), "p2: the next shot starts clean");
+            ShotResult c = Shot.fire(BASE, deck("double_spell", "spark_bolt", "chainsaw"), WandState.START, 100);
+            check(c.emissions().stream().allMatch(e -> e.mods().spreadAddDeg() == 4.0),
+                    "p2: the chainsaw's spread reaches the spark before it");
+        }
+        // (p3) A payload is a shot of its own: modifiers don't cross in either direction, however late they are drawn.
+        {
+            ShotResult s = Shot.fire(BASE, deck("double_spell", "spark_bolt_trigger", "speed_up", "fire_bolt",
+                    "damage_plus", "spark_bolt"), WandState.START, 100);
+            Emission outer = s.emissions().get(0);
+            Mods inner = outer.payload().get(0).mods();
+            check(s.emissions().size() == 2 && outer.mods().damageAdd() == 3.0 && outer.mods().speedMult() == 1.0,
+                    "p3: the trigger bolt gets the late +3 damage, not its payload's speed");
+            check(inner.speedMult() == 2.0 && inner.damageAdd() == 0.0, "p3: the payload keeps its own speed only");
+        }
+        // (p4) The cast delay of payload spells, or a reset of it, doesn't count for the staff; their recharge does.
+        {
+            ShotResult s = Shot.fire(BASE, deck("spark_bolt_trigger", "damage_plus", "arcane_orb", "spark_bolt"),
+                    WandState.START, 100);
+            check(!s.reloaded() && s.waitTicks() == 10, "p4: wait 10 with a slow payload, got " + s.waitTicks());
+            ShotResult t = Shot.fire(BASE, deck("damage_plus", "spark_bolt_trigger", "chainsaw", "spark_bolt"),
+                    WandState.START, 100);
+            check(!t.reloaded() && t.waitTicks() == 10 + 2, "p4: a chainsaw payload resets nothing, got " + t.waitTicks());
+            ShotResult u = Shot.fire(BASE, deck("spark_bolt_trigger", "chainsaw"), WandState.START, 100);
+            check(u.reloaded() && u.waitTicks() == 30 - 4, "p4: its recharge change counts, got " + u.waitTicks());
         }
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");

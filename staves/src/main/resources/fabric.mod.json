@@ -21,6 +21,7 @@
     ]
   },
   "mixins": [
+    "arcana_staves.mixins.json",
     {
       "config": "arcana_staves.client.mixins.json",
       "environment": "client"
