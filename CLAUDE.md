@@ -24,6 +24,7 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
 | `staves/src/gametest/` | In-world tests of the terrain rules and the kick (`rules/`), run by `runLoadCheck`; not in the jar |
 | `bestiary/` | Mod 2: enemies and player health. `engine/` is pure Java (enemy and health rules); `health/` puts player health in the game; `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests both in a real world; `src/client/` is the health bar |
+| `perks/` | Mod 3: perks, a test altar and rerolls (needs `staves`). `engine/` is pure Java; the full list and build plan are in `docs/PERKS.md` |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
 | `art/staves/` | Editable Blender sources of the staff meshes (`*.blend`), built by `tools/blender/build_staves.py` |
@@ -42,6 +43,7 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
 ./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
+./gradlew :perks:perkSelfTest        # perk rules self-test; :perks:runLoadCheck tests altars and effects in a world
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
 python tools/generate_sounds.py      # regenerate the synthesized spell sounds (needs numpy, soundfile)

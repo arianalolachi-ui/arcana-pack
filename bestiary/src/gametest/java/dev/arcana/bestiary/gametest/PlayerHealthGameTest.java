@@ -3,14 +3,18 @@ package dev.arcana.bestiary.gametest;
 import dev.arcana.bestiary.health.PlayerHealth;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -50,6 +54,18 @@ public class PlayerHealthGameTest {
         with(t, player -> {
             hurt(t, player, sources(t).explosion(null, null), 10);
             health(t, player, 80, "after an explosion");
+        });
+        t.succeed();
+    }
+
+    /** The staves mod's own blast: 43 is what a Bomb does at its centre. Its number counts as it is, and is only cut. */
+    @GameTest
+    public void aStaffsBlastIsCutLikeAnyExplosion(GameTestHelper t) {
+        ResourceKey<DamageType> blast = ResourceKey.create(Registries.DAMAGE_TYPE,
+                Identifier.fromNamespaceAndPath("arcana_staves", "spell_blast"));
+        with(t, player -> {
+            hurt(t, player, sources(t).source(blast, player, player), 43);
+            health(t, player, 82.8, "after the blast of one's own Bomb");
         });
         t.succeed();
     }

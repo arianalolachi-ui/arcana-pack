@@ -50,8 +50,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 final class Bolt {
 
-    /** Fastest a bolt may go (accelerating shots), in blocks per tick. */
-    private static final double MAX_SPEED = 3.5;
     /** How far homing looks for a foe, in blocks. */
     private static final double HOMING_RANGE = 10.0;
     /** Share of the way a homing bolt turns toward its target each tick, per point of homing. */
@@ -76,6 +74,8 @@ final class Bolt {
     private final double explosion;
     private final double critChance;
     private final boolean fireTrail;
+    private final double knockback;
+    private final double returning;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -103,6 +103,8 @@ final class Bolt {
         this.explosion = params.explosion() + m.explosionAdd();
         this.critChance = m.critChance();
         this.fireTrail = m.fireTrail();
+        this.knockback = m.knockback();
+        this.returning = m.returning();
     }
 
     /** Creates a bolt for one emission and adds it to {@code out} (unless the global cap is reached). */
@@ -118,8 +120,8 @@ final class Bolt {
         Mods m = e.mods();
         double spread = Math.max(0.0, staffSpreadDeg + m.spreadAddDeg());
         Vec3 d = withSpread(dir, spread);
-        double speed = Math.min(MAX_SPEED, p.speed() * m.speedMult());
-        int life = Math.max(1, (int) Math.round(p.lifetimeTicks() * m.lifetimeMult()));
+        double speed = BoltMotion.speed(p, m);
+        int life = BoltMotion.lifetime(p, m);
         double dmg = Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
         out.add(new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(), e.payload(), m));
     }
@@ -205,9 +207,12 @@ final class Bolt {
         vel = vel.add(0.0, -params.gravity(), 0.0);
         if (accel != 1.0) {
             vel = vel.scale(accel);
-            if (vel.length() > MAX_SPEED) {
-                vel = vel.normalize().scale(MAX_SPEED);
+            if (vel.length() > BoltMotion.MAX_SPEED) {
+                vel = vel.normalize().scale(BoltMotion.MAX_SPEED);
             }
+        }
+        if (returning > 0) {
+            vel = BoltMotion.pullBack(vel, pos, caster.getBoundingBox().getCenter(), returning);
         }
         if (trigger == TriggerKind.TIMER && age >= TriggerKind.TIMER_TICKS) {
             firePayload(caster, pos, spawned);
@@ -315,6 +320,11 @@ final class Bolt {
         // Checked against the 26.3 jar: DamageSources.indirectMagic, hurtServer, igniteForSeconds(float).
         DamageSource source = level.damageSources().indirectMagic(caster, caster);
         living.hurtServer(level, source, (float) dmg);
+        if (knockback > 0) {
+            // On top of the push every hit gives, along the bolt's path. It respects knockback resistance.
+            Vec3 way = vel.normalize();
+            living.knockback(knockback, -way.x, -way.z, source, (float) dmg);
+        }
         if (params.igniteSeconds() > 0) {
             living.igniteForSeconds(params.igniteSeconds());
         }
@@ -337,7 +347,7 @@ final class Bolt {
                         && super.shouldDamageEntity(e, entity);
             }
         };
-        DamageSource source = level.damageSources().indirectMagic(caster, caster);
+        DamageSource source = SpellDamage.blast(level, caster);
         Entity from = !params.blastHurtsCaster() ? caster : new PrimedTnt(level, McUtil.x(at), McUtil.y(at),
                 McUtil.z(at), caster instanceof LivingEntity living ? living : null);
         level.explode(from, source, rules, McUtil.x(at), McUtil.y(at), McUtil.z(at), (float) explosion, false,

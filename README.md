@@ -14,11 +14,14 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
 | `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
+| `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
+| `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
 | `docs/DESIGN.md` | Staff rules, tiers, spells, roadmap, Noita-check list |
 | `docs/PHASE1_PLAN.md` | Phase 1 goal, milestones, exit criteria |
+| `docs/PERKS.md` | Every Noita perk, how a run offers them, and where ours stand |
 | `tools/kanban/` | Source of the project's kanban board page (a claude.ai artifact) |
 | `.claude/skills/noita-reference/` | Claude Code skill: unpacks your own Noita install's data (outside this repo) and looks up spells, perks, biomes, text |
 
@@ -74,7 +77,7 @@ swaps items with the off-hand; to get the swap back, give it or the kick another
 The `bestiary` mod keeps every Minecraft mob out: monsters, animals, villagers and bosses. **Opening an older world with
 it removes the mobs saved there for good**, pets and villagers included, so use a copy of a world you care about. Only
 `/summon` still makes them. `./gradlew :staves:runClient` starts without the bestiary; `./gradlew :bestiary:runClient`
-starts both mods.
+starts all three mods.
 
 ### Player health
 
@@ -99,6 +102,22 @@ keystroke while you name a new world.
 Each time you join a world in the dev client you are also handed a **Test Staff (all spells)**: a Celestial staff in
 hotbar slot 1, selected, holding every projectile spell (triggers included) in the order they are registered, with
 no modifiers or multicasts. The previous one is removed first. Code: `staves/src/main/java/dev/arcana/staves/dev/DevTestStaff.java`.
+
+### Trying perks
+
+`./gradlew :perks:runClient` starts the dev client with the staves and perks mods. In a world with commands allowed:
+
+```
+/perk altar             an altar with three perks in front of you, and a reroll stone beside it
+/perk give ricochet     take a perk without an altar (Tab lists them, /perk all explains them)
+/perk list, remove <perk>, clear, reroll, upcoming, newrun
+```
+Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
+perks (free until gold is in the game). Your perks show at the top left. If you swapped the staff's mouse buttons so
+that left click casts, put the staff away to take a perk: right-click only aims then.
+
+`./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
+world.
 
 ## What has been verified
 
@@ -145,10 +164,17 @@ The same day, removing the Minecraft mobs passed 5 in-world tests (`bestiary/src
 turned away for every spawn reason except a command; no biome lists one; a mob type of our own, an armour stand and lit
 TNT get in; the dev menu's husk can be summoned and is let in again; the End's way home is open without a dragon.
 
-Also on 2026-12-27, player health passed 8 in-world tests (same command; the rules were also broken
-on purpose in nine ways, and a test failed each time): 100 health on joining and after dying; cactus and explosion damage; three staff hits in one tick all
-count, on a player and on an enemy, without touching the protection against fire and cactus; no fall damage; no healing
-on a full stomach, an empty one or Peaceful; potions; `/kill`; and the game rule that switches it all off and on.
+Also on 2026-12-27, player health passed 9 in-world tests (`:bestiary:runLoadCheck`; the rules were also broken on
+purpose in nine ways, and a test failed each time): 100 health on joining and after dying; cactus and explosion damage, a
+staff's own blast included; three staff hits in one tick all count, on a player and on an enemy, without touching the
+protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
+`/kill`; and the game rule that switches it all off and on.
+
+On 2026-12-27 the **perks mod** (`docs/PERKS.md`, step 1) was checked without a game window: `./gradlew build` passes, the
+perk rules self-test has 47 checks and the staff engine 151, 0 failures. `:perks:runLoadCheck` runs 11 in-world tests:
+taking a perk and the others vanishing, two players picking from one altar, Lucky Altars, rerolls, breaking an altar,
+Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
+coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
 
 Still unverified (needs a game run):
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
@@ -161,6 +187,9 @@ Still unverified (needs a game run):
   both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
   (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
   the kick feels is untuned.
+- Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
+  perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
+  shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
@@ -198,22 +227,31 @@ Still unverified (needs a game run):
   Fire Bolt (with Explosive Projectile) hurt and push back their caster, other spells' don't (as in Noita, 2026-12-27).
 - Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
 - Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
-  three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
+  three rings (gold, heat-blued titanium, silver) that float and turn around the crystal. All staff hilts are about half as
   thick.
 - Celestial rings, each turning its own way about the crystal's centre (2026-12-27), as a right-handed player sees
-  them in first person: the outer gold ring (r0.21, with the six stars) top right to bottom left, the second gold
-  ring just inside it (now r0.178) top left to bottom right, the silver ring (now r0.152) top to bottom. The jerk is
+  them in first person: the outer gold ring (r0.21, with the six crystals) top right to bottom left, the second
+  ring just inside it (blued titanium, now r0.178) top left to bottom right, the silver ring (now r0.152) top to bottom. The jerk is
   fixed: the renderer wrapped the crystal's angle at 360° and then scaled it for the rings, which made them snap once
   per turn. The staff's head sits 0.025 blocks lower, because the outer ring now swings past the petals and cut into
   them at the bottom of its bob. Measured on the built mesh with the renderer's maths over the full motion: at most
-  0.004 blocks of movement per frame, and nothing touches (closest: the stars and the second ring, 0.002 blocks; the
-  outer ring and the petals, 0.016). In the left hand the player sees the back of
+  0.004 blocks of movement per frame, and nothing touches (closest: the second ring and the silver ring, 0.010
+  blocks; the outer ring and the petals, 0.016). In the left hand the player sees the back of
   the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
 - A crystal shape for each tier (2026-12-27, `tools/blender/build_staves.py`; picture: `docs/staff_crystals.png`, a
   Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
   point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
   its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
-  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 3,964 (limit 4,000).
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 4,000 (limit 4,000, so the celestial
+  staff has no room left).
+- The celestial staff's six ring crystals (2026-12-27, `ring_gem` in `tools/blender/build_staves.py`; before and after:
+  `docs/celestial_ring_crystals.png`, a Blender render): each points straight out from the ring's centre and stands in
+  a small gold setting on the outside of the ring; before, all six stood upright and were sunk into the ring. No
+  crystal face enters the metal, and over a full turn and bob they clear the petals by 0.018 blocks and the second
+  ring by 0.029.
+- The celestial staff's second ring in heat-blued titanium (2026-12-27, the `ring` colours in
+  `tools/blender/build_staves.py`), so the three rings are three metals. Other colours tried:
+  `docs/celestial_ring_colours.png`, a Blender render.
 - Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
   `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
   each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and

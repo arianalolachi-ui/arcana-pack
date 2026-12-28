@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Draws the perk icons and the altar blocks of the perks mod, and writes their models.
+
+    python tools/generate_perk_assets.py            # needs Pillow
+    python tools/generate_perk_assets.py --sheet out.png   # also an enlarged overview of all icons
+
+Icons are drawn here, letter by letter, on a 12x12 grid inside a 16x16 plate. They are our own designs: never draw
+them after Noita's perk icons (docs/DESIGN.md section 1).
+"""
+import argparse
+import json
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "perks/src/main/resources/assets/arcana_perks"
+
+COLOURS = {
+    "w": "#fdfdf5", "s": "#a9b4c4", "d": "#5d6980", "k": "#1b1e2b",
+    "r": "#d8433b", "R": "#8f2430", "o": "#f08a2c", "y": "#ffd95a",
+    "g": "#5cc25a", "G": "#2d7f4c", "c": "#6fe3f0", "b": "#3f7fe0", "B": "#27458f",
+    "p": "#b06cf0", "P": "#6a3aa6", "t": "#b98150", "T": "#75492f",
+}
+
+# What a perk changes shows in its plate: shots, the player, or the altars.
+PLATES = {"shots": ("#23304f", "#5a78bb"), "you": ("#2c3b2c", "#6ea564"), "altars": ("#43294a", "#b077b8")}
+
+ICONS = {
+    "keen_strikes": ("shots", """
+..........ww
+.........wsw
+........wsw.
+.y.....wsw..
+..y...wsw...
+.....wsw....
+yy..wsw..yy.
+...wsw......
+.TTsw..y....
+..Tt....y...
+.TtT........
+.T.........."""),
+    "seeking_spells": ("shots", """
+.......rrr..
+......r...r.
+.....r..r..r
+.....r.rRr.r
+.....r..r..r
+......r...r.
+..c....rrr..
+...cc..w....
+.....cw.....
+b...........
+.bcc........
+...b........"""),
+    "returning_spells": ("shots", """
+...cccccc...
+..c......cc.
+.c.........c
+...........c
+...........c
+.w.........c
+.ww.......c.
+.wwwbbbccc..
+.wwwbbbb....
+.ww.........
+.w..........
+............"""),
+    "forceful_spells": ("shots", """
+.........y..
+.ddddd.y....
+dsssssd...y.
+dswsssd.yy..
+dsssssd...yy
+.ddddd..yy..
+...T......y.
+...t...y....
+...T.....y..
+...t........
+...T........
+............"""),
+    "steady_focus": ("shots", """
+.....c......
+.....c......
+...bbbbb....
+..b.....b...
+.b...w...b..
+.b..wyw..bcc
+cb...w...b..
+.b.......b..
+..b.....b...
+...bbbbb....
+.....c......
+.....c......"""),
+    "ricochet": ("shots", """
+dddddddddddd
+sdssdsssdssd
+dddddddddddd
+...c........
+..c.c......w
+.c...c....ww
+c.....c..ww.
+.......cww..
+......dddddd
+......sdssds
+......dddddd
+............"""),
+    "swift_spells": ("shots", """
+............
+.bb..bbb....
+..........c.
+bbb..ccccccw
+.......cwwww
+..bb.cccwwww
+.......cwwww
+bbb..ccccccw
+..........c.
+.bb..bbb....
+............
+............"""),
+    "echoing_spells": ("shots", """
+............
+.......pp...
+......pwwp..
+..PPPPpwwp..
+.......pp...
+............
+...cc.......
+..cwwc......
+..cwwcbbbb..
+...cc.......
+............
+............"""),
+    "sightline": ("shots", """
+..........r.
+.........r.r
+..........r.
+........r...
+.......r....
+.....r......
+....r.......
+.c.r........
+cwc.........
+.cT.........
+..tT........
+...tT......."""),
+    "fleet_feet": ("you", """
+............
+.w...tttt...
+.ww..tttt...
+ww.w.tTtt...
+.ww.wtTtt...
+wwwwwtTtt...
+..wwwtTttt..
+.wwwwtTttttt
+.....TTTtttt
+.....TTTTTTT
+.....kk..kkk
+............"""),
+    "unshaken": ("you", """
+............
+....ssss....
+...sddddd...
+..swsdddddd.
+..swsddddddd
+.ssssddddddd
+.sssssdddddd
+sssssssddddd
+sssssssddddk
+.TTTTTTTTTT.
+tttttttttttt
+............"""),
+    "fireproof": ("you", """
+bbbbbbbbbbb.
+bcccccccccb.
+bc...r...cb.
+bc..rr...cb.
+bc..ror..cb.
+bc.rooor.cb.
+bc.royor.cb.
+.bcroyorcb..
+.bc.rrr.cb..
+..bcc.ccb...
+...bbcbb....
+.....b......"""),
+    "blastproof": ("you", """
+bbbbbbbbbbb.
+bcccccccccb.
+bc.o.y.o.cb.
+bc..oyo..cb.
+bcooywyoocb.
+bcyywwwyycb.
+bcooywyoocb.
+.bc.oyo.cb..
+.bco.y.ocb..
+..bcc.ccb...
+...bbcbb....
+.....b......"""),
+    "wider_choice": ("altars", """
+............
+.yyy....w...
+.y.y....w...
+.yyy..wwwww.
+........w...
+........w...
+............
+ppp.ccc.ggg.
+pwp.cwc.gwg.
+ppp.ccc.ggg.
+.d...d...d..
+ddddddddddd."""),
+    "lucky_altars": ("altars", """
+...gg..gg...
+..gggggggg..
+.gggGggGggg.
+.ggggGGgggg.
+..gggGGggg..
+.ggggGGgggg.
+.gggGggGggg.
+..gggGgggg..
+...gg.G.g...
+......G.....
+.....GG.....
+....G......."""),
+    "blind_bargain": ("altars", """
+..wwwwwwww..
+.wsssssssdw.
+.wssPPPPsdw.
+.wsPPssPPdw.
+.wsssssPPdw.
+.wssssPPsdw.
+.wsssPPssdw.
+.wsssPPssdw.
+.wssssssssw.
+.wsssPPssdw.
+.wsssPPssdw.
+..wwwwwwww.."""),
+}
+
+
+def rgba(hex_colour, alpha=255):
+    h = hex_colour.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (alpha,)
+
+
+def mix(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def icon(group, art):
+    fill, edge = (rgba(c) for c in PLATES[group])
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            corner = (x in (0, 15)) and (y in (0, 15))
+            if corner:
+                continue
+            border = x in (0, 15) or y in (0, 15)
+            c = mix(edge, rgba("#ffffff"), 0.25) if border and (y == 0 or x == 0) else edge if border else fill
+            img.putpixel((x, y), c)
+    rows = art.strip("\n").split("\n")
+    assert len(rows) == 12 and all(len(r) == 12 for r in rows), [len(r) for r in rows]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x + 2, y + 2), rgba(COLOURS[ch]))
+    return img
+
+
+def noise(x, y, seed):
+    h = (x * 374761393 + y * 668265263 + seed * 2246822519) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFF) / 255
+
+
+def stone(seed, base="#4c4f66", dark="#33354a"):
+    img = Image.new("RGBA", (16, 16))
+    a, b = rgba(base), rgba(dark)
+    for y in range(16):
+        for x in range(16):
+            img.putpixel((x, y), mix(a, b, noise(x, y, seed) * 0.6 + (0.4 if y in (0, 15) or x in (0, 15) else 0)))
+    return img
+
+
+def stamp(img, art, x0, y0):
+    for y, row in enumerate(art.strip("\n").split("\n")):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x0 + x, y0 + y), rgba(COLOURS[ch]))
+    return img
+
+
+ALTAR_TOP = """
+....yyyy....
+..yy....yy..
+.y...pp...y.
+.y..p..p..y.
+y..p.ww.p..y
+y.p.wccw.p.y
+y.p.wccw.p.y
+y..p.ww.p..y
+.y..p..p..y.
+.y...pp...y.
+..yy....yy..
+....yyyy...."""
+ALTAR_SIDE = """
+yyyyyyyyyyyy
+............
+..p..pp..p..
+.pwp.pp.pwp.
+..p..pp..p..
+............
+yyyyyyyyyyyy"""
+STONE_SIDE = """
+...cccc...
+.cc....c..
+c.......c.
+c.....ccc.
+.......c..
+..c.......
+.ccc.....c
+.c.......c
+..c....cc.
+...cccc..."""
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def blocks():
+    tex = ASSETS / "textures/block"
+    tex.mkdir(parents=True, exist_ok=True)
+    stamp(stone(1), ALTAR_TOP, 2, 2).save(tex / "perk_altar_top.png")
+    stamp(stone(2), ALTAR_SIDE, 2, 3).save(tex / "perk_altar_side.png")
+    stone(3).save(tex / "perk_altar_bottom.png")
+    stamp(stone(4, "#3d5560", "#27343f"), STONE_SIDE, 3, 3).save(tex / "reroll_stone.png")
+    t = "arcana_perks:block/"
+    write_json(ASSETS / "models/block/perk_altar.json", {"parent": "minecraft:block/cube_bottom_top", "textures": {
+        "top": t + "perk_altar_top", "side": t + "perk_altar_side", "bottom": t + "perk_altar_bottom"}})
+    write_json(ASSETS / "models/block/reroll_stone.json", {"parent": "minecraft:block/cube_all", "textures": {
+        "all": t + "reroll_stone"}})
+    for name in ("perk_altar", "reroll_stone"):
+        write_json(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": t + name}}})
+        write_json(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": t + name}})
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--sheet", help="also save an enlarged overview of all icons here")
+    opts = args.parse_args()
+    out = ASSETS / "textures/gui/sprites/perk"
+    out.mkdir(parents=True, exist_ok=True)
+    images = {name: icon(*spec) for name, spec in ICONS.items()}
+    for name, img in images.items():
+        img.save(out / f"{name}.png")
+    blocks()
+    if opts.sheet:
+        extra = [Image.open(p).convert("RGBA") for p in sorted((ASSETS / "textures/block").glob("*.png"))]
+        tiles = list(images.values()) + extra
+        cols = 8
+        sheet = Image.new("RGBA", (cols * 108, -(-len(tiles) // cols) * 108), (120, 130, 140, 255))
+        for i, img in enumerate(tiles):
+            big = img.resize((96, 96), Image.NEAREST)
+            sheet.paste(big, (i % cols * 108 + 6, i // cols * 108 + 6), big)
+        sheet.save(opts.sheet)
+    print(f"{len(images)} perk icons and the altar blocks written to {ASSETS.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
