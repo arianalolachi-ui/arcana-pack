@@ -252,6 +252,9 @@ Still unverified (needs a game run):
   `glass` in `MeshStaffRenderer`), 50 to 80% opaque, with the same light band and glints. Checked by running the
   renderer's own code outside the game: they go out in the see-through pass, stay seated in their settings, and
   everything else on all six meshes is drawn exactly as before.
+- The Vaelen skin's bark (2026-12-27; `docs/vaelen_branches.png`, `docs/vaelen_bark.png`, Blender renders): no more
+  striped strips on the branches and antlers, a pole 10% slimmer, dark cracks sunk into the branches, antlers and roots
+  as well as the pole, and the flowers and leaves on the pole and branch touching the wood. 8,978 triangles (limit 9,000).
 - The small side crystals on the master's halo and the archmage's frame (2026-12-27; `docs/side_crystals.png`, a Blender
   render) point outward from small metal settings and are see-through, like the celestial ring's. Before, they stood
   upright inside the metal. The archmage's sit on a collar that closes the gap between the frame's bars. Measured: no

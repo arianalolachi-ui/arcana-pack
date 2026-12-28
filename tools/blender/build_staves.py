@@ -51,6 +51,7 @@ METALS = ("gold", "silver", "titanium", "blued")
 def surface_kind(tier, column):
     return TIER_SURFACE.get(tier, {}).get(column) or SURFACE.get(column, "matte")
 PATTERN_W = {"BARK": 64, "LEAF": 16, "PETAL": 16}  # pattern columns that need more pixels around (default COLUMN_W)
+CRACK_DEPTH = 0.23        # how far bark's darkest cracks sink below its ridges, as a fraction of the branch's radius
 BARK_REPEAT = 0.32        # blocks of shaft per bark texture repeat (mirrored, so there's no seam)
 SKIN_TEX_H = 256          # skins' texture height: sharp bark (the bottom TEX_H/32 rows stay white for glints)
 BARK_IMAGE = os.path.join(BLEND_DIR, "textures", "bark.png")  # 64 x 256 photo bark, CC BY-NC 3.0 (see bark.LICENSE.txt); procedural if missing
@@ -171,10 +172,30 @@ def frames_along(path, closed=False):
     return out
 
 
-def tube(staff, path, radii, sides, material, closed=False, hand=None):
+def bark_columns(height, along, half, width=1.0):
+    """Where to put a ring's points across the bark (0..`width`, `half` + 1 of them) so the model's edges run along its
+    cracks: by turns in the darkest spot nearby and on the highest ridge."""
+    out = [0.0]
+    for k in range(1, half):
+        sign = 1 if k % 2 else -1
+        out.append(min(((k + j / 20) / half * width for j in range(-8, 9)),
+                       key=lambda x: sign * height(x, along)))
+    return out + [width]
+
+
+def bark_sink(height, across, along):
+    """How far the bark sinks at a spot, as a fraction of the branch's radius: most where the picture is darkest."""
+    return CRACK_DEPTH * (1.0 - height(across, along)) ** 1.3
+
+
+def tube(staff, path, radii, sides, material, closed=False, hand=None, bark=None,
+         bark_width=1.0):
     """A tube swept along a path, radius per point; open tubes get flat end caps. For branches in left and right pairs,
     `hand` (1 right, -1 left) makes the left one, texture included, the mirror image of the right one. It also spreads
-    a pattern such as bark over every side: without it, an odd number of sides leaves one with a stretched strip."""
+    a pattern such as bark over every side: without it, an odd number of sides leaves one with a stretched strip.
+    `bark` (from bark_height; needs an even number of sides) sinks the bark's dark cracks into the surface;
+    `bark_width` is how much of the bark's width goes around it: less on thin branches, so their cracks are no finer
+    than the pole's."""
     path = [Vector(p) for p in path]
     if isinstance(radii, (int, float)):
         radii = [radii] * len(path)
@@ -189,8 +210,17 @@ def tube(staff, path, radii, sides, material, closed=False, hand=None):
             run += (p - path[idx - 1]).length
         along = run / BARK_REPEAT % 2.0
         along = along if along <= 1.0 else 2.0 - along      # mirrored repeat: no seam along the length
+        if bark:
+            columns = bark_columns(bark, along, half, bark_width)
         for s in range(sides):
             a = 2 * math.pi * s / sides
+            if bark:
+                around = columns[min(s, sides - s)]
+                a = math.pi * (around / bark_width if s <= half else 2.0 - around / bark_width)
+                sunk = r * (1.0 - bark_sink(bark, around, along))
+                verts.append(p + sunk * (math.cos(a) * nm + math.sin(a) * bn))
+                uvs.append((around, along))
+                continue
             verts.append(p + r * (math.cos(a) * nm + math.sin(a) * bn))
             if hand:  # out over half the sides and back over the rest
                 around = s / half if s <= half else (sides - s) / (sides - half)
@@ -257,10 +287,11 @@ def bezier(p0, p1, p2, steps):
     return [(1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2 for t in (i / steps for i in range(steps + 1))]
 
 
-def prong(staff, p0, p1, p2, r0, r1, material, steps=10, sides=7, hand=None):
-    """A curved horn tapering from r0 to r1 (`hand`: see tube)."""
+def prong(staff, p0, p1, p2, r0, r1, material, steps=10, sides=7, hand=None, bark=None, bark_width=1.0):
+    """A curved horn tapering from r0 to r1 (`hand`, `bark`, `bark_width`: see tube)."""
     path = bezier(p0, p1, p2, steps)
-    tube(staff, path, [r0 + (r1 - r0) * i / steps for i in range(steps + 1)], sides, material, hand=hand)
+    tube(staff, path, [r0 + (r1 - r0) * i / steps for i in range(steps + 1)], sides, material, hand=hand, bark=bark,
+         bark_width=bark_width)
 
 
 def crystal(staff, centre, radius, top, bottom, sides, material, band=0.25, twist=0.0):
@@ -727,23 +758,23 @@ def build_vaelen(s):
         r = 0.020 - 0.004 * z / top
         for bz, extra, width in ((0.20, 0.004, 0.03), (0.47, 0.004, 0.03), (0.66, 0.003, 0.025)):
             r += extra * math.exp(-((z - bz) / width) ** 2)
-        return r
+        return 0.90 * r
 
     # The shaft: an uneven, lumpy cross-section with a couple of knots, so light catches it like a real branch.
-    knots = ((0.40, 1.2, 0.0055), (0.62, 4.0, 0.0045), (0.15, 2.6, 0.004))
-    sides, rings = 32, 60
+    knots = ((0.40, 1.2, 0.0050), (0.62, 4.0, 0.0040), (0.15, 2.6, 0.0036))
+    sides, rings = 28, 60
     height = bark_height(PATTERN_W["BARK"], SKIN_TEX_H)
-    crack_depth = 0.0042   # blocks: how far the darkest cracks sink below the ridges
     verts, faces, uvs = [], [], []
     for i in range(rings + 1):
         z = top * i / rings
         c = centre_at(z)
         along = (z / BARK_REPEAT) % 2.0
         along = along if along <= 1.0 else 2.0 - along
+        columns = bark_columns(height, along, sides // 2)
         for k in range(sides):
-            a = 2 * math.pi * k / sides
-            across = 1.0 - abs(2.0 * k / sides - 1.0)
-            carve = crack_depth * (1.0 - height(across, along)) ** 1.3
+            across = columns[min(k, sides - k)]
+            a = math.pi * (across if k <= sides // 2 else 2.0 - across)
+            carve = radius_at(z) * bark_sink(height, across, along)
             lump = 0.07 * math.sin(3 * a + 4.0 * z) + 0.05 * math.sin(5 * a - 9.0 * z + 1.0) \
                 + 0.03 * math.sin(2 * a + 13.0 * z + 2.0)
             rr = radius_at(z) * (1.0 + lump) - carve * min(1.0, z / 0.03, (top - z) / 0.03)
@@ -770,7 +801,7 @@ def build_vaelen(s):
             rr = radius_at(z) + 0.0025
             pts.append(centre_at(z) + Vector((rr * math.cos(ang), rr * math.sin(ang), 0)))
             radii.append(0.005 * (1.0 - 0.6 * f))
-        tube(s, pts, radii, 4, "body")
+        tube(s, pts, radii, 6, "body", bark=height, bark_width=0.35)
 
     # Green energy seams in the bark.
     for ang0 in (0.9, 0.9 + math.pi):
@@ -800,8 +831,8 @@ def build_vaelen(s):
     # straight down here (their rest pose); in game they swing (material "tassel": MeshStaffRenderer).
     for sx in (-1, 1):
         root = centre_at(0.79)
-        prong(s, (root.x + sx * 0.013, root.y, 0.79), (sx * 0.075, 0, 0.785), (sx * 0.112, 0, 0.83), 0.010, 0.004,
-              "body", steps=6, sides=5, hand=sx)
+        prong(s, (root.x + sx * 0.006, root.y, 0.79), (sx * 0.075, 0, 0.785), (sx * 0.112, 0, 0.83), 0.010, 0.004,
+              "body", steps=8, sides=10, hand=sx, bark=height, bark_width=0.7)
         leaves(s, (sx * 0.112, 0, 0.830), (sx * 0.5, -0.3, 1.0), 0.018, count=3, turn=0.4 * sx)
         hang = Vector((sx * 0.112, 0.0, 0.815))
         steps = 12
@@ -814,28 +845,33 @@ def build_vaelen(s):
     h = top + 0.02
     for sx in (-1, 1):   # rooted in the cup's outer wall, clear of the socket
         prong(s, (sx * 0.050, 0, top + 0.012), (sx * 0.16, 0, h + 0.02), (sx * 0.12, 0, H + 0.13), 0.015, 0.004,
-              "body", steps=10, sides=6)
+              "body", steps=14, sides=10, hand=sx, bark=height, bark_width=0.85)
         prong(s, (sx * 0.125, 0, H - 0.02), (sx * 0.19, 0, H + 0.01), (sx * 0.21, 0, H + 0.08), 0.008, 0.002,
-              "body", steps=6, sides=5, hand=sx)
+              "body", steps=6, sides=8, hand=sx, bark=height, bark_width=0.6)
     for sx in (-1, 1):
         prong(s, (sx * 0.032, 0.040, top + 0.010), (sx * 0.08, 0.10, h + 0.03), (sx * 0.07, 0.11, H + 0.05),
-              0.010, 0.003, "body", steps=8, sides=5, hand=sx)
+              0.010, 0.003, "body", steps=8, sides=8, hand=sx, bark=height, bark_width=0.6)
 
-    # Sprigs of leaves on the cup, the plates and the bands.
-    for k, (x, y, z, size) in enumerate(((0.054, 0.016, top + 0.026, 0.030), (-0.052, -0.020, top + 0.026, 0.028),
-                                         (0.008, 0.058, top + 0.022, 0.026), (0.034, 0.012, 0.60, 0.026),
-                                         (-0.030, -0.018, 0.37, 0.024), (0.028, -0.022, 0.79, 0.024))):
-        out = Vector((x, y, 0)).normalized() + Vector((0, 0, 0.6))
-        leaves(s, (x, y, z), out, size, count=4, turn=k * 1.3)
+    def on_pole(degrees, z):  # a spot on the shaft's surface, and the way it faces
+        out = Vector((math.cos(math.radians(degrees)), math.sin(math.radians(degrees)), 0))
+        return centre_at(z) + out * (radius_at(z) - 0.001), out
+
+    # Sprigs of leaves on the cup, the shaft and a branch.
+    for k, ((x, y, z), out, size) in enumerate((((0.054, 0.016, top + 0.026), (0.054, 0.016, 0), 0.030),
+                                                ((-0.052, -0.020, top + 0.026), (-0.052, -0.020, 0), 0.028),
+                                                ((0.008, 0.058, top + 0.022), (0.008, 0.058, 0), 0.026),
+                                                (*on_pole(19, 0.60), 0.026), (*on_pole(211, 0.37), 0.024),
+                                                ((0.028, -0.009, 0.788), (0.028, -0.022, 0), 0.024))):
+        leaves(s, (x, y, z), Vector(out).normalized() + Vector((0, 0, 0.6)), size, count=4, turn=k * 1.3)
 
     # Small white flowers scattered like on his shoulders and antlers.
     for c, n, size, turn in (((0.060, -0.016, top + 0.040), (0.7, -0.5, 0.5), 0.022, 0.2),
                              ((-0.058, -0.026, top + 0.038), (-0.7, -0.5, 0.5), 0.020, 1.1),
                              ((0.150, -0.006, H + 0.02), (0.5, -0.6, 0.6), 0.018, 0.5),
                              ((-0.128, -0.006, H + 0.10), (-0.4, -0.6, 0.7), 0.016, 2.0),
-                             ((0.040, -0.020, 0.615), (0.5, -0.8, 0.3), 0.018, 0.9),
-                             ((-0.034, -0.022, 0.385), (-0.5, -0.8, 0.3), 0.016, 1.7),
-                             ((0.034, -0.026, 0.805), (0.4, -0.8, 0.4), 0.015, 0.4)):
+                             (on_pole(-45, 0.615)[0], (0.5, -0.8, 0.3), 0.018, 0.9),
+                             (on_pole(225, 0.385)[0], (-0.5, -0.8, 0.3), 0.016, 1.7),
+                             ((0.036, -0.009, 0.797), (0.4, -0.8, 0.4), 0.015, 0.4)):
         flower(s, c, n, size, turn)
 
     crystal(s, (0, 0, H), VAELEN_GEM[0], VAELEN_GEM[1], VAELEN_GEM[2], VAELEN_GEM[3], "glow_crystal", band=VAELEN_GEM[4])
