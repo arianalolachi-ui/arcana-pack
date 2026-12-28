@@ -149,6 +149,18 @@ public final class CastManager {
         return sb.toString();
     }
 
+    /**
+     * A kick (rules/Kick) sends every fused bomb within {@code radius} of {@code foot} flying. Other bolts are magic,
+     * not objects, and ignore it. Returns true if there was one.
+     */
+    public static boolean kickBombs(ServerLevel level, Vec3 foot, double radius, Vec3 velocity) {
+        boolean any = false;
+        for (Bolt bolt : BOLTS) {
+            any |= bolt.kick(level, foot, radius, velocity);
+        }
+        return any;
+    }
+
     private static void tick(MinecraftServer server) {
         List<Bolt> spawned = new ArrayList<>();
         Iterator<Bolt> bolts = BOLTS.iterator();

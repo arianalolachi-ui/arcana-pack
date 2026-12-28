@@ -24,10 +24,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -158,6 +161,14 @@ public class PerkGameTest {
             t.getLevel().destroyBlock(t.absolutePos(ALTAR), false);
             t.assertTrue(row.stream().allMatch(PerkPickup::isRemoved), "no perks without their altar");
         });
+    }
+
+    @GameTest
+    public void rerollStoneShowsItCanBeUsed(GameTestHelper t) {
+        TagKey<Block> interactable = TagKey.create(Registries.BLOCK, ArcanaStaves.id("interactable"));
+        t.assertTrue(PerkBlocks.REROLL_STONE.defaultBlockState().is(interactable), "the reroll stone gets an outline");
+        t.assertTrue(Blocks.CHEST.defaultBlockState().is(interactable), "and chests keep theirs");
+        t.succeed();
     }
 
     private static float hurt(ServerPlayer player, DamageSource source, float amount) {

@@ -22,6 +22,61 @@ public final class EngineSelfTest {
         }
     }
 
+    /** The crystal's colour from the row (CrystalColour). */
+    private static void crystalColours() {
+        int top = CrystalColour.RAMP - 1;
+        // Nothing with a colour in the row: keep the tier's own.
+        check(CrystalColour.ramp(Spells.deck(List.of())) == null, "colour: an empty row has no gradient");
+        check(CrystalColour.ramp(Spells.deck(List.of("", "", ""))) == null, "colour: empty slots have no gradient");
+        check(CrystalColour.ramp(Spells.deck(List.of("damage_plus", "double_spell", "homing"))) == null,
+                "colour: modifiers and multicasts alone have no gradient");
+        // One type: its own two shades, bottom to top.
+        int[] fire = CrystalColour.ramp(Spells.deck(List.of("fire_bolt")));
+        check(fire.length == CrystalColour.RAMP && fire[0] == CrystalColour.Type.FIRE.at(0)
+                && fire[top] == CrystalColour.Type.FIRE.at(1), "colour: one fire bolt is fire from bottom to top");
+        check(java.util.Arrays.equals(fire, CrystalColour.ramp(Spells.deck(
+                List.of("damage_plus", "fire_bolt", "", "double_spell", "fire_bolt_trigger", "bomb")))),
+                "colour: neutral spells, empty slots and more of the same type change nothing");
+        check(java.util.Arrays.equals(fire, CrystalColour.ramp(Spells.deck(List.of("fire_trail")))),
+                "colour: a modifier that adds fire counts as fire");
+        // Two types: the common one at the bottom, each filling its share of the height.
+        List<SpellDef> threeToOne = Spells.deck(List.of("arcane_orb", "spark_bolt", "spark_bolt_timer", "spark_bolt"));
+        List<CrystalColour.Share> shares = CrystalColour.shares(threeToOne);
+        check(shares.size() == 2 && shares.get(0).type() == CrystalColour.Type.SPARK
+                && Math.abs(shares.get(0).weight() - 0.75) < 1e-9
+                && shares.get(1).type() == CrystalColour.Type.ARCANE
+                && Math.abs(shares.get(1).weight() - 0.25) < 1e-9, "colour: 3 sparks and 1 arcane are 75% and 25%");
+        int[] mixed = CrystalColour.ramp(threeToOne);
+        check(mixed[0] == CrystalColour.Type.SPARK.at(0) && mixed[top / 2] == CrystalColour.Type.SPARK.at(0.5)
+                && mixed[top] == CrystalColour.Type.ARCANE.at(1), "colour: spark up to the middle, arcane at the tip");
+        check(mixed[top * 3 / 4] == CrystalColour.mix(CrystalColour.Type.SPARK.at(0.75),
+                CrystalColour.Type.ARCANE.at(0.75), 0.5), "colour: an even blend on the line between the shares");
+        // Ties stay in row order.
+        check(CrystalColour.shares(Spells.deck(List.of("teleport_bolt", "fire_bolt"))).get(0).type()
+                == CrystalColour.Type.VOID, "colour: a tie goes to the spell that comes first");
+        // Only the main types show, and their shares fill the crystal.
+        List<CrystalColour.Share> many = CrystalColour.shares(Spells.deck(List.of("digging_bolt", "fire_bolt",
+                "fire_bolt", "spark_bolt", "spark_bolt", "arcane_orb", "arcane_orb", "arcane_orb")));
+        check(many.size() == CrystalColour.MAIN_TYPES && many.get(0).type() == CrystalColour.Type.ARCANE
+                && many.stream().noneMatch(s -> s.type() == CrystalColour.Type.EARTH),
+                "colour: the rarest of four types is left out");
+        check(Math.abs(many.stream().mapToDouble(CrystalColour.Share::weight).sum() - 1) < 1e-9,
+                "colour: the shares add up to the whole crystal");
+        // Every projectile in the game has a colour, and no neighbouring colours in a ramp jump.
+        check(Spells.all().stream().filter(d -> d.kind() == SpellKind.PROJECTILE)
+                .allMatch(d -> CrystalColour.typeOf(d) != null), "colour: every projectile has a type");
+        int jump = 0;
+        for (int i = 0; i < top; i++) {
+            for (int shift = 0; shift <= 16; shift += 8) {
+                jump = Math.max(jump, Math.abs((mixed[i] >> shift & 0xFF) - (mixed[i + 1] >> shift & 0xFF)));
+            }
+        }
+        check(jump <= 40, "colour: a smooth gradient, biggest step " + jump);
+        // A blend is never darker than the darker of the two.
+        int half = CrystalColour.mix(0xFF0000, 0x0000FF, 0.5);
+        check((half >> 16 & 0xFF) > 170 && (half & 0xFF) > 170, "colour: red and blue meet in a bright purple");
+    }
+
     private record Step(int tick, ShotResult result) {
     }
 
@@ -82,6 +137,7 @@ public final class EngineSelfTest {
     private static final StaffStats BASE = new StaffStats(8, 100, 0, 10, 30, 0);
 
     public static void main(String[] args) {
+        crystalColours();
         // (a) Timing: three sparks, delay 10, recharge 30. Holding fires one per delay, then reloads.
         {
             Run r = hold(BASE, deck("spark_bolt", "spark_bolt", "spark_bolt"), 100, 500);

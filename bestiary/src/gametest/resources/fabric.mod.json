@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_bestiary_gametest",
+  "version": "1.0.0",
+  "name": "Arcana: Bestiary (in-world tests)",
+  "description": "In-world tests of the bestiary. Development only, never in the mod jar.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.arcana.bestiary.gametest.TestEnemy"
+    ],
+    "fabric-gametest": [
+      "dev.arcana.bestiary.gametest.NoMinecraftMobsGameTest"
+    ]
+  },
+  "depends": {
+    "arcana_bestiary": "*",
+    "fabric-api": "*"
+  }
+}

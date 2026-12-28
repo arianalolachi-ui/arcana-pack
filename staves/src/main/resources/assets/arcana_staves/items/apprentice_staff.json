@@ -1,11 +1,29 @@
 {
   "model": {
-    "type": "minecraft:special",
-    "base": "arcana_staves:item/apprentice_staff",
-    "model": {
-      "type": "arcana_staves:mesh",
-      "mesh": "arcana_staves:apprentice_staff",
-      "texture": "arcana_staves:textures/item/mesh/apprentice_staff.png"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "cases": [
+      {
+        "when": "vaelen",
+        "model": {
+          "type": "minecraft:special",
+          "base": "arcana_staves:item/apprentice_staff",
+          "model": {
+            "type": "arcana_staves:mesh",
+            "mesh": "arcana_staves:skin_vaelen",
+            "texture": "arcana_staves:textures/item/mesh/skin_vaelen.png"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "arcana_staves:item/apprentice_staff",
+      "model": {
+        "type": "arcana_staves:mesh",
+        "mesh": "arcana_staves:apprentice_staff",
+        "texture": "arcana_staves:textures/item/mesh/apprentice_staff.png"
+      }
     }
   }
 }

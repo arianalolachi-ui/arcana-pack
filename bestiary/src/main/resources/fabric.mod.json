@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_bestiary",
+  "version": "${version}",
+  "name": "Arcana: Bestiary",
+  "description": "Enemies for the Arcana pack, and the health rules players fight them with.",
+  "authors": [
+    "Arcana contributors"
+  ],
+  "contact": {
+    "sources": "https://github.com/arianalolachi-ui/arcana-pack"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.arcana.bestiary.ArcanaBestiary",
+      "dev.arcana.bestiary.vanilla.NoMinecraftMobs"
+    ]
+  },
+  "mixins": [
+    "arcana_bestiary.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "arcana_staves": "*"
+  }
+}

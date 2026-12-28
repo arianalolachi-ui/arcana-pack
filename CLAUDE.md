@@ -22,6 +22,8 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 |---|---|
 | `staves/` | Mod 1: staff + spell engine. `engine/` is pure Java (no Minecraft types); `cast/`, `component/`, `item/`, `registry/`, `command/` are the Minecraft glue; `src/client/` is client-only |
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
+| `staves/src/gametest/` | In-world tests of the terrain rules and the kick (`rules/`), run by `runLoadCheck`; not in the jar |
+| `bestiary/` | Mod 2: enemies. `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests that in a real world |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
 | `art/staves/` | Editable Blender sources of the staff meshes (`*.blend`), built by `tools/blender/build_staves.py` |
@@ -38,7 +40,8 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
-./gradlew :staves:runLoadCheck       # headless server makes a world with the mod and exits (catches load crashes)
+./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
+./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
 python tools/generate_sounds.py      # regenerate the synthesized spell sounds (needs numpy, soundfile)
@@ -49,6 +52,8 @@ Use a temp folder outside the repo for `javac` output.
 
 ## Rules
 
+0. **"Is this in Noita?"** Start every feature and every open question there (the user's rule for the whole project). If
+   the answer is no, the user wants it removed: `docs/DESIGN.md` sections 1 and 11.
 1. **Design-faithful, asset-original.** Match Noita's structure and rules; never copy its art, sounds, text, code or
    data. Our names, numbers, textures and models are our own.
 2. **Never put Noita files in this repo** (the repo is public, and Noita's Modding Agreement forbids redistributing
@@ -63,14 +68,19 @@ Use a temp folder outside the repo for `javac` output.
 
 ## Environment notes
 
-- Windows 11, JDK 25, Python 3 with Pillow. Noita (Steam) is installed. The dev build targets Minecraft 26.4 with
-  Fabric API 0.169.3+26.4 (`gradle.properties`); the user's own game was on 26.3 and needs 26.4 + that Fabric API to
-  play a built jar.
-- `gh` is installed and signed in but may not be on PATH in Claude's shells: use `C:\Program Files\GitHub CLI\gh.exe`.
+- This PC (set up 2026-12-27): Windows 11, 32 GB RAM, repo at `C:\Arcana` on **NTFS**. JDK 25 (Temurin, `JAVA_HOME` set),
+  Python 3.12 with Pillow, numpy and soundfile, Git, `gh`, Blender 5.3.1. The first full `:staves:build` +
+  `:staves:runLoadCheck`, downloads included, took about 70 s.
+- The dev build targets Minecraft 26.4 with Fabric API 0.169.3+26.4 (`gradle.properties`). To play a built jar, the
+  user's own game needs that same Minecraft and Fabric API version.
+- Noita is installed and its data unpacked to `%USERPROFILE%\Noita Reference` (2026-12-27), so the `noita-reference`
+  skill works on this PC. The Minecraft launcher is not installed; the dev client (`runClient`) doesn't need it.
+- If a shell can't find `java` or `gh`, it started before they were installed: restart the Claude app, or use
+  `C:\Program Files\GitHub CLI\gh.exe` and set `JAVA_HOME` to the JDK folder under `C:\Program Files\Eclipse Adoptium\`.
+- Blender is not on PATH: use `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
 - `./gradlew build` builds the jar and runs the engine self-test; CI (`.github/workflows/build.yml`) runs the same.
-- This folder is on an **exFAT** drive with 1 MB clusters: every small file costs 1 MB of disk. Keep bulky
-  many-file outputs (unpacked data, caches) on `C:`; `build/` and `run/` here will look much bigger than they are.
-- The dev client's game folder (worlds, options, logs) can live outside the repo: set `arcana.runDir=<absolute path>`
-  in your personal `~/.gradle/gradle.properties` (never in this repo); `staves/build.gradle` picks it up. On this PC it
-  points to a folder on `C:`, because Minecraft creates and deletes a test folder in `saves/` on every keystroke of a
-  new world's name, which took ~375 ms per key on the exFAT drive.
+- `D:` is an **exFAT** drive: keep the repo, the unpacked Noita data, caches and Minecraft worlds on `C:` (exFAT is slow
+  and wasteful with many small files).
+- The dev client's game folder (worlds, options, logs) is the default `staves/run`, which is fine on NTFS. To move it, set
+  `arcana.runDir=<absolute path>` in your personal `~/.gradle/gradle.properties` (never in this repo);
+  `staves/build.gradle` picks it up. It is not set on this PC.

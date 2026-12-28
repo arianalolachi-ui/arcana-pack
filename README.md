@@ -13,7 +13,8 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `perks/` | Second mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
+| `bestiary/` | The second mod: enemies. So far it keeps every Minecraft mob out of the world |
+| `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
@@ -62,6 +63,21 @@ now the spell list is unlimited; later phases limit it to spells you have found.
 Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
 left to top right. A trail of sparks follows each swing's arc, with a sword-style sweep at its middle. Other
 players see the same swing and trail.
+
+### Terrain rules and the kick
+
+Minecraft features that Noita doesn't have are being taken out (`docs/DESIGN.md` section 11). So far: destroyed blocks
+drop nothing (containers still spill), an empty hand can't dig outside Creative, only containers show an outline, and a
+staff on the ground glows when you aim at it. Punching is replaced by a **kick**: press **F** with anything in hand, or
+left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
+swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
+
+### No Minecraft mobs
+
+The `bestiary` mod keeps every Minecraft mob out: monsters, animals, villagers and bosses. **Opening an older world with
+it removes the mobs saved there for good**, pets and villagers included, so use a copy of a world you care about. Only
+`/summon` still makes them. `./gradlew :staves:runClient` starts without the bestiary; `./gradlew :bestiary:runClient`
+starts both mods.
 
 ### Dev test menu
 
@@ -131,13 +147,31 @@ casts, holding left click shows the predicted path (`client/AimPreview`) and let
 in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client.json`); the HUD's gold casting
 highlight and dotted next-spell outline; and the flash, burst and chime where a trigger releases its payload.
 
+On 2026-12-27 the terrain rules and the kick passed in-world tests on the headless server (`src/gametest`, 10 tests, run
+by `./gradlew :staves:runLoadCheck`; the drop, digging and experience tests were seen to fail with those rules switched
+off): no items or experience from blocks broken, mined or crushed; chests, barrels and shulker boxes spill their
+contents; an empty hand breaks blocks only in Creative; a kick throws loose items and bombs, nudges and barely hurts a
+creature, makes it drop its staff, and breaks no blocks.
+
+The same day, removing the Minecraft mobs passed 5 in-world tests (`bestiary/src/gametest`, run by
+`./gradlew :bestiary:runLoadCheck`; each part was seen to fail its test when switched off): every Minecraft mob type is
+turned away for every spawn reason except a command; no biome lists one; a mob type of our own, an armour stand and lit
+TNT get in; the dev menu's husk can be summoned and is let in again; the End's way home is open without a dragon.
+
 On 2026-12-27 the **perks mod** (`docs/PERKS.md`, step 1) was checked without a game window: `./gradlew build` passes, the
-perk rules self-test has 47 checks and the staff engine 136, 0 failures. `:perks:runLoadCheck` runs ten in-world tests:
+perk rules self-test has 47 checks and the staff engine 151, 0 failures. `:perks:runLoadCheck` runs 11 in-world tests:
 taking a perk and the others vanishing, two players picking from one altar, Lucky Altars, rerolls, breaking an altar,
 Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
-coming and going, perks reaching staff shots, and saving a run.
+coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
 
 Still unverified (needs a game run):
+- No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
+  `./gradlew :bestiary:runClient`, which has not been started yet.
+- The client side of those rules (2026-12-27): no outline except on containers (`client/InteractHighlight`); the glow
+  around a staff on the ground, which `client/mesh/MeshStaffRenderer` now draws itself; F and empty-hand left click
+  both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
+  (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
+  the kick feels is untuned.
 - Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
   perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
   shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
@@ -179,7 +213,27 @@ Still unverified (needs a game run):
 - Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
 - Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
   three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
-  thick. (The ring rotation was reported to jerk at points; still to fix, with a different spin direction per ring.)
+  thick.
+- Celestial rings, each turning its own way about the crystal's centre (2026-12-27), as a right-handed player sees
+  them in first person: the outer gold ring (r0.21, with the six stars) top right to bottom left, the second gold
+  ring just inside it (now r0.178) top left to bottom right, the silver ring (now r0.152) top to bottom. The jerk is
+  fixed: the renderer wrapped the crystal's angle at 360° and then scaled it for the rings, which made them snap once
+  per turn. The staff's head sits 0.025 blocks lower, because the outer ring now swings past the petals and cut into
+  them at the bottom of its bob. Measured on the built mesh with the renderer's maths over the full motion: at most
+  0.004 blocks of movement per frame, and nothing touches (closest: the stars and the second ring, 0.002 blocks; the
+  outer ring and the petals, 0.016). In the left hand the player sees the back of
+  the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
+- A crystal shape for each tier (2026-12-27, `tools/blender/build_staves.py`; picture: `docs/staff_crystals.png`, a
+  Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
+  point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
+  its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 3,964 (limit 4,000).
+- Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
+  `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
+  each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and
+  multicasts) shows the tier's own colour. The falling stars match; the inventory icon should follow when the row
+  changes. Skins such as Vaelen keep their own crystal colours. The rule is covered by the self-test; the look isn't
+  checked in game.
 
 ## Known limits (Phase 1)
 
