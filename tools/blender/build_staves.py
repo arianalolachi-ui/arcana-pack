@@ -66,11 +66,12 @@ PALETTES = {
                "crystal": ((110, 40, 190), (225, 160, 255)), "gem": ((110, 40, 190), (225, 160, 255))},
     "archmage": {"body": ((34, 38, 56), (84, 94, 130)), "trim": ((92, 120, 150), (200, 225, 245)),
                  "crystal": ((190, 40, 30), (255, 170, 120)), "gem": ((190, 40, 30), (255, 170, 120))},
-    # Metals: a titanium hilt, gold fittings, and three rings: gold, heat-blued titanium ("ring") and silver.
+    # Metals: a titanium hilt, gold fittings, and three rings: gold, soft blue titanium ("ring") and silver. The blue is
+    # as light as the gold and silver, with a colour strength halfway between them, so that no ring stands out.
     "celestial": {"body": ((92, 100, 114), (196, 204, 218)), "trim": ((150, 108, 30), (255, 224, 130)),
                   "silver": ((150, 156, 168), (250, 252, 255)),
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255)),
-                  "ring": ((30, 40, 104), (56, 92, 188), (144, 186, 246))},
+                  "ring": ((80, 101, 145), (136, 168, 220), (213, 235, 255))},
     # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
     # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
     "skin_vaelen": {"body": "BARK", "trim": ((150, 108, 40), (245, 212, 122)),
@@ -469,7 +470,7 @@ def build_archmage(s):
 def build_celestial(s):
     """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, three
     rings that each turn a different way around the crystal: an outer gold ring with six crystals top right to bottom
-    left, a ring of heat-blued titanium just inside it top left to bottom right, and a tilted silver ring top to bottom. Turning
+    left, a ring of soft blue titanium just inside it top left to bottom right, and a tilted silver ring top to bottom. Turning
     on different axes they sweep out nested spheres, so each sits inside the last with a gap and they never pass
     through each other."""
     top = 0.635  # low enough that the outer ring clears the petals when it swings past them at the bottom of its bob
