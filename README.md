@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: enemies. So far it keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
@@ -75,6 +75,12 @@ The `bestiary` mod keeps every Minecraft mob out: monsters, animals, villagers a
 it removes the mobs saved there for good**, pets and villagers included, so use a copy of a world you care about. Only
 `/summon` still makes them. `./gradlew :staves:runClient` starts without the bestiary; `./gradlew :bestiary:runClient`
 starts both mods.
+
+### Player health
+
+With the `bestiary` mod a player has 100 health, shown as a bar in the top right corner instead of hearts. Falling does
+nothing, there is no hunger, and nothing heals by itself. Minecraft's own damage and healing count five times over. To
+get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:player_health false`.
 
 ### Dev test menu
 
@@ -139,7 +145,15 @@ The same day, removing the Minecraft mobs passed 5 in-world tests (`bestiary/src
 turned away for every spawn reason except a command; no biome lists one; a mob type of our own, an armour stand and lit
 TNT get in; the dev menu's husk can be summoned and is let in again; the End's way home is open without a dragon.
 
+Also on 2026-12-27, player health passed 8 in-world tests (same command; the rules were also broken
+on purpose in nine ways, and a test failed each time): 100 health on joining and after dying; cactus and explosion damage; three staff hits in one tick all
+count, on a player and on an enemy, without touching the protection against fire and cactus; no fall damage; no healing
+on a full stomach, an empty one or Peaceful; potions; `/kill`; and the game rule that switches it all off and on.
+
 Still unverified (needs a game run):
+- The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
+  lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
+  back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
 - The client side of those rules (2026-12-27): no outline except on containers (`client/InteractHighlight`); the glow

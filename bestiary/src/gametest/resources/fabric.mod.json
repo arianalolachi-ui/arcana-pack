@@ -11,7 +11,8 @@
       "dev.arcana.bestiary.gametest.TestEnemy"
     ],
     "fabric-gametest": [
-      "dev.arcana.bestiary.gametest.NoMinecraftMobsGameTest"
+      "dev.arcana.bestiary.gametest.NoMinecraftMobsGameTest",
+      "dev.arcana.bestiary.gametest.PlayerHealthGameTest"
     ]
   },
   "depends": {

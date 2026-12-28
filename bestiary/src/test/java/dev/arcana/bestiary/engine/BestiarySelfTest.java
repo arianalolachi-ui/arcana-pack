@@ -175,10 +175,14 @@ public final class BestiarySelfTest {
     private static void playerRules() {
         Health p = Health.full(PlayerRules.MAX_HEALTH);
         check(near(p.max(), 100), "player: 100 health");
-        check(near(PlayerRules.fromVanilla(20), 100) && near(PlayerRules.toVanilla(100), 20), "player: 20 vanilla points = 100");
-        check(near(PlayerRules.toVanilla(PlayerRules.fromVanilla(3.7)), 3.7), "player: there and back again");
+        check(near(PlayerRules.fromVanilla(20), 100), "player: 20 vanilla points = 100");
+        check(near(PlayerRules.damageTaken(DamageType.OTHER, 1, true), 5), "player: a cactus prick takes 5");
+        check(near(PlayerRules.damageTaken(DamageType.MELEE, 7, false), 7), "player: our own numbers count as they are");
+        check(near(PlayerRules.damageTaken(DamageType.EXPLOSION, 10, true), 20), "player: a vanilla blast is scaled, then cut");
+        check(near(PlayerRules.damageTaken(DamageType.EXPLOSION, 45, false), 18), "player: our own blast is only cut");
+        check(near(PlayerRules.damageTaken(DamageType.FALL, 1000, true), 0), "player: no fall takes anything");
+        check(PlayerRules.LOW_HEALTH > 30 && PlayerRules.LOW_HEALTH < 35, "player: the bar warns at about a third");
         check(near(p.hit(DamageType.FALL, 1000, PlayerRules.RESISTANCES).after().current(), 100), "player: no fall damage");
-        check(!PlayerRules.NATURAL_REGENERATION, "player: no natural regeneration");
         double bomb = p.hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), PlayerRules.RESISTANCES).dealt();
         check(near(bomb, 18), "player: a bomb at its centre takes 18, got " + bomb);
         check(near(p.hit(DamageType.PROJECTILE, 7, PlayerRules.RESISTANCES).dealt(), 7), "player: pellets hurt in full");

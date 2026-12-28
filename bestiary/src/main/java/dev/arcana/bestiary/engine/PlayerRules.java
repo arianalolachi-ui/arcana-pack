@@ -11,7 +11,8 @@ public final class PlayerRules {
     /** Vanilla players have 20 points, so vanilla damage and healing to a player count this many times over. */
     public static final double VANILLA_SCALE = MAX_HEALTH / 20.0;
 
-    public static final boolean NATURAL_REGENERATION = false;
+    /** At this much or less the health bar warns. The same points for everyone, however high their maximum is. */
+    public static final double LOW_HEALTH = 33.0;
 
     public static final Resistances RESISTANCES = Resistances.BASE.with(DamageType.EXPLOSION, 0.4);
 
@@ -23,8 +24,12 @@ public final class PlayerRules {
         return halfHearts * VANILLA_SCALE;
     }
 
-    /** Our points in vanilla half-hearts. */
-    public static double toVanilla(double points) {
-        return points / VANILLA_SCALE;
+    /**
+     * What a hit takes from a player.
+     *
+     * @param vanillaScale the amount is in Minecraft's half-hearts, not in our points
+     */
+    public static double damageTaken(DamageType type, double amount, boolean vanillaScale) {
+        return (vanillaScale ? fromVanilla(amount) : amount) * RESISTANCES.factor(type);
     }
 }
