@@ -242,7 +242,7 @@ Still unverified (needs a game run):
   Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
   point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
   its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
-  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 3,774 (limit 4,000).
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,638 / 2,180 / 3,774 (limit 4,000).
 - The celestial staff's six ring crystals (2026-12-27, `ring_gem` in `tools/blender/build_staves.py`; before and after:
   `docs/celestial_ring_crystals.png`, a Blender render): each points straight out from the ring's centre and stands in
   a small gold setting on the outside of the ring; before, all six stood upright and were sunk into the ring. No
@@ -252,6 +252,10 @@ Still unverified (needs a game run):
   `glass` in `MeshStaffRenderer`), 50 to 80% opaque, with the same light band and glints. Checked by running the
   renderer's own code outside the game: they go out in the see-through pass, stay seated in their settings, and
   everything else on all six meshes is drawn exactly as before.
+- The small side crystals on the master's halo and the archmage's frame (2026-12-27; `docs/side_crystals.png`, a Blender
+  render) point outward from small metal settings and are see-through, like the celestial ring's. Before, they stood
+  upright inside the metal. The archmage's sit on a collar that closes the gap between the frame's bars. Measured: no
+  crystal face enters the metal, and the archmage's clear its wings by 0.008 blocks.
 - The celestial staff's gold head has a six-sided socket the crystal's lower spike would fit (2026-12-27, `socketed` in
   `tools/blender/build_staves.py`; `docs/celestial_socket.png`, a Blender render). Measured on the mesh: lowered into it,
   the crystal has an even gap of 0.0007 blocks all round and touches nothing. The crystal still floats in game.

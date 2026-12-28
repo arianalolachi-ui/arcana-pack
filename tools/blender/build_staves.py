@@ -91,6 +91,9 @@ MATERIALS = {
     "trim": ("trim", True),
     "glow_crystal": ("crystal", False),
     "glow_gem": ("gem", False),
+    "setting": ("trim", False),     # flat-sided metal settings for small crystals
+    "joint": ("trim", True),       # rounded metal where the bars of a frame meet
+    "glow_glass": ("gem", False),   # small crystals, see-through (MeshStaffRenderer: "glass")
     "stone": ("stone", False),
     "moss": ("moss", False),
     "leaf": ("leaf", True),
@@ -374,17 +377,19 @@ def cut_jewel():
                      polygon(8, 0.043, 0.034, 0.5), polygon(8, 0.030, 0.044)], bottom=(0, 0, -0.072))]
 
 
-def ring_gem(staff, centre, angle, material, setting):
-    """A small four-sided crystal on the outside of an upright ring around `centre`, pointing straight out from it at
-    `angle`. It stands on a flared gold setting that grows out of the ring, so the crystal never enters the metal.
-    Its colour runs from its foot to its tip, whichever way it points."""
+def ring_gem(staff, centre, angle, material, setting, surface=0.222, width=1.0, length=1.0):
+    """A small four-sided crystal on the outside of an upright ring or frame around `centre`, pointing straight out
+    from it at `angle`. It stands on a flared setting that grows out of the metal, whose outside is `surface` from the
+    centre, so the crystal never enters it. Its colour runs from its foot to its tip, whichever way it points."""
     out = Vector((math.cos(angle), 0, math.sin(angle)))
     along, across = Vector((-math.sin(angle), 0, math.cos(angle))), Vector((0, 1, 0))
     def square(reach, half):  # corners along and across the ring, `reach` from its centre
-        return [Vector(centre) + out * reach + d * half for d in (along, across, -along, -across)]
+        return [Vector(centre) + out * reach + d * half * width for d in (along, across, -along, -across)]
     sides = [(s, (s + 1) % 4, 4 + (s + 1) % 4, 4 + s) for s in range(4)]
-    staff.add(square(0.2150, 0.0090) + square(0.2275, 0.0110), sides + [(4, 5, 6, 7)], setting)
-    foot, widest, tip = 0.2277, 0.2375, 0.2690  # the foot rests a hair above the setting
+    staff.add(square(surface - 0.007, 0.0090) + square(surface + 0.0055 * length, 0.0110), sides + [(4, 5, 6, 7)],
+              setting)
+    # The foot rests a hair above the setting.
+    foot, widest, tip = surface + 0.0055 * length + 0.0002, surface + 0.0155 * length, surface + 0.0470 * length
     staff.add(square(foot, 0.0075) + square(widest, 0.0125) + [Vector(centre) + out * tip],
               sides + [(4 + s, 4 + (s + 1) % 4, 8) for s in range(4)], material,
               along=[0.0] * 4 + [(widest - foot) / (tip - foot)] * 4 + [1.0])
@@ -481,8 +486,8 @@ def build_master(s):
         prong(s, (sx * 0.02, 0, 0.88), (sx * 0.09, 0, 0.88), (sx * 0.095, 0, 0.94), 0.012, 0.010, "trim")
     lathe(s, [(0.012, H + 0.10), (0.016, H + 0.125), (0.003, H + 0.20)], 8, "trim")  # spire on the halo
     gem(s, (0, 0, H), cut_jewel(), levels(-0.072, 0.044, 8))
-    for sx in (-1, 1):
-        crystal(s, (sx * 0.105, 0, H), 0.016, 0.02, 0.02, 4, "glow_gem")
+    for angle in (0, math.pi):  # a small crystal on either side of the halo, pointing outward
+        ring_gem(s, (0, 0, H), angle, "glow_glass", "setting", surface=0.118, width=0.95, length=0.85)
 
 
 def build_archmage(s):
@@ -497,7 +502,12 @@ def build_archmage(s):
         tube(s, [Vector(a), Vector(b)], 0.011, 8, "trim")
     for sx in (-1, 1):
         prong(s, (sx * 0.025, 0, 0.86), (sx * 0.17, 0, 0.86), (sx * 0.16, 0, 1.02), 0.016, 0.004, "trim")
-        crystal(s, (sx * 0.10, 0, H), 0.014, 0.018, 0.018, 4, "glow_gem")
+        # A collar closes the frame's side corner, where the two bars' ends leave a gap. The small crystal on it points
+        # outward (and is short: the wing's tip curves in close beside it).
+        collar = ((0.0865, 0.0095), (0.0935, 0.0142), (0.1035, 0.0150), (0.1110, 0.0122), (0.1145, 0.0085))
+        tube(s, [(sx * x, 0, H) for x, _ in collar], [r for _, r in collar], 12, "joint")
+        ring_gem(s, (0, 0, H), 0 if sx > 0 else math.pi, "glow_glass", "setting", surface=0.1145, width=0.85,
+                 length=0.70)
     gem(s, (0, 0, H), crystal_cluster(), levels(-0.074, 0.112, 10))
 
 
