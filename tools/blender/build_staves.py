@@ -99,6 +99,10 @@ MATERIALS = {
     "moss": ("moss", False),
     "leaf": ("leaf", True),
     "petal": ("petal", True),
+    # Glowing flowers (Staff.flowers): petals, heart and stamens.
+    "glow_petal": ("petal", True),
+    "glow_heart": ("leaf", True),
+    "glow_stamen": ("trim", True),
     "tassel": ("tassel", True),  # MeshStaffRenderer swings these with cloth physics (client/TasselPhysics)
     "silver": ("silver", True),
     # "orbit" parts float around the crystal and turn about its centre in game (MeshStaffRenderer, ObjMesh), as the
@@ -125,6 +129,7 @@ class Staff:
         self.part_of_face = []
         self.parts = []  # (material, z_min, z_max) per part, for the UV gradient
         self.part_uvs = []  # per part: None, or (across, along) fractions per vertex for a 2D pattern column
+        self.flowers = []  # (heart, reach of its light) per glowing flower: the game adds a halo and motes
         self.part_along = {}  # part -> fraction per vertex along its colour gradient, where that isn't by height
 
     def part_verts(self, part):
@@ -645,7 +650,8 @@ def leaves(staff, centre, normal, size, count=4, turn=0.0):
 
 
 def flower(staff, centre, normal, size, turn=0.0):
-    """A small white five-petal flower facing `normal`: cupped, rounded petals, a domed centre and gold stamens."""
+    """A small white five-petal flower facing `normal`: cupped, rounded petals, a domed centre and gold stamens. It
+    glows: always bright, with a halo and motes added by the game (FlowerGlow)."""
     nrm = Vector(normal).normalized()
     a = nrm.orthogonal().normalized()
     b = nrm.cross(a).normalized()
@@ -653,14 +659,15 @@ def flower(staff, centre, normal, size, turn=0.0):
     for k in range(5):
         ang = turn + 2 * math.pi * k / 5
         d = math.cos(ang) * a + math.sin(ang) * b
-        blade(staff, c + d * size * 0.08, (d + nrm * 0.35).normalized(), nrm, size, size * 0.46, "petal",
+        blade(staff, c + d * size * 0.08, (d + nrm * 0.35).normalized(), nrm, size, size * 0.46, "glow_petal",
               petal_profile, curl=0.45, droop=-0.10)
-    octa(staff, c + nrm * size * 0.02, nrm, size * 0.22, size * 0.20, size * 0.20, "leaf", back=size * 0.10)
+    octa(staff, c + nrm * size * 0.02, nrm, size * 0.22, size * 0.20, size * 0.20, "glow_heart", back=size * 0.10)
+    staff.flowers.append((c + nrm * size * 0.35, size * 3.6))
     for k in range(5):
         ang = turn + 2 * math.pi * (k + 0.5) / 5
         d = math.cos(ang) * a + math.sin(ang) * b
         tip = c + nrm * size * 0.30 + d * size * 0.12
-        octa(staff, tip, (d * 0.4 + nrm).normalized(), size * 0.10, size * 0.05, size * 0.05, "trim",
+        octa(staff, tip, (d * 0.4 + nrm).normalized(), size * 0.10, size * 0.05, size * 0.05, "glow_stamen",
              back=size * 0.18)
 
 
@@ -1236,14 +1243,19 @@ def build(tier):
     if os.path.exists(mtl):
         os.remove(mtl)  # the mod reads material names from the OBJ only
     pal = PALETTES[tier]
+    notes = ""
     if "ring_bare" in pal:  # tells the game where the colourless metal is (ObjMesh.tintU)
         starts, width = column_layout(pal)
         columns = list(pal)
         shift = (starts[columns.index("ring_bare")] - starts[columns.index("ring")]) / width
+        notes += f"# tint_u {shift:.6f}\n"
+    for heart, reach in staff.flowers:  # where its flowers glow (ObjMesh.flowers), in the file's axes
+        notes += f"# flower {heart.x:.5f} {heart.z:.5f} {-heart.y:.5f} {reach:.5f}\n"
+    if notes:
         with open(obj_path, encoding="utf-8", newline="") as f:
             obj = f.read()
         with open(obj_path, "w", encoding="utf-8", newline="") as f:
-            f.write(f"# tint_u {shift:.6f}\n" + obj)
+            f.write(notes + obj)
     os.makedirs(BLEND_DIR, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, f"{name}.blend"), relative_remap=True,
                                 compress=True)

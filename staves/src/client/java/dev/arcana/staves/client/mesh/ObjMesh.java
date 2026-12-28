@@ -31,6 +31,11 @@ public final class ObjMesh {
      * tinted. From the mesh file's "# tint_u" line, which tools/blender/build_staves.py writes; 0 without one.
      */
     public final float tintU;
+    /**
+     * Glowing flowers (FlowerGlow), four numbers each: the heart (x, y, z) and how far its light reaches. From the mesh
+     * file's "# flower" lines, which tools/blender/build_staves.py writes; empty without any.
+     */
+    public final float[] flowers;
     /** Floating-ring kinds (see {@link #orbit}). */
     public static final byte NO_ORBIT = 0, ORBIT_LEFT = 1, ORBIT_RIGHT = 2, ORBIT_TUMBLE = 3;
     /**
@@ -46,7 +51,8 @@ public final class ObjMesh {
     public final float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 
     private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] glass, boolean[] tassel, byte[] orbit,
-                    boolean[] tint, float tintU) {
+                    boolean[] tint, float tintU, float[] flowers) {
+        this.flowers = flowers;
         this.tint = tint;
         this.tintU = tintU;
         this.orbit = orbit;
@@ -76,6 +82,7 @@ public final class ObjMesh {
         List<Byte> orbit = new ArrayList<>();
         List<Boolean> tint = new ArrayList<>();
         float tintU = 0;
+        FloatList flowers = new FloatList();
         boolean tinted = false;
         byte orbiting = NO_ORBIT;
         boolean glowing = false;
@@ -89,6 +96,9 @@ public final class ObjMesh {
             line = line.trim();
             if (line.startsWith("# tint_u ")) {
                 tintU = Float.parseFloat(line.substring(9).trim());
+            }
+            if (line.startsWith("# flower ")) {
+                flowers.add(floats(line.substring(2).split("\\s+"), 4));
             }
             if (line.isEmpty() || line.charAt(0) == '#') {
                 continue;
@@ -153,7 +163,7 @@ public final class ObjMesh {
             o[i] = orbit.get(i);
             ti[i] = tint.get(i);
         }
-        return new ObjMesh(out.toArray(), g, c, gl, ts, o, ti, tintU);
+        return new ObjMesh(out.toArray(), g, c, gl, ts, o, ti, tintU, flowers.toArray());
     }
 
     static byte orbitKind(String material) {

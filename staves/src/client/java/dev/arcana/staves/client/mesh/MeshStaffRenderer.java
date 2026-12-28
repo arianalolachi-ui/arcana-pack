@@ -45,6 +45,7 @@ import java.util.function.Consumer;
  * Names containing {@code glass} are the same see-through glass in the texture's own colour, without the spin (the
  * small crystals on the celestial staff's outer ring, which turn with it). Names containing {@code tint} are metal that
  * follows the crystal's colours in calmer shades (its second ring), or keeps the texture's when the row has none.
+ * Flowers the mesh lists (ObjMesh.flowers) get a soft halo and drifting motes (FlowerGlow).
  *
  * <p>Cost: the mesh is read once per resource reload; each frame writes its vertices once per visible staff (staff
  * meshes are kept to a few thousand triangles, tools/blender/build_staves.py checks the budget).
@@ -112,6 +113,8 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     private final RenderType glassType;
     /** Writes the glow silhouette (a staff on the ground that you aim at, client/InteractHighlight). */
     private final RenderType outlineType;
+    /** Soft light: always bright, blended, and never hides what is drawn after it. */
+    private final RenderType lightType;
     private final boolean hasCrystal;
     /** Anything see-through to draw: crystals or other glass. */
     private final boolean hasGlass;
@@ -142,6 +145,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         this.renderType = RenderTypes.entityCutout(texture);
         this.glassType = RenderTypes.entityTranslucent(texture);
         this.outlineType = RenderTypes.outline(texture);
+        this.lightType = RenderTypes.eyes(texture);
         boolean any = false, anyGlass = false, anyTint = false;
         for (int t = 0; t < mesh.triangles; t++) {
             any |= mesh.crystal[t];
@@ -347,11 +351,21 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
             collector.submitCustomGeometry(poseStack, glassType,
                     (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null, null, 0));
         }
+        if (mesh.flowers.length > 0 && isNearby(poseStack.last().pose())) {
+            collector.submitCustomGeometry(poseStack, lightType, (pose, vc) -> FlowerGlow.draw(vc,
+                    new Matrix4f(pose.pose()).mul(PLACE), mesh.flowers, sec, HIGHLIGHT_V, overlay, FULL_BRIGHT));
+        }
         if (outlineColor != 0) {
             // Glowing: Minecraft draws the outline around whatever is written in this pass, in its colour.
             collector.submitCustomGeometry(poseStack, outlineType, (pose, vc) -> draw(pose, vc, SILHOUETTE, light, overlay,
                     spin, rings, bob, shimmerPhase, sec, local, null, outlineColor));
         }
+    }
+
+    /** Whether flowers get their light: in a hand or in the world, near the camera (the origin), not in an icon. */
+    private static boolean isNearby(Matrix4f m) {
+        float scale = new Vector3f(m.m10(), m.m11(), m.m12()).length();
+        return scale <= GUI_SCALE && new Vector3f(m.m30(), m.m31(), m.m32()).length() <= FlowerGlow.RANGE;
     }
 
     private static final int SOLID = 0, GLASS = 1, GLINT = 2, SILHOUETTE = 3;

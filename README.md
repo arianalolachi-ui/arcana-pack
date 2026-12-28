@@ -191,7 +191,7 @@ Still unverified (needs a game run):
   perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
   shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
-  skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
+  skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
   and two tassels bent by cloth physics (`client/TasselPhysics`,
   bent in `client/mesh/MeshStaffRenderer`). The physics assumes the staff is upright and faces where the player
@@ -255,6 +255,10 @@ Still unverified (needs a game run):
 - The Vaelen skin's bark (2026-12-27; `docs/vaelen_branches.png`, `docs/vaelen_bark.png`, Blender renders): no more
   striped strips on the branches and antlers, a pole 10% slimmer, dark cracks sunk into the branches, antlers and roots
   as well as the pole, and the flowers and leaves on the pole and branch touching the wood. 8,978 triangles (limit 9,000).
+- The Vaelen skin's flowers glow (2026-12-27; `client/mesh/FlowerGlow`; `docs/vaelen_staff.png`, a Blender render with the
+  game's own mote positions): always bright, a faint halo, and 8 tiny motes each that drift out from the heart and fade
+  at the halo's edge. No particles and no light on the blocks around; nothing beyond 32 blocks or in inventory icons.
+  Size, strength and pace are first guesses.
 - The small side crystals on the master's halo and the archmage's frame (2026-12-27; `docs/side_crystals.png`, a Blender
   render) point outward from small metal settings and are see-through, like the celestial ring's. Before, they stood
   upright inside the metal. The archmage's sit on a collar that closes the gap between the frame's bars. Measured: no
