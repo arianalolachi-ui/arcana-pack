@@ -92,12 +92,13 @@ MATERIALS = {
     "petal": ("petal", True),
     "tassel": ("tassel", True),  # MeshStaffRenderer swings these with cloth physics (client/TasselPhysics)
     "silver": ("silver", True),
-    # "orbit" parts float around the crystal and turn about the staff's axis in game ("rev": the other way);
-    # see MeshStaffRenderer.
-    "orbit_gold": ("trim", True),
-    "orbit_alt_gold": ("trim", True),  # a second gold ring that turns a little slower
-    "orbit_rev_silver": ("silver", True),
-    "glow_orbit_gem": ("gem", False),
+    # "orbit" parts float around the crystal and turn about its centre in game (MeshStaffRenderer, ObjMesh), as the
+    # player sees them: "orbit_left" top right to bottom left, "orbit_right" top left to bottom right,
+    # "orbit_tumble" top to bottom.
+    "orbit_left_gold": ("trim", True),
+    "orbit_right_gold": ("trim", True),
+    "orbit_tumble_silver": ("silver", True),
+    "glow_orbit_left_gem": ("gem", False),
 }
 
 
@@ -230,6 +231,144 @@ def crystal(staff, centre, radius, top, bottom, sides, material, band=0.25, twis
     staff.add(verts, faces, material)
 
 
+def sliced(verts, faces, cuts):
+    """Cuts flat faces along level planes (z values). The game colours a crystal by height at its corners
+    (MeshStaffRenderer), so long facets need corners along their length to show the whole gradient; the facets stay
+    flat, so the cuts don't show."""
+    verts = [Vector(v) for v in verts]
+    for z in cuts:
+        crossing, out = {}, []
+        def at(i, j):
+            key = (min(i, j), max(i, j))
+            if key not in crossing:
+                a, b = verts[key[0]], verts[key[1]]
+                crossing[key] = len(verts)
+                verts.append(a + (b - a) * ((z - a.z) / (b.z - a.z)))
+            return crossing[key]
+        for f in faces:
+            side = [0 if abs(verts[i].z - z) < 1e-6 else 1 if verts[i].z > z else -1 for i in f]
+            if min(side) >= 0 or max(side) <= 0:
+                out.append(tuple(f))
+                continue
+            for keep in (1, -1):
+                part = []
+                for k, i in enumerate(f):
+                    j, sj = f[(k + 1) % len(f)], side[(k + 1) % len(f)]
+                    if side[k] in (keep, 0):
+                        part.append(i)
+                    if side[k] * sj < 0:
+                        part.append(at(i, j))
+                out.append(tuple(part))
+        faces = out
+    return verts, faces
+
+
+def levels(lo, hi, n):
+    """n - 1 evenly spaced heights between lo and hi, for sliced()."""
+    return [lo + (hi - lo) * k / n for k in range(1, n)]
+
+
+def gem(staff, centre, shapes, cuts, material="glow_crystal"):
+    """A crystal made of one or more closed shapes, (vertices, faces) around the origin, sliced at `cuts`. Its
+    outline is centred on the axis, where the game spins it."""
+    verts, faces = [], []
+    xs, ys = ([p[k] for v, _ in shapes for p in v] for k in (0, 1))
+    centre = Vector(centre) - Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0))
+    for v, f in shapes:
+        v, f = sliced(v, f, cuts)
+        faces += [tuple(len(verts) + i for i in face) for face in f]
+        verts += [centre + p for p in v]
+    staff.add(verts, faces, material)
+
+
+def stacked(rows, bottom=None, top=None):
+    """A closed shape from rows of corners (same count, lowest first), ending in a point where one is given and in a
+    flat face where not. Neighbouring rows are joined by triangles, so uneven rows still give flat facets."""
+    n = len(rows[0])
+    verts = [Vector(p) for row in rows for p in row]
+    faces = []
+    for r in range(len(rows) - 1):
+        for s in range(n):
+            a, b, c, d = r * n + s, r * n + (s + 1) % n, (r + 1) * n + (s + 1) % n, (r + 1) * n + s
+            normal = (verts[b] - verts[a]).cross(verts[d] - verts[a])
+            flat = normal.length > 1e-12 and abs((verts[c] - verts[a]).dot(normal.normalized())) < 1e-6
+            faces += [(a, b, c, d)] if flat else [(a, b, c), (a, c, d)]
+    last = (len(rows) - 1) * n
+    if bottom is None:
+        faces.append(tuple(reversed(range(n))))
+    else:
+        verts.append(Vector(bottom))
+        faces += [(len(verts) - 1, (s + 1) % n, s) for s in range(n)]
+    if top is None:
+        faces.append(tuple(range(last, last + n)))
+    else:
+        verts.append(Vector(top))
+        faces += [(last + s, last + (s + 1) % n, len(verts) - 1) for s in range(n)]
+    return verts, faces
+
+
+def polygon(n, radius, z, turn=0.0):
+    """n corners around the axis; `turn` in corner steps (0.5 = halfway to the next corner)."""
+    return [(radius * math.cos(2 * math.pi * (s + turn) / n), radius * math.sin(2 * math.pi * (s + turn) / n), z)
+            for s in range(n)]
+
+
+# One crystal shape per tier, plainest to finest; all centred on the staff's axis at CRYSTAL_HEIGHT.
+def rough_shard():
+    """Apprentice: a raw, uneven chunk, as it came out of the rock."""
+    angles = [math.radians(a) for a in (8, 74, 140, 214, 292)]
+    low = zip(angles, (0.031, 0.026, 0.032, 0.025, 0.030), (-0.028, -0.016, -0.032, -0.020, -0.026))
+    high = zip(angles, (0.034, 0.037, 0.030, 0.036, 0.029), (0.034, 0.016, 0.030, 0.008, 0.026))
+    rows = [[(r * math.cos(a), r * math.sin(a), z) for a, r, z in row] for row in (low, high)]
+    return [stacked(rows, bottom=(-0.006, 0.005, -0.058), top=(0.012, -0.007, 0.076))]
+
+
+def quartz_point():
+    """Adept: a clean six-sided quartz column with a point at each end."""
+    return [stacked([polygon(6, 0.031, -0.012), polygon(6, 0.031, 0.044)], bottom=(0, 0, -0.035), top=(0, 0, 0.086))]
+
+
+def cut_jewel():
+    """Master: a jeweller's cut: a flat top, a wide sparkling belt and a deep point."""
+    return [stacked([polygon(8, 0.034, -0.032, 0.5), polygon(8, 0.058, 0.004), polygon(8, 0.058, 0.012),
+                     polygon(8, 0.043, 0.034, 0.5), polygon(8, 0.030, 0.044)], bottom=(0, 0, -0.072))]
+
+
+def spike(base, tip, radius, sides=5, shoulder=0.62):
+    """A slim crystal from base to tip: a point, an almost straight body that widens a little, a long point."""
+    base, tip = Vector(base), Vector(tip)
+    d = (tip - base)
+    u = d.normalized().orthogonal().normalized()
+    w = d.normalized().cross(u)
+    ring_at = lambda k, r: [base + d * k + r * (math.cos(2 * math.pi * s / sides) * u + math.sin(2 * math.pi * s / sides) * w)
+                            for s in range(sides)]
+    return stacked([ring_at(0.14, radius * 0.72), ring_at(shoulder, radius)], bottom=base, top=tip)
+
+
+def crystal_cluster():
+    """Archmage: a tall spike with smaller ones bursting out around its foot."""
+    out = [spike((0, 0, -0.074), (0, 0, 0.112), 0.020, sides=6)]
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + 0.2
+        c, s = math.cos(a), math.sin(a)
+        reach, rise = ((0.048, 0.040), (0.044, 0.010), (0.047, 0.026))[k % 3]  # opposite pairs match: it spins true
+        out.append(spike((c * 0.004, s * 0.004, -0.048), (c * reach, s * reach, rise), 0.0125))
+    return out
+
+
+def long_star():
+    """Celestial: a six-pointed star around the axis, drawn out into a long spike above and below."""
+    points, notches = polygon(6, 0.070, 0.0), polygon(6, 0.027, 0.0, 0.5)
+    verts, faces = points + notches, []
+    for tip, shoulder in ((0.120, 0.030), (-0.100, -0.026)):
+        ring_, apex = len(verts), len(verts) + 6
+        verts += polygon(6, 0.021, shoulder, 0.5) + [(0, 0, tip)]
+        for k in range(6):
+            p = (k - 1) % 6  # the notch and shoulder before point k; k is the one after it
+            faces += [(6 + p, k, ring_ + p), (k, 6 + k, ring_ + k), (ring_ + p, k, ring_ + k), (ring_ + p, ring_ + k, apex)]
+    return [(verts, faces)]
+
+
 def shaft(staff, top, r_bottom, r_top, material="body", bulges=(), sides=12, steps=24):
     """Tapered shaft from 0 to `top`, with optional (z, extra radius, width) bulges such as knots or wraps."""
     profile = []
@@ -256,7 +395,7 @@ def build_apprentice(s):
         a = 2 * math.pi * k / 3 + 0.3
         d = Vector((math.cos(a), math.sin(a), 0))
         prong(s, (0, 0, 0.86), d * 0.085 + Vector((0, 0, 0.95)), d * 0.04 + Vector((0, 0, 1.10)), 0.014, 0.005, "body")
-    crystal(s, (0, 0, H), 0.042, 0.075, 0.06, 6, "glow_crystal")
+    gem(s, (0, 0, H), rough_shard(), levels(-0.058, 0.076, 9))
 
 
 def build_adept(s):
@@ -270,7 +409,7 @@ def build_adept(s):
         d = Vector((math.cos(a), math.sin(a), 0))
         prong(s, d * 0.035 + Vector((0, 0, 0.92)), d * 0.11 + Vector((0, 0, 0.98)), d * 0.035 + Vector((0, 0, 1.08)),
               0.014, 0.005, "trim")
-    crystal(s, (0, 0, H), 0.048, 0.085, 0.065, 6, "glow_crystal")
+    gem(s, (0, 0, H), quartz_point(), levels(-0.035, 0.086, 9))
     for sx in (-1, 1):
         crystal(s, (sx * 0.06, 0, 0.88), 0.012, 0.016, 0.016, 4, "glow_gem")
 
@@ -285,7 +424,7 @@ def build_master(s):
     for sx in (-1, 1):  # arms from the collar up to the halo
         prong(s, (sx * 0.02, 0, 0.88), (sx * 0.09, 0, 0.88), (sx * 0.095, 0, 0.94), 0.012, 0.010, "trim")
     lathe(s, [(0.012, H + 0.10), (0.016, H + 0.125), (0.003, H + 0.20)], 8, "trim")  # spire on the halo
-    crystal(s, (0, 0, H), 0.055, 0.09, 0.075, 8, "glow_crystal")
+    gem(s, (0, 0, H), cut_jewel(), levels(-0.072, 0.044, 8))
     for sx in (-1, 1):
         crystal(s, (sx * 0.105, 0, H), 0.016, 0.02, 0.02, 4, "glow_gem")
 
@@ -303,13 +442,16 @@ def build_archmage(s):
     for sx in (-1, 1):
         prong(s, (sx * 0.025, 0, 0.86), (sx * 0.17, 0, 0.86), (sx * 0.16, 0, 1.02), 0.016, 0.004, "trim")
         crystal(s, (sx * 0.10, 0, H), 0.014, 0.018, 0.018, 4, "glow_gem")
-    crystal(s, (0, 0, H), 0.05, 0.11, 0.08, 6, "glow_crystal", band=0.35)
+    gem(s, (0, 0, H), crystal_cluster(), levels(-0.074, 0.112, 10))
 
 
 def build_celestial(s):
-    """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, two
-    large rings (gold, and a tilted silver one) that turn around the crystal in opposite directions."""
-    top = 0.66
+    """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, three
+    rings that each turn a different way around the crystal: an outer gold ring with six stars top right to bottom
+    left, a second gold ring just inside it top left to bottom right, and a tilted silver ring top to bottom. Turning
+    on different axes they sweep out nested spheres, so each sits inside the last with a gap and they never pass
+    through each other (the stars on the outer ring reach inward too)."""
+    top = 0.635  # low enough that the outer ring clears the petals when it swings past them at the bottom of its bob
     shaft(s, top, 0.016, 0.014)
     lathe(s, [(0.004, -0.06), (0.018, -0.035), (0.028, 0.0), (0.018, 0.04)], 16, "trim")   # butt cap
     crystal(s, (0, 0, -0.03), 0.018, 0.018, 0.04, 8, "glow_gem")                           # pommel gem
@@ -321,14 +463,15 @@ def build_celestial(s):
         d = Vector((math.cos(a), math.sin(a), 0))
         prong(s, d * 0.02 + Vector((0, 0, top + 0.03)), d * 0.065 + Vector((0, 0, top + 0.05)),
               d * 0.05 + Vector((0, 0, top + 0.105)), 0.006, 0.0015, "trim", steps=8, sides=6)
-    crystal(s, (0, 0, H), 0.06, 0.12, 0.10, 8, "glow_crystal", band=0.3)
-    # The floating rings: their lowest points clear the petals by a few hundredths of a block.
-    ring(s, (0, 0, H), 0.21, 0.012, "orbit_gold", normal=(0, 1, 0), segments=48)
-    ring(s, (0, 0, H), 0.204, 0.010, "orbit_alt_gold", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
-    ring(s, (0, 0, H), 0.185, 0.009, "orbit_rev_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35), segments=48)
+    gem(s, (0, 0, H), long_star(), (-0.075, -0.050, 0.060, 0.090))  # few cuts: the rings use most of the budget
+    # The floating rings (they bob 0.017 up and down in game, MeshStaffRenderer).
+    ring(s, (0, 0, H), 0.21, 0.012, "orbit_left_gold", normal=(0, 1, 0), segments=48)
+    ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_gold", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
+    ring(s, (0, 0, H), 0.152, 0.008, "orbit_tumble_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35),
+         segments=48)
     for k in range(6):  # small stars on the gold ring, turning with it
         a = 2 * math.pi * k / 6 + math.pi / 6
-        crystal(s, (0.21 * math.cos(a), 0, H + 0.21 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_orbit_gem")
+        crystal(s, (0.21 * math.cos(a), 0, H + 0.21 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_orbit_left_gem")
 
 
 # --------------------------------------------------------------------------- skins (friends' requests, our own models)

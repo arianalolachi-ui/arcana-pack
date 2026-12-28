@@ -151,7 +151,27 @@ Still unverified (needs a game run):
 - Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
 - Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
   three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
-  thick. (The ring rotation was reported to jerk at points; still to fix, with a different spin direction per ring.)
+  thick.
+- Celestial rings, each turning its own way about the crystal's centre (2026-12-27), as a right-handed player sees
+  them in first person: the outer gold ring (r0.21, with the six stars) top right to bottom left, the second gold
+  ring just inside it (now r0.178) top left to bottom right, the silver ring (now r0.152) top to bottom. The jerk is
+  fixed: the renderer wrapped the crystal's angle at 360° and then scaled it for the rings, which made them snap once
+  per turn. The staff's head sits 0.025 blocks lower, because the outer ring now swings past the petals and cut into
+  them at the bottom of its bob. Measured on the built mesh with the renderer's maths over the full motion: at most
+  0.004 blocks of movement per frame, and nothing touches (closest: the stars and the second ring, 0.002 blocks; the
+  outer ring and the petals, 0.016). In the left hand the player sees the back of
+  the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
+- A crystal shape for each tier (2026-12-27, `tools/blender/build_staves.py`; picture: `docs/staff_crystals.png`, a
+  Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
+  point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
+  its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 3,964 (limit 4,000).
+- Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
+  `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
+  each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and
+  multicasts) shows the tier's own colour. The falling stars match; the inventory icon should follow when the row
+  changes. Skins such as Vaelen keep their own crystal colours. The rule is covered by the self-test; the look isn't
+  checked in game.
 
 ## Known limits (Phase 1)
 
