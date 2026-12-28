@@ -254,7 +254,8 @@ Still unverified (needs a game run):
   everything else on all six meshes is drawn exactly as before.
 - The Vaelen skin's bark (2026-12-27; `docs/vaelen_branches.png`, `docs/vaelen_bark.png`, Blender renders): no more
   striped strips on the branches and antlers, a pole 10% slimmer, dark cracks sunk into the branches, antlers and roots
-  as well as the pole, and the flowers and leaves on the pole and branch touching the wood. 8,978 triangles (limit 9,000).
+  as well as the pole, and the flowers and leaves on the pole and branch touching the wood. The antlers grow out of the
+  stone bowl without a gap (`docs/vaelen_antlers.png`). 8,978 triangles (limit 9,000).
 - The Vaelen skin's flowers glow (2026-12-27; `client/mesh/FlowerGlow`; `docs/vaelen_staff.png`, a Blender render with the
   game's own mote positions): always bright, a faint halo, and 8 tiny motes each that drift out from the heart and fade
   at the halo's edge. No particles and no light on the blocks around; nothing beyond 32 blocks or in inventory icons.

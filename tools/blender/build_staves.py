@@ -849,14 +849,15 @@ def build_vaelen(s):
         octa(s, hang + Vector((0, 0, -0.004)), (0, 0, 1), 0.016, 0.007, 0.007, "trim", back=0.006)  # gold bead
 
     # Antlers: two big ones in the X/Z plane with a tine each, two small ones leaning back (behind the crystal).
-    h = top + 0.02
-    for sx in (-1, 1):   # rooted in the cup's outer wall, clear of the socket
-        prong(s, (sx * 0.050, 0, top + 0.012), (sx * 0.16, 0, h + 0.02), (sx * 0.12, 0, H + 0.13), 0.015, 0.004,
+    # They grow out of the cup: their flat ends are deep in its stone, below the socket, and they leave it almost level
+    # before they rise, which keeps them well clear of the crystal.
+    for sx in (-1, 1):
+        prong(s, (sx * 0.035, 0, top + 0.010), (sx * 0.165, 0, top + 0.015), (sx * 0.12, 0, H + 0.13), 0.015, 0.004,
               "body", steps=14, sides=10, hand=sx, bark=height, bark_width=0.85)
-        prong(s, (sx * 0.125, 0, H - 0.02), (sx * 0.19, 0, H + 0.01), (sx * 0.21, 0, H + 0.08), 0.008, 0.002,
+        prong(s, (sx * 0.129, 0, H - 0.02), (sx * 0.19, 0, H + 0.01), (sx * 0.21, 0, H + 0.08), 0.008, 0.002,
               "body", steps=6, sides=8, hand=sx, bark=height, bark_width=0.6)
     for sx in (-1, 1):
-        prong(s, (sx * 0.032, 0.040, top + 0.010), (sx * 0.08, 0.10, h + 0.03), (sx * 0.07, 0.11, H + 0.05),
+        prong(s, (sx * 0.021, 0.026, top + 0.007), (sx * 0.085, 0.106, top + 0.025), (sx * 0.07, 0.11, H + 0.05),
               0.010, 0.003, "body", steps=8, sides=8, hand=sx, bark=height, bark_width=0.6)
 
     def on_pole(degrees, z):  # a spot on the shaft's surface, and the way it faces
