@@ -96,6 +96,7 @@ MATERIALS = {
     # player sees them: "orbit_left" top right to bottom left, "orbit_right" top left to bottom right,
     # "orbit_tumble" top to bottom.
     "orbit_left_gold": ("trim", True),
+    "orbit_left_setting": ("trim", False),  # flat-sided gold settings on that ring
     "orbit_right_gold": ("trim", True),
     "orbit_tumble_silver": ("silver", True),
     "glow_orbit_left_gem": ("gem", False),
@@ -113,6 +114,7 @@ class Staff:
         self.part_of_face = []
         self.parts = []  # (material, z_min, z_max) per part, for the UV gradient
         self.part_uvs = []  # per part: None, or (across, along) fractions per vertex for a 2D pattern column
+        self.part_along = {}  # part -> fraction per vertex along its colour gradient, where that isn't by height
 
     def part_verts(self, part):
         """Vertex indices of one part."""
@@ -120,12 +122,14 @@ class Staff:
         end = self.part_uvs[part + 1][0] if part + 1 < len(self.part_uvs) else len(self.verts)
         return range(start, end)
 
-    def add(self, verts, faces, material, uvs=None):
+    def add(self, verts, faces, material, uvs=None, along=None):
         base = len(self.verts)
         part = len(self.parts)
         zs = [v.z for v in verts]
         self.parts.append((material, min(zs), max(zs)))
         self.part_uvs.append((base, uvs))
+        if along is not None:
+            self.part_along[part] = along
         self.verts.extend(Vector(v) for v in verts)
         for f in faces:
             self.faces.append(tuple(base + i for i in f))
@@ -334,6 +338,22 @@ def cut_jewel():
                      polygon(8, 0.043, 0.034, 0.5), polygon(8, 0.030, 0.044)], bottom=(0, 0, -0.072))]
 
 
+def ring_gem(staff, centre, angle, material, setting):
+    """A small four-sided crystal on the outside of an upright ring around `centre`, pointing straight out from it at
+    `angle`. It stands on a flared gold setting that grows out of the ring, so the crystal never enters the metal.
+    Its colour runs from its foot to its tip, whichever way it points."""
+    out = Vector((math.cos(angle), 0, math.sin(angle)))
+    along, across = Vector((-math.sin(angle), 0, math.cos(angle))), Vector((0, 1, 0))
+    def square(reach, half):  # corners along and across the ring, `reach` from its centre
+        return [Vector(centre) + out * reach + d * half for d in (along, across, -along, -across)]
+    sides = [(s, (s + 1) % 4, 4 + (s + 1) % 4, 4 + s) for s in range(4)]
+    staff.add(square(0.2150, 0.0090) + square(0.2275, 0.0110), sides + [(4, 5, 6, 7)], setting)
+    foot, widest, tip = 0.2277, 0.2375, 0.2690  # the foot rests a hair above the setting
+    staff.add(square(foot, 0.0075) + square(widest, 0.0125) + [Vector(centre) + out * tip],
+              sides + [(4 + s, 4 + (s + 1) % 4, 8) for s in range(4)], material,
+              along=[0.0] * 4 + [(widest - foot) / (tip - foot)] * 4 + [1.0])
+
+
 def spike(base, tip, radius, sides=5, shoulder=0.62):
     """A slim crystal from base to tip: a point, an almost straight body that widens a little, a long point."""
     base, tip = Vector(base), Vector(tip)
@@ -447,10 +467,10 @@ def build_archmage(s):
 
 def build_celestial(s):
     """Polished metals: a slim titanium hilt with gold fittings and silver bands, and above it, floating free, three
-    rings that each turn a different way around the crystal: an outer gold ring with six stars top right to bottom
+    rings that each turn a different way around the crystal: an outer gold ring with six crystals top right to bottom
     left, a second gold ring just inside it top left to bottom right, and a tilted silver ring top to bottom. Turning
     on different axes they sweep out nested spheres, so each sits inside the last with a gap and they never pass
-    through each other (the stars on the outer ring reach inward too)."""
+    through each other."""
     top = 0.635  # low enough that the outer ring clears the petals when it swings past them at the bottom of its bob
     shaft(s, top, 0.016, 0.014)
     lathe(s, [(0.004, -0.06), (0.018, -0.035), (0.028, 0.0), (0.018, 0.04)], 16, "trim")   # butt cap
@@ -469,9 +489,8 @@ def build_celestial(s):
     ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_gold", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
     ring(s, (0, 0, H), 0.152, 0.008, "orbit_tumble_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35),
          segments=48)
-    for k in range(6):  # small stars on the gold ring, turning with it
-        a = 2 * math.pi * k / 6 + math.pi / 6
-        crystal(s, (0.21 * math.cos(a), 0, H + 0.21 * math.sin(a)), 0.016, 0.022, 0.022, 4, "glow_orbit_left_gem")
+    for k in range(6):  # small crystals around the outside of the gold ring, pointing outward and turning with it
+        ring_gem(s, (0, 0, H), 2 * math.pi * k / 6 + math.pi / 6, "glow_orbit_left_gem", "orbit_left_setting")
 
 
 # --------------------------------------------------------------------------- skins (friends' requests, our own models)
@@ -1072,7 +1091,10 @@ def to_object(tier, staff, img):
                 uv.data[li].uv = ((starts[k] + (0.03 + 0.94 * across) * cw) / tex_w, 0.04 + 0.92 * along)
                 continue
             co = mesh.vertices[vi].co
-            v = 0.08 + 0.84 * ((co.z - z0) / (z1 - z0) if z1 > z0 else 0.5)
+            if part in staff.part_along:
+                v = 0.08 + 0.84 * staff.part_along[part][vi - first]
+            else:
+                v = 0.08 + 0.84 * ((co.z - z0) / (z1 - z0) if z1 > z0 else 0.5)
             if detailed:
                 # Spread the surface around the part (mirrored, so there's no seam), from its own UVs if it has
                 # them, else from the angle around its centre.
