@@ -286,10 +286,18 @@ place. This is what the engine and item now do (section 3).
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
   - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
-    the shot, also those drawn before the modifier. To test: Double Spell, Spark Bolt, Bounce, Spark Bolt, fired at a
-    wall. Both bounce: as we have it. Only one does: a modifier reaches only what is drawn after it.
+    the shot, also those drawn before the modifier.
   - A trigger's payload is a shot with values of its own, cast delay included, so the cast delay of payload spells (and
-    a chainsaw's reset) doesn't reach the wand. Recharge is one shared value, so payload spells do change it. To test: Spark
-    Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt, holding fire. The second shot follows at once: as
-    we have it. It comes about 0.7 s late: payload cast delay does count. (Explosive Projectile, Spark Bolt, Spark Bolt
-    shows what that pause looks like.)
+    a chainsaw's reset) doesn't reach the wand. Recharge is one shared value, so payload spells do change it.
+
+  *Test wands ready 2026-12-27:* a throwaway local mod, `Noita/mods/arcana_shot_tests` (our own Lua, not in this repo,
+  never published), replaces the starting wands with four and prints the cast delay after each shot. Turn it on in
+  Noita's Mods menu and start a new run.
+  1. Double Spell, Magic Arrow, Bounce, Spark Bolt, Magic Arrow, at a wall. The arrow of the first shot bounces: as we
+     have it. It stops, like the second shot's: a modifier reaches only what is drawn after it.
+  2. Spark Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt. About 13 frames after the first shot: as we
+     have it. About 56: payload cast delay does count.
+  3. Explosive Projectile, Spark Bolt, Spark Bolt. About 53 frames after the first shot, to compare with 2. Fired at
+     your own feet it also shows whether an explosive spark bolt spares its caster, as we have it.
+  4. Bounce, Spark Bolt with Trigger, Magic Arrow, at a wall. Shows whether the payload is released at the first
+     bounce, at every bounce, or only where the bolt ends, as we have it.
