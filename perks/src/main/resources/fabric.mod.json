@@ -15,6 +15,9 @@
   "entrypoints": {
     "main": [
       "dev.arcana.perks.ArcanaPerks"
+    ],
+    "client": [
+      "dev.arcana.perks.client.ArcanaPerksClient"
     ]
   },
   "mixins": [

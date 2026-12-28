@@ -12,7 +12,7 @@ the reason it isn't.
 
 | Step | What | State |
 |---|---|---|
-| 1 | Offer list, stacking, rerolls, a test altar, 16 perks | in progress |
+| 1 | Offer list, stacking, rerolls, a test altar, 16 perks | built and tested in a headless world; not yet looked at in the game |
 | 2 | 8 more perks that `staves` can carry (per-staff stats, always-cast, beam, radars) | not started |
 | 3 | Perks that need health and enemies (35) | waits for the bestiary |
 | 4 | Perks that need materials (19) | waits for `materials` |
@@ -58,7 +58,9 @@ game without fog of war; what happens to perks when a player dies (kept for now)
 - **Projectile duplication** flips one coin per shot, not per projectile or copy. It repeats the last spell in the
   hand for free; after a trigger that is the last spell of its payload, which then flies from the wand.
 
-Ours: `engine/ShotRules` in `staves` (self-test cases c1 to c6) and `PerkShots` in `perks`.
+Ours: `engine/ShotRules` in `staves` (self-test cases c1 to c6) and `PerkShots` in `perks`. Two perks use fields that
+are new on `Mods`: `knockback` and `returning`, plus `lifetimeAdd` for flat extra flight time. The coin of Echoing
+Spells is tossed before the shot, by `CasterRules`, so `Shot.fire` stays a pure function.
 
 ## Co-op (ours, Noita has no co-op)
 

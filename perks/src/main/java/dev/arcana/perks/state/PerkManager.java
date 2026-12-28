@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Who has which perks. The run ({@link RunData}) is what counts and what is saved; every player carries a copy of
@@ -73,11 +72,13 @@ public final class PerkManager {
         changed(server);
     }
 
-    /** Starts over with another offer list: nobody has any perks, and rerolls are cheap again. */
+    /**
+     * Starts over with another offer list: nobody has any perks, and rerolls are cheap again. Players who are away
+     * become part of it when they come back.
+     */
     public static void newRun(MinecraftServer server, long seed) {
-        List<UUID> members = run(server).members();
         RunData.of(server).start(seed);
-        members.forEach(run(server)::join);
+        server.getPlayerList().getPlayers().forEach(p -> run(server).join(p.getUUID()));
         changed(server);
     }
 
