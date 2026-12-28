@@ -25,41 +25,62 @@ import java.util.Map;
  *   <li>A row with nothing to show has no gradient ({@link #ramp} is null): the staff keeps its tier's colour.</li>
  * </ul>
  *
+ * <p>Metal parts that follow the crystal (the celestial staff's second ring) use {@link #metalRamp}: the same rule, with
+ * calmer shades of each type that sit with the staff's gold and silver.
+ *
  * <p>Pure and stateless. The caller keeps the result and asks again only when the row changes
  * (client/mesh/CrystalRamps).
  */
 public final class CrystalColour {
 
-    /** What a spell counts as, with its shade at the bottom and at the top of the crystal (0xRRGGBB, our own). */
+    /**
+     * What a spell counts as, with its shades at the bottom and at the top of the crystal, then the same two for metal
+     * (0xRRGGBB, our own). The metal shades keep the type's hue, at about the lightness of the gold and silver rings and
+     * a strength between theirs. Fire and earth keep more of the difference between their two ends, or they look like
+     * one colour; spark and arcane a little more.
+     */
     public enum Type {
         /** Electric sparks: bright electric blue. */
-        SPARK(0x1450E0, 0x96DCFF),
+        SPARK(0x1450E0, 0x96DCFF, 0x96AEEE, 0x92DCFC),
         /** Flames, bombs and explosions. */
-        FIRE(0xC82A08, 0xFFB45A),
+        FIRE(0xC82A08, 0xFFB45A, 0xF27855, 0xFFD09C),
         /** Frost: glacier turquoise. */
-        ICE(0x28A0B4, 0xD2FFF8),
+        ICE(0x28A0B4, 0xD2FFF8, 0x6DCFE3, 0xB7E3DD),
         /** Arcane magic: magenta-violet. */
-        ARCANE(0x8A1EB4, 0xF0A0FF),
+        ARCANE(0x8A1EB4, 0xF0A0FF, 0xC698D5, 0xEFC3F6),
         /** Teleporting: deep indigo. */
-        VOID(0x3416A0, 0x9C84FF),
+        VOID(0x3416A0, 0x9C84FF, 0xB49FD3, 0xCABAF1),
         /** Digging and cutting: warm brown earth. */
-        EARTH(0x6E3C14, 0xDCA864),
+        EARTH(0x6E3C14, 0xDCA864, 0xCA8756, 0xFCDAB4),
         /** Bouncing: acid green. */
-        BOUNCE(0x4E8C10, 0xD8FF6E),
+        BOUNCE(0x4E8C10, 0xD8FF6E, 0xABC48F, 0xD2DFA6),
         /** Any other projectile: pearl-white light. */
-        LIGHT(0x9CA0CC, 0xFFFFFF);
+        LIGHT(0x9CA0CC, 0xFFFFFF, 0xBFC3F0, 0xDDDDDD);
 
         private final int deep;
         private final int light;
+        private final int metalDeep;
+        private final int metalLight;
 
-        Type(int deep, int light) {
+        Type(int deep, int light, int metalDeep, int metalLight) {
             this.deep = deep;
             this.light = light;
+            this.metalDeep = metalDeep;
+            this.metalLight = metalLight;
         }
 
         /** This type's own colour at {@code t} (0 = bottom of the crystal, 1 = top). */
         public int at(double t) {
             return mix(deep, light, t);
+        }
+
+        /** This type's own colour on metal at {@code t} (0 = bottom, 1 = top). */
+        public int metalAt(double t) {
+            return mix(metalDeep, metalLight, t);
+        }
+
+        private int shade(double t, boolean metal) {
+            return metal ? metalAt(t) : at(t);
         }
     }
 
@@ -114,13 +135,22 @@ public final class CrystalColour {
 
     /** The crystal's colours from bottom to top ({@link #RAMP} of 0xRRGGBB), or null to keep the tier's own. */
     public static int[] ramp(List<SpellDef> deck) {
+        return ramp(deck, false);
+    }
+
+    /** The same gradient in the types' metal shades, or null (exactly when {@link #ramp} is) to keep the metal's own. */
+    public static int[] metalRamp(List<SpellDef> deck) {
+        return ramp(deck, true);
+    }
+
+    private static int[] ramp(List<SpellDef> deck, boolean metal) {
         List<Share> shares = shares(deck);
         if (shares.isEmpty()) {
             return null;
         }
         int[] out = new int[RAMP];
         for (int i = 0; i < RAMP; i++) {
-            out[i] = colourAt(shares, i / (double) (RAMP - 1));
+            out[i] = colourAt(shares, i / (double) (RAMP - 1), metal);
         }
         return out;
     }
@@ -129,7 +159,7 @@ public final class CrystalColour {
      * Each type fills its share of the height. Two neighbours melt into each other around the line between them, over
      * half of the smaller one's share to either side, so even a small share shows its pure colour somewhere.
      */
-    private static int colourAt(List<Share> shares, double t) {
+    private static int colourAt(List<Share> shares, double t, boolean metal) {
         double line = 0; // where the current type's share ends
         for (int i = 0; i < shares.size() - 1; i++) {
             Share here = shares.get(i);
@@ -137,10 +167,11 @@ public final class CrystalColour {
             line += here.weight();
             double fade = Math.min(here.weight(), next.weight()) / 2;
             if (t < line + fade) {
-                return mix(here.type().at(t), next.type().at(t), (t - (line - fade)) / (2 * fade));
+                return mix(here.type().shade(t, metal), next.type().shade(t, metal),
+                        (t - (line - fade)) / (2 * fade));
             }
         }
-        return shares.get(shares.size() - 1).type().at(t);
+        return shares.get(shares.size() - 1).type().shade(t, metal);
     }
 
     /** Blends as light does (roughly linear light), so two bright colours don't meet in a muddy, dark middle. */

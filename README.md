@@ -191,7 +191,7 @@ Still unverified (needs a game run):
   perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
   shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
-  skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
+  skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
   and two tassels bent by cloth physics (`client/TasselPhysics`,
   bent in `client/mesh/MeshStaffRenderer`). The physics assumes the staff is upright and faces where the player
@@ -242,18 +242,42 @@ Still unverified (needs a game run):
   Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
   point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
   its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
-  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,626 / 1,936 / 4,000 (limit 4,000, so the celestial
-  staff has no room left).
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,638 / 2,180 / 3,774 (limit 4,000).
 - The celestial staff's six ring crystals (2026-12-27, `ring_gem` in `tools/blender/build_staves.py`; before and after:
   `docs/celestial_ring_crystals.png`, a Blender render): each points straight out from the ring's centre and stands in
   a small gold setting on the outside of the ring; before, all six stood upright and were sunk into the ring. No
   crystal face enters the metal, and over a full turn and bob they clear the petals by 0.018 blocks and the second
   ring by 0.029.
+- The celestial staff's six ring crystals are see-through glass like the main crystals (2026-12-27; materials named
+  `glass` in `MeshStaffRenderer`), 50 to 80% opaque, with the same light band and glints. Checked by running the
+  renderer's own code outside the game: they go out in the see-through pass, stay seated in their settings, and
+  everything else on all six meshes is drawn exactly as before.
+- The Vaelen skin's bark (2026-12-27; `docs/vaelen_branches.png`, `docs/vaelen_bark.png`, Blender renders): no more
+  striped strips on the branches and antlers, a pole 10% slimmer, dark cracks sunk into the branches, antlers and roots
+  as well as the pole, and the flowers and leaves on the pole and branch touching the wood. The antlers grow out of the
+  stone bowl without a gap (`docs/vaelen_antlers.png`). 8,978 triangles (limit 9,000).
+- The Vaelen skin's flowers glow (2026-12-27; `client/mesh/FlowerGlow`; `docs/vaelen_staff.png`, a Blender render with the
+  game's own mote positions): always bright, a faint halo, and 8 tiny motes each that drift out from the heart and fade
+  at the halo's edge. No particles and no light on the blocks around; nothing beyond 32 blocks or in inventory icons.
+  Size, strength and pace are first guesses.
+- The small side crystals on the master's halo and the archmage's frame (2026-12-27; `docs/side_crystals.png`, a Blender
+  render) point outward from small metal settings and are see-through, like the celestial ring's. Before, they stood
+  upright inside the metal. The archmage's sit on a collar that closes the gap between the frame's bars. Measured: no
+  crystal face enters the metal, and the archmage's clear its wings by 0.008 blocks.
+- The celestial staff's gold head has a six-sided socket the crystal's lower spike would fit (2026-12-27, `socketed` in
+  `tools/blender/build_staves.py`; `docs/celestial_socket.png`, a Blender render). Measured on the mesh: lowered into it,
+  the crystal has an even gap of 0.0007 blocks all round and touches nothing. The crystal still floats in game.
 - The celestial staff's second ring in soft blue titanium (2026-12-27, the `ring` colours in
   `tools/blender/build_staves.py`), so the three rings are three metals. It is as light as the gold and silver rings
   (CIELAB lightness 51, 51 and 52 measured on the texture), with a colour strength between theirs (19; gold 36,
   silver 2), so that it doesn't stand out. Colours tried: `docs/celestial_ring_colours.png` and, for the shade of
   blue, `docs/celestial_ring_blues.png` (number 2 is on the staff); both are Blender renders.
+- The same ring takes the crystal's colours when the row has coloured spells (2026-12-27; material `tint`,
+  `CrystalColour.metalRamp`): the crystal's gradient from bottom to top, in calmer metal shades of each spell type that
+  sit with the gold and silver. Fire and digging keep more of the difference between their two ends, spark and arcane a
+  little more. Without a coloured spell it keeps the soft blue. Pictures (Blender renders):
+  `docs/celestial_ring_crystal_colours.png` (the options) and `docs/celestial_ring_final.png` (as built). Checked by
+  running the old and new renderer code outside the game: only this ring is drawn differently, on all six meshes.
 - Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
   `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
   each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and
