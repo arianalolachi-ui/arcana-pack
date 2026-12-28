@@ -44,7 +44,7 @@ TIER_TEX_H = 128        # tier textures' height; the bottom TEX_H/32 rows stay w
 SURFACE = {"body": "wood", "trim": "metal", "stone": "stone", "moss": "moss", "tassel": "cloth",
            "crystal": "glass", "gem": "glass", "leaf": "none", "petal": "none", "silver": "silver"}
 # Per staff overrides of SURFACE: polished metals get a mirror-like band across them instead of a flat colour.
-TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued"}}
+TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued", "hollow": "gold"}}
 METALS = ("gold", "silver", "titanium", "blued")
 
 
@@ -73,7 +73,8 @@ PALETTES = {
                   "silver": ((150, 156, 168), (250, 252, 255)),
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255)),
                   "ring": ((80, 101, 145), (136, 168, 220), (213, 235, 255)),
-                  "ring_bare": ((190, 190, 192), (225, 225, 228), (255, 255, 255))},
+                  "ring_bare": ((190, 190, 192), (225, 225, 228), (255, 255, 255)),
+                  "hollow": ((34, 23, 8), (84, 58, 18), (190, 146, 62))},  # gold in shadow: inside the crystal's socket
     # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
     # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
     "skin_vaelen": {"body": "BARK", "trim": ((150, 108, 40), (245, 212, 122)),
@@ -99,6 +100,8 @@ MATERIALS = {
     # "orbit" parts float around the crystal and turn about its centre in game (MeshStaffRenderer, ObjMesh), as the
     # player sees them: "orbit_left" top right to bottom left, "orbit_right" top left to bottom right,
     # "orbit_tumble" top to bottom.
+    "rim": ("trim", False),       # the flat rim of a socket, and its inside
+    "hollow": ("hollow", False),
     "orbit_left_gold": ("trim", True),
     "orbit_left_setting": ("trim", False),  # flat-sided gold settings on that ring
     "orbit_right_tint": ("ring", True),  # takes the crystal's colours in game (MeshStaffRenderer: "tint")
@@ -127,17 +130,19 @@ class Staff:
         return range(start, end)
 
     def add(self, verts, faces, material, uvs=None, along=None):
+        """Adds one part; `material` is one name, or a list with one per face."""
         base = len(self.verts)
         part = len(self.parts)
         zs = [v.z for v in verts]
-        self.parts.append((material, min(zs), max(zs)))
+        per_face = [material] * len(faces) if isinstance(material, str) else material
+        self.parts.append((per_face[0], min(zs), max(zs)))
         self.part_uvs.append((base, uvs))
         if along is not None:
             self.part_along[part] = along
         self.verts.extend(Vector(v) for v in verts)
-        for f in faces:
+        for f, m in zip(faces, per_face):
             self.faces.append(tuple(base + i for i in f))
-            self.face_mat.append(material)
+            self.face_mat.append(m)
             self.part_of_face.append(part)
 
 
@@ -195,6 +200,33 @@ def tube(staff, path, radii, sides, material, closed=False):
 def lathe(staff, profile, sides, material, x=0.0, y=0.0):
     """A round piece along +Z from (radius, z) pairs."""
     tube(staff, [(x, y, z) for _, z in profile], [r for r, _ in profile], sides, material)
+
+
+def socketed(staff, profile, sides, material, mouth, tip):
+    """A round piece like `lathe`, with a pointed six-sided socket sunk into its top: `mouth` is the (radius, z) of the
+    socket's corners, `tip` the z of its bottom. One closed solid: outside, flat rim, socket walls."""
+    verts = [p for r, z in profile for p in polygon(sides, r, z)] + polygon(6, *mouth, 0.5) + [(0, 0, tip)]
+    verts = [Vector(v) for v in verts]
+    last, hexagon = (len(profile) - 1) * sides, len(profile) * sides
+    faces = [(i * sides + s, i * sides + (s + 1) % sides, (i + 1) * sides + (s + 1) % sides, (i + 1) * sides + s)
+             for i in range(len(profile) - 1) for s in range(sides)]
+    faces.append(tuple(reversed(range(sides))))
+    mats = [material] * len(faces)
+    i, j = 0, -1  # walk around the rim, joining the round edge to the six corners by the shorter diagonal each time
+    while i < sides or j < 5:
+        ahead_out, ahead_in = (i + 1) / sides - (j + 0.5) / 6, (j + 1.5) / 6 - i / sides
+        if i < sides and (j == 5 or abs(ahead_out) <= abs(ahead_in)):
+            faces.append((last + i, last + (i + 1) % sides, hexagon + j % 6))
+            i += 1
+        else:
+            faces.append((last + i % sides, hexagon + (j + 1) % 6, hexagon + j % 6))
+            j += 1
+        mats.append("rim")
+    faces += [(hexagon + s, hexagon + (s + 1) % 6, hexagon + 6) for s in range(6)]
+    mats += ["hollow"] * 6
+    uvs = [(1.0 - abs(2.0 * s / sides - 1.0), 0) for _ in profile for s in range(sides)]
+    uvs += [(0.15 + 0.7 * (s % 2), 0) for s in range(6)] + [(0.5, 0)]
+    staff.add(verts, faces, mats, uvs)
 
 
 def ring(staff, centre, radius, thickness, material, normal=(0, 1, 0), segments=32, sides=8):
@@ -476,16 +508,20 @@ def build_celestial(s):
     on different axes they sweep out nested spheres, so each sits inside the last with a gap and they never pass
     through each other."""
     top = 0.635  # low enough that the outer ring clears the petals when it swings past them at the bottom of its bob
-    shaft(s, top, 0.016, 0.014)
+    shaft(s, top - 0.036, 0.016, 0.014, steps=14)  # ends below the socket; it is straight, so it needs few bands
     lathe(s, [(0.004, -0.06), (0.018, -0.035), (0.028, 0.0), (0.018, 0.04)], 16, "trim")   # butt cap
     crystal(s, (0, 0, -0.03), 0.018, 0.018, 0.04, 8, "glow_gem")                           # pommel gem
     for z in (0.22, 0.44):
         lathe(s, [(0.015, z - 0.025), (0.025, z), (0.015, z + 0.025)], 14, "silver")
-    lathe(s, [(0.014, top - 0.05), (0.032, top), (0.028, top + 0.03), (0.012, top + 0.045)], 18, "trim")  # head
+    # The head, with a socket the crystal's lower spike would fit if it came down: the spike's own shape (long_star:
+    # 0.021 wide where it is 0.074 long), a hair larger all round.
+    depth = 0.0625
+    socketed(s, [(0.014, top - 0.05), (0.032, top), (0.030, top + 0.028), (0.0245, top + 0.040)], 18, "trim",
+             (depth * 0.021 / 0.074, top + 0.039), top + 0.039 - depth)
     for k in range(4):  # slender petals reaching up toward the crystal
         a = math.pi / 4 + 2 * math.pi * k / 4
         d = Vector((math.cos(a), math.sin(a), 0))
-        prong(s, d * 0.02 + Vector((0, 0, top + 0.03)), d * 0.065 + Vector((0, 0, top + 0.05)),
+        prong(s, d * 0.024 + Vector((0, 0, top + 0.03)), d * 0.065 + Vector((0, 0, top + 0.05)),
               d * 0.05 + Vector((0, 0, top + 0.105)), 0.006, 0.0015, "trim", steps=8, sides=6)
     gem(s, (0, 0, H), long_star(), (-0.075, -0.050, 0.060, 0.090))  # few cuts: the rings use most of the budget
     # The floating rings (they bob 0.017 up and down in game, MeshStaffRenderer).
