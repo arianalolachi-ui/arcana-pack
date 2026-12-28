@@ -107,6 +107,8 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     private final ObjMesh mesh;
     private final RenderType renderType;
     private final RenderType glassType;
+    /** Writes the glow silhouette (a staff on the ground that you aim at, client/InteractHighlight). */
+    private final RenderType outlineType;
     private final boolean hasCrystal;
     /** Per triangle: true when it belongs to a spinning crystal. */
     private final boolean[] crystal;
@@ -133,6 +135,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         this.crystal = mesh.crystal;
         this.renderType = RenderTypes.entityCutout(texture);
         this.glassType = RenderTypes.entityTranslucent(texture);
+        this.outlineType = RenderTypes.outline(texture);
         boolean any = false;
         for (boolean b : mesh.crystal) {
             any |= b;
@@ -323,17 +326,22 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         int[] ramp = look == null ? null : look.ramp();
         float[][] local = toModelFrame(look == null ? null : look.chains(), poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
-                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, null));
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, null, 0));
         if (hasCrystal) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null, ramp));
+                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null, ramp, 0));
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null, null));
+                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null, null, 0));
+        }
+        if (outlineColor != 0) {
+            // Glowing: Minecraft draws the outline around whatever is written in this pass, in its colour.
+            collector.submitCustomGeometry(poseStack, outlineType, (pose, vc) -> draw(pose, vc, SILHOUETTE, light, overlay,
+                    spin, rings, bob, shimmerPhase, sec, local, null, outlineColor));
         }
     }
 
-    private static final int SOLID = 0, GLASS = 1, GLINT = 2;
+    private static final int SOLID = 0, GLASS = 1, GLINT = 2, SILHOUETTE = 3;
 
     /**
      * Each ring kind's turn at this moment. The angle is taken modulo a full turn only after the speed is applied,
@@ -352,11 +360,13 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     /**
      * Writes one pass: the solid triangles; the crystal triangles as tinted glass with the shimmer band; or the
      * crystal triangles again as white glints, bright on the facets that mirror the light toward the viewer and on
-     * the occasional twinkling facet, skipped where there is no glint.
+     * the occasional twinkling facet, skipped where there is no glint. The silhouette pass writes every triangle in
+     * one flat colour, for the glow outline.
      */
     private void draw(PoseStack.Pose pose, VertexConsumer vc, int pass, int light, int overlay, float spin,
-                      Matrix3f[] rings, float bob, float shimmerPhase, double sec, float[][] chains, int[] ramp) {
-        boolean glass = pass != SOLID;
+                      Matrix3f[] rings, float bob, float shimmerPhase, double sec, float[][] chains, int[] ramp,
+                      int silhouetteColor) {
+        boolean glass = pass == GLASS || pass == GLINT;
         Matrix4f m = new Matrix4f(pose.pose()).mul(PLACE);
         Matrix3f n = new Matrix3f(pose.normal()).mul(new Matrix3f(PLACE).normal());
         Vector3f p = new Vector3f();
@@ -366,7 +376,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         float[] d = mesh.data;
         for (int t = 0; t < mesh.triangles; t++) {
             boolean spinning = crystal[t];
-            if (spinning != glass) {
+            if (pass != SILHOUETTE && spinning != glass) {
                 continue;
             }
             Matrix3f ring = rings[mesh.orbit[t]];
@@ -401,7 +411,9 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                 float nx = d[i + 5], ny = d[i + 6], nz = d[i + 7];
                 int color = 0xFFFFFFFF;
                 float u = d[i + 3], v = d[i + 4];
-                if (pass == GLINT) {
+                if (pass == SILHOUETTE) {
+                    color = silhouetteColor;
+                } else if (pass == GLINT) {
                     color = glintAlpha << 24 | 0xFFFFFF;
                     v = HIGHLIGHT_V; // the texture's white bottom row
                 } else if (spinning) {

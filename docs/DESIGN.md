@@ -9,6 +9,8 @@ placeholders and can be renamed with a search-and-replace.
 - **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
   are our own.
+- **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
+  there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
 - Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
   it). The list of things to check is in section 9.
 
@@ -243,6 +245,15 @@ place. This is what the engine and item now do (section 3).
   lava and the end at the bottom. Side areas sit off the
   shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
   plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
+- [x] **The kick (read 2026-12-27; `KickComponent` in `tools_modding/component_documentation.txt`, the reset values in
+  `data/scripts/perks/perk_list.lua` under `STRONG_KICK`, `kick_pos` in `data/entities/player_base.xml`; the hit itself
+  is in the compiled engine).** The kick has its own key and works with a wand in hand. It reaches only a few pixels
+  around the foot and does about 1 of the player's 100 health: it is for shoving, not killing. Creatures are nudged a
+  little and loose physics objects are thrown; a fused bomb is such an object. A creature that carries a wand drops it
+  when kicked, unless it is marked immune (`is_immune_to_kicks`). Some objects react to being kicked (`script_kick`:
+  runestones, dice, music machines and so on). It doesn't dig; a perk adds damage, force and ice cracking, and another
+  turns the kick into telekinesis. Still needs an in-game look: how often you can kick, and whether a kicked creature
+  always drops its wand. Ours: `rules/Kick`, section 11.
 - [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
 - [x] **First-biome enemies (2026-12-27, Noita version `9dbd52ce`; confirmed from the files unless marked).** Read from
   `data/scripts/biomes/coalmine.lua` (spawn tables), `data/entities/animals/*.xml`, the shared bases
@@ -326,3 +337,20 @@ place. This is what the engine and item now do (section 3).
     Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt, holding fire. The second shot follows at once: as
     we have it. It comes about 0.7 s late: payload cast delay does count. (Explosive Projectile, Spark Bolt, Spark Bolt
     shows what that pause looks like.)
+
+## 11. Minecraft features taken out
+
+The test is section 1's question: is this in Noita? The terrain rules live in `staves/` under `rules/` for now, and move
+to `core` or `world` when those exist; removing the mobs lives in `bestiary/` under `vanilla/`. The server rules have
+in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadCheck` and `:bestiary:runLoadCheck`).
+
+| Minecraft feature | Now | Code |
+|---|---|---|
+| Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
+| Digging by hand | An empty hand can't break blocks outside Creative. Held items still mine, for now | `rules/NoHandDigging` |
+| Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
+| Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
+| Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
+| All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
+| Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
+| Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
