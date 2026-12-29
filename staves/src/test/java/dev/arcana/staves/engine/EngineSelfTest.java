@@ -462,6 +462,108 @@ public final class EngineSelfTest {
         check(strict.usesSpent().equals(List.of(0)), "uses: except for spells that stay limited");
     }
 
+    /** Staffs found in the world (Noita: generate_gun). */
+    private static void foundStaffs() {
+        int n = 4000, levels = StaffGenerator.MAX_LEVEL;
+        double[] mana = new double[levels], charge = new double[levels], slots = new double[levels];
+        double[] shuffled = new double[levels];
+        int rare = 0, slow = 0, fast = 0, multi = 0, always = 0, silent = 0;
+        boolean fits = true, fires = true, ordered = true, affordable = true, alwaysFine = true;
+        java.util.Set<StaffTier> looks = new java.util.HashSet<>();
+        java.util.Set<String> spells = new java.util.HashSet<>();
+        for (int level = 1; level <= levels; level++) {
+            for (long seed = 0; seed < n; seed++) {
+                FoundStaff f = StaffGenerator.roll(seed, level, false);
+                StaffStats st = f.stats();
+                mana[level - 1] += st.manaMax() / n;
+                charge[level - 1] += st.manaChargePerSec() / n;
+                slots[level - 1] += (double) st.capacity() / n;
+                shuffled[level - 1] += st.shuffle() ? 1.0 / n : 0;
+                rare += f.rare() ? 1 : 0;
+                double seconds = st.manaMax() / st.manaChargePerSec();
+                slow += seconds > 20 ? 1 : 0;
+                fast += seconds < 1.5 ? 1 : 0;
+                multi += st.spellsPerCast() > 1 ? 1 : 0;
+                always += f.alwaysCast().isEmpty() ? 0 : 1;
+                looks.add(f.look());
+                spells.addAll(f.row());
+                List<SpellDef> row = Spells.deck(f.row());
+                fits &= row.size() == f.row().size() && !row.isEmpty() && row.size() <= st.capacity()
+                        && st.capacity() >= 2 && st.spellsPerCast() <= st.capacity()
+                        && st.castDelayTicks() >= 0 && st.rechargeTicks() >= 0;
+                fires &= row.getLast().kind() == SpellKind.PROJECTILE;
+                affordable &= row.getLast().manaCost() <= st.manaMax();
+                alwaysFine &= f.alwaysCast().size() == (f.rare() || !f.alwaysCast().isEmpty() ? 1 : 0)
+                        && Spells.deck(f.alwaysCast()).stream().noneMatch(SpellDef::limited);
+                Loadout staff = new Loadout(st, row, Spells.deck(f.alwaysCast()));
+                silent += Shot.fire(staff, new WandState(0, 0, seed + 1), st.manaMax(), ShotRules.NONE)
+                        .emissions().isEmpty() ? 1 : 0;
+                ordered &= !StaffGenerator.roll(seed, level, true).stats().shuffle();
+            }
+        }
+        int all = n * levels;
+        System.out.printf("found staffs by level: slots %s, mana %s, shuffled %s%n", rounded(slots), rounded(mana),
+                rounded(shuffled));
+        check(fits, "found: spells are known and fit, and the numbers make sense");
+        check(fires && affordable, "found: the last spell is a projectile the staff has the mana for");
+        check(silent < all / 100, "found: the first shot fires something, but for " + silent + " of " + all);
+        check(ordered, "found: none shuffle where only ones in order are wanted");
+        check(alwaysFine, "found: rare ones always cast a spell, none a limited one");
+        boolean better = true;
+        for (int i = 1; i < levels; i++) {
+            better &= mana[i] > mana[i - 1] && charge[i] > charge[i - 1] && slots[i] > slots[i - 1];
+        }
+        check(better, "found: deeper staffs have more slots and mana");
+        check(shuffled[0] > shuffled[levels - 1] && shuffled[0] > 0.5 && shuffled[levels - 1] > 0.2,
+                "found: most shuffle at the top, fewer further down");
+        check(between(rare, 0.04 * all, 0.06 * all) && between(always, 0.07 * all, 0.11 * all),
+                "found: about one in twenty is rare, got " + rare + ", always-cast " + always);
+        check(between(slow, 0.1 * all, 0.3 * all) && between(fast, 0.08 * all, 0.25 * all),
+                "found: some charge slowly and some fast: " + slow + ", " + fast);
+        check(between(multi, 0.1 * all, 0.5 * all), "found: some fire several spells at once: " + multi);
+        check(looks.size() == StaffTier.values().length, "found: every staff model turns up: " + looks);
+        check(spells.size() > Spells.all().size() * 0.9, "found: nearly every spell turns up: " + spells.size());
+
+        // Points are traded: of two halves of one level, the quicker staffs have fewer slots.
+        List<StaffStats> same = new ArrayList<>();
+        for (long seed = 0; seed < n; seed++) {
+            FoundStaff f = StaffGenerator.roll(seed, 3, true);
+            if (!f.rare()) {
+                same.add(f.stats());
+            }
+        }
+        same.sort(java.util.Comparator.comparingInt(StaffStats::rechargeTicks));
+        double quick = same.subList(0, same.size() / 2).stream().mapToInt(StaffStats::capacity).average().orElse(0);
+        double slower = same.subList(same.size() / 2, same.size()).stream().mapToInt(StaffStats::capacity).average()
+                .orElse(0);
+        check(quick < slower - 0.5, "found: a quick recharge costs slots: " + quick + " against " + slower);
+
+        check(StaffGenerator.roll(7, 3, false).equals(StaffGenerator.roll(7, 3, false)), "found: same seed, same staff");
+        check(!StaffGenerator.roll(7, 3, false).equals(StaffGenerator.roll(8, 3, false)), "found: another seed, another");
+        check(StaffGenerator.roll(7, 99, false).equals(StaffGenerator.roll(7, levels, false))
+                && StaffGenerator.roll(7, -1, false).equals(StaffGenerator.roll(7, 1, false)),
+                "found: levels outside the range use the nearest one");
+        check(StaffGenerator.look(StaffTier.MASTER.stats()) == StaffTier.MASTER, "found: a tier's stats look like it");
+        // Spells by depth: a dear one is rare at the top.
+        java.util.Random rnd = new java.util.Random(5);
+        int[] dear = new int[2];
+        for (int i = 0; i < 20000; i++) {
+            dear[0] += SpellDepth.level(SpellDepth.pick(rnd::nextDouble, 1, d -> true)) == 3 ? 1 : 0;
+            dear[1] += SpellDepth.level(SpellDepth.pick(rnd::nextDouble, 3, d -> true)) == 3 ? 1 : 0;
+        }
+        check(dear[0] > 0 && dear[0] * 3 < dear[1], "found: strong spells are rare at the top: " + dear[0] + ", " + dear[1]);
+        check(SpellDepth.pick(rnd::nextDouble, 1, d -> false) == null, "found: no spell of a sort that doesn't exist");
+    }
+
+    private static boolean between(double x, double low, double high) {
+        return x >= low && x <= high;
+    }
+
+    private static String rounded(double[] values) {
+        return java.util.Arrays.stream(values).mapToObj(v -> String.format(java.util.Locale.ROOT, "%.1f", v))
+                .collect(java.util.stream.Collectors.joining(" "));
+    }
+
     /** How strong a colour is: its largest channel minus its smallest. */
     private static int spread(int rgb) {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -1063,6 +1165,7 @@ public final class EngineSelfTest {
         shuffle();
         alwaysCast();
         limitedUses();
+        foundStaffs();
         formations();
         numberModifiers();
         paths();
