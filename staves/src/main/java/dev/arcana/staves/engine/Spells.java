@@ -478,6 +478,22 @@ public final class Spells {
         return REGISTRY.values();
     }
 
+    /**
+     * Spells of a kind (null for every kind, sorted by kind) whose name, description or id holds every word of a text;
+     * for the staff screen's list.
+     */
+    public static List<SpellDef> matching(SpellKind kind, String text) {
+        String[] words = text.toLowerCase(java.util.Locale.ROOT).strip().split("\\s+");
+        return all().stream()
+                .filter(d -> kind == null || d.kind() == kind)
+                .filter(d -> {
+                    String in = (d.displayName() + ' ' + d.description() + ' ' + d.id()).toLowerCase(java.util.Locale.ROOT);
+                    return java.util.Arrays.stream(words).allMatch(in::contains);
+                })
+                .sorted(java.util.Comparator.comparing(SpellDef::kind))
+                .toList();
+    }
+
     public static List<String> ids() {
         return List.copyOf(REGISTRY.keySet());
     }
