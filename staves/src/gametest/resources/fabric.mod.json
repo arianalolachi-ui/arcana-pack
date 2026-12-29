@@ -10,7 +10,8 @@
     "fabric-gametest": [
       "dev.arcana.staves.gametest.RulesGameTest",
       "dev.arcana.staves.gametest.LevitationGameTest",
-      "dev.arcana.staves.gametest.MinecraftFeaturesGameTest"
+      "dev.arcana.staves.gametest.MinecraftFeaturesGameTest",
+      "dev.arcana.staves.gametest.StaffGameTest"
     ]
   },
   "depends": {

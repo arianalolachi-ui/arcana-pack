@@ -135,6 +135,8 @@ public final class BestiarySelfTest {
         fleeing();
         losingTheTarget();
         repeatable();
+        shots();
+        herds();
 
         System.out.println("bestiary self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
@@ -183,7 +185,7 @@ public final class BestiarySelfTest {
         check(near(PlayerRules.damageTaken(DamageType.FALL, 1000, true), 0), "player: no fall takes anything");
         check(PlayerRules.LOW_HEALTH > 30 && PlayerRules.LOW_HEALTH < 35, "player: the bar warns at about a third");
         check(near(p.hit(DamageType.FALL, 1000, PlayerRules.RESISTANCES).after().current(), 100), "player: no fall damage");
-        double bomb = p.hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), PlayerRules.RESISTANCES).dealt();
+        double bomb = p.hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(0, 1), PlayerRules.RESISTANCES).dealt();
         check(near(bomb, 18), "player: a bomb at its centre takes 18, got " + bomb);
         check(near(p.hit(DamageType.PROJECTILE, 7, PlayerRules.RESISTANCES).dealt(), 7), "player: pellets hurt in full");
     }
@@ -215,9 +217,9 @@ public final class BestiarySelfTest {
         EnemyStats sapper = EnemyType.SAPPER.stats();
         EnemyStats gunner = EnemyType.SCATTERGUNNER.stats();
         EnemyStats adept = EnemyType.CINDER_ADEPT.stats();
-        check(!sapper.fullHealth().hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), sapper.resistances()).killed(),
+        check(!sapper.fullHealth().hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(0, 1), sapper.resistances()).killed(),
                 "stats: a Sapper survives its own bomb");
-        check(gunner.fullHealth().hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(), gunner.resistances()).killed(),
+        check(gunner.fullHealth().hit(DamageType.EXPLOSION, EnemyShot.BOMB.blastDamage(0, 1), gunner.resistances()).killed(),
                 "stats: a Sapper's bomb kills a Scattergunner");
         check(near(adept.fullHealth().hit(DamageType.FIRE, 1000, adept.resistances()).dealt(), 0), "stats: Adept: fire does nothing");
         check(adept.wetDamagePerSec() > 0 && near(sapper.wetDamagePerSec(), 0), "stats: water hurts only the Adept");
@@ -477,5 +479,94 @@ public final class BestiarySelfTest {
         }
         check(same, "repeatable: the same seed gives the same run");
         check(sane, "repeatable: attacks only in ATTACK, and never a strike without a wind-up");
+    }
+
+    /** Flies a shot over level ground with nothing in the way, as the game does: move, then gravity. */
+    private static double[] fly(EnemyShot.Velocity v, double gravity, int ticks) {
+        double[] p = new double[3];
+        double vy = v.y();
+        for (int i = 0; i < ticks; i++) {
+            p[0] += v.x();
+            p[1] += vy;
+            p[2] += v.z();
+            vy -= gravity;
+        }
+        return p;
+    }
+
+    private static void shots() {
+        SplittableRandom r = new SplittableRandom(9);
+        for (EnemyShot s : EnemyShot.values()) {
+            EnemyShot.Flight f = s.flight();
+            // Aimed at a spot that a whole number of ticks away, it is exactly there after that many ticks.
+            boolean lands = true;
+            for (int ticks = 2; ticks <= f.lifeTicks(); ticks++) {
+                double d = f.speed() * ticks;
+                double up = Math.toRadians(r.nextDouble(-60, 60));
+                double turn = r.nextDouble(0, 6);
+                double x = d * Math.cos(up) * Math.cos(turn);
+                double y = d * Math.sin(up);
+                double z = d * Math.cos(up) * Math.sin(turn);
+                double[] p = fly(s.launch(x, y, z), f.gravity(), ticks);
+                lands &= Math.abs(p[0] - x) + Math.abs(p[1] - y) + Math.abs(p[2] - z) < 1e-6;
+            }
+            check(lands, "shots: " + s + " comes down where it was aimed");
+            check(f.gravity() == 0.0 || s.launch(10, 0, 0).y() > 0.0, "shots: " + s + " is lobbed if it is heavy");
+            check(s.launch(0, 0, 0).length() < 0.1, "shots: " + s + " at its own feet is no trouble");
+
+            // Spread: always inside its cone, never faster or slower, and it does use the cone.
+            EnemyShot.Velocity straight = s.launch(8, 1, -3);
+            double widest = 0;
+            boolean sameSpeed = true;
+            for (int i = 0; i < 2000; i++) {
+                EnemyShot.Velocity v = s.launch(8, 1, -3, r);
+                sameSpeed &= Math.abs(v.length() - straight.length()) < 1e-9;
+                double dot = v.x() * straight.x() + v.y() * straight.y() + v.z() * straight.z();
+                widest = Math.max(widest, Math.toDegrees(Math.acos(Math.min(1, dot / v.length() / straight.length()))));
+            }
+            check(sameSpeed && widest <= f.spreadDeg() / 2 + 1e-6 && widest > f.spreadDeg() / 2 * 0.9,
+                    "shots: " + s + " spreads by " + f.spreadDeg() / 2 + " degrees either way, got " + widest);
+            check(EnemyShot.scatter(new EnemyShot.Velocity(0, 1, 0), 10, r).length() > 0.99, "shots: straight up spreads too");
+        }
+        for (EnemyType t : EnemyType.values()) {
+            Attack a = attack(t, Attack.Kind.SHOOT);
+            if (a != null) {
+                check(a.shot().flight().range() >= a.maxRange(), "shots: " + t + "'s " + a.shot() + " gets as far as it is fired");
+            }
+        }
+
+        // Bounces.
+        EnemyShot.Velocity slant = new EnemyShot.Velocity(1, -0.2, 0);
+        EnemyShot.Velocity steep = new EnemyShot.Velocity(0.2, -1, 0);
+        check(EnemyShot.PELLET.bounces(slant, 0.2, 1) && !EnemyShot.PELLET.bounces(steep, 1, 1), "shots: a pellet only glances off");
+        check(!EnemyShot.PELLET.bounces(slant, 0.2, 0), "shots: and only once");
+        check(EnemyShot.BOMB.bounces(steep, 1, -1) && EnemyShot.BOMB.bounces(new EnemyShot.Velocity(0, 0, 0), 0, -1),
+                "shots: a bomb bounces off anything, and lies still");
+        check(!EnemyShot.FIREBALL.bounces(slant, 0.2, EnemyShot.FIREBALL.flight().bounces()), "shots: a fireball never bounces");
+
+        // Blasts.
+        for (EnemyShot s : List.of(EnemyShot.BOMB, EnemyShot.FIREBALL)) {
+            double r0 = s.blast().radius();
+            check(near(s.blastDamage(0, 1), s.blast().damage()) && near(s.blastDamage(r0, 1), 0) && near(s.blastDamage(r0 + 5, 1), 0),
+                    "blast: " + s + " all of it at the centre, nothing at the edge");
+            check(near(s.blastDamage(r0 / 2, 1), s.blast().damage() / 2), "blast: " + s + " half of it halfway");
+            check(near(s.blastDamage(0, 0.5), s.blast().damage() / 2) && near(s.blastDamage(0, 0), 0), "blast: " + s + " walls protect");
+        }
+        check(near(EnemyShot.PELLET.blastDamage(0, 1), 0), "blast: pellets have none");
+        check(EnemyShot.FIREBALL.blast().sparesSource() && !EnemyShot.BOMB.blast().sparesSource(),
+                "blast: a Cinder Adept is safe from its own fireball, a Sapper not from its own bomb");
+        // A fireball that hits a player squarely, and a whole volley.
+        double fireball = PlayerRules.damageTaken(DamageType.FIRE, EnemyShot.FIREBALL.hit().damage(), false)
+                + PlayerRules.damageTaken(DamageType.EXPLOSION, EnemyShot.FIREBALL.blastDamage(0, 1), false);
+        check(near(fireball, 22), "blast: a fireball in the face takes 22, got " + fireball);
+        check(4 * EnemyShot.PELLET.hit().damage() < 30, "shots: a full volley takes less than a third of a player");
+    }
+
+    private static void herds() {
+        check(EnemyType.SAPPER.herd() == EnemyType.SCATTERGUNNER.herd(), "herds: Sappers and Scattergunners stick together");
+        for (Herd a : Herd.values()) {
+            check(!a.attacks(a), "herds: " + a + " leaves its own alone");
+        }
+        check(Herd.RAIDERS.attacks(Herd.DEAD) && !Herd.DEAD.attacks(Herd.RAIDERS), "herds: raiders hunt the dead, not the other way round");
     }
 }

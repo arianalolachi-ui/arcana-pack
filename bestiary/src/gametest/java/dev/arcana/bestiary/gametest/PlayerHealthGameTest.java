@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -19,7 +18,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Method;
@@ -199,14 +197,8 @@ public class PlayerHealthGameTest {
         }
     }
 
-    /** A real player who joins the server like any other, only without anyone at the other end. */
     private static ServerPlayer join(GameTestHelper t) {
-        ServerPlayer player = t.makeMockServerPlayerInLevel();
-        player.setGameMode(GameType.SURVIVAL);
-        Vec3 at = t.absoluteVec(Vec3.atBottomCenterOf(POS));
-        player.snapTo(at.x, at.y, at.z);
-        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-        return player;
+        return TestPlayers.join(t, Vec3.atBottomCenterOf(POS));
     }
 
     private static DamageSources sources(GameTestHelper t) {

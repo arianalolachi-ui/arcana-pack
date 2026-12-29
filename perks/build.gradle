@@ -60,6 +60,12 @@ dependencies {
 
 	// Most perks change staff shots, so this mod needs the staves mod: its spell engine and CasterRules.
 	implementation project(':staves')
+
+	// The in-world tests run with the bestiary's health rules, as in the pack. Not transitive: its dev runs load this mod
+	// too, and one copy of it is enough here.
+	gametestRuntimeOnly(project(':bestiary')) {
+		transitive = false
+	}
 }
 
 processResources {

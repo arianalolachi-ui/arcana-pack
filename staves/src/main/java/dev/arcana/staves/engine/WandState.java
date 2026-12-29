@@ -4,12 +4,28 @@ package dev.arcana.staves.engine;
  * Where a staff is in its spell row between shots. Immutable and tiny, so it can be saved on the
  * item stack.
  *
- * @param pos         index of the next spell to draw (0 = start of the row)
+ * @param pos         how far this pass has come: the place of the next spell in the pass's order (0 = the start). For a
+ *                    staff that doesn't shuffle that is its place in the row, see {@link Loadout#order}
  * @param rechargeAcc recharge-time changes collected from the spells drawn so far in this pass;
  *                    added to the staff's base recharge when the row runs out, then reset
+ * @param seed        decides the order of this pass on a shuffle staff. The order follows from it, so the server and
+ *                    the client's aim preview agree on it without the order itself being saved. 0 = none yet
  */
-public record WandState(int pos, int rechargeAcc) {
+public record WandState(int pos, int rechargeAcc, long seed) {
 
     /** A staff at the start of its row with nothing collected. */
     public static final WandState START = new WandState(0, 0);
+
+    public WandState(int pos, int rechargeAcc) {
+        this(pos, rechargeAcc, 0L);
+    }
+
+    /** The seed of the pass after the one with this seed: a well-mixed other number, never 0. */
+    public static long nextSeed(long seed) {
+        long z = seed + 0x9E3779B97F4A7C15L; // SplitMix64
+        z = (z ^ z >>> 30) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ z >>> 27) * 0x94D049BB133111EBL;
+        z ^= z >>> 31;
+        return z == 0L ? 1L : z;
+    }
 }

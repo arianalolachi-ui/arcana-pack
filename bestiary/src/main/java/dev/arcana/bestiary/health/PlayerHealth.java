@@ -58,6 +58,8 @@ public final class PlayerHealth {
         // Falling does nothing at all, not even the crack of a hard landing.
         setBase(player.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER), on ? 0.0
                 : Attributes.FALL_DAMAGE_MULTIPLIER.value().getDefaultValue());
+        setBase(player.getAttribute(Attributes.BURNING_TIME), on ? PlayerRules.BURNING_TIME
+                : Attributes.BURNING_TIME.value().getDefaultValue());
         if (on == has(player)) {
             return;
         }

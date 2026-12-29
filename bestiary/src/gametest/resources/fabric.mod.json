@@ -12,7 +12,8 @@
     ],
     "fabric-gametest": [
       "dev.arcana.bestiary.gametest.NoMinecraftMobsGameTest",
-      "dev.arcana.bestiary.gametest.PlayerHealthGameTest"
+      "dev.arcana.bestiary.gametest.PlayerHealthGameTest",
+      "dev.arcana.bestiary.gametest.ShotsGameTest"
     ]
   },
   "depends": {

@@ -2,15 +2,16 @@ package dev.arcana.staves.cast;
 
 import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Loadout;
+import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
 import dev.arcana.staves.engine.ShotResult;
+import dev.arcana.staves.engine.ShotRules;
 import dev.arcana.staves.engine.SpellDef;
-import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
-import dev.arcana.staves.engine.StaffTier;
-import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
+import dev.arcana.staves.engine.TriggerKind;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
@@ -65,24 +66,30 @@ public final class CastManager {
      * delay or recharge, or has no spells. Returns true if a shot was taken (even one where every spell
      * was skipped for lack of mana, which still moves the staff along its row).
      */
-    public static boolean tryFire(ServerPlayer player, ItemStack stack, StaffTier tier) {
+    public static boolean tryFire(ServerPlayer player, ItemStack stack) {
         ServerLevel level = player.level();
         long now = level.getGameTime();
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffStack.shuffleOnce(stack);
+        StaffData data = StaffStack.data(stack);
         if (!data.isReady(now)) {
             return false;
         }
-        List<SpellDef> deck = Spells.deck(data.spells());
-        if (deck.isEmpty()) {
+        Loadout staff = StaffStack.loadout(stack);
+        ShotRules rules = CasterRules.of(player, false);
+        if (rules.unlimitedUses()) {
+            staff = staff.unlimited();
+        }
+        if (!staff.canFire()) {
             return false;
         }
-        StaffStats stats = tier.stats();
-        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
-                CasterRules.of(player, false));
-        stack.set(ModComponents.STAFF_DATA, data.afterShot(result, now));
+        StaffStats stats = staff.stats();
+        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), rules);
+        StaffStack.setData(stack, data.afterShot(result, now));
         if (result.emissions().isEmpty()) {
-            // Every spell this pull reached was skipped for lack of mana: the staff moved on but nothing flew.
-            refuse(player, "Not enough mana (" + Math.round(result.manaLeft()) + "/" + Math.round(stats.manaMax()) + ")");
+            // Every spell this pull reached was skipped for lack of mana (or there was nothing for a modifier to
+            // change): the staff moved on but nothing flew.
+            refuse(player, result.fizzles() == 0 ? "Nothing to cast"
+                    : "Not enough mana (" + Math.round(result.manaLeft()) + "/" + Math.round(stats.manaMax()) + ")");
             return true;
         }
 
@@ -94,6 +101,7 @@ public final class CastManager {
             Bolt.spawn(level, player, origin, aim, e, stats.spreadDeg(), fresh);
         }
         BOLTS.addAll(fresh);
+        CasterRules.fired(player, result.emissions(), aim);
 
         // One cast sound per spell family in the shot (a multicast of three sparks zaps once).
         List<String> families = new ArrayList<>();
@@ -108,15 +116,42 @@ public final class CastManager {
         // staff, the item component reaches every client, and the client plays the next of three swings
         // (client/StaffSwing).
 
-        player.sendOverlayMessage(Component.literal(status(stats, deck, result)));
+        player.sendOverlayMessage(Component.literal(status(staff, result)));
         return true;
     }
 
+    /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
+    public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell) {
+        List<Bolt> fresh = new ArrayList<>();
+        Bolt.spawn(caster.level(), caster, origin, aim, new Emission(spell, Mods.NONE, TriggerKind.NONE, List.of()), 0.0,
+                fresh);
+        BOLTS.addAll(fresh);
+    }
+
     /**
-     * Why a right-click press can't fire right now, or null if it can. Called on the press only (not every tick of
-     * a hold), so the message and click come once per press.
+     * The casting button is down on this staff: fires if it can. {@code fresh} is true for a new press, which says why
+     * if it can't; while the button is held it just keeps trying, so the message and click come once per press.
      */
-    public static String blockedReason(StaffData data, long now) {
+    public static void pull(ServerPlayer player, ItemStack stack, boolean fresh) {
+        String blocked = blockedReason(player, stack);
+        if (blocked == null) {
+            tryFire(player, stack);
+        } else if (fresh) {
+            refuse(player, blocked);
+        }
+    }
+
+    /** Why this staff can't fire right now, or null if it can. */
+    private static String blockedReason(ServerPlayer player, ItemStack stack) {
+        Loadout staff = StaffStack.loadout(stack);
+        if (!staff.hasSpells()) {
+            return "This staff has no spells. Press I to add some.";
+        }
+        if (!staff.canFire() && !CasterRules.of(player, true).unlimitedUses()) {
+            return "Every spell on this staff is used up";
+        }
+        StaffData data = StaffStack.data(stack);
+        long now = player.level().getGameTime();
         if (data.isReady(now)) {
             return null;
         }
@@ -134,14 +169,18 @@ public final class CastManager {
                 player.getX(), player.getY(), player.getZ(), 0.35f, 1.7f, player.getRandom().nextLong()));
     }
 
-    /** "Mana 45/100 | next: Fire Bolt", with "(out of mana)" or "(recharging)" where it applies. */
-    private static String status(StaffStats stats, List<SpellDef> deck, ShotResult result) {
+    /**
+     * "Mana 45/100 | next: Fire Bolt", with "(out of mana)" or "(recharging)" where it applies. A shuffle staff doesn't
+     * give away what comes next.
+     */
+    private static String status(Loadout staff, ShotResult result) {
         StringBuilder sb = new StringBuilder("Mana ")
-                .append(Math.round(result.manaLeft())).append('/').append(Math.round(stats.manaMax()));
+                .append(Math.round(result.manaLeft())).append('/').append(Math.round(staff.stats().manaMax()));
         if (result.reloaded()) {
             sb.append(" | recharging");
-        } else {
-            sb.append(" | next: ").append(deck.get(result.next().pos()).displayName());
+        } else if (!staff.stats().shuffle()) {
+            int next = result.next().pos(); // never a spent spell, and in slot order the place is the row index
+            sb.append(" | next: ").append(staff.row().get(next).displayName());
         }
         if (result.fizzles() > 0) {
             sb.append(" (out of mana)");
