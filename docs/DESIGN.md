@@ -364,7 +364,7 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 - **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
   test, anywhere.
 - **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
-  seed, same shop. Paid with the gold enemies drop (`rest/Purse`), and so are perk rerolls.
+  seed, same shop. Paid with the gold enemies drop, and so are perk rerolls.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.

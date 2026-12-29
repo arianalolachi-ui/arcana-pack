@@ -282,7 +282,7 @@ Cinder Adept's fireball, a Blight Bloat's spit, a Caustic Bloat's acid eating th
 the health bar above the staff's bars and its pale part after a hit; nuggets falling, lying, filling the count when
 walked over, and the bigger pieces of a bigger sum. 41 in-world tests (`:bestiary:runLoadCheck`) cover the rest: every
 kind finds and hurts a player, flyers stay up and drop when killed, gold vanishes after 15 s, and paying is all or
-nothing. Shops and rerolls taking gold is tested in `:world:runLoadCheck`.
+nothing.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
