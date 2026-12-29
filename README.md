@@ -16,6 +16,8 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
+| `materials/` | A mod in the works: falling-sand materials as blocks (milestone M5) |
+| `tools/generate_material_assets.py` | Regenerates the materials' placeholder textures, models and names |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
@@ -128,6 +130,27 @@ that left click casts, put the staff away to take a perk: right-click only aims 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
 world.
 
+### Materials prototype
+
+`./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
+Seven blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame. Sand piles up and
+sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
+steam rains back down.
+
+| Command | What |
+|---|---|
+| `/arcana testbox [size] [layers\|sand\|water\|fire\|lava] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
+| `/arcana testbox remove` | Clears the room away |
+| `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
+| `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
+| `/arcana sim stats [reset]` | The same as numbers in chat |
+| `/arcana sim budget <ms>`, `writes <blocks>`, `radius <blocks>` | Limits per tick (2 ms, 4096, 48 by default; a restart resets them) |
+| `/arcana sim adaptive on\|off` | Whether the limits shrink when server ticks get slow |
+| `/arcana sim pause`, `clear` | Stop or carry on; remove all materials around you |
+
+A test box prints its result as a table row and adds it to `arcana-materials-results.md` in the game folder. How to
+measure for M5: section 7 of `docs/DESIGN.md`.
+
 ## What has been verified
 
 On 2026-12-03 (and again on 2026-12-08 for the per-shot casting update) the code was compiled with `javac` against the real **26.3 client jar** and **Fabric API 0.166.2+26.3**
@@ -191,7 +214,15 @@ mana bar, delay bar and slot row with the next spell outlined; the staff screen 
 spells of a row firing at the cast delay; the perk altar with its three floating icons, and the reroll stone; all five
 tiers in the hand with their crystals and colours, the celestial rings turning, the Vaelen skin with its flowers and
 tassels, also from outside; the aim line; the kick with the leg in first person. Pictures can't show how motion, sound or
-strength feel, so those stay on the list below.
+strength feel, so those stay on the list below. The same day the scenario `materials`: sand in a heap, pools of water, oil
+and molten rock, oil burning away with smoke, water turning molten rock to blackstone and steam, the readout, and test
+boxes of 24, 48 and 64 sorting themselves into sand, water and oil in 5 to 14 seconds.
+
+On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
+(simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
+wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
+heightmaps are right after things settle, no sand is lost, grid and world agree, the write cap holds, and a (fake)
+player gets the section packets, for all five test boxes. Every `/arcana` command runs without errors.
 
 **Levitation, seen in the running game on 2026-12-28** (scenario `levitation`, heights read from the server): 9 blocks up
 after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a second forward; full health after each
@@ -204,6 +235,7 @@ an outline on a shulker box and none on concrete; the glow around a staff on the
 orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
 
 Still unverified (needs a game run):
+- Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
   back when the game rule is off. It builds, but the client has not been started with it.

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_materials",
+  "version": "${version}",
+  "name": "Arcana: Materials",
+  "description": "Falling-sand materials as blocks: loose sand, water, oil, molten rock, smoke, steam and flame, simulated around players under a fixed per-tick budget. Feasibility prototype (Phase 1, M5).",
+  "authors": [
+    "Arcana contributors"
+  ],
+  "contact": {
+    "sources": "https://github.com/arianalolachi-ui/arcana-pack"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.arcana.materials.ArcanaMaterials"
+    ],
+    "client": [
+      "dev.arcana.materials.client.ArcanaMaterialsClient"
+    ]
+  },
+  "mixins": [
+    "arcana_materials.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
