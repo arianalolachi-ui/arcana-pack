@@ -9,6 +9,8 @@ public final class BoltMotion {
 
     /** Fastest a bolt may go, in blocks per tick. */
     static final double MAX_SPEED = 3.5;
+    /** Widest a damage multiplier can make a blast, in blocks: the blocks it checks grow with the cube of this. */
+    private static final double MAX_BLAST = 7.0;
     /** Share of its speed a returning bolt keeps each tick, so that the pull can turn it round. */
     private static final double RETURN_DRAG = 0.94;
 
@@ -22,6 +24,15 @@ public final class BoltMotion {
 
     public static int lifetime(BoltParams p, Mods m) {
         return Math.max(1, (int) Math.round(p.lifetimeTicks() * m.lifetimeMult()) + m.lifetimeAdd());
+    }
+
+    /**
+     * Blast radius in blocks (0 = no blast). A damage multiplier also widens it, by its cube root: five times the
+     * damage makes the crater about 1.7 times as wide, never past {@link #MAX_BLAST}.
+     */
+    static double blastRadius(BoltParams p, Mods m) {
+        double radius = p.explosion() + m.explosionAdd();
+        return m.damageMult() <= 1.0 ? radius : Math.max(radius, Math.min(MAX_BLAST, radius * Math.cbrt(m.damageMult())));
     }
 
     /**

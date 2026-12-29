@@ -14,6 +14,12 @@ public final class PlayerRules {
     /** At this much or less the health bar warns. The same points for everyone, however high their maximum is. */
     public static final double LOW_HEALTH = 33.0;
 
+    /**
+     * How long burning goes on after leaving the flames, as a share of Minecraft's 8 seconds: 2 seconds, about as long
+     * as in Noita. Burning takes 5 points a second, so 8 of them would take 40.
+     */
+    public static final double BURNING_TIME = 0.25;
+
     public static final Resistances RESISTANCES = Resistances.BASE.with(DamageType.EXPLOSION, 0.4);
 
     private PlayerRules() {

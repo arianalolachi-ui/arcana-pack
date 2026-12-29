@@ -72,6 +72,7 @@ final class Bolt {
     private final double homing;
     private final double accel;
     private final double explosion;
+    private final double blastMult;
     private final double critChance;
     private final boolean fireTrail;
     private final double knockback;
@@ -100,7 +101,10 @@ final class Bolt {
         this.bouncesLeft = params.bounces() + m.bounces();
         this.homing = m.homing();
         this.accel = m.accel();
-        this.explosion = params.explosion() + m.explosionAdd();
+        this.explosion = BoltMotion.blastRadius(params, m);
+        // The game's blast damage grows with the radius, so a wider blast already has part of the multiplier.
+        double plain = params.explosion() + m.explosionAdd();
+        this.blastMult = plain > 0 ? m.damageMult() * plain / explosion : 1.0;
         this.critChance = m.critChance();
         this.fireTrail = m.fireTrail();
         this.knockback = m.knockback();
@@ -345,6 +349,11 @@ final class Bolt {
             public boolean shouldDamageEntity(Explosion e, Entity entity) {
                 return (CastManager.FRIENDLY_FIRE || !(entity instanceof Player) || entity == caster)
                         && super.shouldDamageEntity(e, entity);
+            }
+
+            @Override
+            public float getEntityDamageAmount(Explosion e, Entity entity, float exposure) {
+                return (float) (super.getEntityDamageAmount(e, entity, exposure) * blastMult);
             }
         };
         DamageSource source = SpellDamage.blast(level, caster);

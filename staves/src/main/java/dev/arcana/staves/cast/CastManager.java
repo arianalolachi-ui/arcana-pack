@@ -5,10 +5,13 @@ import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Loadout;
+import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
 import dev.arcana.staves.engine.ShotResult;
 import dev.arcana.staves.engine.ShotRules;
+import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.engine.TriggerKind;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
@@ -98,6 +101,7 @@ public final class CastManager {
             Bolt.spawn(level, player, origin, aim, e, stats.spreadDeg(), fresh);
         }
         BOLTS.addAll(fresh);
+        CasterRules.fired(player, result.emissions(), aim);
 
         // One cast sound per spell family in the shot (a multicast of three sparks zaps once).
         List<String> families = new ArrayList<>();
@@ -114,6 +118,14 @@ public final class CastManager {
 
         player.sendOverlayMessage(Component.literal(status(staff, result)));
         return true;
+    }
+
+    /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
+    public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell) {
+        List<Bolt> fresh = new ArrayList<>();
+        Bolt.spawn(caster.level(), caster, origin, aim, new Emission(spell, Mods.NONE, TriggerKind.NONE, List.of()), 0.0,
+                fresh);
+        BOLTS.addAll(fresh);
     }
 
     /**

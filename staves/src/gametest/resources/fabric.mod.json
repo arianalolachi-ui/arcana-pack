@@ -9,7 +9,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "dev.arcana.staves.gametest.RulesGameTest",
-      "dev.arcana.staves.gametest.StaffGameTest"
+      "dev.arcana.staves.gametest.StaffGameTest",
+      "dev.arcana.staves.gametest.LevitationGameTest"
     ]
   },
   "depends": {

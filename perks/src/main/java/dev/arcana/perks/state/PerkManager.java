@@ -35,7 +35,12 @@ public final class PerkManager {
             refresh(player);
         });
         // Perks survive death for now: what death means in a run is still an open question (docs/DESIGN.md).
-        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> refresh(after));
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
+            refresh(after);
+            if (!alive) {
+                after.setHealth(after.getMaxHealth()); // the game filled it up before the perks raised the maximum
+            }
+        });
     }
 
     /** The player's perk ids in the order they were taken, one entry per copy. Works on both sides. */
@@ -56,7 +61,25 @@ public final class PerkManager {
         MinecraftServer server = player.level().getServer();
         List<Perk> got = run(server).take(player.getUUID(), perk);
         changed(server);
+        got.forEach(p -> PerkEffects.onTaken(player, p));
         return got;
+    }
+
+    /** Raises a player's maximum health for good, by a share of what everyone starts with. */
+    static void gainHealth(ServerPlayer player, double share) {
+        MinecraftServer server = player.level().getServer();
+        run(server).gainHealth(player.getUUID(), share);
+        changed(server);
+    }
+
+    /** Uses up one of the player's Second Winds. False if there is none left. */
+    static boolean useSecondWind(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        boolean used = run(server).useSecondWind(player.getUUID());
+        if (used) {
+            changed(server);
+        }
+        return used;
     }
 
     public static int remove(ServerPlayer player, Perk perk) {
@@ -88,11 +111,13 @@ public final class PerkManager {
         server.getPlayerList().getPlayers().forEach(PerkManager::refresh);
     }
 
-    private static void refresh(ServerPlayer player) {
-        List<String> now = run(player.level().getServer()).perksOf(player.getUUID());
+    /** Brings what a player carries in line with the run. Changes nothing if it already is. */
+    static void refresh(ServerPlayer player) {
+        PerkRun run = run(player.level().getServer());
+        List<String> now = run.perksOf(player.getUUID());
         if (!now.equals(taken(player))) {
             player.setAttached(TAKEN, now);
         }
-        PerkEffects.applyAttributes(player, now);
+        PerkEffects.applyAttributes(player, now, run.healthGained(player.getUUID()));
     }
 }

@@ -10,6 +10,8 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
+import java.util.Map;
+
 /** The world's {@link PerkRun}, saved with it. A new world starts a run with the world's seed. */
 public final class RunData extends SavedData {
 
@@ -18,7 +20,9 @@ public final class RunData extends SavedData {
             Codec.INT.optionalFieldOf("altar_next", 0).forGetter(PerkRun::altarNext),
             Codec.INT.optionalFieldOf("reroll_next", 0).forGetter(PerkRun::rerollNext),
             Codec.INT.optionalFieldOf("rerolls", 0).forGetter(PerkRun::rerolls),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING.listOf()).fieldOf("taken").forGetter(PerkRun::taken)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING.listOf()).fieldOf("taken").forGetter(PerkRun::taken),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.DOUBLE).optionalFieldOf("health_gained", Map.of())
+                    .forGetter(PerkRun::healthGained)
     ).apply(i, PerkRun::new));
 
     /** The data fixer type is a formality: this data has no older vanilla format to be updated from. */
