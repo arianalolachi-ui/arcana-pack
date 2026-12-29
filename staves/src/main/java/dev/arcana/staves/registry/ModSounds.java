@@ -47,8 +47,9 @@ public final class ModSounds {
 
     public static SoundEvent cast(String particleKey) {
         return switch (particleKey) {
-            case "flame", "bomb" -> FIRE_CAST;
-            case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance" -> ARCANE_CAST;
+            case "flame", "bomb", "stick", "comet", "star" -> FIRE_CAST;
+            case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
+                 "sleeper", "hallowed" -> ARCANE_CAST;
             case "gust", "bubble", "seed", "quarrel" -> AIR_CAST;
             default -> SPARK_CAST;
         };
@@ -56,8 +57,9 @@ public final class ModSounds {
 
     public static SoundEvent impact(String particleKey) {
         return switch (particleKey) {
-            case "flame", "bomb" -> FIRE_IMPACT;
-            case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance" -> ARCANE_IMPACT;
+            case "flame", "bomb", "stick", "comet", "star" -> FIRE_IMPACT;
+            case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
+                 "sleeper", "hallowed" -> ARCANE_IMPACT;
             case "gust", "bubble", "seed", "quarrel" -> AIR_IMPACT;
             default -> SPARK_IMPACT;
         };

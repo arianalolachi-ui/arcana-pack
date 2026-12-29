@@ -55,6 +55,40 @@ public class SpellGameTest {
         });
     }
 
+    @GameTest(maxTicks = 80)
+    public void aPressureCrystalWaitsForAVisitor(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.0)), new Vec3(0.0, -1.0, 0.0),
+                Spells.PRESSURE_CRYSTAL);
+        t.runAfterDelay(50, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "crystals lying in wait");
+            Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 5.0));
+            t.runAfterDelay(12, () -> {
+                t.assertValueEqual(CastManager.countOf(player), 0, "crystals after a visit");
+                t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the visitor is hurt");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aSleepingCrystalWakesOnlyWhenCalled(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.5)), new Vec3(0.0, -1.0, 0.0),
+                Spells.SLEEPING_CRYSTAL);
+        t.runAfterDelay(30, () -> {
+            t.assertValueEqual(husk.getHealth(), husk.getMaxHealth(), "health next to a sleeping crystal");
+            cast(t, player, Spells.WAKE_UP_CALL);
+            t.runAfterDelay(12, () -> {
+                t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it went off");
+                t.assertValueEqual(CastManager.countOf(player), 0, "bolts left");
+                leave(t, player);
+            });
+        });
+    }
+
     // --- Helpers ---
 
     /** A real player in survival, who casts from the test area: a bolt ends when its caster isn't in the world. */
@@ -78,11 +112,15 @@ public class SpellGameTest {
 
     /** A husk that stands still 3 blocks ahead, on a floor. */
     static Husk target(GameTestHelper t) {
+        floor(t);
+        return t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
+    }
+
+    static void floor(GameTestHelper t) {
         for (int x = 0; x < 7; x++) {
             for (int z = 0; z < 7; z++) {
                 t.setBlock(x, 1, z, Blocks.STONE);
             }
         }
-        return t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
     }
 }

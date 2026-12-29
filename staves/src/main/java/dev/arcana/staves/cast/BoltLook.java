@@ -42,6 +42,13 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("gust", ParticleTypes.CLOUD, 0.9, 0xDDE8EE, glow(0xF4FAFC, 0.12f), 12);
         put("quarrel", glow(0xC9A06A, 0.08f), 0.25, 0xC9A06A, null, 6);
         put("lance", glow(0xFFF0A0, 0.20f), 0.25, 0xFFF0A0, ParticleTypes.END_ROD, 16);
+        put("stick", glow(0xFF4A3A, 0.13f), 0.5, 0xFF4A3A, ParticleTypes.SMOKE, 8);
+        put("glimmer", glow(0xF08CFF, 0.10f), 0.4, 0xF08CFF, glow(0xFFE6FF, 0.05f), 14);
+        put("crystal", glow(0x4FE3FF, 0.16f), 0.5, 0x4FE3FF, glow(0xFFFFFF, 0.06f), 10);
+        put("sleeper", glow(0xA06CFF, 0.16f), 0.5, 0xA06CFF, glow(0xFFFFFF, 0.06f), 10);
+        put("comet", glow(0xFF9A4A, 0.20f), 0.25, 0xFF9A4A, ParticleTypes.SMOKE, 12);
+        put("star", glow(0xFF7A2E, 0.42f), 0.3, 0xFF7A2E, ParticleTypes.FLAME, 20);
+        put("hallowed", glow(0xFFF6C0, 0.30f), 0.4, 0xFFF6C0, ParticleTypes.END_ROD, 20);
         put("seed", glow(0xFF9CCB, 0.12f), 0.5, 0xFF9CCB, null, 8);
     }
 

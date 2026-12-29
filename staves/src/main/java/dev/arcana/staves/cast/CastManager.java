@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Server-side driver: turns trigger pulls into bolts and advances every live bolt once per server tick.
@@ -203,6 +204,13 @@ public final class CastManager {
             any |= bolt.kick(level, foot, radius, velocity);
         }
         return any;
+    }
+
+    /** Sets off everything lying in wait within {@code radius} of {@code at}; {@code onlyOf} limits it to one caster's. */
+    static void setOff(ServerLevel level, Vec3 at, double radius, UUID onlyOf) {
+        for (Bolt bolt : BOLTS) {
+            bolt.setOff(level, at, radius, onlyOf);
+        }
     }
 
     private static void tick(MinecraftServer server) {

@@ -25,12 +25,17 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | ARROW | Quarrel | batch 1 |
 | LANCE | Sun Lance | batch 1 |
 | POLLEN | Drifting Seed | batch 1 |
+| DYNAMITE, GLITTER_BOMB | Blast Stick, Glimmer Charge | batch 2 |
+| MINE, PIPE_BOMB and their _DEATH_TRIGGER | Pressure Crystal, Sleeping Crystal, each with End Trigger | batch 2 |
+| BOMB_DETONATOR | Wake-up Call | batch 2 |
+| ROCKET, _TIER_2, _TIER_3 | Comet Dart, Comet, Great Comet | batch 2 |
+| GRENADE_TIER_2, _TIER_3, GRENADE_LARGE, GRENADE_ANTI, FIREBOMB | Great Fire Bolt, Vast Fire Bolt, Ember Drop, Rising Flame, Ember Flask | batch 2 |
+| METEOR, NUKE, BOMB_HOLY | Falling Star, Cataclysm, Hallowed Bomb | batch 2 |
 
 ## To do, by what they need
 
-- **Things that lie, fall and go off:** DYNAMITE, GLITTER_BOMB, MINE and PIPE_BOMB (each also _DEATH_TRIGGER), BOMB_DETONATOR,
-  ROCKET 1 to 3, GRENADE_TIER_2 and 3, GRENADE_LARGE, GRENADE_ANTI, FIREBOMB, FIREBALL, ICEBALL, THUNDERBALL, METEOR, NUKE,
-  BOMB_HOLY (and their giga versions), FIREWORK.
+- **Things that go off, the rest:** FIREBALL, ICEBALL, THUNDERBALL, FIREWORK. NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to
+  spread a blast over several ticks: ours stop at a radius of 7 blocks.
 - **An effect around a moving bolt:** BLACK_HOLE (and _DEATH_TRIGGER, big, giga), WHITE_HOLE (big, giga), DISC_BULLET 1 to 3,
   EXPANDING_ORB, CURSED_ORB, INFESTATION, SPIRAL_SHOT, GLOWING_BOLT, LANCE_HOLY, DARKFLAME, SPORE_POD, TENTACLE, WORM_SHOT.
 - **Beams and lightning:** LIGHTNING, BALL_LIGHTNING, LASER, MEGALASER, LASER_EMITTER (four, cutter), LUMINOUS_DRILL,

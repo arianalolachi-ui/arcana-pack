@@ -535,6 +535,139 @@ def drifting_seed(img):
     put(img, [(8, 1), (3, 4), (13, 4)], rgb(0xFFFFFF))
 
 
+# Second batch: things that lie, fall and go off.
+
+@icon
+def blast_stick(img):
+    line(img, 4, 12, 9, 7, rgb(0xA81E1E), 3)
+    line(img, 4, 11, 9, 6, rgb(0xE8483A), 1)
+    line(img, 10, 5, 12, 3, rgb(0xC8B088))
+    put(img, [(13, 2), (13, 3), (14, 2), (12, 2), (13, 1)], rgb(0xFFE070))
+
+
+@icon
+def glimmer_charge(img):
+    disc(img, 8, 9, 4, rgb(0x7A2E9A))
+    disc(img, 8, 9, 2.8, rgb(0xE07CFF))
+    for x, y in [(2, 3), (13, 3), (3, 13), (13, 13), (8, 1), (1, 8), (14, 8)]:
+        put(img, [(x, y)], rgb(0xFFE6FF))
+    put(img, [(7, 8), (8, 7)], rgb(0xFFFFFF))
+
+
+def crystal(img, dark, mid, light):
+    for y in range(3, 14):
+        half = min(y - 2, 4, 14 - y)
+        for x in range(8 - half, 8 + half):
+            put(img, [(x, y)], rgb(light if x < 7 else mid if x < 10 else dark))
+    line(img, 7, 3, 7, 12, rgb(0xFFFFFF))
+
+
+@icon
+def pressure_crystal(img):
+    crystal(img, 0x1E7A9A, 0x3CC0E0, 0x9AF0FF)
+    put(img, [(1, 14), (2, 13), (3, 14), (12, 14), (13, 13), (14, 14)], rgb(0xFF5A4A))
+
+
+@icon
+def sleeping_crystal(img):
+    crystal(img, 0x4A2E8A, 0x7E55D0, 0xBFA0FF)
+    put(img, [(12, 1), (13, 1), (14, 1), (13, 2), (12, 3), (13, 3), (14, 3)], rgb(0xFFFFFF))
+
+
+variant("pressure_crystal_end", pressure_crystal, end_mark)
+variant("sleeping_crystal_end", sleeping_crystal, end_mark)
+
+
+@icon
+def wake_up_call(img):
+    disc(img, 8, 7, 3.4, rgb(0xD89A20))
+    disc(img, 7.6, 6.4, 2.2, rgb(0xFFE070))
+    line(img, 4, 11, 12, 11, rgb(0xD89A20))
+    put(img, [(8, 13), (7, 13), (8, 2), (7, 2)], rgb(0xFFF3C0))
+    for x, s in ((2, 1), (13, -1)):
+        put(img, [(x, 5), (x - s, 6), (x - s, 7), (x, 8)], rgb(0xFFFFFF))
+
+
+def comet_icon(name, r):
+    def draw(img):
+        line(img, 1, 14, 9, 6, rgb(0x9A3A1E), max(1, round(r)))
+        line(img, 2, 13, 9, 6, rgb(0xFF8A3A), 1)
+        disc(img, 10.5, 5, r, rgb(0xE8602A))
+        disc(img, 10.8, 4.7, r * 0.6, rgb(0xFFE0A0))
+    ICONS[name] = draw
+
+
+comet_icon("comet_dart", 2.2)
+comet_icon("comet", 3.3)
+comet_icon("great_comet", 4.6)
+
+
+@icon
+def great_fire_bolt(img):
+    disc(img, 8, 8, 5.6, rgb(0xA82A14))
+    disc(img, 8, 8.5, 4.4, rgb(0xFF7A1E))
+    disc(img, 8, 9, 2.4, rgb(0xFFE070))
+    put(img, [(8, 1), (5, 2), (11, 2), (13, 4), (3, 4)], rgb(0xFF7A1E))
+
+
+@icon
+def vast_fire_bolt(img):
+    great_fire_bolt(img)
+    for x, y in [(1, 8), (14, 8), (2, 12), (13, 12), (8, 14), (2, 2), (13, 2)]:
+        put(img, [(x, y), (x, y - 1)], rgb(0xFFB03A))
+
+
+@icon
+def ember_drop(img):
+    line(img, 8, 1, 8, 6, rgb(0xFF9A3A))
+    disc(img, 8, 10, 4, rgb(0xC83A1A))
+    disc(img, 8, 10.5, 2.4, rgb(0xFFC04A))
+    put(img, [(5, 2), (5, 3), (11, 3), (11, 4)], rgb(0xC83A1A))
+
+
+@icon
+def rising_flame(img):
+    flame(img, 0, -1)
+    put(img, [(2, 6), (1, 7), (3, 7), (13, 6), (12, 7), (14, 7)], rgb(0xFFFFFF))
+    put(img, [(2, 7), (2, 8), (2, 9), (13, 7), (13, 8), (13, 9)], rgb(0xFFFFFF))
+
+
+@icon
+def ember_flask(img):
+    disc(img, 8, 10, 4.4, rgb(0x7A8A9A))
+    disc(img, 8, 10.4, 3.4, rgb(0xE8501E))
+    disc(img, 8, 11, 1.8, rgb(0xFFD060))
+    line(img, 7, 3, 7, 6, rgb(0xAFC0CC), 2)
+    line(img, 6, 2, 9, 2, rgb(0x8A5A3A))
+
+
+@icon
+def falling_star(img):
+    for d in (0, 3, 6):
+        line(img, 8 + d, 1, 5 + d // 2, 7, rgb(0xFF8A3A))
+    disc(img, 6, 10, 4.4, rgb(0x5A2A1E))
+    disc(img, 6, 10, 3.2, rgb(0xC84A1E))
+    put(img, [(5, 9), (7, 11), (4, 11), (7, 8)], rgb(0xFFD060))
+
+
+@icon
+def hallowed_bomb(img):
+    disc(img, 8, 9, 5, rgb(0xB89A3A))
+    disc(img, 8, 9, 4, rgb(0xFFF0B0))
+    line(img, 8, 6, 8, 12, rgb(0xC8962A))
+    line(img, 6, 8, 10, 8, rgb(0xC8962A))
+    put(img, [(6, 1), (7, 1), (8, 1), (9, 1), (5, 2), (10, 2), (6, 3), (7, 3), (8, 3), (9, 3)], rgb(0xFFFFFF))
+
+
+@icon
+def cataclysm(img):
+    line(img, 8, 8, 8, 13, rgb(0xC8602A), 3)
+    disc(img, 8, 5.5, 4.6, rgb(0xA82A14))
+    disc(img, 8, 5, 3.4, rgb(0xFF9A3A))
+    disc(img, 8, 4.4, 1.8, rgb(0xFFF3C0))
+    line(img, 3, 14, 13, 14, rgb(0xFFC04A))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()

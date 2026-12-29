@@ -31,7 +31,8 @@ public final class Spells {
     public static final SpellDef BOUNCING_BURST = reg(SpellDef.bolt("bouncing_burst", "Bouncing Burst", 8,
             new BoltParams(1.1, 60, 3.0, 0.01, 0, "bounce").bounce(10)).desc("Bounces off walls many times"));
     public static final SpellDef BOMB = reg(SpellDef.bolt("bomb", "Bomb", 25,
-            new BoltParams(0.55, 60, 0.0, 0.04, 0, "bomb").bounce(6).explode(3.0, true).hurtsCaster()).delays(24, 0).uses(4)
+            new BoltParams(0.55, 60, 0.0, 0.04, 0, "bomb").explode(3.0, true).hurtsCaster().flight(Flight::resting))
+            .delays(24, 0).uses(4)
             .desc("Rolls and bounces, then explodes"));
     public static final SpellDef CHAINSAW = reg(SpellDef.bolt("chainsaw", "Chainsaw", 1,
             new BoltParams(0.7, 2, 3.0, 0.0, 0, "saw").effect(BoltParams.Effect.DIG, 0.6)).resetCastDelay()
@@ -113,6 +114,71 @@ public final class Spells {
             "arcane_orb_trigger", "Arcane Orb with Trigger", 48));
     public static final SpellDef ARCANE_ORB_TIMER = reg(ARCANE_ORB.with(TriggerKind.TIMER, 1,
             "arcane_orb_timer", "Arcane Orb with Timer", 48));
+
+    // ---- Second batch: things that lie, fall and go off ----
+    public static final SpellDef BLAST_STICK = reg(SpellDef.bolt("blast_stick", "Blast Stick", 45,
+            new BoltParams(1.0, 26, 0.0, 0.04, 0, "stick").explode(2.5, true).hurtsCaster().flight(Flight::resting))
+            .delays(12, 0).uses(14).desc("Thrown further than a bomb, and quicker to go off"));
+    public static final SpellDef GLIMMER_CHARGE = reg(SpellDef.bolt("glimmer_charge", "Glimmer Charge", 60,
+            new BoltParams(1.0, 26, 0.0, 0.04, 0, "glimmer").explode(1.6, true).hurtsCaster().flight(Flight::resting)
+                    .shards(10, new BoltParams(0.8, 16, 6.0, 0.01, 0, "glimmer").bounce(1).flight(f -> f.accel(0.95))))
+            .delays(12, 0).uses(14).desc("Bursts into a shower of glowing slivers"));
+    public static final SpellDef PRESSURE_CRYSTAL = reg(SpellDef.bolt("pressure_crystal", "Pressure Crystal", 20,
+            new BoltParams(0.6, 1200, 0.0, 0.04, 0, "crystal").explode(3.0, true).hurtsCaster().flight(Flight::resting)
+                    .area(Area.Kind.TRIP, 2.2, 4, 0.0)).delays(8, 0).uses(14)
+            .desc("Lies in wait and explodes when anyone comes near, you too"));
+    public static final SpellDef PRESSURE_CRYSTAL_END = reg(PRESSURE_CRYSTAL.with(TriggerKind.END, 1,
+            "pressure_crystal_end", "Pressure Crystal with End Trigger", 24));
+    public static final SpellDef SLEEPING_CRYSTAL = reg(SpellDef.bolt("sleeping_crystal", "Sleeping Crystal", 20,
+            new BoltParams(0.6, 2400, 0.0, 0.04, 0, "sleeper").explode(3.3, true).hurtsCaster().flight(Flight::resting)
+                    .area(Area.Kind.DORMANT, 0.0, 4, 0.0)).delays(8, 0).uses(18)
+            .desc("Explodes only when another blast or a Wake-up Call reaches it"));
+    public static final SpellDef SLEEPING_CRYSTAL_END = reg(SLEEPING_CRYSTAL.with(TriggerKind.END, 1,
+            "sleeping_crystal_end", "Sleeping Crystal with End Trigger", 24));
+    public static final SpellDef WAKE_UP_CALL = reg(SpellDef.bolt("wake_up_call", "Wake-up Call", 40,
+            new BoltParams(0.0, 2, 0.0, 0.0, 0, "glimmer").effect(BoltParams.Effect.DETONATE, 24.0)
+                    .flight(Flight::ghostly)).desc("Sets off every crystal of yours nearby"));
+    public static final SpellDef COMET_DART = reg(SpellDef.bolt("comet_dart", "Comet Dart", 65,
+            new BoltParams(0.25, 110, 25.0, 0.0, 0, "comet").explode(2.0, true).hurtsCaster()
+                    .flight(f -> f.accel(1.06).knockback(0.6))).delays(18, 0).uses(10)
+            .desc("Starts slow, ends fast, explodes"));
+    public static final SpellDef COMET = reg(SpellDef.bolt("comet", "Comet", 88,
+            new BoltParams(0.25, 110, 32.0, 0.0, 0, "comet").explode(3.2, true).hurtsCaster()
+                    .flight(f -> f.accel(1.06).size(0.15).knockback(0.8))).delays(27, 0).uses(8)
+            .desc("A larger Comet Dart"));
+    public static final SpellDef GREAT_COMET = reg(SpellDef.bolt("great_comet", "Great Comet", 118,
+            new BoltParams(0.25, 110, 40.0, 0.0, 0, "comet").explode(4.2, true).hurtsCaster()
+                    .flight(f -> f.accel(1.06).size(0.3).knockback(1.0))).delays(36, 0).uses(6)
+            .desc("The largest of the comets. Keep your distance"));
+    public static final SpellDef GREAT_FIRE_BOLT = reg(SpellDef.bolt("great_fire_bolt", "Great Fire Bolt", 75,
+            new BoltParams(1.1, 70, 14.0, 0.02, 6, "flame").bounce(2).explode(2.6, true).hurtsCaster()
+                    .flight(f -> f.size(0.15).knockback(0.4))).delays(15, 0).uses(20)
+            .desc("A fire bolt that bounces and explodes"));
+    public static final SpellDef VAST_FIRE_BOLT = reg(SpellDef.bolt("vast_fire_bolt", "Vast Fire Bolt", 95,
+            new BoltParams(1.1, 70, 20.0, 0.02, 8, "flame").bounce(2).explode(3.6, true).hurtsCaster()
+                    .flight(f -> f.size(0.3).knockback(0.6))).delays(24, 0).uses(16)
+            .desc("The largest fire bolt"));
+    public static final SpellDef EMBER_DROP = reg(SpellDef.bolt("ember_drop", "Ember Drop", 70,
+            new BoltParams(0.3, 100, 16.0, 0.045, 6, "flame").explode(2.8, true).hurtsCaster()
+                    .flight(f -> f.size(0.2))).delays(14, 0).uses(30)
+            .desc("Drops almost at your feet: made for ledges"));
+    public static final SpellDef RISING_FLAME = reg(SpellDef.bolt("rising_flame", "Rising Flame", 45,
+            new BoltParams(1.1, 60, 11.0, -0.025, 5, "flame").bounce(3).explode(1.6, true).hurtsCaster())
+            .delays(10, 0).uses(24).desc("A fire bolt that falls upward"));
+    public static final SpellDef EMBER_FLASK = reg(SpellDef.bolt("ember_flask", "Ember Flask", 10,
+            new BoltParams(0.55, 30, 4.0, 0.02, 5, "flame").explode(0.9, true).hurtsCaster())
+            .desc("A short toss of fire that catches where it lands"));
+    public static final SpellDef FALLING_STAR = reg(SpellDef.bolt("falling_star", "Falling Star", 140,
+            new BoltParams(0.8, 80, 30.0, 0.01, 8, "star").explode(4.6, true)
+                    .flight(f -> f.size(0.6).knockback(1.2))).delays(20, 0).uses(10)
+            .desc("A burning rock the size of a cart"));
+    public static final SpellDef HALLOWED_BOMB = reg(SpellDef.bolt("hallowed_bomb", "Hallowed Bomb", 280,
+            new BoltParams(0.5, 60, 0.0, 0.04, 0, "hallowed").explode(6.2, true).hurtsCaster().flight(Flight::resting))
+            .delays(14, 27).uses(2).desc("Run"));
+    public static final SpellDef CATACLYSM = reg(SpellDef.bolt("cataclysm", "Cataclysm", 200,
+            new BoltParams(0.7, 120, 60.0, 0.0, 10, "star").explode(7.0, true).hurtsCaster()
+                    .flight(f -> f.size(0.4).knockback(1.5))).delays(7, 200).uses(1)
+            .desc("One shot. Nothing near it stays"));
 
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,

@@ -10,7 +10,11 @@ import java.util.function.BiConsumer;
 final class SpellListSelfTest {
 
     /** Every spell whose blast also hurts whoever cast it, in registry order. */
-    static final List<String> HURT_THEIR_CASTER = List.of("fire_bolt", "bomb", "fire_bolt_trigger");
+    static final List<String> HURT_THEIR_CASTER = List.of(
+            "fire_bolt", "bomb", "fire_bolt_trigger", "blast_stick", "glimmer_charge", "pressure_crystal",
+            "pressure_crystal_end", "sleeping_crystal", "sleeping_crystal_end", "comet_dart", "comet",
+            "great_comet", "great_fire_bolt", "vast_fire_bolt", "ember_drop", "rising_flame", "ember_flask",
+            "hallowed_bomb", "cataclysm");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
@@ -49,6 +53,15 @@ final class SpellListSelfTest {
                     && pair[0].trigger() == TriggerKind.NONE, "list: " + pair[1].id() + " is its plain spell plus a trigger");
         }
 
+        // Only what lies on the ground can wait there or be kicked, and what waits says so in one place.
+        List<String> restless = bolts.stream().filter(d -> d.bolt().area().waits() && !d.bolt().flight().rests())
+                .map(SpellDef::id).toList();
+        check.accept(restless.isEmpty(), "list: what lies in wait comes to rest first: " + restless);
+        check.accept(bolts.stream().filter(d -> d.bolt().explosion() > 2.7).allMatch(SpellDef::limited),
+                "list: every blast larger than a fire bolt's has limited uses");
+        check.accept(Spells.GLIMMER_CHARGE.bolt().shards().count() == 10
+                && Spells.GLIMMER_CHARGE.bolt().bounce(1).shards() != null, "list: changing a bolt keeps its shards");
+
         // The twin trigger carries the next two spells, and they are one payload.
         StaffStats staff = StaffTier.ADEPT.stats();
         ShotResult twin = Shot.fire(staff, Spells.deck(List.of("spark_bolt_twin", "crackle", "gust", "quarrel")),
@@ -57,8 +70,9 @@ final class SpellListSelfTest {
                 .toList().equals(List.of("crackle", "gust")) && twin.next().pos() == 3, "list: a twin trigger draws two");
 
         // Changing one thing about a flight leaves the rest alone.
-        Flight f = Flight.PLAIN.accel(0.9).pierce(2).size(0.4).volley(3, 9.0).rehit(5).knockback(1.0).homing(0.5);
-        check.accept(f.equals(new Flight(0.9, 2, 0.4, 3, 9.0, 5, 1.0, 0.5)), "list: every change to a flight sticks: " + f);
+        Flight f = Flight.PLAIN.accel(0.9).pierce(2).size(0.4).volley(3, 9.0).rehit(5).knockback(1.0).homing(0.5)
+                .growth(0.1);
+        check.accept(f.equals(new Flight(0.9, 2, 0.4, 3, 9.0, 5, 1.0, 0.5, false, false, false, 0.1)), "list: every change to a flight sticks: " + f);
         BoltParams b = Spells.SPLINTER_VOLLEY.bolt().bounce(4).explode(1.0, false).hurtsCaster()
                 .effect(BoltParams.Effect.DIG, 1.0);
         check.accept(b.flight().count() == 3 && b.bounces() == 4, "list: changing a bolt keeps its flight");

@@ -70,6 +70,9 @@ public final class AimPreview {
             }
             Mods m = e.mods();
             double speed = BoltMotion.speed(p, m);
+            if (speed < 0.01) {
+                continue; // it stays where it is cast
+            }
             int life = BoltMotion.lifetime(p, m);
             String key = speed + "/" + life + "/" + p.gravity() + "/" + p.flight().accel() + "/" + BoltMotion.bounces(p, m);
             if (drawn.contains(key)) {
@@ -94,7 +97,7 @@ public final class AimPreview {
             Vec3 to = pos.add(vel);
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
-            boolean blocked = hit.getType() != HitResult.Type.MISS;
+            boolean blocked = !p.flight().ghost() && hit.getType() != HitResult.Type.MISS;
             Vec3 end = blocked ? hit.getLocation() : to;
             Vec3 seg = end.subtract(pos);
             double len = seg.length();

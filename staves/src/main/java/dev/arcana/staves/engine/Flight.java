@@ -11,41 +11,70 @@ package dev.arcana.staves.engine;
  * @param rehit     ticks until it can hurt the same creature again (0 = never)
  * @param knockback push on what it hits (0.5 is about one level of vanilla Knockback)
  * @param homing    how strongly it turns toward the nearest foe
+ * @param rests     it is a thing, not magic: it tumbles, comes to rest on the ground, can be kicked, and touches nobody
+ * @param ghost     flies through blocks and creatures alike; what it does, its {@link Area} does
+ * @param instant   lives its whole life in the tick it's cast, like a flash of lightning
+ * @param growth    blocks added to its size every tick
  */
 public record Flight(double accel, int pierce, double size, int count, double fanDeg, int rehit, double knockback,
-                     double homing) {
+                     double homing, boolean rests, boolean ghost, boolean instant, double growth) {
 
     /** {@link #pierce} of a bolt that no creature stops. */
     public static final int ENDLESS = 1000;
 
-    public static final Flight PLAIN = new Flight(1.0, 0, 0.0, 1, 0.0, 0, 0.0, 0.0);
+    public static final Flight PLAIN = new Flight(1.0, 0, 0.0, 1, 0.0, 0, 0.0, 0.0, false, false,
+            false, 0.0);
 
     public Flight accel(double perTick) {
-        return new Flight(perTick, pierce, size, count, fanDeg, rehit, knockback, homing);
+        return new Flight(perTick, pierce, size, count, fanDeg, rehit, knockback, homing, rests, ghost, instant,
+                growth);
     }
 
     public Flight pierce(int creatures) {
-        return new Flight(accel, creatures, size, count, fanDeg, rehit, knockback, homing);
+        return new Flight(accel, creatures, size, count, fanDeg, rehit, knockback, homing, rests, ghost, instant,
+                growth);
     }
 
     public Flight size(double blocks) {
-        return new Flight(accel, pierce, blocks, count, fanDeg, rehit, knockback, homing);
+        return new Flight(accel, pierce, blocks, count, fanDeg, rehit, knockback, homing, rests, ghost, instant,
+                growth);
+    }
+
+    public Flight rehit(int ticks) {
+        return new Flight(accel, pierce, size, count, fanDeg, ticks, knockback, homing, rests, ghost, instant,
+                growth);
+    }
+
+    public Flight knockback(double push) {
+        return new Flight(accel, pierce, size, count, fanDeg, rehit, push, homing, rests, ghost, instant, growth);
+    }
+
+    public Flight homing(double strength) {
+        return new Flight(accel, pierce, size, count, fanDeg, rehit, knockback, strength, rests, ghost, instant,
+                growth);
+    }
+
+    public Flight growth(double perTick) {
+        return new Flight(accel, pierce, size, count, fanDeg, rehit, knockback, homing, rests, ghost, instant,
+                perTick);
     }
 
     /** One cast makes {@code bolts} bolts, each somewhere in a cone of {@code degrees}. */
     public Flight volley(int bolts, double degrees) {
-        return new Flight(accel, pierce, size, bolts, degrees, rehit, knockback, homing);
+        return new Flight(accel, pierce, size, bolts, degrees, rehit, knockback, homing, rests, ghost, instant,
+                growth);
     }
 
-    public Flight rehit(int ticks) {
-        return new Flight(accel, pierce, size, count, fanDeg, ticks, knockback, homing);
+    public Flight resting() {
+        return new Flight(accel, pierce, size, count, fanDeg, rehit, knockback, homing, true, ghost, instant, growth);
     }
 
-    public Flight knockback(double push) {
-        return new Flight(accel, pierce, size, count, fanDeg, rehit, push, homing);
+    public Flight ghostly() {
+        return new Flight(accel, ENDLESS, size, count, fanDeg, rehit, knockback, homing, rests, true, instant,
+                growth);
     }
 
-    public Flight homing(double strength) {
-        return new Flight(accel, pierce, size, count, fanDeg, rehit, knockback, strength);
+    public Flight atOnce() {
+        return new Flight(accel, pierce, size, count, fanDeg, rehit, knockback, homing, rests, ghost, true, growth);
     }
 }
