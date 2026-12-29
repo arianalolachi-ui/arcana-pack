@@ -2,8 +2,6 @@
 .gradle/
 build/
 run/
-# ... which is the game's folder; a Java package called run is source
-!/*/src/**/run/
 out/
 *.log
 # ...but never skip source code: a Java package may be called run, build or out.

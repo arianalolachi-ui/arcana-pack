@@ -3,6 +3,7 @@ package dev.arcana.world;
 import dev.arcana.world.command.DescentCommands;
 import dev.arcana.world.gen.DescentGenerator;
 import dev.arcana.world.registry.WorldBlocks;
+import dev.arcana.world.registry.WorldComponents;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
 import dev.arcana.world.rest.Hearts;
@@ -32,6 +33,7 @@ public class ArcanaWorld implements ModInitializer {
     @Override
     public void onInitialize() {
         WorldBlocks.init();
+        WorldComponents.init();
         WorldItems.init();
         WorldEntities.init();
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);

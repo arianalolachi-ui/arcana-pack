@@ -28,6 +28,7 @@ import net.minecraft.server.permissions.Permissions;
  * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
  * /descent portal &lt;n&gt;       beside a layer's way down
  * /descent rest &lt;n&gt;         into the rest room below a layer
+ * /descent staff &lt;n&gt;        beside the first staff lying in a layer
  * </pre>
  */
 public final class DescentCommands {
@@ -47,7 +48,8 @@ public final class DescentCommands {
                 .then(Commands.literal("info").executes(DescentCommands::info))
                 .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
-                .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest)))));
+                .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
+                .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff)))));
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> number() {
@@ -76,6 +78,12 @@ public final class DescentCommands {
     private static void toPortal(ServerPlayer player, int index) {
         Spot portal = Runs.plan(player.level().getServer()).layer(index).portals().getFirst();
         Runs.move(player, portal.x() - 2, portal.y(), portal.z());
+    }
+
+    private static void toStaff(ServerPlayer player, int index) {
+        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+                .filter(s -> s.kind() == Spot.Kind.STAFF).findFirst()
+                .ifPresent(s -> Runs.move(player, s.x() - 2, s.y() - 1, s.z()));
     }
 
     private static int startNew(CommandContext<CommandSourceStack> ctx) {

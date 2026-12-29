@@ -15,6 +15,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
 | `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
+| `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
@@ -123,6 +124,23 @@ that left click casts, put the staff away to take a perk: right-click only aims 
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
 world.
+
+### The descent
+
+`./gradlew :world:runClient` starts the dev client with all mods. Make a new world (one made before this mod has no
+descent) with commands allowed:
+
+```
+/descent new            start a run with everyone who is online; takes everything they carry
+/descent join           back to the current run, at the last rest room anyone reached
+/descent info           its seed and progress
+/descent layer 1, staff 1, portal 1, rest 1     for testing: to the top of a layer, a staff in it, its way down, its rest room
+```
+Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
+Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is.
+
+`./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
+top to bottom in a headless world.
 
 ## What has been verified
 

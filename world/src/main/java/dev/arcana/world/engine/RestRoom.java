@@ -31,6 +31,16 @@ public record RestRoom(int layer) {
 
     private static final int WALL = 3;
 
+    /** x of a column of the shop. */
+    public static int shopX(int column) {
+        return SHOP_X0 + 1 + 4 * column;
+    }
+
+    /** z of a row of the shop; the back row (1) stands one block higher. */
+    public static int shopZ(int row) {
+        return SHOP_Z - 2 * row;
+    }
+
     /** First free y above the hall's floor. */
     public int floor() {
         return Descent.restBottom(layer) + 10;

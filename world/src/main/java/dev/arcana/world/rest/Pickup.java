@@ -1,9 +1,9 @@
 package dev.arcana.world.rest;
 
-import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.world.registry.WorldEntities;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
@@ -28,21 +28,25 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Something that floats in a rest room until it is taken. The heart and the spell font work by walking into them, as in
- * Noita; in co-op each player gets their own, so they are there or gone per player.
+ * Something that floats until it is taken. The heart and the spell font of a rest room work by walking into them, as in
+ * Noita; in co-op each player gets their own, so they are there or gone per player. Staffs and spells are there once and
+ * taken with the use key, bought or found.
  */
 public final class Pickup extends Entity {
 
     public enum Kind {
         /** Heals to full and raises the maximum a little. */
         HEART,
-        /** Fills every staff the player carries. */
-        FONT
+        /** Gives every spell with limited uses all of them back. */
+        FONT,
+        /** A staff or a spell, taken with the use key by whoever comes first; in a shop, for its price. */
+        THING
     }
 
     public static final float SIZE = 0.6F;
@@ -51,12 +55,34 @@ public final class Pickup extends Entity {
             SynchedEntityData.defineId(Pickup.class, EntityDataSerializers.ITEM_STACK);
 
     private Kind kind = Kind.HEART;
+    private int price;
     private final Set<UUID> goneFor = new HashSet<>();
 
     public Pickup(EntityType<? extends Pickup> type, Level level) {
         super(type, level);
         noPhysics = true;
         setNoGravity(true);
+    }
+
+    /** A staff lying in the caves. */
+    public static Pickup found(ServerLevel level, ItemStack stack, Vec3 at) {
+        Pickup p = create(level, Kind.THING, stack, at);
+        p.setPos(at.add(0, 0.25, 0));
+        p.setCustomName(title(stack));
+        return p;
+    }
+
+    static Pickup forSale(ServerLevel level, ItemStack stack, int price, boolean sale, Vec3 at) {
+        Pickup p = found(level, stack, at);
+        p.price = price;
+        p.setCustomName(Component.empty().append(title(stack)).append(": ")
+                .append(Component.literal(price + " gold" + (sale ? ", half price" : ""))
+                        .withStyle(sale ? ChatFormatting.GREEN : ChatFormatting.GOLD)));
+        return p;
+    }
+
+    private static Component title(ItemStack stack) {
+        return stack.getItem() instanceof StaffItem ? Goods.staffLine(stack) : stack.getHoverName();
     }
 
     static Pickup create(ServerLevel level, Kind kind, ItemStack stack, Vec3 at) {
@@ -71,6 +97,10 @@ public final class Pickup extends Entity {
         return kind;
     }
 
+    public int price() {
+        return price;
+    }
+
     /** What it looks like. */
     public ItemStack stack() {
         return entityData.get(STACK);
@@ -83,7 +113,7 @@ public final class Pickup extends Entity {
     @Override
     public void tick() {
         // It hangs still: none of what Entity.tick does is needed.
-        if (level() instanceof ServerLevel level) {
+        if (kind != Kind.THING && level() instanceof ServerLevel level) {
             for (ServerPlayer player : level.players()) {
                 if (player.isAlive() && !player.isSpectator() && !isGoneFor(player)
                         && player.getBoundingBox().getCenter().distanceToSqr(getBoundingBox().getCenter()) < TOUCH * TOUCH) {
@@ -100,9 +130,10 @@ public final class Pickup extends Entity {
                 player.sendOverlayMessage(Component.literal("Healed, and you can take a little more from now on."));
             }
             case FONT -> {
-                fillStaffs(player);
-                player.sendOverlayMessage(Component.literal("Your staffs are full again."));
+                refillSpells(player);
+                player.sendOverlayMessage(Component.literal("Your spells have all their uses again."));
             }
+            case THING -> throw new IllegalStateException();
         }
         ServerLevel level = player.level();
         level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + SIZE / 2, getZ(), 24, 0.3, 0.3, 0.3, 0.06);
@@ -112,20 +143,52 @@ public final class Pickup extends Entity {
         player.connection.send(new ClientboundRemoveEntitiesPacket(getId()));
     }
 
-    /** All mana back and no waiting. Limited spell uses are filled here too once staves has them. */
-    private static void fillStaffs(ServerPlayer player) {
+    /** As Noita's spell refresher: uses only, not mana. */
+    private static void refillSpells(ServerPlayer player) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof StaffItem) {
-                StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-                stack.set(ModComponents.STAFF_DATA, data.reset().withMana(StaffData.FULL, 0L));
+                StaffStack.refreshSpells(stack);
             }
         }
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
-        return InteractionResult.PASS;
+        // The client doesn't know the kind, but only a thing can be aimed at.
+        if (player instanceof ServerPlayer taker && kind == Kind.THING) {
+            return takeThing(taker) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Bought or picked up. With no room to spare it changes places with what the player holds, as in Noita. */
+    private boolean takeThing(ServerPlayer player) {
+        if (isRemoved()) {
+            return false;
+        }
+        if (!Purse.pay(player, price)) {
+            player.sendOverlayMessage(Component.literal("You don't have " + price + " gold."));
+            return false;
+        }
+        ItemStack thing = stack().copy();
+        ItemStack held = player.getMainHandItem();
+        if (player.getInventory().getFreeSlot() < 0) {
+            level().addFreshEntity(found(player.level(), held.copy(), position().subtract(0, 0.25, 0)));
+            player.setItemInHand(InteractionHand.MAIN_HAND, thing);
+        } else {
+            player.getInventory().add(thing);
+        }
+        player.sendOverlayMessage(Component.empty().append(title(stack()))
+                .append(price > 0 && !Purse.HAS_GOLD ? ". Free until there is gold." : ""));
+        level().playSound(null, blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
+        discard();
+        return true;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return level().isClientSide() ? hasCustomName() : kind == Kind.THING;
     }
 
     @Override
@@ -161,7 +224,9 @@ public final class Pickup extends Entity {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         entityData.set(STACK, in.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
-        kind = in.getStringOr("kind", "").equals(Kind.FONT.name()) ? Kind.FONT : Kind.HEART;
+        String name = in.getStringOr("kind", "");
+        kind = Arrays.stream(Kind.values()).filter(k -> k.name().equals(name)).findFirst().orElse(Kind.THING);
+        price = in.getIntOr("price", 0);
         goneFor.clear();
         in.read("gone_for", UUIDUtil.CODEC_SET).ifPresent(goneFor::addAll);
     }
@@ -172,6 +237,7 @@ public final class Pickup extends Entity {
             out.store("item", ItemStack.CODEC, stack());
         }
         out.putString("kind", kind.name());
+        out.putInt("price", price);
         out.store("gone_for", UUIDUtil.CODEC_SET, goneFor);
     }
 }

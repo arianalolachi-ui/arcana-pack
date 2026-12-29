@@ -14,6 +14,17 @@ wait 60
 shot 02_first_layer
 look 90 10
 shot 03_first_layer_other_way
+cmd descent staff 1
+wait 40
+look -90 25
+wait 5
+shot 03b_staff_on_pedestal
+key use
+wait 10
+shot 03c_staff_taken
+key open_staff
+wait 5
+shot 03d_no_editing_here
 cmd descent portal 1
 wait 40
 look -90 35
@@ -28,15 +39,34 @@ cmd damage @s 60
 wait 15
 shot 05b_hurt
 hold forward
-wait 46
+wait 70
 release forward
 wait 10
 shot 05c_heart_and_font_taken
 hold forward
-wait 125
+wait 70
+release forward
+look 180 5
+wait 5
+shot 05d_shop
+hold forward
+wait 16
+release forward
+wait 5
+shot 05e_aim_at_goods
+key use
+wait 10
+shot 05f_bought
+key open_staff
+wait 10
+shot 05g_staff_screen
+escape
+look -90 0
+hold forward
+wait 78
 release forward
 wait 10
-shot 05d_altar
+shot 05h_altar
 cmd descent layer 2
 wait 60
 shot 06_second_layer

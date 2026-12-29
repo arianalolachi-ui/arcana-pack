@@ -284,6 +284,18 @@ def main():
                    {"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_world:item/{name}"}})
         write_json(ASSETS / f"items/{name}.json",
                    {"model": {"type": "minecraft:model", "model": f"arcana_world:item/{name}"}})
+    # Spell items show the icons of the staves mod: run this again when it has new spells.
+    write_json(ASSETS.parent / "minecraft/atlases/items.json",
+               {"sources": [{"type": "minecraft:directory", "source": "gui/sprites/spell", "prefix": "spell/"}]})
+    icons = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell"
+    spells = sorted(p.stem for p in icons.glob("*.png"))
+    for spell in spells:
+        write_json(ASSETS / f"models/item/spell/{spell}.json",
+                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_staves:spell/{spell}"}})
+    model = lambda name: {"type": "minecraft:model", "model": f"arcana_world:item/{name}"}
+    write_json(ASSETS / "items/spell.json", {"model": {
+        "type": "minecraft:select", "property": "minecraft:component", "component": "arcana_world:spell",
+        "cases": [{"when": s, "model": model(f"spell/{s}")} for s in spells], "fallback": model("spell_font")}})
     lang = {f"block.arcana_world.{k}": v for k, v in NAMES.items()}
     lang.update(EXTRA_NAMES)
     write_json(ASSETS / "lang/en_us.json", lang)
@@ -302,6 +314,7 @@ def main():
 # Names of things that aren't blocks.
 EXTRA_NAMES = {
     "item.arcana_world.life_heart": "Heart of the Room",
+    "item.arcana_world.spell": "Spell",
     "item.arcana_world.spell_font": "Spell Font",
     "entity.arcana_world.pickup": "Find",
     "biome.arcana_world.descent": "The Descent",
