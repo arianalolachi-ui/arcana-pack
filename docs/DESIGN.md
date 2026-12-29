@@ -110,7 +110,7 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
 
 ## 3b. Enemy and health rules (player health is in the game, enemies are not yet)
 
-`bestiary/` has its own pure-Java `engine/` with a self-test (160 checks, `./gradlew :bestiary:engineSelfTest`). The
+`bestiary/` has its own pure-Java `engine/` with a self-test (198 checks, `./gradlew :bestiary:engineSelfTest`). The
 shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 
 - **One health scale** (`Health`, `Resistances`): a player has 100, and staff damage is already on the same scale (a
@@ -128,6 +128,8 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   - Every hit of our own lands, on players and on enemies, so all bolts of a burst count. Minecraft's own damage keeps
     the game's half second of protection: fire, lava and cactus hurt every tick and rely on it.
   - No hunger either (section 9): the food level stays full, so players can always sprint.
+  - Burning goes on for 2 s after leaving the flames, not Minecraft's 8 s, which would take 40 points
+    (`PlayerRules.BURNING_TIME`). Noita's burning is about as short.
   - The bar (`client/HealthHud`) is in the top right corner like Noita's, above the staff's mana, with the number next
     to it. A hit's loss stays pale for a moment, and the frame blinks red at 33 or less. Hearts and food are hidden.
   - **Off switch for tests:** `/gamerule arcana_bestiary:player_health false` gives Minecraft's health, hunger and
@@ -141,11 +143,26 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   and in range, a blow before a lunge or shot. Stepping back during the wind-up dodges a blow; a shot goes off anyway.
   Shooters keep walking closer between shots. It looks around only every 10 ticks, so each enemy costs at most two
   line-of-sight checks a second.
+- **Enemy shots** (`combat/`, rules in `EnemyShot`), built like a staff's bolts: simulated on the server, not entities,
+  at most 200 in the air, one block ray and one entity search each per tick. One small packet per player per tick
+  lists the shots within 64 blocks, and the client draws them moving smoothly (`client/ShotParticles`).
+  - A bomb is lobbed, bounces, rolls and goes off after 1.2 s; until then it touches nobody. Pellets fly straight and
+    glance off a surface once if they come in at 25 degrees or less. A fireball is lobbed and bursts on anything, water
+    included, or when its time is up. All three follow the settings in Noita's shot files.
+  - They pass members of the shooter's own **herd** (`Herd`) and hit everyone else; explosions hurt everyone, except
+    that a fireball's spares whoever threw it. Noita's shots work the same way (`friendly_fire`,
+    `explosion_dont_damage_shooter` in `component_documentation.txt`).
+  - Explosions use Minecraft's own (blocks, push, picture) with our damage and our list of what breaks: a bomb digs up
+    to deepslate, a fireball only earth, sand and the like. `/gamerule mob_griefing false` keeps blocks whole.
+  - The four damage types (`arcana_bestiary:enemy_blow`, `enemy_shot`, `enemy_fire`, `enemy_blast`) are the same on
+    every difficulty and go through armour. `EnemyDamage.FromShot` tells other mods which shot it was.
 - **Our guesses, because Noita decides them in its compiled engine:** how long an enemy runs away (2 to 4 s) and
   remembers a target it can't see (5 s); that fleeing cancels an attack being wound up; that stepping back dodges
   a blow; that the alert pause comes before the chase; and walking speeds. Noita's settings suggest all five move at less than half the player's speed;
   ours are somewhat faster, since a player in 3D gets away more easily.
-- **Not in yet:** fights between enemy groups, eating corpses, and how blast damage falls off with distance.
+- **Also a guess:** blast damage falls off evenly from the centre to nothing at the edge, measured to the nearest point
+  of the body.
+- **Not in yet:** eating corpses.
 
 ## 4. Staff models and skins
 
