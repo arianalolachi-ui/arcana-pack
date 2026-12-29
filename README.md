@@ -61,8 +61,9 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 Hold a staff and press **I** for the staff screen. Its stats (slots, mana, mana charge, cast delay, recharge,
 spread) are on the left, its row of spell slots on the right, and every spell below. Click a spell and then a slot,
 or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
-it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. For
-now the spell list is unlimited; later phases limit it to spells you have found.
+it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. The list
+has a tab for each kind, a search box and a scroll bar (mouse wheel or drag). For now it is unlimited; later phases
+limit it to spells you have found.
 
 Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
 left to top right. A smooth white line follows the staff's crystal. Other players see the same swing and line.
@@ -219,7 +220,9 @@ left-handed and from the front (`docs/swing-line.jpg`; a second player watching 
 spells and use counts in the staff screen and the HUD.
 The same day `found_staffs.txt` showed staffs from the generator (`/staff find`): their stats, spells and always-cast
 spells in the screen and the HUD, the purple name of rare ones, one shot of each, and a second one going into the
-inventory. The engine self-test has 291 checks, `:staves:runLoadCheck` 31 in-world tests.
+inventory. `staff_screen.txt` showed the spell list with 148 spells: tabs by kind, search, the scroll bar dragged and
+the list at its end, tooltips that hide no spell, at GUI scales 1 to 3 and in the smallest window (320 x 240).
+The engine self-test has 308 checks, `:staves:runLoadCheck` 31 in-world tests.
 
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label

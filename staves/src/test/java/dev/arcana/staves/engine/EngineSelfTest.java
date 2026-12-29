@@ -691,6 +691,20 @@ public final class EngineSelfTest {
         check(strict.usesSpent().equals(List.of(0)), "uses: except for spells that stay limited");
     }
 
+    /** The staff screen's list. */
+    private static void spellSearch() {
+        check(Spells.matching(null, "").size() == Spells.all().size(), "list: everything without a filter");
+        int byKind = 0;
+        for (SpellKind kind : SpellKind.values()) {
+            byKind += Spells.matching(kind, " ").size();
+        }
+        check(byKind == Spells.all().size(), "list: every spell is in one group");
+        check(Spells.matching(null, "BOLT spark").contains(Spells.SPARK_BOLT), "list: any case, words in any order");
+        check(Spells.matching(SpellKind.MODIFIER, "spark bolt").stream().noneMatch(d -> d == Spells.SPARK_BOLT),
+                "list: search stays inside the group");
+        check(Spells.matching(null, "no such spell").isEmpty(), "list: nothing found");
+    }
+
     /** Staffs found in the world (Noita: generate_gun). */
     private static void foundStaffs() {
         int n = 4000, levels = StaffGenerator.MAX_LEVEL;
@@ -1399,6 +1413,7 @@ public final class EngineSelfTest {
         alwaysCast();
         limitedUses();
         foundStaffs();
+        spellSearch();
         SpellListSelfTest.run(EngineSelfTest::check);
         formations();
         numberModifiers();
