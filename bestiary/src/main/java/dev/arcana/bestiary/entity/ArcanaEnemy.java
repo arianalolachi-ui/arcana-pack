@@ -64,6 +64,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private static final double LUNGE_MAX = 1.15;
     private static final double LUNGE_UP = 0.36;
 
+    /** How far a bomb still rolls after it lands. */
+    private static final double BOMB_ROLL = 1.3;
+
     private final EnemyType kind;
     private final SplittableRandom dice;
     private final Brain mind;
@@ -288,7 +291,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             }
             case SHOOT -> {
                 Vec3 from = muzzle(level);
-                Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0)) : middle(prey);
+                Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0))
+                        : attack.shot() == EnemyShot.BOMB ? beforeFeet(prey) : middle(prey);
                 int shots = attack.rollShots(dice);
                 for (int i = 0; i < shots; i++) {
                     Shots.fire(this, attack.shot(), from, at);
@@ -325,6 +329,14 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 .add(right.scale(getBbWidth() * 0.45));
         HitResult wall = level.clip(new ClipContext(eye, hand, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         return wall.getType() == HitResult.Type.MISS ? hand : eye;
+    }
+
+    /** Where to throw a bomb so that it rolls up to the target: on the ground, a bit short. */
+    private Vec3 beforeFeet(LivingEntity target) {
+        Vec3 back = position().subtract(target.position());
+        double flat = back.horizontalDistance();
+        double shorter = Math.min(BOMB_ROLL, flat * 0.4) / Math.max(1.0e-3, flat);
+        return target.position().add(back.x * shorter, 0.1, back.z * shorter);
     }
 
     private static Vec3 middle(LivingEntity entity) {
