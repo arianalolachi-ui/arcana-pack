@@ -1,0 +1,119 @@
+# Perks for staves, flying and the kick that grabs.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd item replace entity @s weapon.mainhand with arcana_staves:apprentice_staff
+cmd staff set 1 spark_bolt
+cmd staff set 2 bomb
+cmd staff stat shuffle 1
+look 0 10
+wait 25
+key open_staff
+wait 15
+shot 01_staff_before
+escape
+wait 5
+cmd perk give roomy_staves
+cmd perk give brisk_staves
+cmd perk give constant_spell
+wait 5
+shot 02_staff_perks_taken
+wait 200
+cmd perk give orderly_staves
+cmd perk give endless_spells
+wait 10
+key open_staff
+wait 15
+shot 03_staff_after
+escape
+wait 5
+cmd perk give deep_well
+wait 10
+key open_staff
+wait 15
+shot 04_deep_well
+escape
+cmd perk clear
+# Flying: how high after one second, without and with the perks
+cmd tellraw @s ["height on the ground ",{"nbt":"Pos[1]","entity":"@s"}]
+hold jump
+wait 21
+cmd tellraw @s ["plain, after 1 s ",{"nbt":"Pos[1]","entity":"@s"}]
+release jump
+wait 80
+key jump 1
+wait 5
+cmd tellraw @s ["plain jump, top ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 40
+cmd perk give hasty_flight
+cmd perk give long_flight
+wait 10
+key jump 1
+wait 5
+cmd tellraw @s ["hasty jump, top ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 40
+hold jump
+wait 21
+cmd tellraw @s ["hasty, after 1 s ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 5
+shot 05_flight_perks
+wait 70
+cmd tellraw @s ["long, still rising after 4.8 s ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+shot 06_flight_still_going
+release jump
+wait 220
+cmd perk clear
+cmd perk give stinging_wake
+wait 100
+look 0 80
+hold forward
+hold jump
+wait 35
+shot 07_stinging_wake_below
+release forward
+release jump
+view third
+look 180 60
+wait 6
+shot 08_stinging_wake_third_person
+view first
+wait 120
+# The kick that grabs
+cmd perk clear
+cmd perk give far_grasp
+look 0 5
+wait 40
+cmd summon minecraft:item ~1 ~1 ~8 {Item:{id:"minecraft:apple",count:1},PickupDelay:32767}
+cmd summon minecraft:item ~ ~1 ~7 {Item:{id:"arcana_staves:master_staff",count:1},PickupDelay:32767}
+wait 15
+look 0 12
+wait 2
+shot 09_grasp_before
+key kick
+wait 25
+shot 10_grasp_holds
+look 60 -10
+wait 15
+shot 11_grasp_holds_turned
+key kick
+wait 6
+shot 12_grasp_thrown
+# A lit bomb of your own: catch it and send it off
+cmd staff clear
+cmd staff set 1 bomb
+cmd staff refill
+look 0 0
+wait 40
+key use
+wait 6
+key kick
+wait 20
+shot 13_grasp_bomb
+look 90 -20
+wait 10
+key kick
+wait 12
+shot 14_grasp_bomb_thrown

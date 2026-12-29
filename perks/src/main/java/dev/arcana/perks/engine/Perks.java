@@ -44,6 +44,20 @@ public final class Perks {
     public static final Perk COPYCAT_SPIRIT = reg(Perk.stacking("copycat_spirit", "Copycat Spirit",
             "A grumpy spirit floats beside you. When you cast, it repeats a spell it saw."));
 
+    // ---- Your staves (StaffTuning) ----
+    public static final Perk DEEP_WELL = reg(Perk.stacking("deep_well", "Deep Well",
+            "The staff in your hand gets far more mana, but loses half its slots.").once());
+    public static final Perk BRISK_STAVES = reg(Perk.stacking("brisk_staves", "Brisk Staves",
+            "The staves you carry cast and recharge faster.").once());
+    public static final Perk ROOMY_STAVES = reg(Perk.stacking("roomy_staves", "Roomy Staves",
+            "The staves you carry get one to three more slots.").once());
+    public static final Perk CONSTANT_SPELL = reg(Perk.stacking("constant_spell", "Constant Spell",
+            "The staff in your hand adds a random spell to every shot, for free.").once());
+    public static final Perk ORDERLY_STAVES = reg(Perk.single("orderly_staves", "Orderly Staves",
+            "No staff shuffles its spells any more.").forEveryone());
+    public static final Perk ENDLESS_SPELLS = reg(Perk.single("endless_spells", "Endless Spells",
+            "Spells no longer run out of uses, except a few of the strongest.").forEveryone());
+
     // ---- You ----
     public static final Perk STOUT_HEART = reg(Perk.stacking("stout_heart", "Stout Heart",
             "Your maximum health grows by half.").listed(3).once());
@@ -59,6 +73,16 @@ public final class Perks {
             "You never run out of air, and water hardly slows you."));
     public static final Perk HEAVY_BOOTS = reg(Perk.stacking("heavy_boots", "Heavy Boots",
             "Your kick really hurts, and sends things flying.").listed(1));
+    public static final Perk FAR_GRASP = reg(Perk.single("far_grasp", "Far Grasp",
+            "Your kick picks up loose things from afar. Kick again to throw them."));
+    public static final Perk LONG_FLIGHT = reg(Perk.stacking("long_flight", "Long Flight",
+            "You can fly twice as long.").listed(1));
+    public static final Perk HASTY_FLIGHT = reg(Perk.stacking("hasty_flight", "Hasty Flight",
+            "You rise much faster, and fall faster too.").listed(1));
+    public static final Perk STINGING_WAKE = reg(Perk.rare("stinging_wake", "Stinging Wake",
+            "Flying leaves sparks behind that hurt whatever runs into them."));
+    public static final Perk BATTLE_LIFT = reg(Perk.single("battle_lift", "Battle Lift",
+            "Every enemy that dies near you gives back a second of flight."));
     public static final Perk OWL_EYES = reg(Perk.single("owl_eyes", "Owl Eyes",
             "The dark hides nothing from you."));
     public static final Perk STAFF_SENSE = reg(Perk.single("staff_sense", "Staff Sense",

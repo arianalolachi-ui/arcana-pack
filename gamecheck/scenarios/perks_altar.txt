@@ -1,0 +1,45 @@
+# The altar, choosing, rerolling, the icons and the perks of step 1 that can be seen.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+look 0 10
+cmd perk altar
+wait 30
+shot 01_altar
+cmd tp @s ~ ~ ~1.5 0 5
+look 0 5
+wait 10
+shot 02_aimed_at_middle_perk
+key use
+wait 10
+shot 03_taken
+cmd perk give blind_bargain
+wait 10
+shot 03b_blind_bargain
+cmd tp @s ~ ~ ~-8 0 10
+wait 100
+cmd perk altar
+wait 20
+shot 04_second_altar
+cmd perk reroll
+wait 10
+shot 05_rerolled
+cmd perk clear
+cmd perk give wider_choice 2
+cmd perk give keen_strikes 3
+cmd tp @s ~ ~ ~-12 0 10
+wait 5
+cmd perk altar
+wait 135
+shot 06_five_perks_and_icons
+cmd perk clear
+cmd perk give sightline
+cmd tp @s ~ ~ ~-20 90 0
+look 90 5
+wait 20
+shot 07_sightline
+view third
+wait 10
+shot 08_sightline_third_person
+view first

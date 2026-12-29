@@ -129,7 +129,6 @@ public final class PerkCommands {
         if (got.isEmpty()) {
             return fail(ctx, "You can't take another " + perk.name() + ".");
         }
-        PerkAltars.announce(player, got);
         say(ctx, "Got " + names(got));
         return got.size();
     }

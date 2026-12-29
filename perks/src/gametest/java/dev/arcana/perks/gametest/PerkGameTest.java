@@ -7,21 +7,26 @@ import dev.arcana.perks.engine.PerkRun;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.state.PerkManager;
+import dev.arcana.perks.state.FarGrasp;
 import dev.arcana.perks.state.RunData;
 import dev.arcana.perks.state.SearingRay;
+import dev.arcana.perks.state.StingingWake;
 import dev.arcana.perks.state.WhenHurt;
 import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.ShotRules;
 import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.staves.rules.Kick;
+import dev.arcana.staves.rules.Levitation;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,8 +46,11 @@ import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -505,6 +513,154 @@ public class PerkGameTest {
             ServerPlayer ann = players.getFirst();
             PerkManager.take(ann, Perks.BRITTLE_FURY);
             near(t, CasterRules.of(ann, false).start().damageMult(), 5, "five times the damage");
+        });
+    }
+
+    // ---- Staves ----
+
+    @GameTest
+    public void staffPerksChangeTheStaves(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ItemStack held = staff("spark_bolt", "bomb", "fire_bolt");
+            ItemStack other = staff("spark_bolt");
+            ann.getInventory().clearContent();
+            ann.getInventory().setItem(20, other);
+            ann.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            StaffStats before = StaffStack.stats(other);
+
+            PerkManager.take(ann, Perks.DEEP_WELL);
+            t.assertValueEqual(StaffStack.stats(other), before, "Deep Well with an empty hand changes nothing");
+            ann.setItemInHand(InteractionHand.MAIN_HAND, held);
+            PerkManager.take(ann, Perks.DEEP_WELL);
+            t.assertTrue(StaffStack.stats(held).manaMax() >= before.manaMax() + 100, "the staff in hand gets mana");
+            t.assertValueEqual(StaffStack.data(held).spells(), List.of("spark_bolt"), "and loses what doesn't fit");
+            t.assertValueEqual(StaffStack.stats(other), before, "the other one stays as it was");
+
+            PerkManager.take(ann, Perks.BRISK_STAVES);
+            t.assertTrue(StaffStack.stats(held).rechargeTicks() < before.rechargeTicks()
+                    && StaffStack.stats(other).rechargeTicks() < before.rechargeTicks(), "Brisk Staves: all carried ones");
+            PerkManager.take(ann, Perks.ROOMY_STAVES);
+            t.assertTrue(StaffStack.stats(held).capacity() > 1
+                    && StaffStack.stats(other).capacity() > before.capacity(), "Roomy Staves: all carried ones");
+
+            for (int i = 0; i < 6; i++) {
+                PerkManager.take(ann, Perks.CONSTANT_SPELL);
+            }
+            t.assertValueEqual(StaffStack.alwaysCast(held).size(), StaffStack.MAX_ALWAYS_CAST, "constant spells");
+            t.assertTrue(StaffStack.alwaysCast(other).isEmpty(), "only on the staff in hand");
+        });
+    }
+
+    @GameTest
+    public void worldWidePerksReachTheOtherPlayer(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.get(0);
+            ServerPlayer ben = players.get(1);
+            ItemStack shuffles = staff("spark_bolt", "bomb");
+            StaffStack.setStats(shuffles, StaffStack.stats(shuffles).withShuffle(true));
+            ben.setItemInHand(InteractionHand.MAIN_HAND, shuffles);
+            t.assertFalse(CasterRules.of(ben, true).unlimitedUses(), "limited at first");
+            PerkManager.take(ann, Perks.ORDERLY_STAVES);
+            PerkManager.take(ann, Perks.ENDLESS_SPELLS);
+            t.assertFalse(StaffStack.stats(shuffles).shuffle(), "the other player's staff stops shuffling");
+            t.assertTrue(CasterRules.of(ben, true).unlimitedUses() && CasterRules.of(ann, false).unlimitedUses(),
+                    "no limits for either");
+            PerkManager.clear(ann);
+            t.assertFalse(CasterRules.of(ben, true).unlimitedUses(), "gone with the perk");
+        });
+    }
+
+    // ---- Flying ----
+
+    @GameTest
+    public void flightPerks(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            double time = ann.getAttributeValue(Levitation.TIME);
+            double speed = ann.getAttributeValue(Levitation.SPEED);
+            double gravity = ann.getAttributeValue(Attributes.GRAVITY);
+            PerkManager.take(ann, Perks.LONG_FLIGHT);
+            PerkManager.take(ann, Perks.LONG_FLIGHT);
+            near(t, ann.getAttributeValue(Levitation.TIME), 4 * time, "two Long Flights");
+            PerkManager.take(ann, Perks.HASTY_FLIGHT);
+            near(t, ann.getAttributeValue(Levitation.SPEED), 1.6 * speed, "Hasty Flight");
+            near(t, ann.getAttributeValue(Attributes.GRAVITY) * 100, 140 * gravity, "and its weight");
+
+            PerkManager.take(ann, Perks.BATTLE_LIFT);
+            ann.snapTo(aloft(t, 60), 0, 0);
+            Levitation.of(ann).tick(ann.getAttributeValue(Levitation.TIME), false, true, true);
+            Levitation.of(ann).setSecondsLeft(2);
+            Zombie near = enemy(t, aloft(t, 60).add(0, 0, 10));
+            Zombie far = enemy(t, aloft(t, 60).add(0, 0, 40));
+            far.kill(t.getLevel());
+            near(t, Levitation.of(ann).secondsLeft(), 2, "a death far away gives nothing");
+            near.kill(t.getLevel());
+            near(t, Levitation.of(ann).secondsLeft(), 3, "one near you gives a second back");
+            PerkManager.clear(ann);
+            near(t, ann.getAttributeValue(Levitation.TIME), time, "all gone with the perks");
+        });
+    }
+
+    @GameTest
+    public void stingingWakeHurtsOnce(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.setGameMode(GameType.SURVIVAL);
+            ann.snapTo(aloft(t, 75), 0, 0);
+            ann.setOnGround(false);
+            PerkManager.take(ann, Perks.STINGING_WAKE);
+            Zombie enemy = enemy(t, aloft(t, 75));
+            int now = 3_000_000; // clear of the server's own clock, and a multiple of the gap
+            StingingWake.leave(ann, now);
+            StingingWake.tick(now + 2);
+            near(t, enemy.getHealth(), 200, "no sparks while standing around");
+            Levitation.of(ann).tick(10, true, false, true);
+            t.assertTrue(Levitation.isRising(ann), "she flies");
+            StingingWake.leave(ann, now);
+            StingingWake.tick(now + 2);
+            near(t, enemy.getHealth(), 196, "it stings");
+            enemy.damageCooldownTime = 0;
+            StingingWake.tick(now + 4);
+            near(t, enemy.getHealth(), 196, "and is used up");
+            enemy.discard();
+        });
+    }
+
+    // ---- The kick ----
+
+    @GameTest
+    public void farGraspHoldsAndThrows(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 90), 0, 0); // looking south
+            Zombie enemy = enemy(t, aloft(t, 90).add(0, 0, 1.3));
+            ItemEntity apple = new ItemEntity(t.getLevel(), ann.getX(), ann.getEyeY(), ann.getZ() + 8,
+                    new ItemStack(Items.APPLE), 0, 0, 0);
+            t.getLevel().addFreshEntity(apple);
+            PerkManager.take(ann, Perks.FAR_GRASP);
+            ann.setXRot(80);
+            Kick.land(ann);
+            near(t, enemy.getHealth(), 200, "it doesn't kick any more");
+            t.assertFalse(FarGrasp.holds(ann), "and grabs only what you look at");
+            ann.setXRot(0);
+            enemy.discard();
+            Kick.land(ann);
+            t.assertTrue(FarGrasp.holds(ann), "the apple is held");
+            FarGrasp.tick(1);
+            t.assertTrue(apple.getDeltaMovement().z < -0.5 && apple.hasPickUpDelay(), "it comes closer");
+            Kick.land(ann);
+            t.assertTrue(!FarGrasp.holds(ann) && apple.getDeltaMovement().z > 1, "the next kick throws it");
+            apple.discard();
+
+            ann.setYHeadRot(0); // the staff points where the head does, and placing a player doesn't turn it
+            t.assertTrue(CastManager.tryFire(ann, staff("bomb")), "a bomb flies");
+            Kick.land(ann);
+            t.assertTrue(FarGrasp.holds(ann), "a staff's bomb can be held as well");
+            PerkManager.clear(ann);
+            FarGrasp.tick(2);
+            t.assertFalse(FarGrasp.holds(ann), "it slips away without the perk");
+            CastManager.kickBombs(t.getLevel(), ann.position(), 5, new Vec3(0, 3, 0)); // off it goes, away from the tests
         });
     }
 
