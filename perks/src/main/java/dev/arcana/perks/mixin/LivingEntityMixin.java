@@ -2,6 +2,7 @@ package dev.arcana.perks.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.arcana.perks.engine.Perks;
+import dev.arcana.perks.state.FoePerks;
 import dev.arcana.perks.state.PerkEffects;
 import dev.arcana.perks.state.PerkManager;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,12 @@ abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "getMaxHealth", at = @At("RETURN"))
     private float arcana_perks$maxHealth(float max) {
         return PerkEffects.maxHealth((LivingEntity) (Object) this, max);
+    }
+
+    /** Unseen: what every enemy asks before it goes for someone. */
+    @ModifyReturnValue(method = "canBeSeenAsEnemy", at = @At("RETURN"))
+    private boolean arcana_perks$seen(boolean seen) {
+        return seen && !((Object) this instanceof Player player && FoePerks.isUnseen(player));
     }
 
     @ModifyReturnValue(method = "canBreatheUnderwater", at = @At("RETURN"))

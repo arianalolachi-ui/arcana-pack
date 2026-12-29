@@ -18,7 +18,8 @@ shot 03_purse_doubled
 cmd perk clear
 # Blood Price: a trick kill (fire) leaves red gold, which heals
 cmd perk give blood_price
-cmd damage @s 40 minecraft:generic
+# 8 of Minecraft's points are 40 of ours
+cmd damage @s 8 minecraft:generic
 cmd summon arcana_bestiary:shambler ~ ~ ~3 {NoAI:1b}
 wait 15
 cmd damage @e[type=arcana_bestiary:shambler,limit=1] 500 minecraft:on_fire

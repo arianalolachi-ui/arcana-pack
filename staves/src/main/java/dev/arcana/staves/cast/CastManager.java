@@ -252,6 +252,12 @@ public final class CastManager {
         }
     }
 
+    /** This caster's bolts in the air within {@code radius} of {@code at}. */
+    public static List<AirBolt> near(ServerPlayer caster, Vec3 at, double radius) {
+        return BOLTS.stream().filter(b -> b.castBy(caster) && b.isLoose(caster.level(), at, radius))
+                .map(b -> (AirBolt) b).toList();
+    }
+
     /** Where this world's bombs are: what {@link #kickBombs} can move. */
     public static List<Vec3> bombs(ServerLevel level) {
         return BOLTS.stream().filter(b -> b.isBombIn(level)).map(Bolt::pos).toList();

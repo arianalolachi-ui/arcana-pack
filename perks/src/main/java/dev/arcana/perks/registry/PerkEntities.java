@@ -3,6 +3,7 @@ package dev.arcana.perks.registry;
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.altar.PerkPickup;
 import dev.arcana.perks.spirit.CopycatSpirit;
+import dev.arcana.perks.spirit.FamishedSpirit;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +30,15 @@ public final class PerkEntities {
             EntityType.Builder.<CopycatSpirit>of(CopycatSpirit::new, MobCategory.MISC)
                     .sized(CopycatSpirit.SIZE, CopycatSpirit.SIZE).fireImmune().noLootTable().noSave().noSummon()
                     .clientTrackingRange(5).updateInterval(2).build(SPIRIT_KEY));
+
+    private static final ResourceKey<EntityType<?>> FAMISHED_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, ArcanaPerks.id("famished_spirit"));
+
+    /** The companion of the Famished Spirit perk. */
+    public static final EntityType<FamishedSpirit> FAMISHED = Registry.register(BuiltInRegistries.ENTITY_TYPE, FAMISHED_KEY,
+            EntityType.Builder.<FamishedSpirit>of(FamishedSpirit::new, MobCategory.MISC)
+                    .sized(FamishedSpirit.SIZE, FamishedSpirit.SIZE).fireImmune().noLootTable().noSave().noSummon()
+                    .clientTrackingRange(5).updateInterval(2).build(FAMISHED_KEY));
 
     private PerkEntities() {
     }
