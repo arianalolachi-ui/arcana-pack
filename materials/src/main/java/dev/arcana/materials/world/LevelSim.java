@@ -187,6 +187,11 @@ public final class LevelSim implements MaterialSim.Source {
         }
     }
 
+    /** Sets one cell alight from outside the grid. Only between {@link #readWorld} and {@link #writeWorld}. */
+    void light(BlockPos pos) {
+        sim.place(pos.getX(), pos.getY(), pos.getZ(), Material.FLAME.id());
+    }
+
     // ------------------------------------------------------------------ reading
 
     private boolean isActive(int sx, int sy, int sz) {
