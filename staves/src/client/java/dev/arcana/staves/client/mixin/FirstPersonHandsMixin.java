@@ -19,11 +19,9 @@ public abstract class FirstPersonHandsMixin {
     private void arcana$staffSwing(PoseStack pose, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
         var player = Minecraft.getInstance().player;
         if (player == null || arm != player.getMainArm()) {
+            StaffSwing.letGo();
             return;
         }
-        StaffSwing.Swing swing = StaffSwing.current(player.getMainHandItem());
-        if (swing != null) {
-            StaffSwing.transformHand(pose, arm, swing);
-        }
+        StaffSwing.transformHand(pose, arm, player);
     }
 }

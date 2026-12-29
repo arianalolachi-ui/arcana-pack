@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.HumanoidArm;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -37,12 +38,10 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
                 context.waitTicks(40);
-                for (String raw : Files.readAllLines(file)) {
-                    line++;
-                    step = raw.strip();
-                    if (!step.isEmpty() && !step.startsWith("#")) {
-                        play(context, world, shots, step);
-                    }
+                for (Step next : unroll(Files.readAllLines(file), 0)) {
+                    line = next.line();
+                    step = next.text();
+                    play(context, world, shots, step);
                 }
                 System.out.println("[gamecheck] scenario " + name + " finished");
             } catch (Exception | AssertionError e) {
@@ -53,6 +52,40 @@ public final class ScenarioRunner implements FabricClientGameTest {
         if (!failures.isEmpty()) {
             throw new AssertionError("Scenarios failed:\n" + String.join("\n", failures));
         }
+    }
+
+    private record Step(int line, String text) {
+    }
+
+    /** The steps in playing order: without comments, and with every "for X in a b c" ... "end" written out. */
+    private static List<Step> unroll(List<String> lines, int before) {
+        List<Step> out = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String step = lines.get(i).strip();
+            if (step.isEmpty() || step.startsWith("#")) {
+                continue;
+            }
+            if (!step.startsWith("for ")) {
+                out.add(new Step(before + i + 1, step));
+                continue;
+            }
+            int end = i;
+            for (int open = 1; open > 0; ) {
+                if (++end == lines.size()) {
+                    throw new IllegalArgumentException("Line " + (before + i + 1) + ": 'for' without 'end'");
+                }
+                String s = lines.get(end).strip();
+                open += s.startsWith("for ") ? 1 : s.equals("end") ? -1 : 0;
+            }
+            String[] words = step.split("\\s+"); // for X in a b c
+            for (String value : Arrays.copyOfRange(words, 3, words.length)) {
+                List<String> body = lines.subList(i + 1, end).stream()
+                        .map(s -> s.replace("{" + words[1] + "}", value)).toList();
+                out.addAll(unroll(body, before + i + 1));
+            }
+            i = end;
+        }
+        return out;
     }
 
     private static List<Path> scenarios() {
@@ -113,6 +146,10 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 case "front" -> CameraType.THIRD_PERSON_FRONT;
                 default -> CameraType.FIRST_PERSON;
             }));
+            case "hand" -> context.runOnClient(mc -> {
+                mc.options.mainHand().set(args[0].equals("left") ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
+                mc.options.broadcastOptions();
+            });
             case "shot" -> {
                 Path file = context.takeScreenshot(TestScreenshotOptions.of(args[0]).withDestinationDir(shots)
                         .disableCounterPrefix());

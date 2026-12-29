@@ -8,6 +8,7 @@
     "FirstPersonKickMixin",
     "HandsItemUsedMixin",
     "HumanoidModelMixin",
+    "ItemInHandLayerMixin",
     "MinecraftGlowMixin",
     "MinecraftStaffControlsMixin"
   ],
