@@ -13,7 +13,10 @@ public class ArcanaPerksClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.PERK, PerkPickupRenderer::new);
-        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.SPIRIT, CopycatSpiritRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.SPIRIT,
+                context -> new SpiritRenderer(context, "copycat_spirit"));
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.FAMISHED,
+                context -> new SpiritRenderer(context, "famished_spirit"));
         PerkHud.init();
         PerkNews.init();
         Radar.init();

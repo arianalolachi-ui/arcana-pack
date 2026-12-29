@@ -198,6 +198,32 @@ public class SpellGameTest {
         });
     }
 
+    @GameTest(maxTicks = 40)
+    public void aBarrierHurtsWhoeverTouchesItButNotItsCaster(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        float health = player.getHealth();
+        // One right through the husk, one through the caster.
+        CastManager.fireFrom(player, husk.getBoundingBox().getCenter(), AHEAD, Spells.GLOWING_WALL);
+        CastManager.fireFrom(player, player.getBoundingBox().getCenter(), AHEAD, Spells.GLOWING_WALL);
+        t.runAfterDelay(6, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the wall hurts the husk in it");
+            t.assertValueEqual(player.getHealth(), health, "the caster's health");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aCageLeavesItsMiddleAlone(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        CastManager.fireFrom(player, husk.getBoundingBox().getCenter(), AHEAD, Spells.GLOWING_CAGE);
+        t.runAfterDelay(8, () -> {
+            t.assertValueEqual(husk.getHealth(), husk.getMaxHealth(), "health of a husk in the middle");
+            leave(t, player);
+        });
+    }
+
     /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */
     @GameTest
     public void modifiersAddToASpellsOwnFlight(GameTestHelper t) {

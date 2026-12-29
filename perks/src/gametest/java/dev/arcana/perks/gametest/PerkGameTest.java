@@ -3,11 +3,16 @@ package dev.arcana.perks.gametest;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import dev.arcana.bestiary.api.AirShot;
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.perks.state.PerkBlasts;
 import dev.arcana.perks.state.GoldPerks;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.api.GoldHooks;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.combat.EnemyDamage;
+import dev.arcana.bestiary.combat.Shots;
+import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.altar.PerkPickup;
 import dev.arcana.perks.engine.Perk;
@@ -21,6 +26,9 @@ import dev.arcana.perks.state.SearingRay;
 import dev.arcana.perks.state.StingingWake;
 import dev.arcana.perks.state.WhenHurt;
 import dev.arcana.perks.spirit.CopycatSpirit;
+import dev.arcana.perks.spirit.FamishedSpirit;
+import dev.arcana.perks.state.FoePerks;
+import dev.arcana.perks.state.Wards;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
@@ -705,6 +713,201 @@ public class PerkGameTest {
                         "orb, spark and arrow, each without the perk and with it");
                 t.succeed();
             });
+        });
+    }
+
+    /** Fires a pellet at the middle of a player and gives back the shot. */
+    private static AirShot pellet(ServerPlayer at, Entity shooter, Vec3 offset) {
+        Vec3 middle = at.getBoundingBox().getCenter();
+        Shots.fire(shooter, EnemyShot.PELLET, middle.add(offset), middle);
+        return Shots.near(at.level(), middle.add(offset), 0.01).getFirst();
+    }
+
+    private static boolean flies(ServerPlayer near, AirShot shot) {
+        return Shots.near(near.level(), near.position(), 40).contains(shot);
+    }
+
+    /** Every perk that changes shots in the air, on shots two blocks away that would hit. The player looks south. */
+    @GameTest
+    public void wardsChangeShotsInTheAir(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            Zombie enemy = enemy(t, aloft(t, 70));
+            ann.snapTo(aloft(t, 78), 0, 0);
+            ann.setYHeadRot(0);
+            int now = 1000;
+            Vec3 front = new Vec3(0, 0, 2.2);
+            Vec3 back = new Vec3(0, 0, -2.2);
+
+            AirShot shot = pellet(ann, enemy, front);
+            Vec3 plain = shot.velocity();
+            Wards.tick(ann, now);
+            t.assertTrue(flies(ann, shot) && shot.velocity().equals(plain), "without perks nothing changes");
+            shot.stop();
+
+            PerkManager.take(ann, Perks.ARCANE_BUBBLE);
+            List<AirShot> four = List.of(pellet(ann, enemy, front), pellet(ann, enemy, back),
+                    pellet(ann, enemy, new Vec3(2.2, 0, 0)), pellet(ann, enemy, new Vec3(-2.2, 0, 0)));
+            Wards.tick(ann, now);
+            t.assertValueEqual(four.stream().filter(f -> flies(ann, f)).count(), 1L, "shots that got past the bubble");
+            four.forEach(AirShot::stop);
+            PerkManager.clear(ann);
+
+            PerkManager.take(ann, Perks.GUARDED_BACK);
+            shot = pellet(ann, enemy, front);
+            AirShot behind = pellet(ann, enemy, back);
+            Wards.tick(ann, now);
+            t.assertTrue(flies(ann, shot) && !flies(ann, behind), "Guarded Back only guards the back");
+            shot.stop();
+            PerkManager.clear(ann);
+
+            PerkManager.take(ann, Perks.THICK_AIR);
+            shot = pellet(ann, enemy, front);
+            Wards.tick(ann, now);
+            t.assertTrue(shot.velocity().length() < plain.length() * 0.9, "Thick Air slows: " + shot.velocity().length());
+            shot.stop();
+            PerkManager.clear(ann);
+
+            PerkManager.take(ann, Perks.WARDING_GAZE);
+            shot = pellet(ann, enemy, front);
+            behind = pellet(ann, enemy, back);
+            double before = behind.velocity().z;
+            Wards.tick(ann, now);
+            t.assertTrue(shot.velocity().z > plain.z + 0.5 && behind.velocity().z == before, "Warding Gaze pushes what is ahead");
+            shot.stop();
+            behind.stop();
+            PerkManager.clear(ann);
+
+            PerkManager.take(ann, Perks.WARDING_AURA);
+            behind = pellet(ann, enemy, back);
+            before = behind.velocity().z;
+            Wards.tick(ann, now);
+            t.assertTrue(behind.velocity().z < before - 0.1, "Warding Aura pushes on every side");
+            behind.stop();
+            PerkManager.clear(ann);
+
+            for (int i = 0; i < 5; i++) {
+                PerkManager.take(ann, Perks.SLIPSTREAM);
+            }
+            shot = pellet(ann, enemy, front);
+            Wards.tick(ann, now);
+            t.assertTrue(shot.pos().z < ann.getZ() - 2, "Slipstream: the shot goes on behind the player");
+            shot.stop();
+            PerkManager.clear(ann);
+
+            PerkManager.take(ann, Perks.FAMISHED_SPIRIT);
+            FamishedSpirit.keepCompany(ann);
+            Vec3 mouth = FamishedSpirit.of(ann).getFirst().position().subtract(ann.getBoundingBox().getCenter()).add(1, 0, 0);
+            shot = pellet(ann, enemy, mouth);
+            Wards.tick(ann, now);
+            t.assertTrue(!flies(ann, shot), "a Famished Spirit eats a shot");
+            shot = pellet(ann, enemy, mouth);
+            Wards.tick(ann, now + 1);
+            t.assertTrue(flies(ann, shot), "but not two at once");
+            shot.stop();
+            PerkManager.clear(ann);
+            FamishedSpirit.keepCompany(ann);
+            t.assertTrue(FamishedSpirit.of(ann).isEmpty(), "gone without the perk");
+
+            PerkManager.take(ann, Perks.SIDESTEP);
+            Vec3 stood = ann.position();
+            shot = pellet(ann, enemy, front);
+            Wards.tick(ann, now);
+            t.assertTrue(Math.abs(ann.getX() - stood.x) > 3 && Math.abs(ann.getZ() - stood.z) < 2, "Sidestep: " + ann.position());
+            shot.stop();
+            stood = ann.position();
+            shot = pellet(ann, enemy, front);
+            Wards.tick(ann, now + 5);
+            t.assertValueEqual(ann.position(), stood, "it needs a while before the next one");
+            shot.stop();
+            enemy.discard();
+        });
+    }
+
+    /** What happens to someone who hurts a player. */
+    @GameTest
+    public void grudgesAreSettled(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            Zombie enemy = enemy(t, aloft(t, 84).add(0, 0, 5));
+            ann.snapTo(aloft(t, 84), 0, 0);
+            PerkManager.take(ann, Perks.LASHING_GRUDGE);
+            PerkManager.take(ann, Perks.RETURN_TO_SENDER);
+            ann.hurtServer(level, EnemyDamage.hit(level, enemy, EnemyShot.PELLET), 7);
+            WhenHurt.tick(server);
+            t.assertTrue(enemy.getHealth() < 200, "Lashing Grudge hurts whoever did it");
+            List<AirShot> sent = Shots.near(level, ann.getEyePosition(), 2);
+            t.assertTrue(sent.size() == 1 && sent.getFirst().shooter() == ann && sent.getFirst().velocity().z > 1,
+                    "Return to Sender sends the pellet back");
+            sent.forEach(AirShot::stop);
+            enemy.discard();
+        });
+    }
+
+    @GameTest
+    public void foePerks(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 96), 0, 0);
+            Zombie near = enemy(t, aloft(t, 96).add(0, 0, 1.5));
+            Zombie next = enemy(t, aloft(t, 96).add(0, 0, 2.5));
+
+            float health = ann.getHealth();
+            PerkManager.take(ann, Perks.IRON_HIDE);
+            ann.hurtServer(level, EnemyDamage.blow(level, near), 10);
+            t.assertValueEqual(ann.getHealth(), health, "Iron Hide: health after a blow");
+
+            t.assertTrue(!FoePerks.isFoeClose(ann), "Bold Strikes needs the perk");
+            PerkManager.take(ann, Perks.BOLD_STRIKES);
+            t.assertTrue(FoePerks.isFoeClose(ann), "and an enemy close by");
+
+            PerkManager.take(ann, Perks.BARBED_AURA);
+            FoePerks.sting(ann, 10);
+            t.assertTrue(near.getHealth() < 200 && next.getHealth() == 200, "Barbed Aura stings only what is beside you");
+
+            t.assertTrue(ann.canBeSeenAsEnemy(), "enemies see a player");
+            PerkManager.take(ann, Perks.UNSEEN);
+            FoePerks.giveAway(ann);
+            t.assertTrue(ann.canBeSeenAsEnemy(), "Unseen: not while they gave themselves away");
+
+            PerkManager.take(ann, Perks.SOWN_DISCORD);
+            t.assertValueEqual(EnemyHooks.mood(level), -1, "mood after Sown Discord");
+            PerkManager.take(ann, Perks.COMMON_CAUSE);
+            t.assertValueEqual(EnemyHooks.mood(level), 0, "mood with Common Cause as well");
+
+            PerkManager.take(ann, Perks.BURSTING_FOES);
+            PerkManager.take(ann, Perks.RESTLESS_DEAD);
+            int ghosts = FoePerks.ghosts();
+            health = ann.getHealth();
+            near.setHealth(1);
+            near.hurtServer(level, level.damageSources().playerAttack(ann), 500);
+            t.assertTrue(near.isDeadOrDying(), "the first enemy dies");
+            t.assertValueEqual(FoePerks.ghosts(), ghosts + 1, "ghosts of Restless Dead");
+            PerkBlasts.tick();
+            t.assertTrue(next.getHealth() < 200, "Bursting Foes: the blast hurts the next one");
+            t.assertValueEqual(ann.getHealth(), health, "not the player");
+            near.discard();
+            next.discard();
+        });
+    }
+
+    /** Unseen, once the time since they gave themselves away is over. */
+    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 100)
+    public void unseenComesBack(GameTestHelper t) {
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ann.snapTo(aloft(t, 60), 0, 0);
+        PerkManager.take(ann, Perks.UNSEEN);
+        FoePerks.giveAway(ann);
+        t.runAfterDelay(70, () -> {
+            boolean unseen = FoePerks.isUnseen(ann);
+            FoePerks.giveAway(ann);
+            boolean seen = !FoePerks.isUnseen(ann);
+            t.getLevel().getServer().getPlayerList().remove(ann);
+            t.assertTrue(unseen, "nobody sees them after three quiet seconds");
+            t.assertTrue(seen, "until they act");
+            t.succeed();
         });
     }
 

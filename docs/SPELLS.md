@@ -50,6 +50,7 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | INFESTATION, TENTACLE, WORM_SHOT | Skittering Swarm, Lashing Vine, Burrower | batch 5 |
 | LASER_EMITTER, _FOUR, _CUTTER | Beam Lantern, Cross Lantern, Cutting Lantern | batch 5 |
 | TNTBOX, TNTBOX_BIG, PROPANE_TANK | Powder Crate, Great Powder Crate, Fire Keg | batch 5 |
+| WALL_HORIZONTAL, _VERTICAL, _SQUARE | Glowing Floor, Glowing Wall, Glowing Cage (not solid: they hurt; ours spare their caster, which Noita's may not: needs an in-game test) | batch 6 |
 
 ## To do, by what they need
 
@@ -58,8 +59,8 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 - **Fields that need more:** SHIELD_FIELD, MAGIC_SHIELD (and big), PROJECTILE_THUNDER_FIELD and PROJECTILE_GRAVITY_FIELD act on
   enemy shots, so they need a hook in the bestiary's `Shots`. BERSERK_FIELD needs a way for a creature to deal more damage
   with staves too.
-- **Walls:** WALL_HORIZONTAL, _VERTICAL, _SQUARE, TEMPORARY_WALL, TEMPORARY_PLATFORM need blocks that go away by themselves.
-- **Others:** DESTRUCTION, CASTER_CAST.
+- **Blocks that go away by themselves:** TEMPORARY_WALL, TEMPORARY_PLATFORM (solid for 5 s in Noita).
+- **Others:** DESTRUCTION. CASTER_CAST only moves the shot's bolts to the caster's middle, so it belongs with the modifiers.
 - **Summoned things that move or stay by themselves:** SUMMON_ROCK, BOMB_CART, SUMMON_EGG (and hollow), PEBBLE,
   EXPLODING_DEER, EXPLODING_DUCKS, FISH.
 

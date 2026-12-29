@@ -59,7 +59,7 @@ public final class ModSounds {
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave" -> ARCANE_CAST;
             case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate" -> AIR_CAST;
-            case "storm", "cloud" -> THUNDER_CAST;
+            case "storm", "cloud", "barrier" -> THUNDER_CAST;
             case "void", "overflow" -> VOID_CAST;
             case "rime" -> FROST_CAST;
             case "mend", "bitter" -> MEND_CAST;
@@ -73,7 +73,7 @@ public final class ModSounds {
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave" -> ARCANE_IMPACT;
             case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate" -> AIR_IMPACT;
-            case "storm", "cloud" -> THUNDER_IMPACT;
+            case "storm", "cloud", "barrier" -> THUNDER_IMPACT;
             case "void", "overflow" -> VOID_IMPACT;
             case "rime" -> FROST_IMPACT;
             case "mend", "bitter" -> MEND_IMPACT;

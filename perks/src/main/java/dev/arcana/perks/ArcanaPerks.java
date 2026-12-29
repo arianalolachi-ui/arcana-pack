@@ -1,5 +1,6 @@
 package dev.arcana.perks;
 
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.perks.command.PerkCommands;
 import dev.arcana.perks.engine.PerkShots;
@@ -13,6 +14,8 @@ import dev.arcana.perks.state.PerkManager;
 import dev.arcana.perks.state.PerkTicker;
 import dev.arcana.perks.state.WhenHurt;
 import dev.arcana.perks.spirit.CopycatSpirit;
+import dev.arcana.perks.state.FoePerks;
+import dev.arcana.perks.state.Wards;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.engine.ShotRules;
 import dev.arcana.staves.rules.Kick;
@@ -46,13 +49,21 @@ public class ArcanaPerks implements ModInitializer {
         CasterRules.set((caster, preview) -> {
             List<String> taken = PerkManager.taken(caster);
             ShotRules rules = taken.isEmpty() ? ShotRules.NONE
-                    : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean(), PerkEffects.nearlyDead(caster));
+                    : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean(), new PerkShots.Moment(
+                    PerkEffects.nearlyDead(caster), !preview && FoePerks.isFoeClose(caster), Wards.isFed(caster)));
             return PerkManager.inRun(caster, Perks.ENDLESS_SPELLS) ? rules.withUnlimitedUses(true) : rules;
         });
-        CasterRules.onFired(CopycatSpirit::repeatFor);
+        CasterRules.onFired((caster, shot, aim) -> {
+            CopycatSpirit.repeatFor(caster, shot, aim);
+            FoePerks.giveAway(caster);
+        });
         Kick.setStrength(player -> Collections.frequency(PerkManager.taken(player), Perks.HEAVY_BOOTS.id()));
-        Kick.setInstead(FarGrasp::kick);
+        Kick.setInstead(player -> {
+            FoePerks.giveAway(player);
+            return FarGrasp.kick(player);
+        });
         Gold.setHooks(new GoldPerks());
+        EnemyHooks.setMood(FoePerks::mood);
         LOGGER.info("Arcana: Perks loaded");
     }
 }

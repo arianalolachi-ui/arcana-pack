@@ -1,5 +1,6 @@
 package dev.arcana.perks.state;
 
+import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkBody;
@@ -63,6 +64,7 @@ public final class PerkEffects {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Enemy && entity.level() instanceof ServerLevel level) {
                 enemyDied(level, entity);
+                FoePerks.died(level, entity, source);
             }
         });
     }
@@ -81,7 +83,16 @@ public final class PerkEffects {
                 && PerkManager.has(player, Perks.FIREPROOF)) {
             return true;
         }
-        return source.is(DamageTypeTags.IS_EXPLOSION) && PerkManager.has(player, Perks.BLASTPROOF);
+        if (isBlow(source) && PerkManager.has(player, Perks.IRON_HIDE)) {
+            return true;
+        }
+        return source.is(DamageTypeTags.IS_EXPLOSION)
+                && (PerkManager.has(player, Perks.BLASTPROOF) || PerkManager.has(player, Perks.BURSTING_FOES));
+    }
+
+    private static boolean isBlow(DamageSource source) {
+        return source.is(EnemyDamage.BLOW) || source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
+                || source.is(DamageTypes.PLAYER_ATTACK);
     }
 
     /** The damage a player takes, after their perks (called by the LivingEntity mixin, before every hit). */

@@ -1,0 +1,44 @@
+# The spell list of the staff screen: scrolled to its end, tooltips, a tab, a search, the scroll bar.
+cmd gamemode survival
+cmd time set noon
+cmd clear @s
+cmd staff find 6 seed 29
+wait 5
+for G in 2 3
+gui {G}
+key open_staff
+wait 5
+cursor 800 600
+wait 2
+shot scale{G}_1_tooltip
+for N in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+scroll -1
+end
+wait 2
+shot scale{G}_2_end
+escape
+wait 2
+end
+gui 2
+key open_staff
+wait 5
+cursor 602 377
+click
+wait 2
+shot tab_modifiers
+cursor 1136 377
+click
+type path
+cursor 400 700
+wait 2
+shot search_path
+escape
+gui 3
+key open_staff
+wait 5
+cursor 1434 470
+drag 1434 840
+wait 2
+shot bar_dragged
+escape
+gui 0

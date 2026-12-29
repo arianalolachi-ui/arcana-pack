@@ -143,6 +143,23 @@ public final class ScenarioRunner implements FabricClientGameTest {
             }
             case "cursor" -> input.setCursorPos(Double.parseDouble(args[0]), Double.parseDouble(args[1]));
             case "click" -> input.pressMouse(args.length > 0 && args[0].equals("right") ? 3 : 1);
+            case "scroll" -> input.scroll(Double.parseDouble(args[0])); // notches, below 0 is down
+            case "type" -> input.typeChars(rest);
+            case "gui" -> { // GUI scale, 0 for automatic
+                context.runOnClient(mc -> mc.options.guiScale().set(Integer.parseInt(args[0])));
+                context.waitTicks(2);
+            }
+            case "window" -> {
+                context.runOnClient(mc -> mc.getWindow().setWindowed(Integer.parseInt(args[0]), Integer.parseInt(args[1])));
+                context.waitTicks(5);
+            }
+            case "drag" -> { // from where the mouse is
+                input.holdMouse(1);
+                context.waitTick();
+                input.setCursorPos(Double.parseDouble(args[0]), Double.parseDouble(args[1]));
+                context.waitTick();
+                input.releaseMouse(1);
+            }
             case "button" -> context.clickScreenButton(rest);
             case "view" -> context.runOnClient(mc -> mc.options.setCameraType(switch (args[0]) {
                 case "third" -> CameraType.THIRD_PERSON_BACK;

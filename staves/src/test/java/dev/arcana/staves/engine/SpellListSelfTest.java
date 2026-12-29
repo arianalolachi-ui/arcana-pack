@@ -26,6 +26,7 @@ final class SpellListSelfTest {
     }
 
     static void run(BiConsumer<Boolean, String> check) {
+        barriers(check);
         List<SpellDef> bolts = Spells.all().stream().filter(d -> d.bolt() != null).toList();
         List<String> wrong = new ArrayList<>();
         for (SpellDef d : bolts) {
@@ -88,5 +89,22 @@ final class SpellListSelfTest {
         BoltParams b = Spells.SPLINTER_VOLLEY.bolt().bounce(4).explode(1.0, false).hurtsCaster()
                 .effect(BoltParams.Effect.DIG, 1.0);
         check.accept(b.flight().count() == 3 && b.bounces() == 4, "list: changing a bolt keeps its flight");
+    }
+
+    /** What a barrier touches: boxes of a person's size around it. */
+    private static void barriers(BiConsumer<Boolean, String> check) {
+        Area floor = new Area(Area.Kind.FLOOR, 5.0, 2, 20.0, 0.0);
+        check.accept(floor.touches(3, 0.5, -3, 0.3, 0.9, 0.3, 1, 0) && !floor.touches(3, 1.2, -3, 0.3, 0.9, 0.3, 1, 0)
+                && !floor.touches(5.5, 0, 0, 0.3, 0.9, 0.3, 1, 0), "barrier: a floor reaches its edge, not above");
+        Area wall = new Area(Area.Kind.WALL, 5.0, 2, 20.0, 0.0);
+        check.accept(wall.touches(0.3, 2, 4, 0.3, 0.9, 0.3, 1, 0) && !wall.touches(4, 2, 0.3, 0.3, 0.9, 0.3, 1, 0)
+                && wall.touches(4, 2, 0.3, 0.3, 0.9, 0.3, 0, 1), "barrier: a wall stands across the way it was cast");
+        double d = Math.sqrt(0.5);
+        check.accept(wall.touches(3, 0, -3, 0.3, 0.9, 0.3, d, d) && !wall.touches(3, 0, 3, 0.3, 0.9, 0.3, d, d),
+                "barrier: a slanted wall too");
+        Area cage = new Area(Area.Kind.CAGE, 4.4, 2, 20.0, 0.0);
+        check.accept(!cage.touches(0, 0, 0, 0.3, 0.9, 0.3, 1, 0) && cage.touches(4.2, 0, 0, 0.3, 0.9, 0.3, 1, 0)
+                && cage.touches(0, -3.8, 0, 0.3, 0.9, 0.3, 1, 0) && !cage.touches(6, 0, 0, 0.3, 0.9, 0.3, 1, 0),
+                "barrier: a cage hurts at its sides, not inside");
     }
 }

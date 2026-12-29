@@ -68,6 +68,13 @@
         }
       },
       {
+        "when": "beam_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/beam_lantern"
+        }
+      },
+      {
         "when": "big_crackle",
         "model": {
           "type": "minecraft:model",
@@ -117,10 +124,52 @@
         }
       },
       {
+        "when": "bomblets",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bomblets"
+        }
+      },
+      {
         "when": "bounce",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/bounce"
+        }
+      },
+      {
+        "when": "bounce_blast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_blast"
+        }
+      },
+      {
+        "when": "bounce_bubbles",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_bubbles"
+        }
+      },
+      {
+        "when": "bounce_copies",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_copies"
+        }
+      },
+      {
+        "when": "bounce_pop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_pop"
+        }
+      },
+      {
+        "when": "bounce_zap",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_zap"
         }
       },
       {
@@ -138,6 +187,13 @@
         }
       },
       {
+        "when": "burrower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/burrower"
+        }
+      },
+      {
         "when": "cast_all",
         "model": {
           "type": "minecraft:model",
@@ -152,10 +208,24 @@
         }
       },
       {
+        "when": "chain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/chain"
+        }
+      },
+      {
         "when": "chainsaw",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/chainsaw"
+        }
+      },
+      {
+        "when": "chill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/chill"
         }
       },
       {
@@ -170,6 +240,41 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/comet_dart"
+        }
+      },
+      {
+        "when": "copies_anywhere",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_anywhere"
+        }
+      },
+      {
+        "when": "copies_at_end",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_at_end"
+        }
+      },
+      {
+        "when": "copies_behind",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_behind"
+        }
+      },
+      {
+        "when": "copies_down",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_down"
+        }
+      },
+      {
+        "when": "copies_up",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_up"
         }
       },
       {
@@ -243,6 +348,13 @@
         }
       },
       {
+        "when": "copy_standing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_standing"
+        }
+      },
+      {
         "when": "copy_three_random",
         "model": {
           "type": "minecraft:model",
@@ -271,6 +383,20 @@
         }
       },
       {
+        "when": "cross_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cross_lantern"
+        }
+      },
+      {
+        "when": "cutting_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cutting_lantern"
+        }
+      },
+      {
         "when": "damage_plus",
         "model": {
           "type": "minecraft:model",
@@ -289,6 +415,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/dense_blast"
+        }
+      },
+      {
+        "when": "devour",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/devour"
         }
       },
       {
@@ -362,10 +495,38 @@
         }
       },
       {
+        "when": "falling_sky",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/falling_sky"
+        }
+      },
+      {
         "when": "falling_star",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/falling_star"
+        }
+      },
+      {
+        "when": "far_cast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/far_cast"
+        }
+      },
+      {
+        "when": "farther_cast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/farther_cast"
+        }
+      },
+      {
+        "when": "festival_comet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/festival_comet"
         }
       },
       {
@@ -390,10 +551,31 @@
         }
       },
       {
+        "when": "fire_keg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/fire_keg"
+        }
+      },
+      {
         "when": "fire_trail",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/fire_trail"
+        }
+      },
+      {
+        "when": "flame_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/flame_burst"
+        }
+      },
+      {
+        "when": "foe_cast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/foe_cast"
         }
       },
       {
@@ -436,6 +618,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/formation_trident"
+        }
+      },
+      {
+        "when": "gathering",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/gathering"
         }
       },
       {
@@ -495,10 +684,31 @@
         }
       },
       {
+        "when": "great_hungry_void",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/great_hungry_void"
+        }
+      },
+      {
         "when": "great_light_ray",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/great_light_ray"
+        }
+      },
+      {
+        "when": "great_overflowing_star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/great_overflowing_star"
+        }
+      },
+      {
+        "when": "great_powder_crate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/great_powder_crate"
         }
       },
       {
@@ -712,10 +922,24 @@
         }
       },
       {
+        "when": "lashing_vine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/lashing_vine"
+        }
+      },
+      {
         "when": "leaping_bolt",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/leaping_bolt"
+        }
+      },
+      {
+        "when": "lifting_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/lifting_field"
         }
       },
       {
@@ -751,6 +975,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/long_life"
+        }
+      },
+      {
+        "when": "loose_earth",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/loose_earth"
         }
       },
       {
@@ -796,6 +1027,13 @@
         }
       },
       {
+        "when": "mending_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/mending_field"
+        }
+      },
+      {
         "when": "no_blast",
         "model": {
           "type": "minecraft:model",
@@ -821,6 +1059,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/overflowing_star"
+        }
+      },
+      {
+        "when": "pale_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/pale_burst"
         }
       },
       {
@@ -915,10 +1160,31 @@
         }
       },
       {
+        "when": "patient_cast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/patient_cast"
+        }
+      },
+      {
         "when": "piercing_shot",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/piercing_shot"
+        }
+      },
+      {
+        "when": "plain_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/plain_burst"
+        }
+      },
+      {
+        "when": "powder_crate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/powder_crate"
         }
       },
       {
@@ -978,6 +1244,13 @@
         }
       },
       {
+        "when": "rain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/rain"
+        }
+      },
+      {
         "when": "random_damage",
         "model": {
           "type": "minecraft:model",
@@ -1003,6 +1276,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/random_spell"
+        }
+      },
+      {
+        "when": "random_standing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_standing"
         }
       },
       {
@@ -1034,6 +1314,13 @@
         }
       },
       {
+        "when": "rime_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/rime_field"
+        }
+      },
+      {
         "when": "rime_gaze",
         "model": {
           "type": "minecraft:model",
@@ -1059,6 +1346,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/saw_disc"
+        }
+      },
+      {
+        "when": "seeking_comet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/seeking_comet"
         }
       },
       {
@@ -1094,6 +1388,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/skipping_orb_timer"
+        }
+      },
+      {
+        "when": "skittering_swarm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/skittering_swarm"
         }
       },
       {
@@ -1188,10 +1489,45 @@
         }
       },
       {
+        "when": "split_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/split_off"
+        }
+      },
+      {
+        "when": "star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/star"
+        }
+      },
+      {
+        "when": "sting",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sting"
+        }
+      },
+      {
         "when": "storm_ball",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/storm_ball"
+        }
+      },
+      {
+        "when": "storm_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/storm_field"
+        }
+      },
+      {
+        "when": "stray_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/stray_field"
         }
       },
       {
@@ -1216,10 +1552,52 @@
         }
       },
       {
+        "when": "through_blocks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/through_blocks"
+        }
+      },
+      {
+        "when": "throw_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/throw_fire"
+        }
+      },
+      {
+        "when": "throw_fire_sideways",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/throw_fire_sideways"
+        }
+      },
+      {
+        "when": "throw_zaps",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/throw_zaps"
+        }
+      },
+      {
+        "when": "thunder_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/thunder_burst"
+        }
+      },
+      {
         "when": "thunder_strike",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/thunder_strike"
+        }
+      },
+      {
+        "when": "thunderhead",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/thunderhead"
         }
       },
       {
@@ -1283,6 +1661,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/vast_saw_disc"
+        }
+      },
+      {
+        "when": "violet_barrage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/violet_barrage"
         }
       },
       {

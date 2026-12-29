@@ -1,5 +1,6 @@
 package dev.arcana.staves.engine;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -42,6 +43,9 @@ public final class Mods {
     private boolean hitsCaster;
     private double recoil;
     private Set<Path> paths = Set.of();
+    private List<Extra> extras = List.of();
+    private boolean throughBlocks;
+    private int chill;
 
     private Mods() {
     }
@@ -73,6 +77,9 @@ public final class Mods {
         m.hitsCaster = hitsCaster;
         m.recoil = recoil;
         m.paths = paths;
+        m.extras = extras;
+        m.throughBlocks = throughBlocks;
+        m.chill = chill;
         change.accept(m);
         return m;
     }
@@ -81,7 +88,7 @@ public final class Mods {
         return List.of(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces,
                 homing, accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback,
                 returning, gravityAdd, patternDeg, blastScale, blastDamage, noOwnBounces, harmless,
-                hitsCaster, recoil, paths);
+                hitsCaster, recoil, paths, extras, throughBlocks, chill);
     }
 
     @Override
@@ -217,6 +224,38 @@ public final class Mods {
     /** How the projectile's flight is bent. Adding the same path twice changes nothing. */
     public Set<Path> paths() {
         return paths;
+    }
+
+    /** What else the projectile does. Unlike paths these add up: the same one twice happens twice. */
+    public List<Extra> extras() {
+        return extras;
+    }
+
+    /** It passes through blocks, slowing down in them. */
+    public boolean throughBlocks() {
+        return throughBlocks;
+    }
+
+    /** Ticks that whatever it hits is slowed and chilled. */
+    public int chill() {
+        return chill;
+    }
+
+    public Mods addExtra(Extra extra) {
+        List<Extra> all = new ArrayList<>(extras);
+        if (extra.atBounce()) {
+            all.removeIf(Extra::atBounce);
+        }
+        all.add(extra);
+        return with(m -> m.extras = List.copyOf(all));
+    }
+
+    public Mods withThroughBlocks() {
+        return with(m -> m.throughBlocks = true);
+    }
+
+    public Mods addChill(int ticks) {
+        return with(m -> m.chill += ticks);
     }
 
     public Mods addPath(Path path) {

@@ -81,7 +81,7 @@ public final class AimPreview {
             Vec3 way = Aim.of(aim, shot.emissions(), i);
             String key = speed + "/" + life + "/" + BoltMotion.gravity(p, m) + "/" + m.returning() + "/"
                     + p.flight().accel() * m.accel() + "/" + BoltMotion.bounces(p, m) + "/" + p.flight().rests()
-                    + p.flight().ghost() + "/" + m.paths() + way;
+                    + p.flight().ghost() + "/" + m.paths() + m.throughBlocks() + way;
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
@@ -108,6 +108,10 @@ public final class AimPreview {
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
             boolean blocked = hit.getType() != HitResult.Type.MISS && !p.flight().ghost() && !bends.throughBlocks();
+            if (blocked && m.throughBlocks()) {
+                blocked = false;
+                vel = BoltMotion.inBlocks(vel);
+            }
             Vec3 end = blocked ? hit.getLocation() : to;
             Vec3 seg = end.subtract(pos);
             double len = seg.length();

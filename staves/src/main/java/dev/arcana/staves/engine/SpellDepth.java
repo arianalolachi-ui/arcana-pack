@@ -49,6 +49,7 @@ public final class SpellDepth {
     }
 
     private static double weight(SpellDef def, int level) {
-        return 1.0 / (1 + 4 * Math.max(0, level(def) - level));
+        int early = Math.max(0, level(def) - level);
+        return 1.0 / (1 + 4 * early * early); // most spells are strong ones, so this has to fall off steeply
     }
 }

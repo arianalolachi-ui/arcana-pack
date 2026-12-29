@@ -97,6 +97,14 @@ public record StaffData(List<String> spells, double mana, long manaTick,
         return Math.min(stats.manaMax(), mana + stats.manaChargePerTick() * elapsed);
     }
 
+    /**
+     * Whether its wait is a recharge rather than a cast delay. A refresh goes back to the first spell as well, but the
+     * recharge its row has gathered so far still stands.
+     */
+    public boolean recharging() {
+        return pos == 0 && rechargeAcc == 0;
+    }
+
     /** Where the staff is in its row, in the engine's terms. */
     public WandState wandState() {
         return new WandState(pos, rechargeAcc, seed, alternate, skipped);

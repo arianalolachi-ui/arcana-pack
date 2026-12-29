@@ -404,8 +404,25 @@ Whoever burns also lights the oil, powder or fumes they walk through. The icons 
 `arcana_materials:stain_drying` (Repelling Cape), damage type `arcana_materials:blight` (Toxic Immunity),
 `StainEffects.splash` and `clean`.
 
-**Not in yet:** creatures don't bleed blood, liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita
-has it besides sludge), liquid fill levels, and other mods' spells putting materials down.
+**Bleeding** (`world/Bleeding`). A hurt creature drops what it bleeds: mostly drops that fade, a little of it real
+(about one and a half blocks over the whole life of a body as big as yours, half as much again when it dies), and it
+stains whoever is within 1.5 blocks. What a kind bleeds is an entity type tag, `arcana_materials:bleeds/<block>`: blood for
+players and four of the first five enemies, molten rock for the Cinder Adept. What is in its veins doesn't hurt a
+creature from outside either. Fire, poison and the like draw no blood (damage type tag `draws_no_blood`).
+`Bleeding.change` is for perks such as Slime Blood.
+
+**Loose ground** (`world/Loose`). Holds for every explosion and every block a spell breaks, whichever mod it comes from.
+- Of the ground a blast breaks, 15% (at most 96 blocks) flies off and lands loose: Loose Earth from soft ground, Rubble
+  from stone, Loose Sand from sand, nothing from wood, glass and lamps. Of what a digging bolt breaks, 4% stays.
+- Blasts destroy no liquid: two in five blocks of it splash away, the rest stays. Half of a powder is gone.
+- What burns catches fire in a blast. `Loose.light` does the same for a fire bolt; no spell calls it yet.
+
+**Pools:** `Pools.pour(level, at, Material.WATER, 60)` pours a liquid out at a free block. It runs down to the lowest
+ground near there and fills the hollow with full layers, lying still from the start. It returns how many blocks it
+used, 0 on open ground. It works while chunks are being made as well. To try it: `/arcana pool <liquid> [blocks]`.
+
+**Not in yet:** liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita has it besides sludge),
+liquid fill levels, coal that burns, corpses, and spells that put materials down.
 
 ### The descent as built (2026-12-28, `world/`)
 
@@ -510,6 +527,16 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
 - **What materials do to the player** (2026-12-28, `materials_that_damage` in `data/entities/player_base.xml`; confirmed). Per
   touched pixel acid is the worst, molten rock next, toxic gas and toxic rock a fifth of acid. Toxic sludge itself is
   not in the list: only the stain hurts. Fewer than four pixels do nothing.
+- **Bleeding** (2026-12-28, `DamageModelComponent` in `component_documentation.txt`, `base_enemy_basic.xml`, `zombie.xml`,
+  `firemage.xml`, `player_base.xml`; confirmed). Every creature names the material it bleeds, one for the spray of a hit,
+  and how much. The usual blood is a kind that fades by itself; zombies mix real blood in, the player's spray is real.
+  Robots bleed oil, slimes slime, the fire mage lava (and less of it). How much comes out per hit is in the compiled
+  engine: our amounts are guesses.
+- **Blasts and digging** (2026-12-28, the explosion settings in `data/entities/projectiles/*.xml`; confirmed that they are
+  set, what the engine makes of them is not). A blast makes a hole up to a hardness limit, but the hole leaves liquids
+  alone. Bombs fill part of it with fire (chance 40 for the bomb, 10 to 30 for smaller ones); digging spells don't, and
+  throw up to 7 bits of what they dug. Ours follows that, except that bombs only light what burns: the explosion hook
+  can't tell which spell it came from. How far loose matter flies needs an in-game look.
 - **Stains** (2026-12-28, `status_list.lua`, `data/entities/misc/effect_*.xml`, the stain settings in `materials.xml`,
   the in-game descriptions). Wet, bloody, slimy and toxic clothes stop fire; oil makes you slippery and burn better
   (the list marks oil as stopping fire as well, its description says the opposite; ours follows the description);
@@ -747,11 +774,12 @@ place. This is what the engine and item now do (section 3).
     level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
     "Rotate towards foes" is what our plain Homing already does.
     *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
-    Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
-    Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
+    Growing Hunger, Keen Eye and Bloodhound hit, Cold Shoulder turns away. From `modifier_row` and `modifier_power`: the
+    requirements, a split, the refresh, formations of the next projectile, random spells, and the price in health, mana
+    and gold. Still to look at: jitter, wall-avoiding, the dense blast, and the copies one by one (self-test only).
   - *Batch 3, done: spells that work on the row* (`RowEffect`, `RowSpells`, type "Other"). Requirements: many foes (8
     within 12 blocks), many projectiles (12 within 10), below 30% health, every other time; otherwise, end. Copies:
-    first, last, next two, all, all modifiers, all projectiles, a random one from another staff, the whole cast again.
+    first, last, next two, all, all modifiers, all projectiles, all standing ones, a random one from another staff, the whole cast again.
     Splits in 2, 3, 4 and 10. Staff refresh. The rules are in the class comment of `RowSpells`; worth knowing:
     - A requirement without an end skips just one spell. Its last draw may wrap to a spell it skipped.
     - A copied modifier draws, and the next spell can be that modifier itself, which then counts twice.
@@ -759,16 +787,22 @@ place. This is what the engine and item now do (section 3).
       no longer wrap. Limited spells cast before it in the same shot keep their use.
     - Ours: "every other time" is kept per staff (Noita has one for the whole world), and one shot casts at most 600
       spells, copies included. The aim line doesn't know nearby bolts or random picks, so it leaves those out.
-  - *Batch 4, done: chance, more of the next, power for a price.* Any spell, any projectile, any modifier; a random spell
+  - *Batch 4, done: chance, more of the next, power for a price.* Any spell, projectile, standing spell or modifier; a random spell
     of the row once, three times, or three of them (for one use each). The next projectile 2 to 6 times over in a
     formation: only if it comes straight after, each extra one for its mana, and without a payload. A gamble on damage;
     damage from the staff's mana, the caster's health or a twentieth of their gold; mana from health. Health is paid, not hit: no armour or perk
     protects from it, and it never takes the last point. Random spells and the gamble are left out of the aim line.
-  - *Waits for something else:* a copy of all standing spells and a random one of them (there are none yet).
-  - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
-    copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
+  - *Batch 5, done: what a projectile does besides flying and hitting* (`Extra`, carried out by `BoltExtras`). At each
+    bounce: a blast, a small one, bubbles, four copies, sparks (only the last one added counts). On its way: throws fire
+    or sparks, sheds copies (all round, down, up, left hanging), hurts what is near. Once: takes in the caster's other
+    projectiles, splits off two copies, falls apart when falling or slow. At its end: 8 copies, 8 little bombs, goes on
+    5 times. Also passing through blocks, and chill. As in Noita what comes out is a plain copy, without the shot's
+    modifiers or a trigger. Ours: "eight around" means the corners of a cube, a chain that ends on a wall goes on away
+    from it, and one projectile brings forth at most 60 others.
+  - *Next:* things orbiting the projectile, throwers that sit on a foe, a shield on the projectile, teleports what it
+    hits, jumps to a foe nearby, a random blast.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
-    freeze, charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
+    charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
   - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:

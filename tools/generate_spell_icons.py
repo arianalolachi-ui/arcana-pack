@@ -1184,6 +1184,34 @@ def fire_keg(img):
     put(img, [(7, 1), (7, 2), (8, 1)], rgb(0xFFE070))
 
 
+# Sixth batch: barriers of light.
+
+def sheet_of_light(img, ends):
+    for a, b in zip(ends, ends[1:] + ends[:1]):
+        line(img, *a, *b, rgb(0x2E9A66), 2)
+    for a, b in zip(ends, ends[1:] + ends[:1]):
+        line(img, *a, *b, rgb(0xC8FFE4))
+
+
+@icon
+def glowing_floor(img):
+    sheet_of_light(img, [(4, 7), (15, 7), (11, 11), (0, 11)])
+    put(img, [(7, 9), (4, 9), (10, 9), (3, 4), (8, 3), (12, 5)], rgb(0x6CFFB0))
+
+
+@icon
+def glowing_wall(img):
+    sheet_of_light(img, [(5, 3), (10, 0), (10, 12), (5, 15)])
+    put(img, [(7, 6), (8, 9), (7, 11), (2, 5), (13, 8), (2, 11)], rgb(0x6CFFB0))
+
+
+@icon
+def glowing_cage(img):
+    sheet_of_light(img, [(1, 4), (10, 4), (10, 14), (1, 14)])
+    sheet_of_light(img, [(10, 4), (14, 1), (14, 10), (10, 14)])
+    sheet_of_light(img, [(1, 4), (5, 1), (14, 1), (10, 4)])
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
@@ -1631,6 +1659,20 @@ def copy_projectiles(img):
 
 
 @icon
+def copy_standing(img):
+    echo(img, 6, 11, 0x6FE08A)
+    line(img, 3, 6, 12, 6, rgb(0x6FE08A))
+    disc(img, 7, 3, 2.0, rgb(0x6FE08A))
+
+
+@icon
+def random_standing(img):
+    die(img, 1, 1, FIVE)
+    line(img, 3, 14, 14, 14, rgb(0x6FE08A))
+    disc(img, 10, 10, 2.6, rgb(0x6FE08A))
+
+
+@icon
 def copy_borrowed(img):
     line(img, 2, 14, 10, 6, rgb(0x8A6A3A), 2)
     disc(img, 11, 4, 2.4, rgb(0xC79BFF))
@@ -1817,6 +1859,177 @@ def health_to_mana(img):
     line(img, 6, 9, 8, 10, rgb(0xFFFFFF))
     disc(img, 11, 11, 3.0, rgb(0x4A8AFF))
     put(img, [(10, 10)], rgb(0xFFFFFF))
+
+
+def bounce_mark(img, fn):
+    """A path that bounces off the ground, with what happens there."""
+    line(img, 1, 14, 14, 14, rgb(0x6A7A8A))
+    line(img, 1, 5, 6, 12, rgb(0xC8FF5A))
+    line(img, 8, 12, 13, 5, rgb(0xC8FF5A))
+    fn()
+
+
+def travel(img, y=8, col=0x8FD8FF):
+    """A projectile on its way to the right."""
+    line(img, 1, y, 10, y, rgb(col))
+    disc(img, 12, y, 1.8, rgb(0xFFFFFF))
+
+
+@icon
+def bounce_blast(img):
+    bounce_mark(img, lambda: burst(img, 7, 11, 4))
+
+
+@icon
+def bounce_pop(img):
+    bounce_mark(img, lambda: burst(img, 7, 12, 2, 0xFFE070, 0xFFFFFF))
+
+
+@icon
+def bounce_bubbles(img):
+    bounce_mark(img, lambda: [disc(img, x, y, 1.5, rgb(0x7FF0E4)) for x, y in ((5, 9), (9, 8), (7, 5))])
+
+
+@icon
+def bounce_copies(img):
+    bounce_mark(img, lambda: [disc(img, x, y, 1.6, rgb(0xC79BFF)) for x, y in ((4, 11), (10, 11), (5, 7), (9, 7))])
+
+
+@icon
+def bounce_zap(img):
+    bounce_mark(img, lambda: [line(img, 7, 11, 5, 8, rgb(0x7FD8FF)), line(img, 5, 8, 8, 7, rgb(0x7FD8FF)),
+                              line(img, 8, 7, 6, 3, rgb(0xFFFFFF))])
+
+
+@icon
+def throw_fire(img):
+    travel(img)
+    for x, y in ((3, 3), (7, 2), (5, 13), (10, 12)):
+        disc(img, x, y, 1.5, rgb(0xFF8A2A))
+
+
+@icon
+def throw_zaps(img):
+    travel(img)
+    for x0, y0, x1, y1 in ((3, 7, 2, 2), (7, 7, 8, 1), (4, 9, 5, 14), (8, 9, 10, 13)):
+        line(img, x0, y0, x1, y1, rgb(0xB39CFF))
+
+
+@icon
+def throw_fire_sideways(img):
+    travel(img)
+    for x in (3, 7):
+        line(img, x, 6, x, 3, rgb(0xFF8A2A))
+        line(img, x, 10, x, 13, rgb(0xFF8A2A))
+        disc(img, x, 2, 1.2, rgb(0xFFE070))
+        disc(img, x, 14, 1.2, rgb(0xFFE070))
+
+
+@icon
+def copies_anywhere(img):
+    travel(img)
+    for x, y in ((3, 3), (8, 2), (4, 13), (9, 12)):
+        disc(img, x, y, 1.5, rgb(0xC79BFF))
+
+
+@icon
+def copies_down(img):
+    travel(img, 3)
+    for x in (2, 6, 10):
+        arrow_down(img, x, 6, 13, rgb(0xC79BFF))
+
+
+@icon
+def copies_up(img):
+    travel(img, 13)
+    for x in (2, 6, 10):
+        arrow_down(img, x, 3, 10, rgb(0xC79BFF), up=True)
+
+
+@icon
+def copies_behind(img):
+    travel(img)
+    for x in (2, 5, 8):
+        disc(img, x, 8, 1.4, rgb(0xC79BFF))
+
+
+@icon
+def copies_at_end(img):
+    import math
+    for i in range(8):
+        a = math.radians(45 * i)
+        disc(img, round(7.5 + 5.5 * math.cos(a)), round(7.5 + 5.5 * math.sin(a)), 1.3, rgb(0xC79BFF))
+    disc(img, 7, 7, 2.0, rgb(0xFFFFFF))
+
+
+@icon
+def rain(img):
+    curve(img, [(1, 6), (4, 2), (8, 2), (11, 5)])
+    for x in (5, 8, 11, 14):
+        line(img, x, 9, x - 1, 13, rgb(0xFFE070))
+
+
+@icon
+def star(img):
+    import math
+    for i in range(8):
+        a = math.radians(45 * i)
+        line(img, 7, 7, round(7.5 + 6 * math.cos(a)), round(7.5 + 6 * math.sin(a)), rgb(0xFFE070))
+    disc(img, 7, 7, 2.0, rgb(0xFFFFFF))
+
+
+@icon
+def bomblets(img):
+    for x, y in ((4, 11), (11, 11), (7, 6)):
+        disc(img, x, y, 2.4, rgb(0x3A3A46))
+        put(img, [(x + 1, y - 3)], rgb(0xFFB040))
+        put(img, [(x - 1, y - 1)], rgb(0xFFFFFF))
+
+
+@icon
+def chain(img):
+    for i, (x, y) in enumerate(((2, 12), (5, 9), (8, 6), (12, 3))):
+        disc(img, x, y, 1.2 + 0.35 * i, rgb((0x5A3A8C, 0x8E4BD6, 0xC79BFF, 0xFFFFFF)[i]))
+    line(img, 2, 14, 13, 14, rgb(0x6A7A8A))
+
+
+@icon
+def split_off(img):
+    curve(img, [(1, 8), (13, 8)])
+    curve(img, [(3, 8), (11, 3)], 0xC79BFF, 0xC79BFF)
+    curve(img, [(3, 8), (11, 13)], 0xC79BFF, 0xC79BFF)
+
+
+@icon
+def sting(img):
+    for (x0, y0), (x1, y1) in zip(ring_points(7, 7, 6, 6, 0, 360), ring_points(7, 7, 6, 6, 0, 360)[1:]):
+        line(img, x0, y0, x1, y1, rgb(0xD07CFF))
+    disc(img, 7, 7, 1.8, rgb(0xFFFFFF))
+    put(img, [(4, 6), (10, 5), (6, 11), (10, 10)], rgb(0xE03A3A))
+
+
+@icon
+def devour(img):
+    disc(img, 7, 7, 3.0, rgb(0x5A1A7A))
+    disc(img, 7, 7, 1.4, rgb(0xFF6AC8))
+    for x, y in ((1, 1), (13, 2), (2, 13), (13, 13)):
+        disc(img, x, y, 1.0, rgb(0xFFE070))
+        line(img, x, y, (x + 7) // 2, (y + 7) // 2, rgb(0xC89A30))
+
+
+@icon
+def through_blocks(img):
+    for x in range(6, 10):
+        line(img, x, 1, x, 14, rgb(0x7A7A86 if x % 2 else 0x5A5A66))
+    line(img, 1, 8, 12, 8, rgb(0x8FD8FF))
+    arrow_right(img, 8, 10, 14, rgb(0xFFFFFF), 3)
+
+
+@icon
+def chill(img):
+    for x0, y0, x1, y1 in ((7, 1, 7, 13), (2, 4, 12, 10), (12, 4, 2, 10)):
+        line(img, x0, y0, x1, y1, rgb(0xA8E8FF))
+    disc(img, 7, 7, 1.4, rgb(0xFFFFFF))
 
 
 def main():
