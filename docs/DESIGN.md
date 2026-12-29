@@ -652,15 +652,18 @@ place. This is what the engine and item now do (section 3).
     *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
     Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
     Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
-    *Batch 3, how Noita does it (`check_recursion`, `draw_action` in `gun.lua`):* a copied spell acts without costing
-    mana, and draws unless the copier switches draws off (all, by type, and the first copy of a divide do). Spells that
-    copy others may be nested only a few levels deep. A failed requirement sets aside the spells up to "otherwise" or
-    "end", or just the next one if neither follows before another requirement; a met one sets aside "otherwise" to "end".
-    Staff refresh puts everything back in the row, stops all draws and so skips the reload.
-  - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
-    copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
-    projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
-    damage.
+  - *Batch 3, done: spells that work on the row* (`RowEffect`, `RowSpells`, type "Other"). Requirements: many foes (8
+    within 12 blocks), many projectiles (12 within 10), below 30% health, every other time; otherwise, end. Copies:
+    first, last, next two, all, all modifiers, all projectiles, a random one from another staff, the whole cast again.
+    Splits in 2, 3, 4 and 10. Staff refresh. The rules are in the class comment of `RowSpells`; worth knowing:
+    - A requirement without an end skips just one spell. Its last draw may wrap to a spell it skipped.
+    - A copied modifier draws, and the next spell can be that modifier itself, which then counts twice.
+    - A refresh doesn't stop the draws of its shot (an earlier note here said so): they go on from the full row, but can
+      no longer wrap. Limited spells cast before it in the same shot keep their use.
+    - Ours: "every other time" is kept per staff (Noita has one for the whole world), and one shot casts at most 600
+      spells, copies included. The aim line doesn't know nearby bolts or random picks, so it leaves those out.
+  - *Next:* a copy of all standing spells (needs those marked as such), random spells and modifiers, a doubled projectile
+    in each formation, damage from mana, health or gold, health for mana, random damage.
   - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
     copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,

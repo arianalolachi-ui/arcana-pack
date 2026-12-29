@@ -1293,6 +1293,154 @@ def homing_caster(img):
     curve(img, ((3, 12), (9, 13), (13, 9), (11, 4), (5, 3)), 0x6FE08A)
 
 
+def fork_mark(img, col=0x6FE08A):
+    """A road that splits: what every "if" has in common."""
+    line(img, 7, 14, 7, 9, rgb(col), 2)
+    line(img, 7, 9, 2, 4, rgb(col), 1)
+    line(img, 8, 9, 13, 4, rgb(0x6A7A8A), 1)
+
+
+def echo(img, x, y, col=0xC79BFF):
+    """A bright dot with two fading copies."""
+    disc(img, x + 5, y, 2.2, rgb(0x5A3A8C))
+    disc(img, x + 2, y, 2.2, rgb(0x8E4BD6))
+    disc(img, x - 1, y, 2.2, rgb(col))
+    put(img, [(x - 2, y - 1)], rgb(0xFFFFFF))
+
+
+@icon
+def if_foes(img):
+    fork_mark(img)
+    foe(img, 8, 3)
+
+
+@icon
+def if_projectiles(img):
+    fork_mark(img)
+    for x, y in ((6, 2), (9, 1), (8, 5)):
+        disc(img, x, y, 1.2, rgb(0xFFE070))
+
+
+@icon
+def if_wounded(img):
+    fork_mark(img)
+    disc(img, 6, 3, 1.6, rgb(0xE03A3A))
+    disc(img, 9, 3, 1.6, rgb(0xE03A3A))
+    put(img, [(6, 5), (7, 5), (8, 5), (9, 5), (7, 6), (8, 6)], rgb(0xE03A3A))
+
+
+@icon
+def if_other_time(img):
+    fork_mark(img)
+    disc(img, 6, 3, 1.6, rgb(0xFFFFFF))
+    disc(img, 10, 3, 1.6, rgb(0x5A6A7A))
+
+
+@icon
+def if_else(img):
+    line(img, 7, 14, 7, 9, rgb(0x6A7A8A), 2)
+    line(img, 7, 9, 2, 4, rgb(0x6A7A8A), 1)
+    line(img, 8, 9, 13, 4, rgb(0x6FE08A), 2)
+
+
+@icon
+def if_end(img):
+    line(img, 2, 12, 7, 7, rgb(0x6FE08A), 1)
+    line(img, 13, 12, 8, 7, rgb(0x6FE08A), 1)
+    line(img, 7, 7, 7, 2, rgb(0x6FE08A), 2)
+
+
+@icon
+def copy_first(img):
+    echo(img, 6, 6)
+    line(img, 2, 12, 2, 14, rgb(0xFFFFFF))
+    line(img, 4, 13, 13, 13, rgb(0x6A7A8A))
+
+
+@icon
+def copy_last(img):
+    echo(img, 6, 6)
+    line(img, 2, 13, 11, 13, rgb(0x6A7A8A))
+    line(img, 13, 12, 13, 14, rgb(0xFFFFFF))
+
+
+@icon
+def copy_next_two(img):
+    echo(img, 6, 4)
+    echo(img, 6, 11)
+
+
+@icon
+def copy_all(img):
+    for y in (3, 8, 13):
+        echo(img, 3, y)
+        disc(img, 13, y, 1.4, rgb(0xC79BFF))
+
+
+@icon
+def copy_modifiers(img):
+    echo(img, 6, 11, 0x7FA0FF)
+    line(img, 8, 1, 8, 7, rgb(0x7FA0FF), 2)
+    line(img, 5, 4, 12, 4, rgb(0x7FA0FF), 2)
+
+
+@icon
+def copy_projectiles(img):
+    echo(img, 6, 11, 0xFF9A50)
+    arrow_right(img, 4, 2, 13, rgb(0xFF9A50), 3)
+
+
+@icon
+def copy_borrowed(img):
+    line(img, 2, 14, 10, 6, rgb(0x8A6A3A), 2)
+    disc(img, 11, 4, 2.4, rgb(0xC79BFF))
+    put(img, [(3, 3), (3, 5), (5, 3), (5, 5), (4, 4)], rgb(0xFFFFFF))
+
+
+@icon
+def copy_shot(img):
+    curve(img, ring_points(7, 8, 5, 5, -50, 250), 0xC79BFF)
+    disc(img, 7, 8, 1.8, rgb(0xFFE070))
+
+
+def split(img, n):
+    for i in range(n):
+        y = round(8 + (i - (n - 1) / 2) * 11 / max(1, n - 1))
+        line(img, 5, 8, 12, y, rgb(0xC89A30))
+        disc(img, 13, y, 1.1, rgb(0xFFE070))
+    disc(img, 3, 8, 2.2, rgb(0xFFFFFF))
+
+
+@icon
+def split_2(img):
+    split(img, 2)
+
+
+@icon
+def split_3(img):
+    split(img, 3)
+
+
+@icon
+def split_4(img):
+    split(img, 4)
+
+
+@icon
+def split_10(img):
+    split(img, 7)
+
+
+@icon
+def refresh(img):
+    for x in (2, 7, 12):
+        for y in (12, 13):
+            line(img, x, y, x + 2, y, rgb(0xC79BFF))
+    line(img, 13, 9, 13, 4, rgb(0x6FE08A))
+    line(img, 13, 4, 3, 4, rgb(0x6FE08A))
+    arrow_down(img, 3, 4, 9, rgb(0xD8FFE0))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")
