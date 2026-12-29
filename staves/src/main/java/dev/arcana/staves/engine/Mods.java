@@ -1,6 +1,9 @@
 package dev.arcana.staves.engine;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -38,6 +41,7 @@ public final class Mods {
     private boolean harmless;
     private boolean hitsCaster;
     private double recoil;
+    private Set<Path> paths = Set.of();
 
     private Mods() {
     }
@@ -68,6 +72,7 @@ public final class Mods {
         m.harmless = harmless;
         m.hitsCaster = hitsCaster;
         m.recoil = recoil;
+        m.paths = paths;
         change.accept(m);
         return m;
     }
@@ -76,7 +81,7 @@ public final class Mods {
         return List.of(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces,
                 homing, accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback,
                 returning, gravityAdd, patternDeg, blastScale, blastDamage, noOwnBounces, harmless,
-                hitsCaster, recoil);
+                hitsCaster, recoil, paths);
     }
 
     @Override
@@ -207,6 +212,17 @@ public final class Mods {
     /** Push on the caster against the aim when the shot leaves, in blocks per tick. */
     public double recoil() {
         return recoil;
+    }
+
+    /** How the projectile's flight is bent. Adding the same path twice changes nothing. */
+    public Set<Path> paths() {
+        return paths;
+    }
+
+    public Mods addPath(Path path) {
+        EnumSet<Path> all = EnumSet.of(path);
+        all.addAll(paths);
+        return with(m -> m.paths = Collections.unmodifiableSet(all));
     }
 
     public Mods scaleSpeed(double f) {

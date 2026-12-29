@@ -546,9 +546,13 @@ place. This is what the engine and item now do (section 3).
     Formations: Noita sets the angle after drawing, so the outer of two decides; how the engine spreads the shots over
     the angle is inferred from the spells' names and icons. Its shapes lie in the 2D plane; ours lie level, to your left
     and right (`cast/Aim`).
-  - *Next, paths and homing:* weaving, jittering, back and forth, wall-avoiding, hovering, turning down or up, level,
-    locked to eighths, circling, spiralling, blinking through walls, orbiting the caster; homing kinds: away from foes,
-    short but strong, aim once at launch, speeding up, back to the caster, along your aim; trigger on expiry.
+  - *Batch 2, done:* paths (`Path`, `cast/BoltPath`): weaving, jittering, back and forth, wall-avoiding, hovering,
+    turning down or up, level, locked to eighths, circling, spiralling, blinking through walls, orbiting the caster;
+    homing kinds: away from foes, short but strong, aim once at launch, speeding up, back to the caster, along your aim;
+    trigger on expiry (`ADD_DEATH_TRIGGER`: wherever the projectile ends). Two of Noita's entity files are swapped: its
+    orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
+    level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
+    "Rotate towards foes" is what our plain Homing already does.
   - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
     copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
     projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
