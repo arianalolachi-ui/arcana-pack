@@ -88,9 +88,17 @@ tasks.register('engineSelfTest', JavaExec) {
 	mainClass = 'dev.arcana.staves.engine.EngineSelfTest'
 }
 
+// The same for the rules around the staves (levitation): ./gradlew :staves:rulesSelfTest
+tasks.register('rulesSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'Runs the levitation self-test.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.staves.rules.FlightSelfTest'
+}
+
 // `./gradlew build` runs `check`, so a failing engine rule fails the build (locally and in CI).
 tasks.named('check') {
-	dependsOn 'engineSelfTest'
+	dependsOn 'engineSelfTest', 'rulesSelfTest'
 }
 
 // The engine self-test is a plain main (above), not JUnit, so the standard test task finds nothing to run.

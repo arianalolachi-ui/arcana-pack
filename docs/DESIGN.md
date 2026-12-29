@@ -147,6 +147,29 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   ours are somewhat faster, since a player in 3D gets away more easily.
 - **Not in yet:** fights between enemy groups, eating corpses, and how blast damage falls off with distance.
 
+## 3c. Levitation (in the game)
+
+Hold jump to fly, as in Noita (section 9). The rules are plain Java in `staves/`, `rules/Flight`, with a self-test (33
+checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the game.
+
+- **Charge:** 3 seconds of rising. On the ground it fills in half a second; in the air it waits 0.65 s and then gives
+  back 0.4 s each second, only while jump is let go. Every press costs at least 0.15 s, so tapping doesn't stretch it.
+- **Speed:** 10 blocks a second up, reached in about a third of a second, also out of a long fall. In flight you steer
+  as fast as you sprint. A full charge takes you about 31 blocks up. Minecraft's own jump stays, because it is as high as
+  Noita's; a normal press is longer than a tick, so it already flies a little and goes 2 to 3 blocks up.
+- **Where not:** in water and lava, on ladders, riding, gliding, and in Creative and Spectator, which keep their own
+  flight.
+- **Bar:** orange, under the health bar (`client/FlightHud`), red below a quarter. Sparks fall from the feet, and other
+  players see them too.
+- **Co-op:** a player's own client moves them, as always in Minecraft. The server keeps its own count from the jump key,
+  corrects the client's, and stops the game from kicking people for floating only while that count says they fly.
+- **For perks:** two player attributes, `arcana_staves:levitation_time` (seconds) and `arcana_staves:levitation_speed`
+  (blocks a second), changed with attribute modifiers like walking speed; `Levitation.refill` gives charge back and
+  `Levitation.isRising` tells who is flying. `/attribute @s arcana_staves:levitation_time base set 0` turns it off.
+- **Our guesses, because Noita decides them in its compiled engine:** how fast the speed builds up, that nothing comes
+  back while the key is held, and what exactly a tap costs.
+- **Not in yet:** a sound while flying. Noita has a soft loop.
+
 ## 4. Staff models and skins
 
 - Built-in tier models: axis-aligned boxes laid on the up-right diagonal (same orientation as vanilla tools), no
@@ -294,6 +317,21 @@ place. This is what the engine and item now do (section 3).
   turns the kick into telekinesis. Still needs an in-game look: how often you can kick, and whether a kicked creature
   always drops its wand. Ours: `rules/Kick`, section 11.
 - [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
+- [x] **Levitation (read 2026-12-28; `CharacterDataComponent` and `CharacterPlatformingComponent` in
+  `data/entities/player_base.xml`, their notes in `tools_modding/component_documentation.txt`, the perks
+  `HOVER_BOOST`, `FASTER_LEVITATION` and `ANGRY_LEVITATION` in `data/scripts/perks/`; the movement itself is in the
+  compiled engine).** Reference values, not ours; 9 px is one of our blocks (first-biome enemies, below).
+  - The player flies for 3 seconds on a full charge. It refills 6 seconds' worth per second on the ground, so in half a
+    second, and only 0.4 per second in the air, after a wait of 38 frames (0.63 s). A short press uses up at least 8
+    frames' worth. The notes say both are there to stop people from flying by tapping.
+  - Top speed upward is 95 px a second, the same as the start of a jump, so holding the key simply carries the jump on.
+    That is about 10.5 blocks a second and 31 blocks on one charge. A plain jump comes out at about 13 px or 1.4 blocks;
+    Minecraft's is 1.25. Sideways it is 52 px a second in flight against 57 running.
+  - Strong Levitation doubles the time and Faster Levitation makes you rise 75% faster and fall faster. A kill with Rage-fueled
+    Levitation gives 1.2 seconds back. Three ghost-type perks together speed up the refill in the air by 15%.
+  - Sparks and smoke shoot down from the feet, with a looping sound, and the bar at the top right is orange.
+  - Still needs an in-game look: how fast the speed builds up out of a fall, whether the charge comes back while the
+    key is still held, and flying in water. Ours: section 3c.
 - [x] **First-biome enemies (2026-12-27, Noita version `9dbd52ce`; confirmed from the files unless marked).** Read from
   `data/scripts/biomes/coalmine.lua` (spawn tables), `data/entities/animals/*.xml`, the shared bases
   `base_enemy_basic.xml` and `base_humanoid.xml`, the shots in `data/entities/projectiles/`, and
@@ -413,4 +451,5 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
 | Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
 | Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
+| Only jumping, and falling to your death | Hold jump to levitate (section 3c); no fall damage (section 3b) | `rules/Levitation`, `rules/Flight`, `client/FlightHud` |
 | Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |

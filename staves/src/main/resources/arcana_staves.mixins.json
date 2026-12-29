@@ -4,7 +4,8 @@
   "package": "dev.arcana.staves.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockExperienceMixin"
+    "BlockExperienceMixin",
+    "PlayerLevitationMixin"
   ],
   "injectors": {
     "defaultRequire": 1
