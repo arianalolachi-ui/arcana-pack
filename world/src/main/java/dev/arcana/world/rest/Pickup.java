@@ -1,5 +1,6 @@
 package dev.arcana.world.rest;
 
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.world.registry.WorldEntities;
@@ -167,8 +168,8 @@ public final class Pickup extends Entity {
         if (isRemoved()) {
             return false;
         }
-        if (!Purse.pay(player, price)) {
-            player.sendOverlayMessage(Component.literal("You don't have " + price + " gold."));
+        if (!Gold.spend(player, price)) {
+            player.sendOverlayMessage(Component.literal("That costs " + price + " gold. You have " + Gold.get(player) + "."));
             return false;
         }
         ItemStack thing = stack().copy();
@@ -179,8 +180,7 @@ public final class Pickup extends Entity {
         } else {
             player.getInventory().add(thing);
         }
-        player.sendOverlayMessage(Component.empty().append(title(stack()))
-                .append(price > 0 && !Purse.HAS_GOLD ? ". Free until there is gold." : ""));
+        player.sendOverlayMessage(title(stack()));
         level().playSound(null, blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
         discard();
         return true;

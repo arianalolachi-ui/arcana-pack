@@ -349,10 +349,10 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 - **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
   each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
   the way out falls shut and what was left is gone.
-- **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
-  test, anywhere.
+- **A staff's spells** can only be changed in rest rooms while in the descent (`rest/StaffEditing`); in other dimensions,
+  where we test, anywhere. Staffs themselves are picked up, dropped and swapped anywhere, as in Noita.
 - **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
-  seed, same shop. Free until gold exists (`rest/Purse`).
+  seed, same shop. You pay with the gold that kills drop (`bestiary`, `api/Gold`); every run starts with none.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
@@ -705,4 +705,4 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
 | TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
 | Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
-| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
+| Changing a staff's spells anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |

@@ -17,7 +17,7 @@ public class ArcanaWorldClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player != null && mc.gui.screen() instanceof StaffScreen && !StaffEditing.allowed(mc.player)) {
                 mc.gui.setScreen(null);
-                mc.player.sendOverlayMessage(Component.literal("You can only change staffs in a rest room."));
+                mc.player.sendOverlayMessage(Component.literal("You can only change a staff's spells in a rest room."));
             }
         });
     }

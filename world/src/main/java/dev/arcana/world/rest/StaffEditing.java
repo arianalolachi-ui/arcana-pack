@@ -7,7 +7,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * As in Noita the spells of a staff can only be changed in a rest room. That holds in the descent; in any other
- * dimension, for testing, staffs can be changed anywhere. Works on both sides: it only looks at where the player is.
+ * dimension, for testing, they can be changed anywhere. Staffs themselves are picked up, dropped and swapped freely. Works on both sides: it only looks at where the player is.
  */
 public final class StaffEditing {
 

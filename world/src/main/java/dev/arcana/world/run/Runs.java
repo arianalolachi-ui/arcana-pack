@@ -1,5 +1,6 @@
 package dev.arcana.world.run;
 
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.StaffTier;
@@ -100,6 +101,7 @@ public final class Runs {
         player.getInventory().add(staff("bomb"));
         player.removeAllEffects();
         player.clearFire();
+        Gold.spend(player, Gold.get(player));
         Hearts.apply(player);
         player.setHealth(player.getMaxHealth());
         toStart(player);

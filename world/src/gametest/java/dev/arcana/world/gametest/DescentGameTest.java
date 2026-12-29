@@ -2,6 +2,7 @@ package dev.arcana.world.gametest;
 
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
@@ -30,6 +31,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -83,7 +85,7 @@ public class DescentGameTest {
                                 "starting staffs");
                     }
                     blocksFollowThePlan(t, server, level, plan);
-                    t.assertTrue(!StaffEditing.allowed(ann), "no changing staffs up here");
+                    t.assertTrue(!StaffEditing.allowed(ann), "no changing a staff's spells up here");
                     keepAwake(level, Runs.block(server, find.x(), find.y(), find.z()));
                     Runs.move(ann, find.x(), find.y(), find.z());
                 })
@@ -98,6 +100,7 @@ public class DescentGameTest {
                     use(ben, staff);
                     t.assertTrue(ben.getInventory().getItem(2).isEmpty() && finds(server, level, find).isEmpty(), "and nobody else's");
                     enemiesFollowTheTable(t, server, level, plan, find);
+                    dropAndPickUp(t, level, ann, ben);
                     // With full hands it changes places with the staff held.
                     for (int i = 0; i < ann.getInventory().getNonEquipmentItems().size(); i++) {
                         ann.getInventory().setItem(i, new ItemStack(Items.STICK));
@@ -122,7 +125,7 @@ public class DescentGameTest {
                     t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
                     t.assertValueEqual(PerkAltars.reroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
                             3, "perks the stone beside it rerolls");
-                    t.assertTrue(StaffEditing.allowed(ann), "staffs can be changed here");
+                    t.assertTrue(StaffEditing.allowed(ann), "a staff's spells can be changed here");
                     shopFollowsTheStock(t, server, level, plan, ann);
                     ann.setHealth(30);
                     empty(ann);
@@ -195,6 +198,30 @@ public class DescentGameTest {
         thing.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
     }
 
+    /** Only a staff's spells are tied to the rest rooms; the staff itself changes hands anywhere. */
+    private static void dropAndPickUp(GameTestHelper t, ServerLevel level, ServerPlayer from, ServerPlayer to) {
+        t.assertTrue(!StaffEditing.allowed(from), "in the caves");
+        to.teleportTo(from.getX(), from.getY(), from.getZ());
+        ItemStack staff = from.getMainHandItem().copy();
+        t.assertTrue(staff.getItem() instanceof StaffItem, "a staff in hand");
+        from.drop(true);
+        t.assertTrue(from.getMainHandItem().isEmpty(), "out of her hand");
+        for (ServerPlayer taker : List.of(to, from)) {
+            ItemEntity lying = level.getEntitiesOfClass(ItemEntity.class, from.getBoundingBox().inflate(4), ItemEntity::isAlive).getFirst();
+            t.assertTrue(ItemStack.matches(lying.getItem(), staff), "the same staff lies there");
+            lying.setNoPickUpDelay();
+            lying.playerTouch(taker);
+            // Both have their two starting staffs: the first free slot is Ben's third, and Ann's hand.
+            int slot = taker == to ? 2 : 0;
+            t.assertTrue(lying.isRemoved() && ItemStack.matches(taker.getInventory().getItem(slot), staff), "picked up");
+            if (taker == to) {
+                to.getInventory().setSelectedSlot(slot);
+                to.drop(true);
+                to.getInventory().setSelectedSlot(0);
+            }
+        }
+    }
+
     private static List<Pickup> finds(MinecraftServer server, ServerLevel level, Spot spot) {
         return level.getEntitiesOfClass(Pickup.class, AABB.ofSize(Runs.at(server, spot.x(), spot.y(), spot.z()), 2, 2, 2), Pickup::isAlive);
     }
@@ -232,7 +259,14 @@ public class DescentGameTest {
         }
         Pickup bought = all.stream().filter(p -> p.price() > 0).findFirst().orElseThrow();
         ItemStack goods = bought.stack().copy();
+        t.assertValueEqual(Gold.get(buyer), 0, "gold at the start of a run");
+        Gold.add(buyer, bought.price() - 1);
         use(buyer, bought);
+        t.assertTrue(!bought.isRemoved() && buyer.getInventory().getItem(2).isEmpty(), "one gold short");
+        t.assertValueEqual(Gold.get(buyer), bought.price() - 1, "gold kept");
+        Gold.add(buyer, 26);
+        use(buyer, bought);
+        t.assertValueEqual(Gold.get(buyer), 25, "gold left");
         t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(2), goods), "bought");
     }
 
