@@ -62,6 +62,7 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("leap", glow(0x9AF0FF, 0.13f), 0.25, 0x9AF0FF, ParticleTypes.ELECTRIC_SPARK, 10);
         put("grave", glow(0xFF4A5A, 0.16f), 0.5, 0xFF4A5A, null, 8);
         put("rime", glow(0xA8E8FF, 0.13f), 0.5, 0xA8E8FF, ParticleTypes.SNOWFLAKE, 10);
+        put("barrier", glow(0x6CFFB0, 0.24f), 0.4, 0x6CFFB0, null, 10);
         put("mend", glow(0x7CFF8C, 0.13f), 0.4, 0x7CFF8C, null, 12);
         put("bitter", glow(0xC8FF4A, 0.13f), 0.4, 0xC8FF4A, glow(0xB03AE0, 0.08f), 12);
         put("grapple", glow(0xD8A860, 0.10f), 0.2, 0xD8A860, null, 8);

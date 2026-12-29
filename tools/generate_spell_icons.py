@@ -1184,6 +1184,34 @@ def fire_keg(img):
     put(img, [(7, 1), (7, 2), (8, 1)], rgb(0xFFE070))
 
 
+# Sixth batch: barriers of light.
+
+def sheet_of_light(img, ends):
+    for a, b in zip(ends, ends[1:] + ends[:1]):
+        line(img, *a, *b, rgb(0x2E9A66), 2)
+    for a, b in zip(ends, ends[1:] + ends[:1]):
+        line(img, *a, *b, rgb(0xC8FFE4))
+
+
+@icon
+def glowing_floor(img):
+    sheet_of_light(img, [(4, 7), (15, 7), (11, 11), (0, 11)])
+    put(img, [(7, 9), (4, 9), (10, 9), (3, 4), (8, 3), (12, 5)], rgb(0x6CFFB0))
+
+
+@icon
+def glowing_wall(img):
+    sheet_of_light(img, [(5, 3), (10, 0), (10, 12), (5, 15)])
+    put(img, [(7, 6), (8, 9), (7, 11), (2, 5), (13, 8), (2, 11)], rgb(0x6CFFB0))
+
+
+@icon
+def glowing_cage(img):
+    sheet_of_light(img, [(1, 4), (10, 4), (10, 14), (1, 14)])
+    sheet_of_light(img, [(10, 4), (14, 1), (14, 10), (10, 14)])
+    sheet_of_light(img, [(1, 4), (5, 1), (14, 1), (10, 4)])
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
