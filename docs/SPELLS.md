@@ -45,18 +45,22 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | EXPLOSION, EXPLOSION_LIGHT, FIRE_BLAST, THUNDER_BLAST | Plain Burst, Pale Burst, Flame Burst, Thunder Burst | batch 4 |
 | CRUMBLING_EARTH | Loose Earth | batch 4 |
 | LONG_DISTANCE_CAST, SUPER_TELEPORT_CAST, TELEPORT_CAST, DELAYED_SPELL | Far Cast, Farther Cast, Foe Cast, Patient Cast | batch 4 |
+| FIREWORK, MISSILE | Festival Comet, Seeking Comet | batch 5 |
+| BLACK_HOLE_BIG, WHITE_HOLE_BIG | Great Hungry Void, Great Overflowing Star | batch 5 |
+| INFESTATION, TENTACLE, WORM_SHOT | Skittering Swarm, Lashing Vine, Burrower | batch 5 |
+| LASER_EMITTER, _FOUR, _CUTTER | Beam Lantern, Cross Lantern, Cutting Lantern | batch 5 |
+| TNTBOX, TNTBOX_BIG, PROPANE_TANK | Powder Crate, Great Powder Crate, Fire Keg | batch 5 |
 
 ## To do, by what they need
 
-- **Left over from the groups that are done:** FIREWORK, BLACK_HOLE_BIG and WHITE_HOLE_BIG (and giga), INFESTATION, TENTACLE,
-  WORM_SHOT, LASER_EMITTER (four, cutter). NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to spread a blast over several ticks:
-  ours stop at a radius of 7 blocks. DARKFLAME waits for the materials mod.
+- **Too large for now:** BLACK_HOLE_GIGA, WHITE_HOLE_GIGA, NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to spread a blast over
+  several ticks: ours stop at a radius of 7 blocks. DARKFLAME waits for the materials mod.
 - **Fields that need more:** SHIELD_FIELD, MAGIC_SHIELD (and big), PROJECTILE_THUNDER_FIELD and PROJECTILE_GRAVITY_FIELD act on
   enemy shots, so they need a hook in the bestiary's `Shots`. BERSERK_FIELD needs a way for a creature to deal more damage
   with staves too.
 - **Walls:** WALL_HORIZONTAL, _VERTICAL, _SQUARE, TEMPORARY_WALL, TEMPORARY_PLATFORM need blocks that go away by themselves.
 - **Others:** DESTRUCTION, CASTER_CAST.
-- **Summoned objects:** SUMMON_ROCK, TNTBOX (and big), PROPANE_TANK, BOMB_CART, SUMMON_EGG (and hollow), PEBBLE, MISSILE,
+- **Summoned things that move or stay by themselves:** SUMMON_ROCK, BOMB_CART, SUMMON_EGG (and hollow), PEBBLE,
   EXPLODING_DEER, EXPLODING_DUCKS, FISH.
 
 ## Waiting for something else
