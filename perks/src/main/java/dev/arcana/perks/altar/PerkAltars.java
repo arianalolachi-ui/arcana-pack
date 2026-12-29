@@ -29,7 +29,21 @@ public final class PerkAltars {
     /** How far from a reroll stone its altar can be, and from an altar its perks. */
     private static final double RANGE = 8.0;
 
+    /** Takes a price from a player; false, and nothing taken, if they can't pay. */
+    @FunctionalInterface
+    public interface Cashier {
+        boolean pay(ServerPlayer player, long price);
+    }
+
+    /** Null = rerolls are free. */
+    private static Cashier cashier;
+
     private PerkAltars() {
+    }
+
+    /** What rerolls are paid with. The mod that knows about gold sets it; without one they are free. */
+    public static void payWith(Cashier how) {
+        cashier = how;
     }
 
     /** Lays the run's next perks out in a row through the altar block, across the way it faces. */
@@ -102,6 +116,10 @@ public final class PerkAltars {
         List<PerkPickup> row = perksAt(level, nearest.altar());
         PerkRun run = PerkManager.run(level.getServer());
         long price = run.rerollPrice();
+        if (cashier != null && !cashier.pay(player, price)) {
+            player.sendOverlayMessage(Component.literal("A reroll costs " + price + " gold."));
+            return 0;
+        }
         List<Perk> fresh = run.reroll(row.size());
         PerkManager.changed(level.getServer());
         for (int i = 0; i < Math.min(row.size(), fresh.size()); i++) {
@@ -109,8 +127,8 @@ public final class PerkAltars {
             effect(level, row.get(i).position(), null);
         }
         level.playSound(null, near, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        player.sendOverlayMessage(Component.literal("Rerolled. Free for now; with gold in the game this would cost "
-                + price + "."));
+        player.sendOverlayMessage(Component.literal(cashier != null
+                ? "Rerolled for " + price + " gold. The next one costs " + run.rerollPrice() + "." : "Rerolled."));
         return fresh.size();
     }
 
