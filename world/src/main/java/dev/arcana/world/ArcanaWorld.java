@@ -7,7 +7,6 @@ import dev.arcana.world.registry.WorldComponents;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
 import dev.arcana.world.rest.Hearts;
-import dev.arcana.world.rest.Purse;
 import dev.arcana.world.run.Runs;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
@@ -40,7 +39,6 @@ public class ArcanaWorld implements ModInitializer {
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);
         Runs.init();
         Hearts.init();
-        Purse.init();
         DescentCommands.init();
         LOGGER.info("Arcana: World loaded");
     }

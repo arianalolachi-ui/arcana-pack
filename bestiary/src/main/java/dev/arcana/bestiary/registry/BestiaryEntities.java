@@ -44,12 +44,18 @@ public final class BestiaryEntities {
     private static final Item GOLD_SMALL = goldItem("gold_nugget");
     private static final Item GOLD_MEDIUM = goldItem("gold_lump");
     private static final Item GOLD_LARGE = goldItem("gold_heap");
+    private static final Item BLOOD_SMALL = goldItem("blood_nugget");
+    private static final Item BLOOD_MEDIUM = goldItem("blood_lump");
+    private static final Item BLOOD_LARGE = goldItem("blood_heap");
 
     private BestiaryEntities() {
     }
 
     /** What a nugget of this much looks like. */
-    public static Item goldItem(int amount) {
+    public static Item goldItem(int amount, boolean blood) {
+        if (blood) {
+            return amount >= 1000 ? BLOOD_LARGE : amount > GoldRules.SMALLEST ? BLOOD_MEDIUM : BLOOD_SMALL;
+        }
         return amount >= 1000 ? GOLD_LARGE : amount > GoldRules.SMALLEST ? GOLD_MEDIUM : GOLD_SMALL;
     }
 

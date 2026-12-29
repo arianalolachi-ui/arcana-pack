@@ -19,6 +19,7 @@ public final class PerkTicker {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             StingingWake.clear();
             FarGrasp.clear();
+            PerkBlasts.clear();
         });
     }
 
@@ -28,6 +29,7 @@ public final class PerkTicker {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             SearingRay.tick(player, now);
             StingingWake.leave(player, now);
+            GoldPerks.lure(player, now);
             if (now % REFRESH_TICKS == 0) {
                 // Something else may have changed the base health or cleared an effect.
                 PerkManager.refresh(player);
@@ -36,5 +38,6 @@ public final class PerkTicker {
         }
         StingingWake.tick(now);
         FarGrasp.tick(now);
+        PerkBlasts.tick();
     }
 }
