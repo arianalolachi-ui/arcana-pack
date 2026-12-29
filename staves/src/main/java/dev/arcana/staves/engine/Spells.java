@@ -127,13 +127,13 @@ public final class Spells {
             new BoltParams(0.6, 1200, 0.0, 0.04, 0, "crystal").explode(3.0, true).hurtsCaster().flight(Flight::resting)
                     .area(Area.Kind.TRIP, 2.2, 4, 0.0)).delays(8, 0).uses(14)
             .desc("Lies in wait and explodes when anyone comes near, you too"));
-    public static final SpellDef PRESSURE_CRYSTAL_END = reg(PRESSURE_CRYSTAL.with(TriggerKind.END, 1,
+    public static final SpellDef PRESSURE_CRYSTAL_END = reg(PRESSURE_CRYSTAL.with(TriggerKind.EXPIRE, 1,
             "pressure_crystal_end", "Pressure Crystal with End Trigger", 24));
     public static final SpellDef SLEEPING_CRYSTAL = reg(SpellDef.bolt("sleeping_crystal", "Sleeping Crystal", 20,
             new BoltParams(0.6, 2400, 0.0, 0.04, 0, "sleeper").explode(3.3, true).hurtsCaster().flight(Flight::resting)
                     .area(Area.Kind.DORMANT, 0.0, 4, 0.0)).delays(8, 0).uses(18)
             .desc("Explodes only when another blast or a Wake-up Call reaches it"));
-    public static final SpellDef SLEEPING_CRYSTAL_END = reg(SLEEPING_CRYSTAL.with(TriggerKind.END, 1,
+    public static final SpellDef SLEEPING_CRYSTAL_END = reg(SLEEPING_CRYSTAL.with(TriggerKind.EXPIRE, 1,
             "sleeping_crystal_end", "Sleeping Crystal with End Trigger", 24));
     public static final SpellDef WAKE_UP_CALL = reg(SpellDef.bolt("wake_up_call", "Wake-up Call", 40,
             new BoltParams(0.0, 2, 0.0, 0.0, 0, "glimmer").effect(BoltParams.Effect.DETONATE, 24.0)
@@ -185,7 +185,7 @@ public final class Spells {
             new BoltParams(0.09, 40, 0.0, 0.0, 0, "void").area(Area.Kind.PULL, 16.0, 2, 0.16).eats(1.4, 2)
                     .flight(Flight::ghostly)).delays(26, 0).uses(3).alwaysLimited()
             .desc("Drifts through anything, swallows the ground and drags everyone in"));
-    public static final SpellDef HUNGRY_VOID_END = reg(HUNGRY_VOID.with(TriggerKind.END, 1,
+    public static final SpellDef HUNGRY_VOID_END = reg(HUNGRY_VOID.with(TriggerKind.EXPIRE, 1,
             "hungry_void_end", "Hungry Void with End Trigger", 190));
     public static final SpellDef OVERFLOWING_STAR = reg(SpellDef.bolt("overflowing_star", "Overflowing Star", 170,
             new BoltParams(0.09, 40, 0.0, 0.0, 0, "overflow").area(Area.Kind.PUSH, 16.0, 2, 0.16).eats(1.4, 2)
@@ -331,6 +331,105 @@ public final class Spells {
     public static final SpellDef ADD_MANA = reg(SpellDef.modifier("add_mana", "Add Mana", -30,
             m -> m).delays(4, 0).desc("Gives 30 mana"));
 
+    public static final SpellDef HEAVY_SPREAD = reg(SpellDef.modifier("heavy_spread", "Wild Aim", 2,
+            m -> m.addSpread(300.0)).delays(-3, -6).desc("Casts and recharges faster, but flies off anywhere"));
+    public static final SpellDef QUICK_RECHARGE = reg(SpellDef.modifier("quick_recharge", "Quick Recharge", 12,
+            m -> m).delays(-3, -8).desc("Shorter cast delay and recharge"));
+    public static final SpellDef LONG_LIFE = reg(SpellDef.modifier("long_life", "Lasting Magic", 35,
+            m -> m.addLifetime(30)).delays(4, 0).desc("Projectiles last 1.5 s longer"));
+    public static final SpellDef SHORT_LIFE = reg(SpellDef.modifier("short_life", "Brief Magic", 8,
+            m -> m.addLifetime(-14)).delays(-5, 0).desc("Projectiles end 0.7 s sooner; casts faster"));
+    public static final SpellDef INSTANT_END = reg(SpellDef.modifier("instant_end", "Blink of Magic", 1,
+            m -> m.scaleLifetime(0.0)).delays(-5, 0).desc("Projectiles end almost at once; casts faster"));
+    public static final SpellDef GRAVITY = reg(SpellDef.modifier("gravity", "Weighted Shot", 1,
+            m -> m.addGravity(0.06)).desc("Projectiles fall"));
+    public static final SpellDef ANTI_GRAVITY = reg(SpellDef.modifier("anti_gravity", "Rising Shot", 1,
+            m -> m.addGravity(-0.06)).desc("Projectiles float upward"));
+    public static final SpellDef SLOWING_SHOT = reg(SpellDef.modifier("slowing_shot", "Slowing Shot", 10,
+            m -> m.scaleSpeed(1.7).scaleAccel(0.86)).delays(-3, 0).desc("Starts fast and keeps slowing down"));
+    public static final SpellDef LIGHT_SHOT = reg(SpellDef.modifier("light_shot", "Feather Shot", 5,
+            m -> m.addDamage(-2.0).addExplosion(-0.8).scaleSpeed(3.0).addSpread(-6.0)).delays(-1, 0)
+            .desc("Much faster and straighter, but weaker"));
+    public static final SpellDef KNOCKBACK = reg(SpellDef.modifier("knockback", "Shoving Shot", 5,
+            m -> m.addKnockback(1.2)).desc("Hits push much harder"));
+    public static final SpellDef RECOIL = reg(SpellDef.modifier("recoil", "Kickback", 5,
+            m -> m.addRecoil(0.7)).desc("Casting throws you backward"));
+    public static final SpellDef BLOODTHIRST = reg(SpellDef.modifier("bloodthirst", "Bloodthirst", 2,
+            m -> m.addDamage(7.0).addSpread(6.0).withSelfHits()).delays(3, 0)
+            .desc("+7 damage, but it can hit you too"));
+    public static final SpellDef HARMLESS_SHOT = reg(SpellDef.modifier("harmless_shot", "Hollow Shot", 5,
+            m -> m.withoutDamage().addLifetime(90)).delays(-2, 0)
+            .desc("Projectiles last much longer but do no damage"));
+    public static final SpellDef NO_BOUNCE = reg(SpellDef.modifier("no_bounce", "Dead Stop", 0,
+            Mods::withoutBounces).desc("Projectiles no longer bounce"));
+    public static final SpellDef NO_BLAST = reg(SpellDef.modifier("no_blast", "Muffle", 0,
+            m -> m.scaleBlast(0.0)).delays(-5, 0).desc("Projectiles no longer explode; casts faster"));
+    public static final SpellDef DENSE_BLAST = reg(SpellDef.modifier("dense_blast", "Packed Blast", 40,
+            m -> m.scaleBlast(0.4).scaleBlastDamage(2.0)).delays(5, 0)
+            .desc("Explosions are much smaller and twice as strong"));
+
+    public static final SpellDef ADD_EXPIRE_TRIGGER = reg(SpellDef.addTrigger("add_expire_trigger", "Add Last Word", 20,
+            TriggerKind.EXPIRE).desc("The next projectile is free and casts the spell after it wherever it ends"));
+
+    // Paths: how projectiles fly (Path, cast/BoltPath).
+    public static final SpellDef PATH_WEAVE = reg(SpellDef.modifier("path_weave", "Serpent's Path", 0,
+            m -> m.addPath(Path.WEAVE).scaleSpeed(2.0))
+            .desc("Projectiles swing from side to side, twice as fast"));
+    public static final SpellDef PATH_JITTER = reg(SpellDef.modifier("path_jitter", "Drunken Path", 0,
+            m -> m.addPath(Path.JITTER).scaleSpeed(2.0))
+            .desc("Projectiles swerve at random, twice as fast"));
+    public static final SpellDef PATH_PING_PONG = reg(SpellDef.modifier("path_ping_pong", "There and Back", 0,
+            m -> m.addPath(Path.PING_PONG).addLifetime(9))
+            .desc("Projectiles fly back and forth and last longer"));
+    public static final SpellDef PATH_AVOID = reg(SpellDef.modifier("path_avoid", "Wall-Shy Path", 0,
+            m -> m.addPath(Path.AVOID_WALLS)).delays(4, 0)
+            .desc("Projectiles steer away from blocks"));
+    public static final SpellDef PATH_HOVER = reg(SpellDef.modifier("path_hover", "Skimming Path", 0,
+            m -> m.addPath(Path.HOVER)).delays(4, 0)
+            .desc("Projectiles keep just above the ground"));
+    public static final SpellDef PATH_DROP = reg(SpellDef.modifier("path_drop", "Plunge", 0,
+            m -> m.addPath(Path.DROP).scaleSpeed(1.2)).delays(-3, 0)
+            .desc("Projectiles turn straight down after a moment, twice as fast"));
+    public static final SpellDef PATH_CLIMB = reg(SpellDef.modifier("path_climb", "Soar", 0,
+            m -> m.addPath(Path.CLIMB).scaleSpeed(1.2)).delays(-3, 0)
+            .desc("Projectiles turn straight up after a moment, twice as fast"));
+    public static final SpellDef PATH_LEVEL = reg(SpellDef.modifier("path_level", "Level Flight", 0,
+            m -> m.addPath(Path.LEVEL).addDamage(1.0)).delays(-2, 0)
+            .desc("Projectiles never climb or fall; a little more damage"));
+    public static final SpellDef PATH_EIGHTHS = reg(SpellDef.modifier("path_eighths", "Compass Path", 0,
+            m -> m.addPath(Path.EIGHTHS).addDamage(0.7)).delays(-1, 0)
+            .desc("Projectiles fly only straight or diagonally; a little more damage"));
+    public static final SpellDef PATH_CIRCLE = reg(SpellDef.modifier("path_circle", "Roundabout", 0,
+            m -> m.addPath(Path.CIRCLE).addDamage(0.5).addLifetime(9)).delays(-2, 0)
+            .desc("Projectiles fly in circles and last longer"));
+    public static final SpellDef PATH_SPIRAL = reg(SpellDef.modifier("path_spiral", "Unwinding Path", 0,
+            m -> m.addPath(Path.SPIRAL).addDamage(0.5).addLifetime(17)).delays(-2, 0)
+            .desc("Projectiles spiral outward and last longer"));
+    public static final SpellDef PATH_BLINK = reg(SpellDef.modifier("path_blink", "Stutter Step", 2,
+            m -> m.addPath(Path.BLINK).scaleSpeed(0.33).addLifetime(27)).delays(-4, 0)
+            .desc("Slow projectiles that skip ahead, through thin walls too"));
+    public static final SpellDef PATH_ORBIT = reg(SpellDef.modifier("path_orbit", "Satellite", 2,
+            m -> m.addPath(Path.ORBIT).addDamage(0.5).addLifetime(27)).delays(-7, 0)
+            .desc("Projectiles circle you, through blocks, and last longer"));
+    // Other kinds of homing.
+    public static final SpellDef HOMING_CLOSE = reg(SpellDef.modifier("homing_close", "Bloodhound", 30,
+            m -> m.addPath(Path.SEEK_CLOSE))
+            .desc("Projectiles turn sharply toward foes close by"));
+    public static final SpellDef HOMING_HARDER = reg(SpellDef.modifier("homing_harder", "Growing Hunger", 45,
+            m -> m.addPath(Path.SEEK_HARDER))
+            .desc("Projectiles seek foes, slowly at first, then ever faster"));
+    public static final SpellDef HOMING_AIM = reg(SpellDef.modifier("homing_aim", "Keen Eye", 20,
+            m -> m.addPath(Path.AIM_AT_FOE))
+            .desc("Projectiles leave toward the nearest foe in sight"));
+    public static final SpellDef HOMING_CURSOR = reg(SpellDef.modifier("homing_cursor", "Mind's Eye", 25,
+            m -> m.addPath(Path.FOLLOW_AIM))
+            .desc("Projectiles keep turning to where you aim"));
+    public static final SpellDef HOMING_FLEE = reg(SpellDef.modifier("homing_flee", "Cold Shoulder", 1,
+            m -> m.addPath(Path.FLEE_FOES)).delays(-7, 0)
+            .desc("Projectiles turn away from foes; casts much faster"));
+    public static final SpellDef HOMING_CASTER = reg(SpellDef.modifier("homing_caster", "Homecoming", 10,
+            m -> m.addReturning(0.1)).desc("Projectiles turn round and come back to you"));
+
     // ---- Multicast ----
     public static final SpellDef DOUBLE_SPELL = reg(SpellDef.multicast("double_spell", "Double Spell", 2, 2)
             .delays(2, 0));
@@ -342,6 +441,30 @@ public final class Spells {
             10.0).desc("Casts 2 spells at once, spread wider"));
     public static final SpellDef TRIPLE_SCATTER = reg(SpellDef.scatter("triple_scatter", "Triple Scatter Spell", 1, 3,
             20.0).desc("Casts 3 spells at once, spread wider"));
+
+    public static final SpellDef OCTUPLE_SPELL = reg(SpellDef.multicast("octuple_spell", "Eightfold Spell", 30, 8)
+            .delays(8, 0).desc("Casts 8 spells at once"));
+    public static final SpellDef CAST_ALL = reg(SpellDef.multicast("cast_all", "Empty the Staff", 50,
+            SpellDef.DRAW_ALL).delays(8, 0).uses(30).desc("Casts every spell after it at once"));
+    public static final SpellDef QUADRUPLE_SCATTER = reg(SpellDef.scatter("quadruple_scatter",
+            "Quadruple Scatter Spell", 2, 4, 40.0).desc("Casts 4 spells at once, spread wider"));
+    // Formations: each spell leaves at its own angle (Formation), level with the ground when you aim level.
+    public static final SpellDef FORMATION_BACK = reg(formation("formation_back", "Watch Your Back", 0, 2, 180.0,
+            -5.0).desc("Casts 2 spells: one ahead, one behind"));
+    public static final SpellDef FORMATION_FORK = reg(formation("formation_fork", "Forked Cast", 2, 2, 45.0,
+            -8.0).desc("Casts 2 spells: one to each side of your aim"));
+    public static final SpellDef FORMATION_CROSS = reg(formation("formation_cross", "Crossroads", 3, 3, 90.0,
+            -8.0).desc("Casts 3 spells: ahead, left and right"));
+    public static final SpellDef FORMATION_TRIDENT = reg(formation("formation_trident", "Trident Cast", 3, 3, 20.0,
+            -5.0).desc("Casts 3 spells in a narrow fan"));
+    public static final SpellDef FORMATION_STAR = reg(formation("formation_star", "Star Cast", 5, 5, 180.0,
+            -12.0).desc("Casts 5 spells, evenly all around you"));
+    public static final SpellDef FORMATION_RING = reg(formation("formation_ring", "Ring Cast", 6, 6, 180.0,
+            -15.0).desc("Casts 6 spells, evenly all around you"));
+
+    private static SpellDef formation(String id, String name, int mana, int draw, double pattern, double spread) {
+        return SpellDef.multicast(id, name, mana, draw).changes(m -> m.withPattern(pattern).addSpread(spread));
+    }
 
     private Spells() {
     }

@@ -1,6 +1,9 @@
 package dev.arcana.staves.gametest;
 
+import dev.arcana.staves.cast.BoltMotion;
 import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -128,6 +131,22 @@ public class SpellGameTest {
                 leave(t, player);
             });
         });
+    }
+
+    /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */
+    @GameTest
+    public void modifiersAddToASpellsOwnFlight(GameTestHelper t) {
+        BoltParams skip = Spells.SKIPPING_ORB.bolt();
+        Mods heavier = Mods.NONE.addGravity(0.03).addBounces(2);
+        t.assertValueEqual(BoltMotion.bounces(skip, heavier), skip.bounces() + 2, "bounces");
+        Vec3 fast = BoltMotion.advance(new Vec3(1.0, 0.0, 0.0), Spells.GUST.bolt(), heavier);
+        double drag = Spells.GUST.bolt().flight().accel();
+        t.assertTrue(drag < 1.0 && Math.abs(fast.x - drag) < 1.0e-9, "its own air drag stays: " + fast);
+        t.assertTrue(Math.abs(fast.y + (Spells.GUST.bolt().gravity() + 0.03) * drag) < 1.0e-9, "and it falls: " + fast);
+        Vec3 up = new Vec3(0.0, 1.0, 0.0);
+        t.assertTrue(BoltMotion.tumble(new Vec3(0.05, -0.1, 0.0), up) == Vec3.ZERO, "a slow bomb comes to rest");
+        t.assertTrue(BoltMotion.tumble(new Vec3(0.0, -1.0, 0.0), up).y > 0.3, "a fast one bounces");
+        t.succeed();
     }
 
     // --- Helpers ---

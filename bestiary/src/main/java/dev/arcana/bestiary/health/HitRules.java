@@ -7,6 +7,9 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.function.Function;
 
 /** Reads Minecraft's damage sources the way the pack's health rules see them. */
 public final class HitRules {
@@ -37,6 +40,14 @@ public final class HitRules {
             return DamageType.MELEE;
         }
         return DamageType.OTHER;
+    }
+
+    /** Finds the spot a shot struck, for the mods that can say; see compat/StavesHooks. */
+    public static Function<DamageSource, Vec3> hitPoints = source -> null;
+
+    /** Where on the body a hit struck, or null if nobody knows. */
+    public static Vec3 hitPoint(DamageSource source) {
+        return hitPoints.apply(source);
     }
 
     /** What a hit takes from a player on the pack's rules. */

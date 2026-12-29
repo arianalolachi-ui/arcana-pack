@@ -27,7 +27,8 @@ import java.util.List;
  *       one instead, still unpaid. With no projectile ahead nothing is fired and the spells stay in the row, though
  *       the modifiers looked at have changed the shot.</li>
  *   <li>A multicast or projectile may also change the shot's modifiers (the scatter spells and the chainsaw add
- *       spread).</li>
+ *       spread). A formation sets the shape the shot leaves in ({@link Formation}); of several, the first one
+ *       decides.</li>
  *   <li>A spell that resets the cast delay (the chainsaw) sets the shot's delay, the staff's own included, back to
  *       zero before adding its own change.</li>
  *   <li>Each spell costs mana from the staff's own pool when it is drawn. A spell that cannot be
@@ -269,7 +270,10 @@ public final class Shot {
                     draw(1, true, st);
                 }
             }
-            case MULTICAST -> draw(s.draw(), true, st);
+            case MULTICAST -> {
+                draw(s.draw() == SpellDef.DRAW_ALL ? drawPile.size() : s.draw(), true, st);
+                changeMods(s, st); // after the draws, so that the outer one of two formations decides the shape
+            }
             default -> fire(s, s.trigger(), drawPayload(s.trigger(), s.draw()), st);
         }
     }
@@ -286,6 +290,12 @@ public final class Shot {
         }
         st.castDelay += s.castDelayDelta();
         rechargeAcc += s.rechargeDelta();
+        if (s.kind() != SpellKind.MULTICAST) {
+            changeMods(s, st);
+        }
+    }
+
+    private static void changeMods(SpellDef s, State st) {
         if (s.modifier() != null) {
             st.mods = s.modifier().apply(st.mods);
         }

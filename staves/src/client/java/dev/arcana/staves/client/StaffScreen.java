@@ -384,16 +384,19 @@ public final class StaffScreen extends Screen {
         stat(g, x, y += 11, "Spells/cast", Integer.toString(st.spellsPerCast()));
         stat(g, x, y += 11, "Shuffle", st.shuffle() ? "Yes" : "No");
 
-        g.text(font, "Spell row (casts left to right)", rowX, rowY - 12, GREY);
+        g.text(font, st.shuffle() ? "Spell row (casts in random order)" : "Spell row (casts left to right)", rowX, rowY - 12, GREY);
         int next = nextSlot();
         for (int i = 0; i < slots.size(); i++) {
             int sx = rowX + (i % rowCols) * PITCH;
             int sy = rowY + (i / rowCols) * PITCH;
             g.fill(sx, sy, sx + S, sy + S, SLOT_BG);
-            g.outline(sx, sy, S, S, i == next && held == null ? GOLD : SLOT_EDGE);
+            g.outline(sx, sy, S, S, SLOT_EDGE);
             SpellDef def = Spells.get(slots.get(i).id());
             if (def != null) {
                 tile(g, def, slots.get(i).uses(), sx, sy);
+            }
+            if (i == next && held == null) {
+                g.outline(sx, sy, S, S, GOLD); // over the spell's own border
             }
         }
 
@@ -526,13 +529,14 @@ public final class StaffScreen extends Screen {
                     : "Uses left: " + uses + " of " + def.maxUses()));
         }
         if (def.kind() == SpellKind.MULTICAST) {
-            lines.add(Component.literal("Casts " + def.draw() + " spells at once"));
+            lines.add(Component.literal(def.draw() == SpellDef.DRAW_ALL ? "Casts all spells after it at once"
+                    : "Casts " + def.draw() + " spells at once"));
         } else if (def.kind() == SpellKind.MODIFIER) {
             lines.add(Component.literal(def.addedTrigger() != TriggerKind.NONE
                     ? "Changes the next projectile" : "Changes every projectile cast with it"));
         } else if (def.trigger() == TriggerKind.TIMER) {
             lines.add(Component.literal("Casts " + next(def) + " a moment after it's cast"));
-        } else if (def.trigger() == TriggerKind.END) {
+        } else if (def.trigger() == TriggerKind.EXPIRE) {
             lines.add(Component.literal("Casts " + next(def) + " where it ends"));
         } else if (def.trigger() != TriggerKind.NONE) {
             lines.add(Component.literal("Casts " + next(def) + " where it hits"));

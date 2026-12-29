@@ -18,7 +18,6 @@ public class ArcanaStavesClient implements ClientModInitializer {
         KeyMapping openStaff = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.arcana_staves.open_staff", InputConstants.KEY_I, category));
         ClientTickEvents.END_CLIENT_TICK.register(StaffSwing::tickTrails); // swing swish
-        StaffSwing.init(); // swing stroke
         ClientTickEvents.END_CLIENT_TICK.register(TasselPhysics::tick); // cloth on staff tassels
         ClientTickEvents.END_CLIENT_TICK.register(StaffAmbient::tick);
         SparkArcs.init(); // spark bolts drawn as small lightning
@@ -32,6 +31,7 @@ public class ArcanaStavesClient implements ClientModInitializer {
         dev.arcana.staves.client.mesh.MeshStaffRenderer.init(); // staves drawn from Blender meshes
         StaffHud.init(); // mana, wait and slot row for the held staff, top right
         FlightHud.init(); // levitation bar above them
+        NoTreeHints.init();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openStaff.consumeClick()) {
                 if (mc.player == null || mc.gui.screen() != null) {

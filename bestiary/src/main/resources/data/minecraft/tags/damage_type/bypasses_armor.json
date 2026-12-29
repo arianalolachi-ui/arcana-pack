@@ -3,6 +3,7 @@
     "arcana_bestiary:enemy_blow",
     "arcana_bestiary:enemy_shot",
     "arcana_bestiary:enemy_fire",
-    "arcana_bestiary:enemy_blast"
+    "arcana_bestiary:enemy_blast",
+    "arcana_bestiary:wet"
   ]
 }

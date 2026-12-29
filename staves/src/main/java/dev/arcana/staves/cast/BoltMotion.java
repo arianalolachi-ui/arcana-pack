@@ -30,17 +30,11 @@ public final class BoltMotion {
 
     /** One tick of ordinary flight: it falls, and slows down or speeds up. */
     public static Vec3 advance(Vec3 vel, BoltParams p, Mods m) {
-        Vec3 v = vel.add(0.0, -p.gravity(), 0.0);
-        double accel = p.flight().accel() * m.accel();
-        if (accel != 1.0) {
-            v = v.scale(accel);
-        }
-        double speed = v.length();
-        return accel > 1.0 && speed > MAX_SPEED ? v.scale(MAX_SPEED / speed) : v;
+        return accelerate(vel.add(0.0, -gravity(p, m), 0.0), p.flight().accel() * m.accel());
     }
 
     public static int bounces(BoltParams p, Mods m) {
-        return p.bounces() + m.bounces();
+        return (m.noOwnBounces() ? 0 : p.bounces()) + m.bounces();
     }
 
     /** Off a surface that faces {@code normal}. */
@@ -48,13 +42,40 @@ public final class BoltMotion {
         return vel.subtract(normal.scale(2.0 * vel.dot(normal))).scale(BOUNCE_KEEP);
     }
 
+    /** A thing with weight ({@code Flight.rests}) hits a surface: a dull bounce and a slide; zero once it lies still. */
+    public static Vec3 tumble(Vec3 vel, Vec3 normal) {
+        Vec3 into = normal.scale(vel.dot(normal));
+        Vec3 v = vel.subtract(into).scale(0.7).subtract(into.scale(0.4));
+        return normal.y > 0.5 && v.length() < 0.15 ? Vec3.ZERO : v;
+    }
+
+    /** Blast radius before anything that multiplies it. */
+    static double plainBlast(BoltParams p, Mods m) {
+        return Math.max(0.0, p.explosion() + m.explosionAdd());
+    }
+
+    /** Downward pull in blocks per tick, every tick. */
+    public static double gravity(BoltParams p, Mods m) {
+        return p.gravity() + m.gravityAdd();
+    }
+
     /**
      * Blast radius in blocks (0 = no blast). A damage multiplier also widens it, by its cube root: five times the
      * damage makes the crater about 1.7 times as wide, never past {@link #MAX_BLAST}.
      */
     static double blastRadius(BoltParams p, Mods m) {
-        double radius = p.explosion() + m.explosionAdd();
+        double radius = plainBlast(p, m) * m.blastScale();
         return m.damageMult() <= 1.0 ? radius : Math.max(radius, Math.min(MAX_BLAST, radius * Math.cbrt(m.damageMult())));
+    }
+
+    /** One tick of a bolt that speeds up or slows down ({@link Mods#accel}). */
+    public static Vec3 accelerate(Vec3 vel, double accel) {
+        if (accel == 1.0) {
+            return vel;
+        }
+        Vec3 v = vel.scale(accel);
+        double speed = v.length();
+        return speed > MAX_SPEED ? v.scale(MAX_SPEED / speed) : v;
     }
 
     /**

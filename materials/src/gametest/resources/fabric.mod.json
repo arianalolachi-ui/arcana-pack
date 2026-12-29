@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_materials_gametest",
+  "version": "1",
+  "name": "Arcana: Materials, in-world checks",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.arcana.materials.gametest.MaterialGameTests"
+    ]
+  },
+  "depends": {
+    "arcana_materials": "*",
+    "fabric-api": "*"
+  }
+}

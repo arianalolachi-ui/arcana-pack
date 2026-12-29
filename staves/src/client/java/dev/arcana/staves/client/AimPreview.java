@@ -1,6 +1,8 @@
 package dev.arcana.staves.client;
 
+import dev.arcana.staves.cast.Aim;
 import dev.arcana.staves.cast.BoltMotion;
+import dev.arcana.staves.cast.BoltPath;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.McUtil;
 import dev.arcana.staves.cast.StaffGeometry;
@@ -39,8 +41,8 @@ public final class AimPreview {
 
     private static final double SPACING = 0.55;  // blocks between dots
     private static final double FIRST_DOT = 0.5; // keep the first dot off the crystal
-    private static final int MAX_DOTS = 140;
-    private static final int MAX_PATHS = 3;
+    private static final int MAX_DOTS = 240;
+    private static final int MAX_PATHS = 6;
     private static final int NOT_READY_ALPHA = 0x70;
     private static final int READY_ALPHA = 0xE0;
 
@@ -63,7 +65,8 @@ public final class AimPreview {
 
         int[] dots = {0};
         List<String> drawn = new ArrayList<>();
-        for (Emission e : shot.emissions()) {
+        for (int i = 0; i < shot.emissions().size(); i++) {
+            Emission e = shot.emissions().get(i);
             BoltParams p = e.spell().bolt();
             if (p == null) {
                 continue;
@@ -74,13 +77,16 @@ public final class AimPreview {
                 continue; // it stays where it is cast
             }
             int life = BoltMotion.lifetime(p, m);
-            String key = speed + "/" + life + "/" + p.gravity() + "/" + p.flight().accel() + "/" + BoltMotion.bounces(p, m);
+            Vec3 way = Aim.of(aim, shot.emissions(), i);
+            String key = speed + "/" + life + "/" + BoltMotion.gravity(p, m) + "/" + m.returning() + "/"
+                    + p.flight().accel() * m.accel() + "/" + BoltMotion.bounces(p, m) + "/" + p.flight().rests()
+                    + p.flight().ghost() + "/" + m.paths() + way;
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
             drawn.add(key);
             int rgb = McUtil.releaseColour(p.particle());
-            path(level, player, origin, aim.scale(speed), life, p, m, alpha << 24 | rgb, dots);
+            path(level, player, origin, way.scale(speed), life, p, m, alpha << 24 | rgb, dots);
             if (drawn.size() >= MAX_PATHS) {
                 break;
             }
@@ -93,11 +99,14 @@ public final class AimPreview {
         Vec3 pos = origin;
         double untilNext = FIRST_DOT;
         int bounces = BoltMotion.bounces(p, m);
+        BoltPath bends = new BoltPath(m.paths(), origin, null);
         for (int t = 0; t < life && dots[0] < MAX_DOTS; t++) {
+            pos = bends.skip(pos, vel, t + 1);
+            vel = bends.bend(level, player, pos, vel, t + 1);
             Vec3 to = pos.add(vel);
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
-            boolean blocked = !p.flight().ghost() && hit.getType() != HitResult.Type.MISS;
+            boolean blocked = hit.getType() != HitResult.Type.MISS && !p.flight().ghost() && !bends.throughBlocks();
             Vec3 end = blocked ? hit.getLocation() : to;
             Vec3 seg = end.subtract(pos);
             double len = seg.length();
@@ -111,6 +120,17 @@ public final class AimPreview {
                     along += SPACING;
                 }
                 untilNext = along - len;
+            }
+            if (blocked && p.flight().rests()) {
+                Vec3 n = hit.getDirection().getUnitVec3();
+                vel = BoltMotion.tumble(vel, n);
+                pos = end.add(n.scale(0.1));
+                if (vel != Vec3.ZERO) {
+                    continue;
+                }
+                level.addAlwaysVisibleParticle(ColorParticleOption.create(ModParticles.AIM_MARK, argb),
+                        pos.x, pos.y, pos.z, 0, 0, 0);
+                return;
             }
             if (blocked && bounces > 0) {
                 Vec3 n = hit.getDirection().getUnitVec3();

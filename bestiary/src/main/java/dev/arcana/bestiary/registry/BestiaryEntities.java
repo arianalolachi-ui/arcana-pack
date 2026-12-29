@@ -1,0 +1,90 @@
+package dev.arcana.bestiary.registry;
+
+import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.bestiary.engine.DamageType;
+import dev.arcana.bestiary.engine.EnemyStats;
+import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.engine.PlayerRules;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/** The enemies as Minecraft entities, one entity type each, and a spawn egg for each. */
+public final class BestiaryEntities {
+
+    private static final Map<EnemyType, EntityType<ArcanaEnemy>> TYPES = new EnumMap<>(EnemyType.class);
+    private static final Map<EnemyType, Item> EGGS = new EnumMap<>(EnemyType.class);
+    private static final ResourceKey<CreativeModeTab> EGG_TAB =
+            ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("spawn_eggs"));
+
+    private BestiaryEntities() {
+    }
+
+    public static EntityType<ArcanaEnemy> of(EnemyType kind) {
+        return TYPES.get(kind);
+    }
+
+    public static void init() {
+        for (EnemyType kind : EnemyType.values()) {
+            EntityType<ArcanaEnemy> type = register(kind);
+            TYPES.put(kind, type);
+            EnemyStats stats = kind.stats();
+            FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()
+                    .add(Attributes.MAX_HEALTH, stats.maxHealth())
+                    .add(Attributes.MOVEMENT_SPEED, movementSpeed(stats.speed()))
+                    .add(Attributes.FOLLOW_RANGE, stats.sightRange() * 1.25)
+                    .add(Attributes.BURNING_TIME, PlayerRules.BURNING_TIME)
+                    .add(Attributes.KNOCKBACK_RESISTANCE, kind == EnemyType.CINDER_ADEPT ? 0.5 : 0.0));
+            EGGS.put(kind, egg(kind, type));
+        }
+        CreativeModeTabEvents.modifyOutputEvent(EGG_TAB).register(output -> EGGS.values().forEach(output::accept));
+    }
+
+    private static EntityType<ArcanaEnemy> register(EnemyType kind) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, ArcanaBestiary.id(kind.id()));
+        EntityType.Builder<ArcanaEnemy> builder = EntityType.Builder.<ArcanaEnemy>of(
+                (type, level) -> new ArcanaEnemy(type, level, kind), MobCategory.MONSTER);
+        switch (kind) {
+            case SHAMBLER -> builder.sized(0.6f, 1.9f).eyeHeight(1.65f);
+            case SKITTERLING -> builder.sized(0.7f, 0.5f).eyeHeight(0.32f);
+            case SAPPER -> builder.sized(0.55f, 1.6f).eyeHeight(1.35f);
+            case SCATTERGUNNER -> builder.sized(0.6f, 1.9f).eyeHeight(1.65f);
+            case CINDER_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
+        }
+        if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
+            builder.fireImmune();
+        }
+        // Three chunks more than it can see, so nobody is shot by something that has not appeared yet.
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
+                builder.noLootTable().clientTrackingRange(6).updateInterval(2).build(key));
+    }
+
+    /**
+     * Minecraft's walking speed attribute for a pace of ours, where 1 is a player's walk: a mob on the ground ends up at
+     * attribute² / 0.454 blocks a tick, and a player walks 0.216.
+     */
+    static double movementSpeed(double pace) {
+        return Math.sqrt(0.098 * pace);
+    }
+
+    private static Item egg(EnemyType kind, EntityType<ArcanaEnemy> type) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, ArcanaBestiary.id(kind.id() + "_spawn_egg"));
+        return Registry.register(BuiltInRegistries.ITEM, key,
+                new SpawnEggItem(new Item.Properties().spawns(type).setId(key)));
+    }
+}

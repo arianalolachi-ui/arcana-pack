@@ -67,8 +67,8 @@ final class Bolt {
     private static final int REST_CHECK = 3;
     /** Ticks until a thing that waits for visitors is armed. */
     private static final int ARMING = 40;
-    /** Ticks until a reckless bolt can hurt its caster: long enough to leave their hand. */
-    private static final int RECKLESS_AFTER = 8;
+    /** How long a bolt that can hit its own caster still spares them, so that it can get away from the staff. */
+    private static final int CASTER_SAFE_TICKS = 6;
 
     private final ServerLevel level;
     private final UUID casterId;
@@ -87,6 +87,8 @@ final class Bolt {
     private final boolean fireTrail;
     private final double knockback;
     private final double returning;
+    private final boolean hitsCaster;
+    private final BoltPath path;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -118,11 +120,13 @@ final class Bolt {
         this.mods = m;
         this.pierceLeft = params.flight().pierce() + m.pierce();
         this.bouncesLeft = BoltMotion.bounces(params, m);
+        this.hitsCaster = params.flight().reckless() || m.hitsCaster();
+        this.path = new BoltPath(m.paths(), pos, this::canHit);
         this.homing = params.flight().homing() + m.homing();
         this.explosion = BoltMotion.blastRadius(params, m);
         // The game's blast damage grows with the radius, so a wider blast already has part of the multiplier.
-        double plain = params.explosion() + m.explosionAdd();
-        this.blastMult = plain > 0 ? m.damageMult() * plain / explosion : 1.0;
+        this.blastMult = m.harmless() || explosion <= 0 ? 0.0
+                : m.damageMult() * m.blastDamage() * BoltMotion.plainBlast(params, m) / explosion;
         this.critChance = m.critChance();
         this.fireTrail = m.fireTrail();
         this.knockback = params.flight().knockback() + m.knockback();
@@ -140,7 +144,7 @@ final class Bolt {
         double spread = Math.max(0.0, staffSpreadDeg + m.spreadAddDeg());
         double speed = BoltMotion.speed(p, m);
         int life = BoltMotion.lifetime(p, m);
-        double dmg = Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
+        double dmg = m.harmless() ? 0.0 : Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
         for (int i = 0; i < p.flight().count() && CastManager.hasRoom(out.size()); i++) {
             Vec3 d = withSpread(withSpread(dir, spread), p.flight().fanDeg());
             Bolt bolt = new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(),
@@ -206,11 +210,13 @@ final class Bolt {
             steer(caster);
         }
 
+        pos = path.skip(pos, vel, age);
+        vel = path.bend(level, caster, pos, vel, age);
         Vec3 from = pos;
         Vec3 to = pos.add(vel);
         BlockHitResult blockHit = params.flight().ghost() ? null : level.clip(
                 new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
-        boolean hitBlock = blockHit != null && blockHit.getType() != HitResult.Type.MISS;
+        boolean hitBlock = blockHit != null && blockHit.getType() != HitResult.Type.MISS && !path.throughBlocks();
         Vec3 end = hitBlock ? blockHit.getLocation() : to;
 
         Entity target = null;
@@ -219,7 +225,7 @@ final class Bolt {
         double reach = 0.3 + params.flight().size() + params.flight().growth() * age;
         AABB sweep = new AABB(from, end).inflate(reach + 0.2);
         boolean touches = !params.flight().rests() && !params.flight().ghost();
-        Entity spared = params.flight().reckless() && age > RECKLESS_AFTER ? null : caster;
+        Entity spared = hitsCaster && age > CASTER_SAFE_TICKS ? null : caster;
         for (Entity e : touches ? level.getEntities(spared, sweep, this::canHit) : List.<Entity>of()) {
             AABB box = e.getBoundingBox().inflate(reach);
             Optional<Vec3> p = box.contains(from) ? Optional.of(from) : box.clip(from, end);
@@ -245,7 +251,7 @@ final class Bolt {
             if (pierceLeft > 0) {
                 pierceLeft--;
                 impact(targetPoint);
-                if (trigger != TriggerKind.END) {
+                if (trigger != TriggerKind.EXPIRE) {
                     firePayload(caster, targetPoint, spawned);
                 }
                 if (params.effect() == BoltParams.Effect.LEAP) {
@@ -291,7 +297,7 @@ final class Bolt {
             scatter(pos, spawned);
         }
         moveCaster(caster, pos);
-        if (trigger == TriggerKind.TIMER || trigger == TriggerKind.END) {
+        if (trigger == TriggerKind.TIMER || trigger == TriggerKind.EXPIRE) {
             firePayload(caster, pos, spawned);
         }
         return true;
@@ -315,13 +321,9 @@ final class Bolt {
     /** A thing with weight hits the ground or a wall: it bounces dully, slides a little and comes to rest. */
     private void tumble(BlockHitResult hit) {
         Vec3 n = hit.getDirection().getUnitVec3();
-        Vec3 into = n.scale(vel.dot(n));
-        vel = vel.subtract(into).scale(0.7).subtract(into.scale(0.4));
+        vel = BoltMotion.tumble(vel, n);
         pos = hit.getLocation().add(n.scale(0.1));
-        if (hit.getDirection() == Direction.UP && vel.length() < 0.15) {
-            vel = Vec3.ZERO;
-            resting = true;
-        }
+        resting = vel == Vec3.ZERO;
     }
 
     private boolean supported() {
@@ -376,12 +378,20 @@ final class Bolt {
 
     /** Kicked away: only bombs and the like are solid enough. A burning fuse keeps burning. */
     boolean kick(ServerLevel where, Vec3 foot, double radius, Vec3 velocity) {
-        if (where != level || !params.flight().rests() || pos.distanceToSqr(foot) > radius * radius) {
+        if (!isBombIn(where) || pos.distanceToSqr(foot) > radius * radius) {
             return false;
         }
         vel = velocity;
         resting = false;
         return true;
+    }
+
+    boolean isBombIn(ServerLevel where) {
+        return where == level && params.flight().rests();
+    }
+
+    Vec3 pos() {
+        return pos;
     }
 
     /** Turns toward the nearest foe in front of the bolt, keeping its speed. */
@@ -421,7 +431,7 @@ final class Bolt {
         if (hitAt != null && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
             return false;
         }
-        // Players among the creatures it may touch: anyone for a kind effect, else only its own caster (Flight.reckless).
+        // Players among the creatures it may touch: anyone for a kind effect, else only its own caster (hitsCaster).
         return CastManager.FRIENDLY_FIRE || !(e instanceof Player) || e.getUUID().equals(casterId)
                 || params.effect() == BoltParams.Effect.HEAL || params.effect() == BoltParams.Effect.SWAP;
     }
@@ -438,7 +448,7 @@ final class Bolt {
                     0.3, 0.3);
         }
         // Checked against the 26.3 jar: DamageSources.indirectMagic, hurtServer, igniteForSeconds(float).
-        DamageSource source = level.damageSources().indirectMagic(caster, caster);
+        DamageSource source = new BoltHit(level.damageSources().indirectMagic(caster, caster), at);
         living.hurtServer(level, source, (float) dmg);
         if (knockback > 0) {
             // On top of the push every hit gives, along the bolt's path. It respects knockback resistance.
@@ -509,7 +519,7 @@ final class Bolt {
         if (CastManager.hasRoom(spawned.size())) {
             BoltParams p = params.shards().bolt();
             spawned.add(new Bolt(level, casterId, at.add(way.scale(0.2)), way.scale(p.speed()), p.lifetimeTicks(),
-                    p.damage() * mods.damageMult(), p, TriggerKind.NONE, List.of(), Mods.NONE));
+                    mods.harmless() ? 0.0 : p.damage() * mods.damageMult(), p, TriggerKind.NONE, List.of(), Mods.NONE));
         }
     }
 
@@ -654,8 +664,9 @@ final class Bolt {
         }
         payloadFired = true;
         Vec3 dir = vel.lengthSqr() > 1.0e-8 ? vel.normalize() : heading.normalize();
-        for (Emission e : payload) {
-            spawn(level, caster, at, dir, e, 0.0, spawned);
+        for (int i = 0; i < payload.size(); i++) {
+            Emission e = payload.get(i);
+            spawn(level, caster, at, Aim.of(dir, payload, i), e, 0.0, spawned);
             releaseEffect(at, e);
         }
     }

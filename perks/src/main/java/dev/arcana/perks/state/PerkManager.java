@@ -3,6 +3,7 @@ package dev.arcana.perks.state;
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkRun;
+import dev.arcana.perks.engine.Perks;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -21,6 +22,10 @@ import java.util.List;
 public final class PerkManager {
 
     private static final AttachmentType<List<String>> TAKEN = AttachmentRegistry.create(ArcanaPerks.id("taken"),
+            b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
+
+    /** World-wide perks somebody in the run has, whoever it is. */
+    private static final AttachmentType<List<String>> SHARED = AttachmentRegistry.create(ArcanaPerks.id("shared"),
             b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
 
     private PerkManager() {
@@ -50,6 +55,11 @@ public final class PerkManager {
 
     public static boolean has(Player player, Perk perk) {
         return taken(player).contains(perk.id());
+    }
+
+    /** Whether anyone in this player's run has a world-wide perk. Works on both sides. */
+    public static boolean inRun(Player player, Perk perk) {
+        return player.getAttachedOrElse(SHARED, List.of()).contains(perk.id());
     }
 
     public static PerkRun run(MinecraftServer server) {
@@ -117,6 +127,13 @@ public final class PerkManager {
         List<String> now = run.perksOf(player.getUUID());
         if (!now.equals(taken(player))) {
             player.setAttached(TAKEN, now);
+        }
+        List<String> shared = run.shared();
+        if (!shared.equals(player.getAttachedOrElse(SHARED, List.of()))) {
+            player.setAttached(SHARED, shared);
+        }
+        if (inRun(player, Perks.ORDERLY_STAVES)) {
+            StaffUpgrades.keepOrder(player);
         }
         PerkEffects.applyAttributes(player, now, run.healthGained(player.getUUID()));
     }

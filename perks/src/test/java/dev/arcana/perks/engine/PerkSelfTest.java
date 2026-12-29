@@ -1,5 +1,7 @@
 package dev.arcana.perks.engine;
 
+import dev.arcana.staves.engine.SpellKind;
+import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
@@ -16,6 +18,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /** Checks of the perk rules, without Minecraft: {@code ./gradlew :perks:perkSelfTest}. */
@@ -59,6 +63,8 @@ public final class PerkSelfTest {
         saving();
         shots();
         body();
+        staves();
+        flight();
         System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -270,6 +276,63 @@ public final class PerkSelfTest {
         check(fire(PerkShots.rules(List.of(ray, ray), false, false), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + PerkShots.RAY_DELAY,
                 "g10: Searing Ray slows the staff, once however many copies");
+    }
+
+    private static void staves() {
+        RandomGenerator random = new SplittableRandom(5);
+        StaffStats slow = StaffTier.APPRENTICE.stats();
+        StaffStats fast = StaffTier.CELESTIAL.stats();
+        boolean more = true;
+        boolean charge = true;
+        boolean roomy = true;
+        for (int i = 0; i < SEEDS; i++) {
+            StaffStats well = StaffTuning.deepWell(slow, random);
+            more &= well.manaMax() >= slow.manaMax() + 100 && well.manaMax() <= slow.manaMax() + 500
+                    && well.capacity() == slow.capacity() / 2 && well.castDelayTicks() == slow.castDelayTicks();
+            charge &= well.manaChargePerSec() >= 2 * slow.manaChargePerSec() - 1
+                    && StaffTuning.deepWell(fast, random).manaChargePerSec() <= fast.manaChargePerSec() + 250;
+            int slots = StaffTuning.roomy(slow, random).capacity() - slow.capacity();
+            roomy &= slots >= 1 && slots <= 3;
+        }
+        check(more, "i1: Deep Well adds 100 to 500 mana and halves the slots, nothing else");
+        check(charge, "i1: and charges at least twice as fast, a fast staff by a fixed amount");
+        check(StaffTuning.deepWell(slow.withCapacity(1), random).capacity() == 1, "i1: one slot always stays");
+        check(roomy && StaffTuning.roomy(slow.withCapacity(StaffStats.MAX_CAPACITY), random).capacity()
+                == StaffStats.MAX_CAPACITY, "i2: Roomy Staves adds 1 to 3 slots, up to the most a staff can have");
+        StaffStats brisk = StaffTuning.brisk(slow.withDelays(10, 40));
+        check(brisk.castDelayTicks() == 7 && brisk.rechargeTicks() == 30
+                && brisk.manaChargePerSec() == slow.manaChargePerSec() + 25, "i3: Brisk Staves");
+        check(StaffTuning.brisk(slow.withDelays(0, 0)).castDelayTicks() < 0, "i3: waits can go below zero");
+
+        int favourites = 0;
+        int projectiles = 0;
+        boolean plain = true;
+        for (int i = 0; i < 4000; i++) {
+            SpellDef s = StaffTuning.constantSpell(random);
+            favourites += StaffTuning.FAVOURITES.contains(s) ? 1 : 0;
+            projectiles += s.kind() == SpellKind.PROJECTILE ? 1 : 0;
+            plain &= s.addedTrigger() == TriggerKind.NONE && s.kind() != SpellKind.MULTICAST;
+        }
+        check(favourites > 2000 && projectiles > 120 && projectiles < 400,
+                "i4: Constant Spell is mostly a modifier that suits any staff: " + favourites + ", " + projectiles);
+        check(plain, "i4: never a multicast or an added trigger");
+
+        PerkRun run = run(8, ANN, BEN);
+        run.take(ANN, Perks.KEEN_STRIKES);
+        check(run.shared().isEmpty(), "i5: your own perks are not shared");
+        run.take(ANN, Perks.ENDLESS_SPELLS);
+        check(run.shared().equals(List.of(Perks.ENDLESS_SPELLS.id())) && !run.canTake(BEN, Perks.ENDLESS_SPELLS),
+                "i5: Endless Spells holds for everyone, so one is enough");
+    }
+
+    private static void flight() {
+        String far = Perks.LONG_FLIGHT.id();
+        String fast = Perks.HASTY_FLIGHT.id();
+        check(PerkBody.flightTime(List.of()) == 1.0 && PerkBody.flightTime(List.of(far)) == 2.0
+                && PerkBody.flightTime(List.of(far, far)) == 4.0, "j1: every Long Flight doubles the time");
+        check(PerkBody.flightSpeed(List.of(fast)) == 1.6 && PerkBody.gravity(List.of(fast)) == 1.4
+                && PerkBody.gravity(List.of(fast, fast, fast)) == 1.7, "j2: Hasty Flight, with a limit on the weight");
+        check(PerkBody.wakeDamage(2) == 2 * PerkBody.wakeDamage(1), "j3: more Stinging Wakes sting harder");
     }
 
     private static void body() {

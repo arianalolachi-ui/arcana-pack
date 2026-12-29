@@ -25,6 +25,8 @@ public final class EnemyDamage {
     public static final ResourceKey<net.minecraft.world.damagesource.DamageType> FIRE = key("enemy_fire");
     /** The explosion of a shot. */
     public static final ResourceKey<net.minecraft.world.damagesource.DamageType> BLAST = key("enemy_blast");
+    /** Water on something made of fire. */
+    public static final ResourceKey<net.minecraft.world.damagesource.DamageType> WET = key("wet");
 
     /** Damage from an enemy's shot, for whoever wants to know which one it was (perks). */
     public static final class FromShot extends DamageSource {
@@ -59,6 +61,10 @@ public final class EnemyDamage {
 
     public static DamageSource blast(ServerLevel level, Entity shooter, EnemyShot shot) {
         return new FromShot(type(level, BLAST), shooter, shot);
+    }
+
+    public static DamageSource wet(ServerLevel level) {
+        return new DamageSource(type(level, WET));
     }
 
     private static Holder<net.minecraft.world.damagesource.DamageType> type(ServerLevel level,

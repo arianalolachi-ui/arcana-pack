@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_world_gametest",
+  "version": "1.0.0",
+  "name": "Arcana: World (in-world tests)",
+  "description": "In-world tests of the descent. Development only, never in the mod jar.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.arcana.world.gametest.DescentGameTest"
+    ]
+  },
+  "depends": {
+    "arcana_world": "*",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "arcana_world_gametest.mixins.json"
+  ]
+}

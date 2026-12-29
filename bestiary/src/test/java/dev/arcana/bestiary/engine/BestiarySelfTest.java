@@ -137,6 +137,7 @@ public final class BestiarySelfTest {
         repeatable();
         shots();
         herds();
+        enemiesTakingHits();
 
         System.out.println("bestiary self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
@@ -560,6 +561,19 @@ public final class BestiarySelfTest {
                 + PlayerRules.damageTaken(DamageType.EXPLOSION, EnemyShot.FIREBALL.blastDamage(0, 1), false);
         check(near(fireball, 22), "blast: a fireball in the face takes 22, got " + fireball);
         check(4 * EnemyShot.PELLET.hit().damage() < 30, "shots: a full volley takes less than a third of a player");
+    }
+
+    private static void enemiesTakingHits() {
+        EnemyStats sapper = EnemyType.SAPPER.stats();
+        check(Math.abs(sapper.damageTaken(DamageType.EXPLOSION, 45, false) - 9) < 1e-9, "a Sapper lives through its own bomb");
+        check(sapper.damageTaken(DamageType.FALL, 1000, false) == 0, "no enemy is hurt by falling");
+        check(sapper.damageTaken(DamageType.PROJECTILE, 4, true) == 4, "a Sapper's head is nothing special");
+        EnemyStats gunner = EnemyType.SCATTERGUNNER.stats();
+        check(gunner.damageTaken(DamageType.PROJECTILE, 4, true) == 10, "a Scattergunner's head takes two and a half times as much");
+        check(gunner.damageTaken(DamageType.PROJECTILE, 4, false) == 4, "and the rest of it does not");
+        EnemyStats adept = EnemyType.CINDER_ADEPT.stats();
+        check(adept.damageTaken(DamageType.FIRE, 50, false) == 0, "fire does nothing to a Cinder Adept");
+        check(adept.damageTaken(DamageType.OTHER, -3, false) == 0, "a negative hit heals nobody");
     }
 
     private static void herds() {
