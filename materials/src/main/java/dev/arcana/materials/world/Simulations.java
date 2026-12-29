@@ -132,6 +132,9 @@ public final class Simulations {
         }
         long t0 = System.nanoTime();
         sim.readWorld(SETTINGS);
+        if (!SETTINGS.paused && level.tickRateManager().runsNormally()) {
+            Bodies.tick(level, sim);
+        }
         long t1 = System.nanoTime();
         if (!SETTINGS.paused && sim.hasWork() && level.tickRateManager().runsNormally()) {
             // Dimensions with something to do share the budget evenly.

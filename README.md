@@ -22,6 +22,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
+| `docs/SPELLS.md` | Noita's projectile spells and ours: done, to do, waiting |
 | `docs/DESIGN.md` | Staff rules, tiers, spells, roadmap, Noita-check list |
 | `docs/PHASE1_PLAN.md` | Phase 1 goal, milestones, exit criteria |
 | `docs/PERKS.md` | Every Noita perk, how a run offers them, and where ours stand |
@@ -64,8 +65,7 @@ it off), and right-click a slot to empty it. Changes save at once and send the s
 now the spell list is unlimited; later phases limit it to spells you have found.
 
 Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
-left to top right. A trail of sparks follows each swing's arc, with a sword-style sweep at its middle. Other
-players see the same swing and trail.
+left to top right. A smooth white line follows the staff's crystal. Other players see the same swing and line.
 
 ### Terrain rules and the kick
 
@@ -199,6 +199,11 @@ world loads), so `/staff` now uses `IntegerArgument`, `StringArgument`, `Suggest
 `Commands.hasPermission`. `./gradlew :staves:runLoadCheck` starts Fabric's headless game-test server, which creates a
 world with the mod and exits: run it after any change to commands, registration or join handlers.
 
+On 2026-12-28 the game check's pictures (`gamecheck/scenarios/swing.txt`, `wand_rules.txt`) showed: the swing's white
+line ends on the crystal for all five tiers and the Vaelen skin, in first and third person, and with the Vaelen skin also
+left-handed and from the front (`docs/swing-line.jpg`; a second player watching was not tried); and shuffle, always-cast
+spells and use counts in the staff screen and the HUD.
+
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
 in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client.json`); the HUD's gold casting
@@ -283,8 +288,7 @@ Still unverified (needs a game run):
   faces; directions may need flipping once seen.
 - Spell sounds (`registry/ModSounds`, made by `tools/generate_sounds.py`): a cast sound per spell family in each
   shot, an impact sound per hit; a trigger's payload plays its own cast sound where it is released; at most 8 start per tick.
-- The swing stroke (`client/StaffSwing`, drawn each frame through Fabric's `LevelRenderEvents.COLLECT_SUBMITS`): a
-  smooth white crescent, thick in the middle and tapering at both ends, plus a quiet swish per swing.
+- The quiet swish of each swing.
 - The dev test staff given on join; spark bolts drawn as small lightning on each client (`SparkArcPayload` +
   `client/SparkArcs`); the held-staff sparkle placed at the crystal (`client/StaffAmbient`); the slimmer staff models
   (`SLIM` in `tools/generate_assets.py`)
