@@ -39,7 +39,7 @@ public class EnemiesGameTest {
                 ArcanaEnemy enemy = BestiaryEntities.of(kind).spawn(t.getLevel(), t.absolutePos(new BlockPos(3, 2, 3)), reason);
                 t.assertTrue(enemy != null && !enemy.isRemoved(), kind + " by " + reason);
                 ShotsGameTest.near(t, enemy.getHealth(), kind.stats().maxHealth(), kind + "'s health");
-                t.assertTrue(enemy.fireImmune() == (kind == EnemyType.CINDER_ADEPT), kind + " and fire");
+                t.assertTrue(enemy.fireImmune() == (kind == EnemyType.CINDER_ADEPT || kind == EnemyType.CINDERFLY), kind + " and fire");
                 enemy.discard();
             }
         }
@@ -69,6 +69,49 @@ public class EnemiesGameTest {
     @GameTest(maxTicks = 200)
     public void aCinderAdeptThrowsFire(GameTestHelper t) {
         hunt(t, EnemyType.CINDER_ADEPT, 40);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aBlightBloatSpits(GameTestHelper t) {
+        hunt(t, EnemyType.BLIGHT_BLOAT, 12.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aCausticBloatSpits(GameTestHelper t) {
+        hunt(t, EnemyType.CAUSTIC_BLOAT, 12.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aGnawerComesAndBites(GameTestHelper t) {
+        hunt(t, EnemyType.GNAWER, 9.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aDuskwingSwoops(GameTestHelper t) {
+        hunt(t, EnemyType.DUSKWING, 15.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aCinderflyBurns(GameTestHelper t) {
+        hunt(t, EnemyType.CINDERFLY, 15.01);
+    }
+
+    /** Flyers hang in the air by themselves, and drop when they die. */
+    @GameTest(maxTicks = 100)
+    public void flyersFlyUntilTheyDie(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy bloat = put(t, EnemyType.BLIGHT_BLOAT, new Vec3(3.5, 3.6, 3.5));
+        double floor = t.absoluteVec(new Vec3(0, 2, 0)).y;
+        t.runAfterDelay(40, () -> {
+            t.assertTrue(bloat.getY() > floor + 0.2, "it hangs " + (bloat.getY() - floor) + " above the floor");
+            bloat.setDeltaMovement(Vec3.ZERO);
+            bloat.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
+            double from = bloat.getY();
+            t.runAfterDelay(12, () -> {
+                t.assertTrue(bloat.getY() < from - 0.15, "it fell from " + from + " to " + bloat.getY());
+                t.succeed();
+            });
+        });
     }
 
     /** It notices the player across the room and hurts them, and one blow or volley takes no more than it should. */

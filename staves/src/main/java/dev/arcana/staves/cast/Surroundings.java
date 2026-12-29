@@ -7,6 +7,7 @@ import dev.arcana.staves.engine.Situation;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.item.StaffItem;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -34,7 +35,19 @@ public final class Surroundings {
                 asks(staff, RowEffect.IF_PROJECTILES) && !preview && projectiles(caster) >= MANY_PROJECTILES,
                 caster.getHealth() < WOUNDED * caster.getMaxHealth(),
                 asks(staff, RowEffect.COPY_BORROWED) ? otherSpells(caster, held) : List.of(),
-                preview ? 0L : caster.getRandom().nextLong() | 1L);
+                caster.getHealth() / point(caster), Purse.of(caster), preview ? 0L : caster.getRandom().nextLong() | 1L);
+    }
+
+    /** One of the pack's health points in the numbers the game keeps for this player. */
+    private static double point(Player caster) {
+        return caster.getAttributeBaseValue(Attributes.MAX_HEALTH) / 100.0;
+    }
+
+    /** Takes this many health points for a shot. It isn't a hit: nothing protects from it, and it never kills. */
+    static void pay(Player caster, double points) {
+        if (points > 0 && !caster.hasInfiniteMaterials()) {
+            caster.setHealth((float) Math.max(point(caster), caster.getHealth() - points * point(caster)));
+        }
     }
 
     private static boolean asks(Loadout staff, RowEffect effect) {

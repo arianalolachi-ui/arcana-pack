@@ -67,6 +67,7 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("grapple", glow(0xD8A860, 0.10f), 0.2, 0xD8A860, null, 8);
         put("lift", glow(0xD8F0FF, 0.12f), 0.5, 0xD8F0FF, null, 8);
         put("cloud", ParticleTypes.LARGE_SMOKE, 0.5, 0x8C9AB8, null, 14);
+        put("crate", glow(0xC8843A, 0.22f), 0.5, 0xC8843A, ParticleTypes.SMOKE, 10);
         put("seed", glow(0xFF9CCB, 0.12f), 0.5, 0xFF9CCB, null, 8);
     }
 

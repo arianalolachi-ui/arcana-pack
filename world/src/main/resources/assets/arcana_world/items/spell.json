@@ -68,6 +68,13 @@
         }
       },
       {
+        "when": "beam_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/beam_lantern"
+        }
+      },
+      {
         "when": "big_crackle",
         "model": {
           "type": "minecraft:model",
@@ -135,6 +142,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/burr_pod"
+        }
+      },
+      {
+        "when": "burrower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/burrower"
         }
       },
       {
@@ -222,10 +236,31 @@
         }
       },
       {
+        "when": "copy_random",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_random"
+        }
+      },
+      {
+        "when": "copy_random_thrice",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_random_thrice"
+        }
+      },
+      {
         "when": "copy_shot",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/copy_shot"
+        }
+      },
+      {
+        "when": "copy_three_random",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_three_random"
         }
       },
       {
@@ -247,6 +282,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/critical_plus"
+        }
+      },
+      {
+        "when": "cross_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cross_lantern"
+        }
+      },
+      {
+        "when": "cutting_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cutting_lantern"
         }
       },
       {
@@ -369,6 +418,13 @@
         }
       },
       {
+        "when": "festival_comet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/festival_comet"
+        }
+      },
+      {
         "when": "fetching_bolt",
         "model": {
           "type": "minecraft:model",
@@ -387,6 +443,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/fire_bolt_trigger"
+        }
+      },
+      {
+        "when": "fire_keg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/fire_keg"
         }
       },
       {
@@ -467,6 +530,13 @@
         }
       },
       {
+        "when": "gold_to_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/gold_to_damage"
+        }
+      },
+      {
         "when": "grapple_bolt",
         "model": {
           "type": "minecraft:model",
@@ -509,10 +579,31 @@
         }
       },
       {
+        "when": "great_hungry_void",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/great_hungry_void"
+        }
+      },
+      {
         "when": "great_light_ray",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/great_light_ray"
+        }
+      },
+      {
+        "when": "great_overflowing_star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/great_overflowing_star"
+        }
+      },
+      {
+        "when": "great_powder_crate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/great_powder_crate"
         }
       },
       {
@@ -562,6 +653,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/harmless_shot"
+        }
+      },
+      {
+        "when": "health_to_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/health_to_damage"
+        }
+      },
+      {
+        "when": "health_to_mana",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/health_to_mana"
         }
       },
       {
@@ -712,6 +817,13 @@
         }
       },
       {
+        "when": "lashing_vine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/lashing_vine"
+        }
+      },
+      {
         "when": "leaping_bolt",
         "model": {
           "type": "minecraft:model",
@@ -793,6 +905,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/magic_arrow_trigger"
+        }
+      },
+      {
+        "when": "mana_to_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/mana_to_damage"
         }
       },
       {
@@ -957,6 +1076,13 @@
         }
       },
       {
+        "when": "powder_crate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/powder_crate"
+        }
+      },
+      {
         "when": "pressure_crystal",
         "model": {
           "type": "minecraft:model",
@@ -985,6 +1111,13 @@
         }
       },
       {
+        "when": "quadruplet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quadruplet"
+        }
+      },
+      {
         "when": "quarrel",
         "model": {
           "type": "minecraft:model",
@@ -996,6 +1129,41 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/quick_recharge"
+        }
+      },
+      {
+        "when": "quintuplet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quintuplet"
+        }
+      },
+      {
+        "when": "random_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_damage"
+        }
+      },
+      {
+        "when": "random_modifier",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_modifier"
+        }
+      },
+      {
+        "when": "random_projectile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_projectile"
+        }
+      },
+      {
+        "when": "random_spell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_spell"
         }
       },
       {
@@ -1062,6 +1230,20 @@
         }
       },
       {
+        "when": "seeking_comet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/seeking_comet"
+        }
+      },
+      {
+        "when": "sextuplet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sextuplet"
+        }
+      },
+      {
         "when": "short_hop",
         "model": {
           "type": "minecraft:model",
@@ -1087,6 +1269,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/skipping_orb_timer"
+        }
+      },
+      {
+        "when": "skittering_swarm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/skittering_swarm"
         }
       },
       {
@@ -1262,6 +1451,34 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/triple_spell"
+        }
+      },
+      {
+        "when": "triplet_cross",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/triplet_cross"
+        }
+      },
+      {
+        "when": "triplet_fan",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/triplet_fan"
+        }
+      },
+      {
+        "when": "twin_back",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/twin_back"
+        }
+      },
+      {
+        "when": "twin_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/twin_fork"
         }
       },
       {

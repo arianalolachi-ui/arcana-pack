@@ -17,8 +17,10 @@ import java.util.List;
  *                  draw, the spells its modifiers, multicasts and triggers drew, wrapped ones included
  * @param usesSpent row positions of the spells that lost a use, once per use; take them off with
  *                  {@code StaffData.afterShot}
+ * @param healthSpent health points the caster paid, never their last one
+ * @param goldSpent   gold the caster paid
  */
 public record ShotResult(List<Emission> emissions, int fizzles, double manaSpent, double manaLeft,
                          int waitTicks, boolean reloaded, WandState next, List<Integer> castSlots,
-                         List<Integer> usesSpent) {
+                         List<Integer> usesSpent, double healthSpent, int goldSpent) {
 }

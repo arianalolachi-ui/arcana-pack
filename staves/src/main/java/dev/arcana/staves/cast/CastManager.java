@@ -94,6 +94,13 @@ public final class CastManager {
         ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), rules,
                 Surroundings.of(player, stack, staff, false));
         StaffStack.setData(stack, data.afterShot(result, now));
+        Surroundings.pay(player, result.healthSpent());
+        Purse.spend(player, result.goldSpent());
+        List<SpellDef> row = staff.row();
+        if (result.emissions().isEmpty() && result.castSlots().stream().anyMatch(i -> row.get(i).row() != null)) {
+            player.sendOverlayMessage(Component.literal(status(staff, result))); // a refresh, say: it did its work
+            return true;
+        }
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana (or there was nothing for a modifier to
             // change): the staff moved on but nothing flew.

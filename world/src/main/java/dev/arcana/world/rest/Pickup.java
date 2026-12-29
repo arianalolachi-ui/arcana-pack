@@ -1,6 +1,7 @@
 package dev.arcana.world.rest;
 
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.world.registry.WorldEntities;
@@ -179,7 +180,7 @@ public final class Pickup extends Entity {
             return false;
         }
         if (!Gold.spend(player, price)) {
-            player.sendOverlayMessage(Component.literal("That costs " + price + " gold. You have " + Gold.get(player) + "."));
+            CastManager.refuse(player, "That costs " + price + " gold. You have " + Gold.get(player) + ".");
             return false;
         }
         ItemStack thing = stack().copy();

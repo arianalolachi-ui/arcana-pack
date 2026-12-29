@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:is_fire",
+    "#minecraft:is_drowning",
+    "#minecraft:is_freezing",
+    "minecraft:starve",
+    "minecraft:in_wall",
+    "minecraft:out_of_world",
+    "minecraft:generic_kill",
+    "arcana_materials:acid",
+    "arcana_materials:molten_rock",
+    "arcana_materials:blight"
+  ]
+}

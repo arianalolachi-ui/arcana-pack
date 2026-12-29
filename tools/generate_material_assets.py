@@ -36,6 +36,8 @@ MATERIALS = {
     "blight_gas": ("Blight Gas", (104, 176, 56), 14, 255, 0.60),
     "acid_fumes": ("Acid Fumes", (206, 224, 134), 10, 255, 0.70),
     "blighted_rock": ("Blighted Rock", (70, 80, 64), 14, 255, 0.0),
+    "loose_earth": ("Loose Earth", (118, 86, 58), 18, 255, 0.0),
+    "rubble": ("Rubble", (112, 110, 108), 24, 255, 0.0),
 }
 
 # What dying of each damage type says.

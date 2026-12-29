@@ -150,9 +150,9 @@ public class DescentGameTest {
                     BlockPos stone = altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z);
                     int price = (int) PerkManager.run(server).rerollPrice();
                     Gold.add(ann, price - 1);
-                    t.assertValueEqual(PerkAltars.reroll(ann, stone), 0, "perks rerolled with one gold too few");
+                    t.assertValueEqual(PerkAltars.buyReroll(ann, stone), 0, "perks rerolled with one gold too few");
                     Gold.add(ann, 1);
-                    t.assertValueEqual(PerkAltars.reroll(ann, stone), 3, "perks the stone beside it rerolls");
+                    t.assertValueEqual(PerkAltars.buyReroll(ann, stone), 3, "perks the stone beside it rerolls");
                     t.assertValueEqual(Gold.get(ann), 0, "gold after the reroll");
                     t.assertTrue(StaffEditing.allowed(ann), "a staff's spells can be changed here");
                     shopFollowsTheStock(t, server, level, plan, ann);
@@ -181,6 +181,8 @@ public class DescentGameTest {
                     Spot pool = plan.layer(0).portals().get(1);
                     keepAwake(level, Runs.block(server, pool.x(), pool.y(), pool.z()));
                     keepAwake(level, Runs.block(server, RestRoom.SHAFT_X0, rest.floor(), RestRoom.MID_Z));
+                    // And one that made it into the corridor.
+                    intruders.add(enemy(level, EnemyType.DUSKWING, Runs.at(server, RestRoom.X1 + 3, rest.floor() + 1, RestRoom.MID_Z)));
                     for (EnemyType kind : EnemyType.values()) {
                         intruders.add(enemy(level, kind, Runs.at(server, pool.x(), pool.y() - 1, pool.z())));
                         intruders.add(enemy(level, kind, Runs.at(server, RestRoom.SHAFT_X0 + 2, rest.leftBelow() - 4, RestRoom.MID_Z)));

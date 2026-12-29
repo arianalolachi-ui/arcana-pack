@@ -28,6 +28,7 @@
     "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*",
-    "arcana_staves": "*"
+    "arcana_staves": "*",
+    "arcana_bestiary": "*"
   }
 }

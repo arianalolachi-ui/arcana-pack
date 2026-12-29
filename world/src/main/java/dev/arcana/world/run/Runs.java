@@ -1,6 +1,7 @@
 package dev.arcana.world.run;
 
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.StaffTier;
@@ -33,6 +34,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -50,6 +52,7 @@ public final class Runs {
     /** Looking along the descent, to the right of the layout. */
     private static final float FACING = -90.0F;
     private static final int CLOSE_CHECK_TICKS = 5;
+    private static final int GUARD_TICKS = 2;
 
     /** The area each player was last seen in. Not worth saving. */
     private static final Map<UUID, String> AREAS = new HashMap<>();
@@ -185,6 +188,13 @@ public final class Runs {
                 throughPortal(player, rest);
             }
         }
+        if (server.getTickCount() % GUARD_TICKS == 0) {
+            for (int i = 0; i <= state(server).deepest(); i++) {
+                if (!state(server).isClosed(i)) {
+                    keepOut(server, plan.rest(i));
+                }
+            }
+        }
         if (server.getTickCount() % CLOSE_CHECK_TICKS == 0) {
             players(server).forEach(Runs::showArea);
             closeBehind(server, plan, players(server));
@@ -223,6 +233,17 @@ public final class Runs {
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
         toRest(player, rest);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.1F);
+    }
+
+    /** Rest rooms are safe: whatever flies up the shaft of an open one is thrown back down before it is in. */
+    private static void keepOut(MinecraftServer server, RestRoom room) {
+        AABB inside = new AABB(at(server, RestRoom.X0, room.leftBelow() - 1, RestRoom.Z0),
+                at(server, RestRoom.SHAFT_X1, room.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1));
+        for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside)) {
+            Vec3 below = at(server, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 6, RestRoom.MID_Z);
+            enemy.snapTo(below.x, below.y, below.z, enemy.getYRot(), enemy.getXRot());
+            enemy.setDeltaMovement(0, -0.6, 0);
+        }
     }
 
     /** A rest room's way out falls shut once someone has left it and nobody is in it or above it any more. */

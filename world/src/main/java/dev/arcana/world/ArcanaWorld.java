@@ -1,7 +1,5 @@
 package dev.arcana.world;
 
-import dev.arcana.bestiary.api.Gold;
-import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.world.command.DescentCommands;
 import dev.arcana.world.gen.DescentGenerator;
 import dev.arcana.world.registry.WorldBlocks;
@@ -41,8 +39,6 @@ public class ArcanaWorld implements ModInitializer {
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);
         Runs.init();
         Hearts.init();
-        // Perk rerolls cost gold, like everything in a rest room.
-        PerkAltars.payWith((player, price) -> price <= Integer.MAX_VALUE && Gold.spend(player, (int) price));
         DescentCommands.init();
         LOGGER.info("Arcana: World loaded");
     }

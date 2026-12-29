@@ -16,7 +16,8 @@ final class SpellListSelfTest {
             "great_comet", "great_fire_bolt", "vast_fire_bolt", "ember_drop", "rising_flame", "ember_flask",
             "hallowed_bomb", "cataclysm", "held_light", "dawn_lance",
             "blazing_ball", "rime_ball", "storm_ball", "thunder_strike", "loose_lightning", "grave_mark",
-            "great_grave_mark", "plain_burst", "pale_burst", "flame_burst", "thunder_burst");
+            "great_grave_mark", "plain_burst", "pale_burst", "flame_burst", "thunder_burst",
+            "festival_comet", "seeking_comet", "powder_crate", "great_powder_crate", "fire_keg");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
