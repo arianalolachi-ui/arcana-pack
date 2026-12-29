@@ -20,7 +20,19 @@ public final class Gold {
             builder -> builder.persistent(Codec.INT).copyOnDeath()
                     .syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
 
+    private static GoldHooks hooks = new GoldHooks() {
+    };
+
     private Gold() {
+    }
+
+    public static GoldHooks hooks() {
+        return hooks;
+    }
+
+    /** Changes the rules of gold. For one mod, while the game starts. */
+    public static void setHooks(GoldHooks changed) {
+        hooks = changed;
     }
 
     /** Registers it. Called once by the mod itself. */

@@ -1,12 +1,9 @@
 package dev.arcana.perks.state;
 
 import dev.arcana.perks.engine.Perks;
-import dev.arcana.staves.ArcanaStaves;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,7 +12,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
@@ -42,9 +38,6 @@ public final class WhenHurt {
     private static final double BLINK_MIN = 8.0;
     private static final double BLINK_MAX = 24.0;
     private static final int BLINK_TRIES = 40;
-
-    private static final ResourceKey<DamageType> SPELL_BLAST =
-            ResourceKey.create(Registries.DAMAGE_TYPE, ArcanaStaves.id("spell_blast"));
 
     /** Who was hurt this tick, and whether anything but themselves did it. */
     private static final Map<ServerPlayer, Boolean> HURT = new LinkedHashMap<>();
@@ -112,8 +105,7 @@ public final class WhenHurt {
                 return entity instanceof Player ? 0.0F : super.getKnockbackMultiplier(entity);
             }
         };
-        DamageSource source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
-                .getOrThrow(SPELL_BLAST), player, player);
+        DamageSource source = PerkBlasts.source(level, player);
         // One puff instead of the usual cloud: it goes off in your face, and often.
         level.explode(player, source, rules, player.getX(), player.getY(0.5), player.getZ(), BLAST_RADIUS, false,
                 Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, WeightedList.of(),

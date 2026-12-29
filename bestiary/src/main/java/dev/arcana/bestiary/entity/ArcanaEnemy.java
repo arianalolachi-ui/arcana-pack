@@ -1,5 +1,7 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.api.GoldHooks;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
@@ -408,7 +410,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every kill pays, whoever made it. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
-        GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth()));
+        boolean trick = GoldHooks.isTrick(source);
+        GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth())
+                * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));
     }
 
     /** Nothing here spawns by itself, so nothing may vanish by itself either. */

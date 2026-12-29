@@ -600,6 +600,8 @@ public final class BestiarySelfTest {
             check(GoldRules.nuggets(amount).stream().mapToInt(i -> i).sum() == amount, "gold: nuggets add up to " + amount);
         }
         check(GoldRules.nuggets(1_000_000).size() < 60, "gold: even a fortune is only a few nuggets");
+        check(GoldRules.nuggets(330, true).equals(List.of(200, 50, 50, 10, 10, 10)), "gold: blood money falls big ones first");
+        check(GoldRules.bloodHeals(10) == 2.0 && GoldRules.bloodHeals(1_000_000) == 20.0, "gold: what blood money heals");
         check(GoldRules.add(Integer.MAX_VALUE - 5, 10) == Integer.MAX_VALUE, "gold: a purse never runs over");
         check(GoldRules.canPay(50, 50) && !GoldRules.canPay(49, 50), "gold: you need the whole price");
         boolean refused = false;

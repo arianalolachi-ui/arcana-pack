@@ -1,6 +1,7 @@
 package dev.arcana.perks.engine;
 
 import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.Path;
 import dev.arcana.staves.engine.ShotRules;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.List;
 public final class PerkShots {
 
     static final double CRIT = 0.10;
+    /** A gentle pull from afar. Alone it is too weak for fast bolts, so close by a sharp turn does the rest. */
     static final double HOMING = 0.2;
     static final double RETURN_SPEED = 2.0;
     static final double RETURN_DAMAGE = 4.0;
@@ -59,6 +61,9 @@ public final class PerkShots {
                 * (nearlyDead ? Math.pow(DESPERATE_DAMAGE, PerkRun.count(taken, Perks.DESPERATE_POWER)) : 1.0);
 
         Mods start = Mods.NONE.addCrit(CRIT * keen).addHoming(HOMING * seeking).scaleDamage(power);
+        if (seeking > 0) {
+            start = start.addPath(Path.SEEK_CLOSE);
+        }
         if (returning + forceful + focus + ricochet + swift + sight + delay == 0) {
             return new ShotRules(start, m -> m, 0, repeats);
         }

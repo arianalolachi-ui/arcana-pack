@@ -382,8 +382,13 @@ def egg(name, shell, spots, mark):
                "items", name + "_spawn_egg")
 
 
-def gold(name, lumps):
+GOLD = ((168, 96, 22), (255, 226, 110), (92, 50, 12))
+BLOOD = ((128, 14, 30), (255, 96, 92), (64, 6, 18))
+
+
+def gold(name, lumps, metal=GOLD):
     """Shiny lumps, given as (x, y, radius)."""
+    dark, bright, rim = metal
     img = Image.new("RGBA", (16, 16))
     for cx, cy, r in lumps:
         for y in range(16):
@@ -392,9 +397,9 @@ def gold(name, lumps):
                 if d > r:
                     continue
                 light = 0.55 - ((x - cx) + (y - cy)) / (2.6 * r)
-                c = mix((168, 96, 22), (255, 226, 110), light)
+                c = mix(dark, bright, light)
                 if d > r - 0.9:
-                    c = mix(c, (92, 50, 12), 0.6)
+                    c = mix(c, rim, 0.6)
                 img.putpixel((x, y), c + (255,))
         img.putpixel((int(cx - r / 3), int(cy - r / 3)), (255, 252, 224, 255))
     save(img, "item", name)
@@ -418,6 +423,8 @@ def enemies():
 if __name__ == "__main__":
     shots()
     enemies()
-    gold("gold_nugget", [(7.5, 11.5, 3.2)])
-    gold("gold_lump", [(5, 11, 3.6), (10.5, 11.5, 3.2), (8, 8, 3.4)])
-    gold("gold_heap", [(7.5, 4.5, 3.4), (4.5, 7.5, 3.8), (11, 8, 3.8), (3.5, 11.5, 3.4), (12, 11.8, 3.2), (7.8, 11, 4.2)])
+    sizes = {"nugget": [(7.5, 11.5, 3.2)], "lump": [(5, 11, 3.6), (10.5, 11.5, 3.2), (8, 8, 3.4)],
+             "heap": [(7.5, 4.5, 3.4), (4.5, 7.5, 3.8), (11, 8, 3.8), (3.5, 11.5, 3.4), (12, 11.8, 3.2), (7.8, 11, 4.2)]}
+    for size, lumps in sizes.items():
+        gold("gold_" + size, lumps)
+        gold("blood_" + size, lumps, BLOOD)

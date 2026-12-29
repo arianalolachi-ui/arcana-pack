@@ -10,6 +10,8 @@ public final class GoldRules {
     public static final int LIFE_TICKS = 300;
     /** The smallest nugget; everything is worth a multiple of it. */
     public static final int SMALLEST = 10;
+    /** What a trick kill pays, times the worth. */
+    public static final int TRICK_FACTOR = 2;
     /** Every full 25 points of an enemy's health are worth one smallest nugget. */
     private static final double HEALTH_PER_NUGGET = 25.0;
     /** The first few always fall as small ones, so even a rich kill scatters. */
@@ -27,9 +29,14 @@ public final class GoldRules {
 
     /** The nuggets that amount falls as. They add up to it, rounded down to a multiple of the smallest. */
     public static List<Integer> nuggets(int amount) {
+        return nuggets(amount, false);
+    }
+
+    /** @param blood blood money: it doesn't fall as small ones first */
+    public static List<Integer> nuggets(int amount, boolean blood) {
         List<Integer> out = new ArrayList<>();
         int left = amount;
-        while (left >= SMALLEST && out.size() < SMALL_FIRST) {
+        while (!blood && left >= SMALLEST && out.size() < SMALL_FIRST) {
             out.add(SMALLEST);
             left -= SMALLEST;
         }
@@ -40,6 +47,11 @@ public final class GoldRules {
             }
         }
         return out;
+    }
+
+    /** What a piece of blood money heals, in health points: a little more the bigger it is. */
+    public static double bloodHeals(int amount) {
+        return Math.min(20.0, 2.0 * Math.sqrt(amount / (double) SMALLEST));
     }
 
     /** A purse after gaining some. It never runs over. */
