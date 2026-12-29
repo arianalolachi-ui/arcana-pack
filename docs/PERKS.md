@@ -17,12 +17,15 @@ have yet:
 |---|---|---|
 | 41 | nothing: in the mod | table A |
 | 3 | recoil, bombs as items, staves found in the world | table B |
-| 28 | enemies, or a way to reach enemy shots | table C |
-| 18 | materials | table D |
+| 28 | enemies, or a way to reach enemy shots (which exist) | table C |
+| 18 | materials as part of the game (so far a prototype) | table D |
 | 7 | gold (6) and one throwable stone | table E |
-| 9 | the descent world, rest rooms, shops | table F |
+| 9 | more of the descent world; two can be built now | table F |
 
-**Next:** the enemy shots are in the game (`bestiary`, `combat/Shots`), so the perks that push, slow, eat or return them
+**How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
+
+**Next:** Healthy Exploration and Stronger Hearts can be built on the rest rooms and their hearts; both add to what the
+`world` mod saves for a run. The enemy shots are in the game (`bestiary`, `combat/Shots`), so the perks that push, slow, eat or return them
 can start as soon as Noita Enemies offers a hook for it. Rerolls stay free until gold is in.
 
 **Open questions:** what happens to perks when a player dies (kept for now).
@@ -248,7 +251,7 @@ Owner of the gold: Noita Enemies.
 
 ### F. Needs the descent world, rest rooms or shops (9)
 
-No owner yet (board card p03).
+Owner of the base: Noita World.
 
 | Noita perk | What it does | Stacks | Needs / notes |
 |---|---|---|---|
@@ -257,7 +260,7 @@ No owner yet (board card p03).
 | Extra Item In Holy Mountain (`EXTRA_SHOP_ITEM`) | one more item in every later shop | yes, max 5 | shops |
 | Peace with Gods (`PEACE_WITH_GODS`) | damaging a rest room no longer sends its guardian | no | rest rooms and their guardian |
 | Homunculus (`HOMUNCULUS`) | every rest room you walk out of adds a small helper; each copy raises how many you can have | yes, max 10 | rest rooms, an ally creature |
-| Healthy Exploration (`ADVENTURER`) | 60 health the first time you enter each area | no | areas, health |
-| Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | heart pickups give more max health | yes, max 9, rare | heart pickups, health |
+| Healthy Exploration (`ADVENTURER`) | 60 health the first time you enter each area | no | **ready to build:** needs a list of visited layers in `world`, `run/RunState` |
+| Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | heart pickups give more max health | yes, max 9, rare | **ready to build:** `world`, `rest/Hearts` counts hearts, it would have to keep the amount |
 | Moon Radar (`MOON_RADAR`) | points to the moon | no, never offered at altars | a moon area; found in one special room |
 | Spatial Awareness (`MAP`) | stand still to see where you are on the world map | no, never offered at altars | the world layout; dropped by one boss |

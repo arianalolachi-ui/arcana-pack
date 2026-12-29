@@ -230,7 +230,13 @@ after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a seco
 landing; the bar draining, empty and full again; sparks at the feet; no bar in Creative. The server's count has 6
 in-world tests (`:staves:runLoadCheck`). Not tried yet: two players on one server, and a slow connection.
 
-**Perks, seen in the running game on 2026-12-28** (scenarios `perks_altar`, `perks_body` and `perks_staves_flight`): being written.
+**Perks, seen in the running game on 2026-12-28** (scenarios `perks_altar`, `perks_body`,
+`perks_staves_flight`, `perks_shots`, `perks_rest_room`): the altar, its texts, taking a perk and rerolling, also at the
+altar of a descent rest room; the icons and notices; the health perks, Short Fuse, Searing Ray, Copycat Spirits, radars,
+Owl Eyes, Startled Blink and Deep Breath; the staff screen before and after the staff perks, shuffle included; Long and
+Hasty Flight, the sparks of Stinging Wake, Battle Lift filling the flight bar; Far Grasp holding and throwing a staff
+and a bomb; Returning Spells, Ricochet and Echoing Spells in flight. Measured: two Fleet Feet run 8.6 blocks a second
+instead of 4.3; a spark shoves a husk 4.1 blocks with Forceful Spells, 2.0 without; a kick with two Heavy Boots kills it.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
@@ -248,9 +254,9 @@ Still unverified (needs a game run):
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
-- How perks feel to play, and with two people on one server: all their numbers are first guesses. Not seen in flight in
-  the real client: Seeking, Returning and Forceful Spells, Ricochet, Swift Spells, Echoing Spells. Battle Lift, the
-  strength of Heavy Boots and what Stinging Wake does to an enemy have only been tested headless, on a stand-in enemy.
+- How perks feel to play, and with two people on one server: all their numbers are first guesses. Seeking Spells: in
+  `perks_shots` the shot bent toward the husk but missed it (health stayed at 20), so it may be too weak. How much Swift
+  Spells gains was not measured. What Stinging Wake does to an enemy has only been tested headless.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
