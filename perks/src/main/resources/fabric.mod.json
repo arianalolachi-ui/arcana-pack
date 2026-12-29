@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_perks",
+  "version": "${version}",
+  "name": "Arcana: Perks",
+  "description": "Perks for the Arcana pack: altars offer them, you take one, and it lasts for the run.",
+  "authors": [
+    "Arcana contributors"
+  ],
+  "contact": {
+    "sources": "https://github.com/arianalolachi-ui/arcana-pack"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.arcana.perks.ArcanaPerks"
+    ],
+    "client": [
+      "dev.arcana.perks.client.ArcanaPerksClient"
+    ]
+  },
+  "mixins": [
+    "arcana_perks.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*",
+    "arcana_staves": "*"
+  }
+}

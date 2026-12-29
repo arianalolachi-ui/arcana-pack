@@ -1,0 +1,4 @@
+{
+  "gamerule.arcana_bestiary.player_health": "Arcana player health",
+  "gamerule.arcana_bestiary.player_health.description": "Players have 100 health in a bar, no fall damage, no hunger, and nothing heals by itself. Off: Minecraft's hearts and food."
+}

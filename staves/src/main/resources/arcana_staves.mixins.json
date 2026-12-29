@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.arcana.staves.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockExperienceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

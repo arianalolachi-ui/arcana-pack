@@ -1,0 +1,42 @@
+package dev.arcana.perks;
+
+import dev.arcana.perks.command.PerkCommands;
+import dev.arcana.perks.engine.PerkShots;
+import dev.arcana.perks.registry.PerkBlocks;
+import dev.arcana.perks.registry.PerkEntities;
+import dev.arcana.perks.state.PerkEffects;
+import dev.arcana.perks.state.PerkManager;
+import dev.arcana.staves.cast.CasterRules;
+import dev.arcana.staves.engine.ShotRules;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
+public class ArcanaPerks implements ModInitializer {
+    public static final String MOD_ID = "arcana_perks";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    @Override
+    public void onInitialize() {
+        PerkManager.init();
+        PerkEffects.init();
+        PerkBlocks.init();
+        PerkEntities.init();
+        PerkCommands.init();
+        // What the caster's perks do to a staff shot. The aim preview asks too (on the client); it can't know how the
+        // Echoing Spells coin will fall, so it shows the shot once.
+        CasterRules.set((caster, preview) -> {
+            List<String> taken = PerkManager.taken(caster);
+            return taken.isEmpty() ? ShotRules.NONE
+                    : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean());
+        });
+        LOGGER.info("Arcana: Perks loaded");
+    }
+}

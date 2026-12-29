@@ -77,7 +77,8 @@ public final class CastManager {
             return false;
         }
         StaffStats stats = tier.stats();
-        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now));
+        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
+                CasterRules.of(player, false));
         stack.set(ModComponents.STAFF_DATA, data.afterShot(result, now));
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana: the staff moved on but nothing flew.
@@ -146,6 +147,18 @@ public final class CastManager {
             sb.append(" (out of mana)");
         }
         return sb.toString();
+    }
+
+    /**
+     * A kick (rules/Kick) sends every fused bomb within {@code radius} of {@code foot} flying. Other bolts are magic,
+     * not objects, and ignore it. Returns true if there was one.
+     */
+    public static boolean kickBombs(ServerLevel level, Vec3 foot, double radius, Vec3 velocity) {
+        boolean any = false;
+        for (Bolt bolt : BOLTS) {
+            any |= bolt.kick(level, foot, radius, velocity);
+        }
+        return any;
     }
 
     private static void tick(MinecraftServer server) {

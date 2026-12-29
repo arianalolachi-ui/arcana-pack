@@ -1,0 +1,10 @@
+package dev.arcana.bestiary.client;
+
+import net.fabricmc.api.ClientModInitializer;
+
+public class ArcanaBestiaryClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        HealthHud.init();
+    }
+}

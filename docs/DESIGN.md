@@ -9,6 +9,8 @@ placeholders and can be renamed with a search-and-replace.
 - **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
   are our own.
+- **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
+  there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
 - Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
   it). The list of things to check is in section 9.
 
@@ -30,12 +32,13 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 
 1. A shot draws the next spell from the row (normally 1). A **projectile** fires. A **modifier** draws one more spell
    and applies to it. A **multicast** draws N more, all in the same shot. A **"with trigger"** projectile draws one
-   payload that is fired where the bolt hits (the payload gets fresh modifiers). Modifiers only affect the shot they
-   are drawn in; the next shot starts clean.
+   payload that is fired where the bolt hits. Modifiers affect every projectile of the shot they are drawn in, also
+   those drawn before them; the next shot starts clean. A payload is a shot of its own, so modifiers don't cross into
+   it or out of it.
 2. The staff then sits at the next spell. Pull again (or keep holding) and that spell is next. Empty slots are skipped.
 3. Each spell costs its **mana** when it is drawn, and adds its **cast-delay** delta to the staff's base cast delay
-   (never below 0). The wait before the next shot is that delay (at least one tick, so a staff never fires twice
-   in one tick).
+   (never below 0). The cast delay of spells in a payload doesn't count; their mana and recharge do. The wait before
+   the next shot is that delay (at least one tick, so a staff never fires twice in one tick).
 4. When a shot draws the last spell (or wraps, rule 10) the staff **recharges**: the wait becomes `max(cast delay, recharge)` and the staff
    goes back to the first spell. Recharge changes from spells (a spell can add or remove recharge time) are summed over
    the whole pass and applied here, then reset. **Assumption:** the longer of cast delay and recharge wins (section 9).
@@ -104,6 +107,45 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
   button is held. It uses the infinite use duration, the `NONE` use animation and a `USE_EFFECTS` component so holding
   does not slow or stop sprinting, and it turns off the re-equip dip that would otherwise play on every shot.
 - `/staff` commands stand in for the spell-arranging screen until Phase 2 (a GUI).
+
+## 3b. Enemy and health rules (player health is in the game, enemies are not yet)
+
+`bestiary/` has its own pure-Java `engine/` with a self-test (160 checks, `./gradlew :bestiary:engineSelfTest`). The
+shape follows Noita (section 9); the numbers are ours and wait for play-testing.
+
+- **One health scale** (`Health`, `Resistances`): a player has 100, and staff damage is already on the same scale (a
+  Spark Bolt's 3 kills each enemy in about as many hits as in Noita). Vanilla damage to a player counts x5
+  (`PlayerRules`). No fall damage for anyone, no natural regeneration, no immunity after a hit; players take 40% of
+  explosion damage.
+- **Player health in the game** (`health/PlayerHealth`, `health/HitRules`, three mixins; in-world tests in
+  `PlayerHealthGameTest`):
+  - The base value of the max-health attribute, 100 instead of 20, marks a player as being on these rules. It is saved
+    and sent to the client by the game itself. Whatever raises the maximum later (hearts, perks) adds an attribute
+    modifier and leaves the base alone.
+  - A hit's number is in our points if its damage type belongs to a mod or a player dealt it (staff, kick). Everything
+    else is Minecraft's and counts x5, and so does Minecraft's healing (`player.heal`); to heal in our points, set the
+    health. `/damage` and potions are Minecraft's.
+  - Every hit of our own lands, on players and on enemies, so all bolts of a burst count. Minecraft's own damage keeps
+    the game's half second of protection: fire, lava and cactus hurt every tick and rely on it.
+  - No hunger either (section 9): the food level stays full, so players can always sprint.
+  - The bar (`client/HealthHud`) is in the top right corner like Noita's, above the staff's mana, with the number next
+    to it. A hit's loss stays pale for a moment, and the frame blinks red at 33 or less. Hearts and food are hidden.
+  - **Off switch for tests:** `/gamerule arcana_bestiary:player_health false` gives Minecraft's health, hunger and
+    fall damage back in that world. Players keep the same share of their health when it changes.
+  - Not done: Noita's red screen edges at low health; absorption (golden apples) is not scaled or shown.
+  - A staff's own blast has a damage type of its own that counts as an explosion (`arcana_staves:spell_blast`), so a Bomb
+    at its centre takes 17 from the player who threw it.
+- **Stat blocks** (`EnemyType`, `EnemyStats`, `Attack`, `EnemyShot`): health, speed, resistances, head damage, sight,
+  flee chance, and attacks with range, wind-up, busy time and cooldown.
+- **Behaviour** (`Brain`), one tick at a time: idle, notice, chase, attack, flee. It uses the first attack that is ready
+  and in range, a blow before a lunge or shot. Stepping back during the wind-up dodges a blow; a shot goes off anyway.
+  Shooters keep walking closer between shots. It looks around only every 10 ticks, so each enemy costs at most two
+  line-of-sight checks a second.
+- **Our guesses, because Noita decides them in its compiled engine:** how long an enemy runs away (2 to 4 s) and
+  remembers a target it can't see (5 s); that fleeing cancels an attack being wound up; that stepping back dodges
+  a blow; that the alert pause comes before the chase; and walking speeds. Noita's settings suggest all five move at less than half the player's speed;
+  ours are somewhat faster, since a player in 3D gets away more easily.
+- **Not in yet:** fights between enemy groups, eating corpses, and how blast damage falls off with distance.
 
 ## 4. Staff models and skins
 
@@ -279,10 +321,64 @@ place. This is what the engine and item now do (section 3).
   lava and the end at the bottom. Side areas sit off the
   shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
   plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
+- [x] **The kick (read 2026-12-27; `KickComponent` in `tools_modding/component_documentation.txt`, the reset values in
+  `data/scripts/perks/perk_list.lua` under `STRONG_KICK`, `kick_pos` in `data/entities/player_base.xml`; the hit itself
+  is in the compiled engine).** The kick has its own key and works with a wand in hand. It reaches only a few pixels
+  around the foot and does about 1 of the player's 100 health: it is for shoving, not killing. Creatures are nudged a
+  little and loose physics objects are thrown; a fused bomb is such an object. A creature that carries a wand drops it
+  when kicked, unless it is marked immune (`is_immune_to_kicks`). Some objects react to being kicked (`script_kick`:
+  runestones, dice, music machines and so on). It doesn't dig; a perk adds damage, force and ice cracking, and another
+  turns the kick into telekinesis. Still needs an in-game look: how often you can kick, and whether a kicked creature
+  always drops its wand. Ours: `rules/Kick`, section 11.
 - [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
-- [ ] Enemy roster per biome, bosses and where they sit.
+- [x] **First-biome enemies (2026-12-27, Noita version `9dbd52ce`; confirmed from the files unless marked).** Read from
+  `data/scripts/biomes/coalmine.lua` (spawn tables), `data/entities/animals/*.xml`, the shared bases
+  `base_enemy_basic.xml` and `base_humanoid.xml`, the shots in `data/entities/projectiles/`, and
+  `component_documentation.txt`. The files store health and damage divided by 25; the numbers here are as the game
+  shows them (the player has 100). About 9 px is one of our blocks, since the player is 16 px tall. These are
+  reference values, not ours.
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Shambler (`zombie_weak`) | 5 | melee 5 to 10, no ranged attack | also lunges from about 5 blocks, at most every 2 s; 35% chance to flee when hurt |
+  | Skitterling (`longleg`) | about 3 | melee 5 to 10, and the same lunge | fastest of the five; **always** flees when hurt; comes in ones to threes, or a swarm of 5 to 10 |
+  | Sapper (`miner_weak`) | 11 | throws TNT (1 s fuse, digs) at most every 1.7 s; melee 10 to 18 | slowest of the five; takes a fifth of explosion damage; 40% flee chance |
+  | Scattergunner (`shotgunner_weak`) | 9 | 3 or 4 pellets of about 7 each, at most every 1.7 s; melee 10 to 18 | shoots out to about 20 blocks with **no minimum range**; head hits do 2.5x; 40% flee chance |
+  | Cinder Adept (`firemage_weak`) | 80 | lobbed fireball at most every 1.3 s: small direct fire damage, then a blast that leaves fire; melee 10 to 18 | immune to fire, takes 40% of explosion damage, hurt by water, mud and snow; 30% flee chance |
+
+  - **Two of our earlier assumptions were wrong.** The fire mage does **not** teleport: nothing in its files does that.
+    A different caster (`wizard_tele`), listed from the snowy depths on, blinks at random. And nothing makes the
+    shotgunner keep its distance (the engine has a "hide from prey" switch, and it is off); it backs off only by fleeing
+    when hurt. Whether the engine spaces shooters out anyway needs an in-game test.
+  - **Wind-ups** (animation frame of the hit times frame length): melee 0.15 to 0.3 s, fireball about 0.3 s, TNT throw
+    about 0.5 s, shotgun about 0.6 s. The harder the hit, the longer the warning.
+  - **Noticing:** they look for targets every half second, need a clear line of sight, and see about 28 to 44 blocks
+    sideways. They see to both sides, so there is no sneaking up from behind; the shotgunner alone misses what is more
+    than 60 degrees above or below it. The zombie, miner and shotgunner have a short "alert" animation (0.2 to 0.5 s);
+    the other two have none.
+  - **Being hurt:** someone who hurts them is attacked back unless the flee roll comes up. Nothing in the files gives
+    a moment of immunity after a hit, for them or the player, so every pellet of a volley counts. Vanilla Minecraft does give one.
+  - **Factions:** Sappers and Scattergunners share a faction (`orcs`) that is hostile to zombies in one direction only.
+    The table (`genome_relations.csv`) doesn't say which side starts it: needs an in-game test.
+  - **Spawns:** each spot rolls a weighted list. Small spots: Shambler 40%, Sapper 20%, Skitterling 16%, Scattergunner
+    8%, a slime that spits toxic blobs 8%, nothing 8%. The fire mage is only in the separate "big" list (12% of rolls,
+    against 41% for nothing), and with 7 to 30 times the health of the others it plays as a mini-boss. That list also
+    holds two bigger acid spitters, a burning skull, and a rare shaman and worm, which we have no version of yet.
+  - **Player rules:** 100 health, no fall damage, and nothing in the player's files heals over time. Nor does the
+    player starve: a stomach only punishes eating too much, and the one script that hurts a hungry player belongs to a
+    perk (`scripts/perks/food_clock.lua`). The interface warns at 33 health (`UI_LOW_HP_THRESHOLD` in
+    `magic_numbers.xml`) by flashing the bar and reddening the screen edges (`shaders/post_final.frag`). The player takes
+    only 35% of explosion damage, so TNT and fireball blasts (50 on paper) do at most about 18. How damage falls off
+    with distance is in the engine: needs an in-game test.
+  - Every kill drops gold: 10, or more for enemies above 25 health (30 for the fire mage).
+- [ ] Enemy rosters of the other biomes, bosses and where they sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
-- [ ] Perk and shop rules.
+- [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;
+  confirmed from the scripts). All 106 perks, how altars, rerolls and stacking work, how perks change a shot, and what
+  still needs a test in Noita: **`docs/PERKS.md`**. In short: one shuffled list per run, read from the front by altars
+  and from the back by rerolls; three to choose from, the rest vanish; perks that change shots run once per projectile
+  played, on values the whole shot shares.
+- [ ] Shop rules.
 
 ## 10. Known gaps (Phase 1)
 
@@ -294,11 +390,64 @@ place. This is what the engine and item now do (section 3).
 
 - **Second spell batch (2026-12-13, from `data/scripts/gun/gun_actions.lua`, confirmed from the scripts; numbers are
   ours).** Add Trigger / Add Timer (`ADD_TRIGGER`, `ADD_TIMER`): look ahead past modifiers to the next projectile,
-  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours is a
-  modifier that gives the next projectile a trigger and is used up by it; same outcome for ordinary rows. Not
-  checked: whether Noita charges the skipped projectile's mana. Scatter spells (`SCATTER_2`...) are multicasts that
+  apply those modifiers to it and fire it as a trigger/timer version whose payload is the spell after it. Ours works
+  the same way since 2026-12-27, see the check below. Scatter spells (`SCATTER_2`...) are multicasts that
   also add spread. Add Mana (`MANA_REDUCE`) is a modifier with negative mana cost and a little cast delay. Chainsaw
-  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, by our reading; needs an in-game
-  check) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
+  (`CHAINSAW`) sets the shot's cast delay to zero (the wand's own delay included, confirmed
+  2026-12-27) and digs. Critical Plus (`CRITICAL_HIT`) adds 15% crit chance; we use a 5x crit multiplier (community
   knowledge, not found in the scripts; needs a check). Bounce adds bounces; Explosive Projectile adds explosion
   radius and slows the shot; Accelerating Shot starts slow and speeds up.
+- **Modifier rules checked again (2026-12-27, confirmed from the scripts unless noted).**
+  - *Chainsaw* (`_start_shot` in `gun.lua`, `CHAINSAW` in `gun_actions.lua`): a shot starts from a copy of the wand's
+    own values, cast delay included, and the chainsaw sets that to zero. It also shortens the recharge a little and
+    adds some spread. Ours does all three (self-test n6; the amounts are ours).
+  - *Add Trigger / Add Timer* (`ADD_TRIGGER`): the cards it skips to are moved aside, not drawn, so neither the
+    projectile nor the modifiers before it cost mana, and the projectile's own cast delay is not added. A multicast in
+    between is skipped without effect. The added trigger replaces the projectile's own. If no castable spell is left
+    after the projectile, it fires as a plain one, with its own cast delay. It never wraps to find a projectile. Ours
+    does the same (`Shot.fireNextWith`, self-test n1 to n5 and o1 to o6).
+  - *Explosions and the caster* (`explosion_dont_damage_shooter`, off by default, set per projectile): the bomb and the
+    firebolt hurt whoever cast them; the spark bolt, magic arrow, energy orb, bouncing burst, chainsaw, digging bolt
+    and teleport bolt don't. Explosive Projectile doesn't touch the flag, so an explosive spark bolt should spare its
+    caster (inferred; needs an in-game test). Ours has the same setting per spell (`BoltParams.blastHurtsCaster`): on
+    for Bomb and both Fire Bolts, off for the rest. A blast that spares its caster doesn't push them either (our choice).
+  - *Critical hits:* the scripts and entity files hold no base multiplier (it is in the compiled engine), so our 5x
+    still needs an in-game test.
+  - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
+    in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
+  p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
+  - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
+    the shot, also those drawn before the modifier.
+  - A trigger's payload is a shot with values of its own, cast delay included, so the cast delay of payload spells (and
+    a chainsaw's reset) doesn't reach the wand. Recharge is one shared value, so payload spells do change it.
+
+  *Test wands ready 2026-12-27:* a throwaway local mod, `Noita/mods/arcana_shot_tests` (our own Lua, not in this repo,
+  never published), replaces the starting wands with four and prints the cast delay after each shot. Turn it on in
+  Noita's Mods menu and start a new run.
+  1. Double Spell, Magic Arrow, Bounce, Spark Bolt, Magic Arrow, at a wall. The arrow of the first shot bounces: as we
+     have it. It stops, like the second shot's: a modifier reaches only what is drawn after it.
+  2. Spark Bolt with Trigger, Explosive Projectile, Spark Bolt, Spark Bolt. About 13 frames after the first shot: as we
+     have it. About 56: payload cast delay does count.
+  3. Explosive Projectile, Spark Bolt, Spark Bolt. About 53 frames after the first shot, to compare with 2. Fired at
+     your own feet it also shows whether an explosive spark bolt spares its caster, as we have it.
+  4. Bounce, Spark Bolt with Trigger, Magic Arrow, at a wall. Shows whether the payload is released at the first
+     bounce, at every bounce, or only where the bolt ends, as we have it.
+
+## 11. Minecraft features taken out
+
+The test is section 1's question: is this in Noita? The terrain rules live in `staves/` under `rules/` for now, and move
+to `core` or `world` when those exist; removing the mobs lives in `bestiary/` under `vanilla/`. The server rules have
+in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadCheck` and `:bestiary:runLoadCheck`).
+
+| Minecraft feature | Now | Code |
+|---|---|---|
+| Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
+| Digging by hand | An empty hand can't break blocks outside Creative. Held items still mine, for now | `rules/NoHandDigging` |
+| Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
+| Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
+| Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
+| All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
+| Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
+| Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
+| Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |

@@ -445,7 +445,8 @@ public final class StaffScreen extends Screen {
         if (def.kind() == SpellKind.MULTICAST) {
             lines.add(Component.literal("Casts " + def.draw() + " spells at once"));
         } else if (def.kind() == SpellKind.MODIFIER) {
-            lines.add(Component.literal("Changes the next spell"));
+            lines.add(Component.literal(def.addedTrigger() != TriggerKind.NONE
+                    ? "Changes the next projectile" : "Changes every projectile cast with it"));
         } else if (def.trigger() == TriggerKind.TIMER) {
             lines.add(Component.literal("Casts the next spell a moment after it's cast"));
         } else if (def.trigger() != TriggerKind.NONE) {

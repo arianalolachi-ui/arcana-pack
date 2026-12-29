@@ -13,13 +13,17 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `materials/` | The second mod, a prototype: falling-sand materials as blocks (milestone M5) |
+| `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
+| `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
+| `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
+| `materials/` | A mod in the works: falling-sand materials as blocks (milestone M5) |
 | `tools/generate_material_assets.py` | Regenerates the materials' placeholder textures, models and names |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
 | `docs/DESIGN.md` | Staff rules, tiers, spells, roadmap, Noita-check list |
 | `docs/PHASE1_PLAN.md` | Phase 1 goal, milestones, exit criteria |
+| `docs/PERKS.md` | Every Noita perk, how a run offers them, and where ours stand |
 | `tools/kanban/` | Source of the project's kanban board page (a claude.ai artifact) |
 | `.claude/skills/noita-reference/` | Claude Code skill: unpacks your own Noita install's data (outside this repo) and looks up spells, perks, biomes, text |
 
@@ -62,6 +66,27 @@ Each cast swings the staff, cycling through three swings: top right to bottom le
 left to top right. A trail of sparks follows each swing's arc, with a sword-style sweep at its middle. Other
 players see the same swing and trail.
 
+### Terrain rules and the kick
+
+Minecraft features that Noita doesn't have are being taken out (`docs/DESIGN.md` section 11). So far: destroyed blocks
+drop nothing (containers still spill), an empty hand can't dig outside Creative, only containers show an outline, and a
+staff on the ground glows when you aim at it. Punching is replaced by a **kick**: press **F** with anything in hand, or
+left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
+swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
+
+### No Minecraft mobs
+
+The `bestiary` mod keeps every Minecraft mob out: monsters, animals, villagers and bosses. **Opening an older world with
+it removes the mobs saved there for good**, pets and villagers included, so use a copy of a world you care about. Only
+`/summon` still makes them. `./gradlew :staves:runClient` starts without the bestiary; `./gradlew :bestiary:runClient`
+starts all three mods.
+
+### Player health
+
+With the `bestiary` mod a player has 100 health, shown as a bar in the top right corner instead of hearts. Falling does
+nothing, there is no hunger, and nothing heals by itself. Minecraft's own damage and healing count five times over. To
+get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:player_health false`.
+
 ### Dev test menu
 
 In the dev client (`runClient` only; players never get it), press **K** in a world to open a menu of labeled buttons
@@ -79,6 +104,22 @@ keystroke while you name a new world.
 Each time you join a world in the dev client you are also handed a **Test Staff (all spells)**: a Celestial staff in
 hotbar slot 1, selected, holding every projectile spell (triggers included) in the order they are registered, with
 no modifiers or multicasts. The previous one is removed first. Code: `staves/src/main/java/dev/arcana/staves/dev/DevTestStaff.java`.
+
+### Trying perks
+
+`./gradlew :perks:runClient` starts the dev client with the staves and perks mods. In a world with commands allowed:
+
+```
+/perk altar             an altar with three perks in front of you, and a reroll stone beside it
+/perk give ricochet     take a perk without an altar (Tab lists them, /perk all explains them)
+/perk list, remove <perk>, clear, reroll, upcoming, newrun
+```
+Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
+perks (free until gold is in the game). Your perks show at the top left. If you swapped the staff's mouse buttons so
+that left click casts, put the staff away to take a perk: right-click only aims then.
+
+`./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
+world.
 
 ### Materials prototype
 
@@ -135,6 +176,37 @@ casts, holding left click shows the predicted path (`client/AimPreview`) and let
 in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client.json`); the HUD's gold casting
 highlight and dotted next-spell outline; and the flash, burst and chime where a trigger releases its payload.
 
+On 2026-12-27 the terrain rules and the kick passed in-world tests on the headless server (`src/gametest`, 10 tests, run
+by `./gradlew :staves:runLoadCheck`; the drop, digging and experience tests were seen to fail with those rules switched
+off): no items or experience from blocks broken, mined or crushed; chests, barrels and shulker boxes spill their
+contents; an empty hand breaks blocks only in Creative; a kick throws loose items and bombs, nudges and barely hurts a
+creature, makes it drop its staff, and breaks no blocks.
+
+The same day, removing the Minecraft mobs passed 5 in-world tests (`bestiary/src/gametest`, run by
+`./gradlew :bestiary:runLoadCheck`; each part was seen to fail its test when switched off): every Minecraft mob type is
+turned away for every spawn reason except a command; no biome lists one; a mob type of our own, an armour stand and lit
+TNT get in; the dev menu's husk can be summoned and is let in again; the End's way home is open without a dragon.
+
+Also on 2026-12-27, player health passed 9 in-world tests (`:bestiary:runLoadCheck`; the rules were also broken on
+purpose in nine ways, and a test failed each time): 100 health on joining and after dying; cactus and explosion damage, a
+staff's own blast included; three staff hits in one tick all count, on a player and on an enemy, without touching the
+protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
+`/kill`; and the game rule that switches it all off and on.
+
+On 2026-12-27 the **perks mod** (`docs/PERKS.md`, step 1) was checked without a game window: `./gradlew build` passes, the
+perk rules self-test has 47 checks and the staff engine 151, 0 failures. `:perks:runLoadCheck` runs 11 in-world tests:
+taking a perk and the others vanishing, two players picking from one altar, Lucky Altars, rerolls, breaking an altar,
+Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
+coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
+
+**Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
+`pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
+mana bar, delay bar and slot row with the next spell outlined; the staff screen (I) with its stats and all spells; two
+spells of a row firing at the cast delay; the perk altar with its three floating icons, and the reroll stone; all five
+tiers in the hand with their crystals and colours, the celestial rings turning, the Vaelen skin with its flowers and
+tassels, also from outside; the aim line; the kick with the leg in first person. Pictures can't show how motion, sound or
+strength feel, so those stay on the list below.
+
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
 wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
@@ -144,8 +216,21 @@ player gets the section packets, for all five test boxes. Every `/arcana` comman
 Still unverified (needs a game run):
 - Everything about the materials mod on a client: how the blocks look, frame rate with many changing sections, the
   readout, where a test box lands in front of you, walking through materials, two players
+- The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
+  lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
+  back when the game rule is off. It builds, but the client has not been started with it.
+- No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
+  `./gradlew :bestiary:runClient`, which has not been started yet.
+- The client side of those rules (2026-12-27): no outline except on containers (`client/InteractHighlight`); the glow
+  around a staff on the ground, which `client/mesh/MeshStaffRenderer` now draws itself; F and empty-hand left click
+  both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
+  (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
+  the kick feels is untuned.
+- Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
+  perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
+  shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
-  skin_vaelen`, about 8.5k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
+  skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
   and two tassels bent by cloth physics (`client/TasselPhysics`,
   bent in `client/mesh/MeshStaffRenderer`). The physics assumes the staff is upright and faces where the player
@@ -177,11 +262,67 @@ Still unverified (needs a game run):
 - Second batch of spells (2026-12-13), engine rules self-tested, in-game behaviour not yet: Magic Arrow,
   Bouncing Burst, Bomb, Chainsaw, Digging Bolt, Teleport Bolt, Spark Bolt with Timer; modifiers Bounce, Homing,
   Accelerating Shot, Explosive Projectile, Critical Plus, Fire Trail, Add Trigger, Add Timer, Add Mana; multicasts
-  Quadruple Spell, Double/Triple Scatter Spell. Explosions and digging break blocks.
+  Quadruple Spell, Double/Triple Scatter Spell. Explosions and digging break blocks. Explosions of Bomb and
+  Fire Bolt (with Explosive Projectile) hurt and push back their caster, other spells' don't (as in Noita, 2026-12-27).
 - Tassel physics now simulated in world axes and turned into the staff's drawn frame each frame (any hold angle).
 - Celestial staff redesign: titanium hilt, gold fittings and silver bands with polished-metal texture detail, and
-  three rings (two gold, one silver) that float and turn around the crystal. All staff hilts are about half as
-  thick. (The ring rotation was reported to jerk at points; still to fix, with a different spin direction per ring.)
+  three rings (gold, soft blue titanium, silver) that float and turn around the crystal. All staff hilts are about half as
+  thick.
+- Celestial rings, each turning its own way about the crystal's centre (2026-12-27), as a right-handed player sees
+  them in first person: the outer gold ring (r0.21, with the six crystals) top right to bottom left, the second
+  ring just inside it (blue titanium, now r0.178) top left to bottom right, the silver ring (now r0.152) top to bottom. The jerk is
+  fixed: the renderer wrapped the crystal's angle at 360° and then scaled it for the rings, which made them snap once
+  per turn. The staff's head sits 0.025 blocks lower, because the outer ring now swings past the petals and cut into
+  them at the bottom of its bob. Measured on the built mesh with the renderer's maths over the full motion: at most
+  0.004 blocks of movement per frame, and nothing touches (closest: the second ring and the silver ring, 0.010
+  blocks; the outer ring and the petals, 0.016). In the left hand the player sees the back of
+  the staff, where the rings move upward instead (outer: bottom right to top left). Not yet seen in game.
+- A crystal shape for each tier (2026-12-27, `tools/blender/build_staves.py`; picture: `docs/staff_crystals.png`, a
+  Blender render of the built meshes, not a game screenshot): apprentice a rough shard, adept a six-sided quartz
+  point, master a cut jewel, archmage a cluster of spikes, celestial a long six-pointed star. The Vaelen skin keeps
+  its own. Measured over a full turn and bob, each clears its staff head (closest: adept, 0.003 blocks) and the
+  celestial one clears the rings by 0.019. Triangles: 1,652 / 2,124 / 2,638 / 2,180 / 3,774 (limit 4,000).
+- The celestial staff's six ring crystals (2026-12-27, `ring_gem` in `tools/blender/build_staves.py`; before and after:
+  `docs/celestial_ring_crystals.png`, a Blender render): each points straight out from the ring's centre and stands in
+  a small gold setting on the outside of the ring; before, all six stood upright and were sunk into the ring. No
+  crystal face enters the metal, and over a full turn and bob they clear the petals by 0.018 blocks and the second
+  ring by 0.029.
+- The celestial staff's six ring crystals are see-through glass like the main crystals (2026-12-27; materials named
+  `glass` in `MeshStaffRenderer`), 50 to 80% opaque, with the same light band and glints. Checked by running the
+  renderer's own code outside the game: they go out in the see-through pass, stay seated in their settings, and
+  everything else on all six meshes is drawn exactly as before.
+- The Vaelen skin's bark (2026-12-27; `docs/vaelen_branches.png`, `docs/vaelen_bark.png`, Blender renders): no more
+  striped strips on the branches and antlers, a pole 10% slimmer, dark cracks sunk into the branches, antlers and roots
+  as well as the pole, and the flowers and leaves on the pole and branch touching the wood. The antlers grow out of the
+  stone bowl without a gap (`docs/vaelen_antlers.png`). 8,978 triangles (limit 9,000).
+- The Vaelen skin's flowers glow (2026-12-27; `client/mesh/FlowerGlow`; `docs/vaelen_staff.png`, a Blender render with the
+  game's own mote positions): always bright, a faint halo, and 8 tiny motes each that drift out from the heart and fade
+  at the halo's edge. No particles and no light on the blocks around; nothing beyond 32 blocks or in inventory icons.
+  Size, strength and pace are first guesses.
+- The small side crystals on the master's halo and the archmage's frame (2026-12-27; `docs/side_crystals.png`, a Blender
+  render) point outward from small metal settings and are see-through, like the celestial ring's. Before, they stood
+  upright inside the metal. The archmage's sit on a collar that closes the gap between the frame's bars. Measured: no
+  crystal face enters the metal, and the archmage's clear its wings by 0.008 blocks.
+- The celestial staff's gold head has a six-sided socket the crystal's lower spike would fit (2026-12-27, `socketed` in
+  `tools/blender/build_staves.py`; `docs/celestial_socket.png`, a Blender render). Measured on the mesh: lowered into it,
+  the crystal has an even gap of 0.0007 blocks all round and touches nothing. The crystal still floats in game.
+- The celestial staff's second ring in soft blue titanium (2026-12-27, the `ring` colours in
+  `tools/blender/build_staves.py`), so the three rings are three metals. It is as light as the gold and silver rings
+  (CIELAB lightness 51, 51 and 52 measured on the texture), with a colour strength between theirs (19; gold 36,
+  silver 2), so that it doesn't stand out. Colours tried: `docs/celestial_ring_colours.png` and, for the shade of
+  blue, `docs/celestial_ring_blues.png` (number 2 is on the staff); both are Blender renders.
+- The same ring takes the crystal's colours when the row has coloured spells (2026-12-27; material `tint`,
+  `CrystalColour.metalRamp`): the crystal's gradient from bottom to top, in calmer metal shades of each spell type that
+  sit with the gold and silver. Fire and digging keep more of the difference between their two ends, spark and arcane a
+  little more. Without a coloured spell it keeps the soft blue. Pictures (Blender renders):
+  `docs/celestial_ring_crystal_colours.png` (the options) and `docs/celestial_ring_final.png` (as built). Checked by
+  running the old and new renderer code outside the game: only this ring is drawn differently, on all six meshes.
+- Crystal colours from the spell row (2026-12-27; `engine/CrystalColour`, remembered per row by
+  `client/mesh/CrystalRamps`): a gradient of the row's three most common spell types, the most common at the bottom,
+  each filling its share of the crystal's height. A row with no coloured spell (empty, or only modifiers and
+  multicasts) shows the tier's own colour. The falling stars match; the inventory icon should follow when the row
+  changes. Skins such as Vaelen keep their own crystal colours. The rule is covered by the self-test; the look isn't
+  checked in game.
 
 ## Known limits (Phase 1)
 

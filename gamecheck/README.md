@@ -1,0 +1,33 @@
+# Game check
+
+Plays a scripted scenario in a **real client**, with nobody at the keyboard, and saves screenshots. It works while the
+screen is off, and several worktrees can start it: only one plays at a time, the others wait their turn.
+
+```
+./gradlew :gamecheck:runClientCheck -Pscenario=pack        # one scenario, or several: -Pscenario=pack,perks
+./gradlew :gamecheck:runClientCheck                        # all of them
+```
+
+About 25 seconds for one scenario. The pictures are in `gamecheck/build/shots/<scenario>/`; **look at them**: a run
+that passes only means that no step failed. The game's log is in the task's output; its own lines start with
+`[gamecheck]`.
+
+## Writing a scenario
+
+One file per topic in `gamecheck/scenarios/<name>.txt`, one step per line, `#` for comments. Every scenario starts in a
+fresh flat world, in Creative (`cmd gamemode survival` for the health bar and damage).
+
+| Step | What it does |
+|---|---|
+| `cmd <command>` | runs a command for the player, at the player, with full rights (no `/`) |
+| `chat <command>` | the same, but as if the player typed it, so its answer shows in the chat |
+| `wait <ticks>` | 20 ticks are a second |
+| `key <name> [ticks]` | presses a key, or holds it for that long: `jump`, `use`, `attack`, `forward`, `sneak`, or a mod's own such as `kick`, `open_staff` |
+| `hold <name>` / `release <name>` | holds a key while other steps run |
+| `look <yaw> <pitch>` | turns the player; pitch 90 is straight down |
+| `view first\|third\|front` | camera |
+| `cursor <x> <y>`, `click [right]` | mouse in a screen |
+| `button <text>`, `escape` | presses a button of a screen, closes the screen |
+| `shot <name>` | saves a screenshot |
+
+New mods go into `gamecheck/build.gradle` as another `runtimeOnly project(...)`. Nothing here is ever part of a mod jar.

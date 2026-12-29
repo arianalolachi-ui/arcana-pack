@@ -14,3 +14,8 @@ rootProject.name = 'arcana'
 // One folder per mod. Add new mods here as they are created (e.g. include 'core').
 include 'staves'
 include 'materials'
+include 'bestiary'
+include 'perks'
+
+// Not a mod to play with: plays scripted scenarios in a real client and saves screenshots (runClientCheck).
+include 'gamecheck'

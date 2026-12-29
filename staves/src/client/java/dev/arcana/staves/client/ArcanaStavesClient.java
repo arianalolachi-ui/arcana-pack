@@ -25,6 +25,9 @@ public class ArcanaStavesClient implements ClientModInitializer {
         StaffStarParticle.init(); // stars falling off held staves
         AimParticle.init();
         StaffControls.init(); // cast / aim mouse buttons (ControlOptions)
+        KickControls.init(category); // F, or left click with an empty hand
+        KickAnimation.init();
+        InteractHighlight.init(); // outline only usable blocks; aimed-at ground staves glow
         dev.arcana.staves.client.mesh.MeshStaffRenderer.init(); // staves drawn from Blender meshes
         StaffHud.init(); // mana, wait and slot row for the held staff, top right
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

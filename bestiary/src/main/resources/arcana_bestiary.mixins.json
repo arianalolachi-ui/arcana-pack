@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.arcana.bestiary.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EnderDragonFightMixin",
+    "FoodDataMixin",
+    "LivingEntityHealthMixin",
+    "ServerPlayerHealthMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

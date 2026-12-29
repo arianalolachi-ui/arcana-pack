@@ -1,0 +1,104 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = '0.1.0'
+group = 'dev.arcana'
+
+base {
+	archivesName = 'arcana-bestiary'
+}
+
+// In-world tests (src/gametest), run by runLoadCheck below. Never part of the mod jar.
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"arcana_bestiary" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+		"arcana_bestiary_gametest" {
+			sourceSet sourceSets.gametest
+		}
+	}
+
+	runs {
+		// Optional: put the dev client's game folder (worlds, options, logs) somewhere else, e.g. on a faster drive.
+		// Set arcana.runDir in your personal ~/.gradle/gradle.properties (never in this repo). Default: bestiary/run.
+		def customRunDir = project.findProperty('arcana.runDir')
+		if (customRunDir) {
+			client {
+				runDir customRunDir.toString()
+			}
+		}
+		// Headless load check: Fabric's game-test server creates a fresh world, loads this mod and staves (commands,
+		// payloads, join handlers), runs the in-world tests of src/gametest and exits; it fails if anything throws
+		// while the world loads or a test fails.
+		// ./gradlew :bestiary:runLoadCheck   (no EULA needed: game-test mode does not run a real server)
+		loadCheck {
+			server()
+			source sourceSets.gametest
+			name "Load check (game-test server)"
+			vmArg "-Dfabric-api.gametest"
+			runDir "build/loadcheck"
+		}
+	}
+}
+
+dependencies {
+	// Versions live in the root gradle.properties.
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Dev runs (runClient, runLoadCheck) load the staves and perks mods as well, so the pack is tested together. The
+	// bestiary does not need them: nothing here compiles against them and the built jar works without them.
+	runtimeOnly project(':staves')
+	runtimeOnly project(':perks')
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Runs the pure-Java enemy and health checks (no Minecraft needed): ./gradlew :bestiary:engineSelfTest
+tasks.register('engineSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'Runs the enemy and health rules self-test.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.bestiary.engine.BestiarySelfTest'
+}
+
+// `./gradlew build` runs `check`, so a broken enemy or health rule fails the build (locally and in CI).
+tasks.named('check') {
+	dependsOn 'engineSelfTest'
+}
+
+// The self-test is a plain main (above), not JUnit; see staves/build.gradle.
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
+}

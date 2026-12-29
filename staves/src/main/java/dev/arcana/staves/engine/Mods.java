@@ -1,7 +1,7 @@
 package dev.arcana.staves.engine;
 
 /**
- * Modifiers accumulated from modifier spells and applied to the projectiles drawn after them.
+ * Modifiers accumulated from the modifier spells of a shot and applied to every projectile of that shot.
  * Immutable; every method returns a new instance.
  *
  * @param speedMult     multiplies projectile speed (stacks multiplicatively)
@@ -16,77 +16,90 @@ package dev.arcana.staves.engine;
  * @param explosionAdd  blocks added to the explosion radius (a projectile with any radius explodes on impact)
  * @param critChance    chance (0..1) that a hit is a critical one
  * @param fireTrail     the projectile sets fire along its path
- * @param addTrigger    turns the next projectile into one with this trigger (NONE = no change); used up by it
+ * @param lifetimeAdd   ticks added to projectile lifetime, after lifetimeMult
+ * @param knockback     extra push on what a projectile hits (0.5 is about one level of vanilla Knockback)
+ * @param returning     how strongly a projectile is pulled back to its caster, in blocks per tick, every tick
+ *                      (0 = not at all)
  */
 public record Mods(double speedMult, double damageAdd, double damageMult, double spreadAddDeg, double lifetimeMult,
                    int pierce, int bounces, double homing, double accel, double explosionAdd, double critChance,
-                   boolean fireTrail, TriggerKind addTrigger) {
+                   boolean fireTrail, int lifetimeAdd, double knockback, double returning) {
 
     public static final Mods NONE = new Mods(1.0, 0.0, 1.0, 0.0, 1.0, 0, 0, 0.0, 1.0, 0.0, 0.0, false,
-            TriggerKind.NONE);
+            0, 0.0, 0.0);
 
     public Mods scaleSpeed(double f) {
         return new Mods(speedMult * f, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addDamage(double d) {
         return new Mods(speedMult, damageAdd + d, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods scaleDamage(double f) {
         return new Mods(speedMult, damageAdd, damageMult * f, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addSpread(double deg) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg + deg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods scaleLifetime(double f) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult * f, pierce, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addPierce(int n) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce + n, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addBounces(int n) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces + n, homing,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addHoming(double h) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing + h,
-                accel, explosionAdd, critChance, fireTrail, addTrigger);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods scaleAccel(double f) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel * f, explosionAdd, critChance, fireTrail, addTrigger);
+                accel * f, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addExplosion(double r) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd + r, critChance, fireTrail, addTrigger);
+                accel, explosionAdd + r, critChance, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods addCrit(double c) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance + c, fireTrail, addTrigger);
+                accel, explosionAdd, critChance + c, fireTrail, lifetimeAdd, knockback, returning);
     }
 
     public Mods withFireTrail() {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance, true, addTrigger);
+                accel, explosionAdd, critChance, true, lifetimeAdd, knockback, returning);
     }
 
-    public Mods withAddTrigger(TriggerKind t) {
+    public Mods addLifetime(int ticks) {
         return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
-                accel, explosionAdd, critChance, fireTrail, t);
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd + ticks, knockback, returning);
+    }
+
+    public Mods addKnockback(double k) {
+        return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback + k, returning);
+    }
+
+    public Mods addReturning(double pull) {
+        return new Mods(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces, homing,
+                accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback, returning + pull);
     }
 }

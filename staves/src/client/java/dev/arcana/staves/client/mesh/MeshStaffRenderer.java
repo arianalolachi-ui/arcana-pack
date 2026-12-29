@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.engine.CrystalColour;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -40,11 +41,16 @@ import java.util.function.Consumer;
  *
  * <p>Materials: names starting with {@code glow} are drawn full-bright; names containing {@code crystal} are
  * see-through glass with a light band sweeping over them, and spin slowly around the staff's axis and bob along it.
+ * Their colour comes from the spells in the staff's row (CrystalRamps), or from the texture when that has none.
+ * Names containing {@code glass} are the same see-through glass in the texture's own colour, without the spin (the
+ * small crystals on the celestial staff's outer ring, which turn with it). Names containing {@code tint} are metal that
+ * follows the crystal's colours in calmer shades (its second ring), or keeps the texture's when the row has none.
+ * Flowers the mesh lists (ObjMesh.flowers) get a soft halo and drifting motes (FlowerGlow).
  *
  * <p>Cost: the mesh is read once per resource reload; each frame writes its vertices once per visible staff (staff
  * meshes are kept to a few thousand triangles, tools/blender/build_staves.py checks the budget).
  */
-public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> {
+public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRenderer.Look> {
 
     private static final Logger LOG = LoggerFactory.getLogger("arcana_staves/mesh");
 
@@ -58,8 +64,21 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     public static final float CRYSTAL_HEIGHT = 0.99f;
 
     private static final float SPIN_DEG_PER_SEC = 40f;
-    /** Orbiting rings ("orbit" materials) turn this much faster than the crystal, and float this much higher. */
-    private static final float ORBIT_SPEED = 1.6f;
+    /**
+     * Floating rings ("orbit" materials, ObjMesh.orbit), by kind: the axis each turns about (mesh space: x right,
+     * y up along the staff, z out of the front face, the side a right-handed player sees in first person) and its
+     * speed as a share of the crystal's spin. With a positive speed the side of the ring facing the player moves,
+     * LEFT: from top right to bottom left (about the front face's top-left to bottom-right diagonal); RIGHT: from
+     * top left to bottom right (about the other diagonal); TUMBLE: from top to bottom (about the left-right axis).
+     * All three turn about the crystal's centre. They also bob this much more than the crystal.
+     */
+    private static final float[][] RING_AXIS = {
+            null,
+            {0.70710677f, -0.70710677f, 0f},
+            {0.70710677f, 0.70710677f, 0f},
+            {1f, 0f, 0f},
+    };
+    private static final float[] RING_SPEED = {0f, 1.6f, 0.8f, 0.7f};
     private static final float ORBIT_BOB = 1.4f;
     private static final float BOB_BLOCKS = 0.012f;
     private static final float BOB_PERIOD_SEC = 2.6f;
@@ -92,11 +111,22 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     private final ObjMesh mesh;
     private final RenderType renderType;
     private final RenderType glassType;
+    /** Writes the glow silhouette (a staff on the ground that you aim at, client/InteractHighlight). */
+    private final RenderType outlineType;
+    /** Soft light: always bright, blended, and never hides what is drawn after it. */
+    private final RenderType lightType;
     private final boolean hasCrystal;
+    /** Anything see-through to draw: crystals or other glass. */
+    private final boolean hasGlass;
+    private final boolean hasTint;
     /** Per triangle: true when it belongs to a spinning crystal. */
     private final boolean[] crystal;
     /** Spin pivot (mesh space x, z): centre of the crystal triangles' bounds. */
     private final float pivotX, pivotZ;
+    /** Per crystal or tinted-metal corner: its place in a colour ramp, by height (0 = that part's bottom). */
+    private final int[] rampIndex;
+    /** Per glass triangle: the first triangle of its flat facet, so a facet cut into slices still shades as one. */
+    private final int[] facet;
     /**
      * Tassels (material "tassel"): per corner, which tassel (0 = left, 1 = right, -1 = not a tassel), how far down it
      * is (0 at the top, 1 at the tip) and its offset from the hanging line; and each tassel's top point and length.
@@ -114,11 +144,17 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         this.crystal = mesh.crystal;
         this.renderType = RenderTypes.entityCutout(texture);
         this.glassType = RenderTypes.entityTranslucent(texture);
-        boolean any = false;
-        for (boolean b : mesh.crystal) {
-            any |= b;
+        this.outlineType = RenderTypes.outline(texture);
+        this.lightType = RenderTypes.eyes(texture);
+        boolean any = false, anyGlass = false, anyTint = false;
+        for (int t = 0; t < mesh.triangles; t++) {
+            any |= mesh.crystal[t];
+            anyGlass |= mesh.glass[t];
+            anyTint |= mesh.tint[t];
         }
         this.hasCrystal = any;
+        this.hasGlass = anyGlass;
+        this.hasTint = anyTint;
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
         for (int t = 0; t < mesh.triangles; t++) {
             if (!crystal[t]) {
@@ -134,6 +170,10 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         }
         this.pivotX = minX <= maxX ? (minX + maxX) / 2 : 0;
         this.pivotZ = minZ <= maxZ ? (minZ + maxZ) / 2 : 0;
+        this.rampIndex = new int[mesh.triangles * 3];
+        rampIndices(mesh, mesh.crystal, rampIndex);
+        rampIndices(mesh, mesh.tint, rampIndex);
+        this.facet = facets(mesh);
 
         int corners = mesh.triangles * 3;
         tasselOf = new int[corners];
@@ -182,8 +222,55 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         }
     }
 
+    /** Fills in the ramp places of one part's corners, bottom to top. */
+    private static void rampIndices(ObjMesh mesh, boolean[] part, int[] out) {
+        float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
+        for (int c = 0; c < mesh.triangles * 3; c++) {
+            if (part[c / 3]) {
+                lo = Math.min(lo, mesh.data[c * ObjMesh.STRIDE + 1]);
+                hi = Math.max(hi, mesh.data[c * ObjMesh.STRIDE + 1]);
+            }
+        }
+        for (int c = 0; c < out.length; c++) {
+            if (part[c / 3] && hi > lo) {
+                out[c] = Math.round((mesh.data[c * ObjMesh.STRIDE + 1] - lo) / (hi - lo) * (CrystalColour.RAMP - 1));
+            }
+        }
+    }
+
+    private static int[] facets(ObjMesh mesh) {
+        int[] out = new int[mesh.triangles];
+        for (int t = 0; t < out.length; t++) {
+            out[t] = t;
+            for (int o = 0; mesh.glass[t] && o < t; o++) {
+                int i = t * 3 * ObjMesh.STRIDE + 5, j = o * 3 * ObjMesh.STRIDE + 5; // the first corners' normals
+                if (mesh.glass[o] && mesh.crystal[o] == mesh.crystal[t] && mesh.data[i] * mesh.data[j] + mesh.data[i + 1] * mesh.data[j + 1]
+                        + mesh.data[i + 2] * mesh.data[j + 2] > 0.9999f) {
+                    out[t] = o;
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What a frame needs to know about one staff: the colours of its crystal and of metal that follows the crystal
+     * (CrystalRamps; null = the texture's own), and its tassels (null = none, or hanging straight). Minecraft redraws an inventory icon when this changes, which
+     * is why a row's colours are always the same array.
+     */
+    public record Look(int[] ramp, int[] metal, float[][] chains) {
+    }
+
     @Override
-    public float[][] extractArgument(ItemStack stack) {
+    public Look extractArgument(ItemStack stack) {
+        int[] ramp = hasCrystal ? CrystalRamps.of(stack) : null;
+        float[][] chains = tassels(stack);
+        int[] metal = hasTint ? CrystalRamps.metalOf(stack) : null;
+        return ramp == null && metal == null && chains == null ? null : new Look(ramp, metal, chains);
+    }
+
+    private float[][] tassels(ItemStack stack) {
         if (!hasTassels) {
             return null;
         }
@@ -245,68 +332,104 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     }
 
     @Override
-    public void submit(float[][] chains, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
+    public void submit(Look look, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
                        boolean foil, int outlineColor) {
         double sec = Util.getMillis() / 1000.0;
         float spin = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC) % 360.0);
+        Matrix3f[] rings = ringTurns(sec);
         float bob = (float) (Math.sin(sec * 2 * Math.PI / BOB_PERIOD_SEC) * BOB_BLOCKS);
         float shimmerPhase = (float) ((sec * SHIMMER_SPEED) % (2 * Math.PI));
-        float[][] local = toModelFrame(chains, poseStack.last().pose());
+        int[] ramp = look == null ? null : look.ramp();
+        int[] metal = look == null ? null : look.metal();
+        float[][] local = toModelFrame(look == null ? null : look.chains(), poseStack.last().pose());
         collector.submitCustomGeometry(poseStack, renderType,
-                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, bob, shimmerPhase, sec, local));
-        if (hasCrystal) {
+                (pose, vc) -> draw(pose, vc, SOLID, light, overlay, spin, rings, bob, shimmerPhase, sec, local, metal, 0));
+        if (hasGlass) {
             // Glass: translucent passes for the crystals after the solid parts; then the white facet glints on top.
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, bob, shimmerPhase, sec, null));
+                    (pose, vc) -> draw(pose, vc, GLASS, light, overlay, spin, rings, bob, shimmerPhase, sec, null, ramp, 0));
             collector.submitCustomGeometry(poseStack, glassType,
-                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, bob, shimmerPhase, sec, null));
+                    (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null, null, 0));
+        }
+        if (mesh.flowers.length > 0 && isNearby(poseStack.last().pose())) {
+            collector.submitCustomGeometry(poseStack, lightType, (pose, vc) -> FlowerGlow.draw(vc,
+                    new Matrix4f(pose.pose()).mul(PLACE), mesh.flowers, sec, HIGHLIGHT_V, overlay, FULL_BRIGHT));
+        }
+        if (outlineColor != 0) {
+            // Glowing: Minecraft draws the outline around whatever is written in this pass, in its colour.
+            collector.submitCustomGeometry(poseStack, outlineType, (pose, vc) -> draw(pose, vc, SILHOUETTE, light, overlay,
+                    spin, rings, bob, shimmerPhase, sec, local, null, outlineColor));
         }
     }
 
-    private static final int SOLID = 0, GLASS = 1, GLINT = 2;
+    /** Whether flowers get their light: in a hand or in the world, near the camera (the origin), not in an icon. */
+    private static boolean isNearby(Matrix4f m) {
+        float scale = new Vector3f(m.m10(), m.m11(), m.m12()).length();
+        return scale <= GUI_SCALE && new Vector3f(m.m30(), m.m31(), m.m32()).length() <= FlowerGlow.RANGE;
+    }
+
+    private static final int SOLID = 0, GLASS = 1, GLINT = 2, SILHOUETTE = 3;
 
     /**
-     * Writes one pass: the solid triangles; the crystal triangles as tinted glass with the shimmer band; or the
-     * crystal triangles again as white glints, bright on the facets that mirror the light toward the viewer and on
-     * the occasional twinkling facet, skipped where there is no glint.
+     * Each ring kind's turn at this moment. The angle is taken modulo a full turn only after the speed is applied,
+     * so it never jumps (wrapping the crystal's angle first and then scaling it made the rings jerk once per turn).
+     */
+    private static Matrix3f[] ringTurns(double sec) {
+        Matrix3f[] out = new Matrix3f[RING_AXIS.length];
+        for (int k = 1; k < RING_AXIS.length; k++) {
+            float a = (float) Math.toRadians((sec * SPIN_DEG_PER_SEC * RING_SPEED[k]) % 360.0);
+            float[] ax = RING_AXIS[k];
+            out[k] = new Matrix3f().rotation(a, ax[0], ax[1], ax[2]);
+        }
+        return out;
+    }
+
+    /**
+     * Writes one pass: the solid triangles; the glass triangles as tinted glass with the shimmer band; or the
+     * glass triangles again as white glints, bright on the facets that mirror the light toward the viewer and on
+     * the occasional twinkling facet, skipped where there is no glint. The silhouette pass writes every triangle in
+     * one flat colour, for the glow outline.
      */
     private void draw(PoseStack.Pose pose, VertexConsumer vc, int pass, int light, int overlay, float spin,
-                      float bob, float shimmerPhase, double sec, float[][] chains) {
-        boolean glass = pass != SOLID;
+                      Matrix3f[] rings, float bob, float shimmerPhase, double sec, float[][] chains, int[] ramp,
+                      int silhouetteColor) {
+        boolean glass = pass == GLASS || pass == GLINT;
         Matrix4f m = new Matrix4f(pose.pose()).mul(PLACE);
         Matrix3f n = new Matrix3f(pose.normal()).mul(new Matrix3f(PLACE).normal());
         Vector3f p = new Vector3f();
         Vector3f q = new Vector3f();
+        Vector3f r = new Vector3f();
         float cos = (float) Math.cos(spin), sin = (float) Math.sin(spin);
         float[] d = mesh.data;
         for (int t = 0; t < mesh.triangles; t++) {
             boolean spinning = crystal[t];
-            if (spinning != glass) {
+            if (pass != SILHOUETTE && mesh.glass[t] != glass) {
                 continue;
             }
-            float orbit = mesh.orbit[t];
-            float ocos = 1f, osin = 0f;
-            if (orbit != 0f) {
-                float a = spin * ORBIT_SPEED * orbit;
-                ocos = (float) Math.cos(a);
-                osin = (float) Math.sin(a);
-            }
+            Matrix3f ring = rings[mesh.orbit[t]];
             int lightHere = mesh.glow[t] ? FULL_BRIGHT : light;
             int base = t * 3 * ObjMesh.STRIDE;
             int glintAlpha = 0;
             float facetTint = 1f;
             if (glass) {
-                int h = t * 0x9E3779B1;
+                int h = facet[t] * 0x9E3779B1;
                 facetTint = FACET_TINT_MIN + (1 - FACET_TINT_MIN) * ((h >>> 8 & 0xFF) / 255f);
             }
             if (pass == GLINT) {
-                // Facet normal (crystal facets are flat-shaded), spun, then into view space.
+                // Facet normal (glass facets are flat-shaded), turned as the glass is, then into view space.
                 float fnx = d[base + 5], fny = d[base + 6], fnz = d[base + 7];
-                float snx = fnx * cos - fnz * sin, snz = fnx * sin + fnz * cos;
-                n.transform(snx, fny, snz, q).normalize();
+                if (spinning) {
+                    q.set(fnx * cos - fnz * sin, fny, fnx * sin + fnz * cos);
+                } else {
+                    q.set(fnx, fny, fnz);
+                }
+                if (ring != null) {
+                    ring.transform(q);
+                }
+                n.transform(q).normalize();
                 float spec = Math.max(0f, q.x * HALF_X + q.y * HALF_Y + q.z * HALF_Z);
                 spec = (float) Math.pow(spec, GLINT_POWER);
-                int h = t * 0x85EBCA6B;
+                int h = facet[t] * 0x85EBCA6B;
                 double phase = (h >>> 8 & 0xFFFF) / 65535.0 * 2 * Math.PI;
                 float twinkle = (float) Math.pow(Math.max(0, Math.sin(sec * TWINKLE_SPEED + phase)), TWINKLE_POWER);
                 float g = Math.min(1f, spec * GLINT_STRENGTH + twinkle * TWINKLE_STRENGTH);
@@ -322,19 +445,31 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                 float nx = d[i + 5], ny = d[i + 6], nz = d[i + 7];
                 int color = 0xFFFFFFFF;
                 float u = d[i + 3], v = d[i + 4];
-                if (pass == GLINT) {
+                if (pass == SILHOUETTE) {
+                    color = silhouetteColor;
+                } else if (pass == GLINT) {
                     color = glintAlpha << 24 | 0xFFFFFF;
                     v = HIGHLIGHT_V; // the texture's white bottom row
-                } else if (spinning) {
+                } else if (glass) {
                     // Shimmer: a band of light running up and around the crystal (in its own, unspun frame,
                     // so the band travels across the facets as the crystal turns).
                     float around = (float) Math.atan2(z - pivotZ, x - pivotX);
                     float wave = (float) Math.sin(shimmerPhase + (y - CRYSTAL_HEIGHT) * SHIMMER_BANDS + around);
                     float glint = Math.max(0f, wave);
                     glint = glint * glint * glint; // narrow, bright band
-                    int rgb = (int) (255 * facetTint * (SHIMMER_BASE + (1 - SHIMMER_BASE) * glint));
+                    float bright = facetTint * (SHIMMER_BASE + (1 - SHIMMER_BASE) * glint);
                     int alpha = (int) (255 * (GLASS_ALPHA + (1 - GLASS_ALPHA) * 0.6f * glint));
-                    color = alpha << 24 | rgb << 16 | rgb << 8 | rgb;
+                    int tint = 0xFFFFFF;
+                    if (ramp != null && spinning) {
+                        tint = ramp[rampIndex[t * 3 + Math.min(c, 2)]];
+                        v = HIGHLIGHT_V; // white in the texture, so only the row's colour shows
+                    }
+                    color = alpha << 24 | (int) ((tint >> 16 & 0xFF) * bright) << 16
+                            | (int) ((tint >> 8 & 0xFF) * bright) << 8 | (int) ((tint & 0xFF) * bright);
+                } else if (ramp != null && mesh.tint[t]) {
+                    // Metal in the crystal's colours: the texture's colourless version of it, tinted.
+                    color = 0xFF000000 | ramp[rampIndex[t * 3 + Math.min(c, 2)]];
+                    u += mesh.tintU;
                 }
                 int corner = t * 3 + Math.min(c, 2);
                 if (chains != null && tasselOf[corner] >= 0) {
@@ -365,22 +500,24 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
                     float tnx = nx * cos - nz * sin;
                     nz = nx * sin + nz * cos;
                     nx = tnx;
-                    if (pass == GLINT) {
-                        // A hair outside the glass, so the glint never fights it for depth.
-                        x += nx * GLINT_LIFT;
-                        y += ny * GLINT_LIFT;
-                        z += nz * GLINT_LIFT;
-                    }
                 }
-                if (orbit != 0f) {
-                    // Floating rings: turn about the crystal's axis and bob a little more than the crystal.
-                    float rx = x - pivotX, rz = z - pivotZ;
-                    x = pivotX + rx * ocos - rz * osin;
-                    z = pivotZ + rx * osin + rz * ocos;
-                    y += bob * ORBIT_BOB;
-                    float tnx = nx * ocos - nz * osin;
-                    nz = nx * osin + nz * ocos;
-                    nx = tnx;
+                if (pass == GLINT) {
+                    // A hair outside the glass, so the glint never fights it for depth.
+                    x += nx * GLINT_LIFT;
+                    y += ny * GLINT_LIFT;
+                    z += nz * GLINT_LIFT;
+                }
+                if (ring != null) {
+                    // Floating rings: each kind turns its own way about the crystal's centre, and bobs a little
+                    // more than the crystal.
+                    ring.transform(x - pivotX, y - CRYSTAL_HEIGHT, z - pivotZ, r);
+                    x = pivotX + r.x;
+                    y = CRYSTAL_HEIGHT + r.y + bob * ORBIT_BOB;
+                    z = pivotZ + r.z;
+                    ring.transform(nx, ny, nz, r);
+                    nx = r.x;
+                    ny = r.y;
+                    nz = r.z;
                 }
                 m.transformPosition(x, y, z, p);
                 n.transform(nx, ny, nz, q).normalize();
@@ -399,7 +536,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
     }
 
     /** JSON side: which mesh and texture. Baked on each resource reload. */
-    public record Unbaked(Identifier meshId, Identifier texture) implements SpecialModelRenderer.Unbaked<float[][]> {
+    public record Unbaked(Identifier meshId, Identifier texture) implements SpecialModelRenderer.Unbaked<Look> {
 
         public static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Identifier.CODEC.fieldOf("mesh").forGetter(Unbaked::meshId),
@@ -407,7 +544,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<float[][]> 
         ).apply(i, Unbaked::new));
 
         @Override
-        public SpecialModelRenderer<float[][]> bake(SpecialModelRenderer.BakingContext context) {
+        public SpecialModelRenderer<Look> bake(SpecialModelRenderer.BakingContext context) {
             // Mesh file: assets/<ns>/meshes/<path>.obj
             Identifier file = Identifier.fromNamespaceAndPath(meshId.getNamespace(), "meshes/" + meshId.getPath() + ".obj");
             Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(file);

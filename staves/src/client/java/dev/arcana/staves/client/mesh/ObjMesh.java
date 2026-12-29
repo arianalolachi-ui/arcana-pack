@@ -22,22 +22,44 @@ public final class ObjMesh {
     public final boolean[] glow;
     /** Per triangle: material name contains {@code crystal} (animated by the renderer). */
     public final boolean[] crystal;
+    /** Per triangle: see-through glass: every {@link #crystal}, and materials whose name contains {@code glass}. */
+    public final boolean[] glass;
+    /** Per triangle: metal that takes the crystal's colours: materials whose name contains {@code tint}. */
+    public final boolean[] tint;
     /**
-     * Per triangle: how fast it orbits the staff's axis, as a share of the crystal's spin (0 = it doesn't). Material
-     * names containing {@code orbit} orbit (floating rings); with {@code rev} in the name, the other way and slower.
+     * How far right (U) of a {@link #tint} material's own colours the texture holds the same metal without colour, to be
+     * tinted. From the mesh file's "# tint_u" line, which tools/blender/build_staves.py writes; 0 without one.
      */
-    public final float[] orbit;
+    public final float tintU;
+    /**
+     * Glowing flowers (FlowerGlow), four numbers each: the heart (x, y, z) and how far its light reaches. From the mesh
+     * file's "# flower" lines, which tools/blender/build_staves.py writes; empty without any.
+     */
+    public final float[] flowers;
+    /** Floating-ring kinds (see {@link #orbit}). */
+    public static final byte NO_ORBIT = 0, ORBIT_LEFT = 1, ORBIT_RIGHT = 2, ORBIT_TUMBLE = 3;
+    /**
+     * Per triangle: which way it turns as a floating ring around the crystal (MeshStaffRenderer). Material names
+     * containing {@code orbit} are floating rings: {@code orbit_tumble} turns top to bottom, {@code orbit_right} top
+     * left to bottom right, and {@code orbit_left} (or any other) top right to bottom left.
+     */
+    public final byte[] orbit;
     /** Per triangle: material name starts with {@code tassel} (cloth the renderer swings, client/TasselPhysics). */
     public final boolean[] tassel;
     public final int triangles;
     public final float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
     public final float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 
-    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] tassel, float[] orbit) {
+    private ObjMesh(float[] data, boolean[] glow, boolean[] crystal, boolean[] glass, boolean[] tassel, byte[] orbit,
+                    boolean[] tint, float tintU, float[] flowers) {
+        this.flowers = flowers;
+        this.tint = tint;
+        this.tintU = tintU;
         this.orbit = orbit;
         this.data = data;
         this.glow = glow;
         this.crystal = crystal;
+        this.glass = glass;
         this.tassel = tassel;
         this.triangles = glow.length;
         for (int i = 0; i < data.length; i += STRIDE) {
@@ -55,17 +77,29 @@ public final class ObjMesh {
         FloatList out = new FloatList();
         List<Boolean> glow = new ArrayList<>();
         List<Boolean> crystal = new ArrayList<>();
+        List<Boolean> glass = new ArrayList<>();
         List<Boolean> tassel = new ArrayList<>();
-        List<Float> orbit = new ArrayList<>();
-        float orbiting = 0f;
+        List<Byte> orbit = new ArrayList<>();
+        List<Boolean> tint = new ArrayList<>();
+        float tintU = 0;
+        FloatList flowers = new FloatList();
+        boolean tinted = false;
+        byte orbiting = NO_ORBIT;
         boolean glowing = false;
         boolean crystalline = false;
+        boolean seeThrough = false;
         boolean cloth = false;
         String line;
         int lineNo = 0;
         while ((line = in.readLine()) != null) {
             lineNo++;
             line = line.trim();
+            if (line.startsWith("# tint_u ")) {
+                tintU = Float.parseFloat(line.substring(9).trim());
+            }
+            if (line.startsWith("# flower ")) {
+                flowers.add(floats(line.substring(2).split("\\s+"), 4));
+            }
             if (line.isEmpty() || line.charAt(0) == '#') {
                 continue;
             }
@@ -78,8 +112,10 @@ public final class ObjMesh {
                     String name = t.length > 1 ? t[1].toLowerCase() : "";
                     glowing = name.startsWith("glow");
                     crystalline = name.contains("crystal");
+                    seeThrough = crystalline || name.contains("glass");
                     cloth = name.startsWith("tassel");
-                    orbiting = !name.contains("orbit") ? 0f : name.contains("rev") ? -0.7f : name.contains("alt") ? 0.8f : 1f;
+                    orbiting = orbitKind(name);
+                    tinted = name.contains("tint");
                 }
                 case "f" -> {
                     if (t.length < 4) {
@@ -100,8 +136,10 @@ public final class ObjMesh {
                         }
                         glow.add(glowing);
                         crystal.add(crystalline);
+                        glass.add(seeThrough);
                         tassel.add(cloth);
                         orbit.add(orbiting);
+                        tint.add(tinted);
                     }
                 }
                 default -> {
@@ -113,15 +151,27 @@ public final class ObjMesh {
         }
         boolean[] g = new boolean[glow.size()];
         boolean[] c = new boolean[glow.size()];
+        boolean[] gl = new boolean[glow.size()];
         boolean[] ts = new boolean[glow.size()];
-        float[] o = new float[glow.size()];
+        byte[] o = new byte[glow.size()];
+        boolean[] ti = new boolean[glow.size()];
         for (int i = 0; i < g.length; i++) {
             g[i] = glow.get(i);
             c[i] = crystal.get(i);
+            gl[i] = glass.get(i);
             ts[i] = tassel.get(i);
             o[i] = orbit.get(i);
+            ti[i] = tint.get(i);
         }
-        return new ObjMesh(out.toArray(), g, c, ts, o);
+        return new ObjMesh(out.toArray(), g, c, gl, ts, o, ti, tintU, flowers.toArray());
+    }
+
+    static byte orbitKind(String material) {
+        if (!material.contains("orbit")) {
+            return NO_ORBIT;
+        }
+        return material.contains("orbit_tumble") ? ORBIT_TUMBLE
+                : material.contains("orbit_right") ? ORBIT_RIGHT : ORBIT_LEFT;
     }
 
     private static float[] floats(String[] t, int n) {

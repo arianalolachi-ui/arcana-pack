@@ -1,0 +1,255 @@
+package dev.arcana.perks.engine;
+
+import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.Shot;
+import dev.arcana.staves.engine.ShotResult;
+import dev.arcana.staves.engine.ShotRules;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.engine.StaffTier;
+import dev.arcana.staves.engine.WandState;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+/** Checks of the perk rules, without Minecraft: {@code ./gradlew :perks:perkSelfTest}. */
+public final class PerkSelfTest {
+
+    private static final int SEEDS = 500;
+    private static final UUID ANN = new UUID(0, 1);
+    private static final UUID BEN = new UUID(0, 2);
+    private static int checks;
+    private static int failures;
+
+    private PerkSelfTest() {
+    }
+
+    private static void check(boolean ok, String what) {
+        checks++;
+        if (!ok) {
+            failures++;
+            System.out.println("FAIL " + what);
+        }
+    }
+
+    private static PerkRun run(long seed, UUID... players) {
+        PerkRun run = new PerkRun(seed);
+        for (UUID p : players) {
+            run.join(p);
+        }
+        return run;
+    }
+
+    private static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    public static void main(String[] args) {
+        offerList();
+        altars();
+        coop();
+        rerolls();
+        bargain();
+        saving();
+        shots();
+        System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+
+    private static void offerList() {
+        boolean allThere = true;
+        boolean copiesFit = true;
+        boolean several = false;
+        for (long seed = 0; seed < SEEDS; seed++) {
+            List<Perk> list = new PerkRun(seed).offers();
+            allThere &= new HashSet<>(list).size() == Perks.all().size();
+            for (Perk p : Perks.all()) {
+                int n = Collections.frequency(list, p);
+                copiesFit &= n <= (p.stacks() ? p.listCopies() : 1);
+                several |= n > 1;
+            }
+        }
+        check(allThere, "a1: every perk is in every list");
+        check(copiesFit, "a1: no more copies than allowed");
+        check(several, "a1: stacking perks are sometimes in it more than once");
+        check(thinned("a b c d a").equals("a b c d"), "a1: a copy four places behind goes");
+        check(thinned("a b c d e a").equals("a b c d e a"), "a1: five places behind, it stays");
+        check(thinned("a a b a").equals("a b"), "a1: of several close together the first stays");
+        check(new PerkRun(7).offers().equals(new PerkRun(7).offers()), "a2: same seed, same list");
+        check(!new PerkRun(7).offers().equals(new PerkRun(8).offers()), "a2: another seed, another list");
+    }
+
+    private static String thinned(String letters) {
+        List<String> list = new ArrayList<>(List.of(letters.split(" ")));
+        OfferList.thin(list);
+        return String.join(" ", list);
+    }
+
+    private static void altars() {
+        PerkRun run = run(1, ANN);
+        List<Perk> first = run.altarOffer();
+        List<Perk> second = run.altarOffer();
+        check(first.equals(run.offers().subList(0, 3)) && second.equals(run.offers().subList(3, 6)),
+                "b1: altars show three perks each, in list order");
+
+        run.take(ANN, Perks.WIDER_CHOICE);
+        check(run.offerSize() == 4 && run.altarOffer().size() == 4, "b2: Wider Choice adds one");
+        for (int i = 0; i < 10; i++) {
+            run.take(ANN, Perks.WIDER_CHOICE);
+        }
+        check(run.count(ANN, Perks.WIDER_CHOICE) == 5 && run.offerSize() == 8, "b2: five times at most");
+
+        check(run.vanishChance() == 1.0, "b3: the others always vanish");
+        run.take(ANN, Perks.LUCKY_ALTARS);
+        check(run.vanishChance() == 0.5, "b3: half the time with one Lucky Altars");
+        run.take(ANN, Perks.LUCKY_ALTARS);
+        check(run.vanishChance() == 0.25, "b3: a quarter with two");
+
+        check(run.take(ANN, Perks.RICOCHET).equals(List.of(Perks.RICOCHET)) && run.take(ANN, Perks.RICOCHET).isEmpty(),
+                "b4: a perk that doesn't stack can be taken once");
+        boolean shown = false;
+        for (int i = 0; i < 40; i++) {
+            shown |= run.altarOffer().contains(Perks.RICOCHET);
+        }
+        check(!shown, "b4: and isn't offered again");
+
+        // The list starts over, so altars never run dry.
+        PerkRun wrap = run(3, ANN);
+        List<Perk> seen = new ArrayList<>();
+        while (seen.size() < wrap.offers().size() + 3) {
+            seen.addAll(wrap.altarOffer());
+        }
+        check(seen.get(wrap.offers().size()).equals(wrap.offers().getFirst()), "b5: after the last perk comes the first");
+
+        // Giving perks back.
+        check(run.remove(ANN, Perks.WIDER_CHOICE) == 5 && run.offerSize() == 3, "b6: without Wider Choice, three again");
+        run.clear(ANN);
+        check(run.perksOf(ANN).isEmpty() && run.vanishChance() == 1.0 && run.isMember(ANN), "b6: clear takes all of them");
+    }
+
+    private static void coop() {
+        PerkRun run = run(5, ANN, BEN);
+        run.take(ANN, Perks.UNSHAKEN);
+        check(!run.canTake(ANN, Perks.UNSHAKEN) && run.canTake(BEN, Perks.UNSHAKEN), "c1: each player has their own perks");
+        check(offered(run, Perks.UNSHAKEN), "c1: offered while someone can still take it");
+        run.take(BEN, Perks.UNSHAKEN);
+        check(!offered(run, Perks.UNSHAKEN), "c1: passed over once nobody can");
+
+        run.take(ANN, Perks.WIDER_CHOICE);
+        run.take(BEN, Perks.WIDER_CHOICE);
+        check(run.offerSize() == 5, "c2: altar perks of both players count");
+        run.take(ANN, Perks.WIDER_CHOICE);
+        run.take(BEN, Perks.WIDER_CHOICE);
+        run.take(ANN, Perks.WIDER_CHOICE);
+        check(!run.canTake(BEN, Perks.WIDER_CHOICE), "c2: and share one maximum");
+        check(!run.join(ANN) && run.count(ANN, Perks.UNSHAKEN) == 1, "c3: joining again changes nothing");
+    }
+
+    private static boolean offered(PerkRun run, Perk perk) {
+        for (int i = 0; i < 40; i++) {
+            if (run.altarOffer().contains(perk)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void rerolls() {
+        PerkRun run = run(9, ANN);
+        check(run.rerollPrice() == 100, "d1: first price");
+        List<Perk> list = run.offers();
+        List<Perk> got = run.reroll(3);
+        check(got.equals(List.of(list.getLast(), list.get(list.size() - 2), list.get(list.size() - 3))),
+                "d1: rerolls come from the back of the list");
+        check(run.rerollPrice() == 200 && run.altarOffer().equals(list.subList(0, 3)),
+                "d1: the price doubles, altars are not affected");
+        run.reroll(2);
+        check(run.rerollPrice() == 400, "d1: and doubles again, however many perks were left");
+        for (int i = 0; i < 100; i++) {
+            run.reroll(1);
+        }
+        check(run.rerollPrice() > 0, "d2: the price never overflows");
+    }
+
+    private static void bargain() {
+        PerkRun run = run(11, ANN);
+        List<Perk> expected = run.offers().stream().filter(p -> p != Perks.BLIND_BARGAIN).limit(2).toList();
+        List<Perk> got = run.take(ANN, Perks.BLIND_BARGAIN);
+        check(got.equals(Stream.concat(Stream.of(Perks.BLIND_BARGAIN), expected.stream()).toList()),
+                "e1: Blind Bargain gives the next two perks of the list");
+        check(run.perksOf(ANN).equals(got.stream().map(Perk::id).toList()), "e1: all three are kept");
+        boolean never = true;
+        boolean fits = true;
+        for (long seed = 0; seed < SEEDS; seed++) {
+            PerkRun r = run(seed, ANN);
+            for (int i = 0; i < 12; i++) {
+                List<Perk> more = r.take(ANN, Perks.BLIND_BARGAIN);
+                never &= more.size() == 3 && !more.subList(1, 3).contains(Perks.BLIND_BARGAIN);
+            }
+            for (Perk p : Perks.all()) {
+                fits &= r.count(ANN, p) <= p.max();
+            }
+        }
+        check(never, "e2: it never gives another Blind Bargain");
+        check(fits, "e2: nor more copies than allowed");
+    }
+
+    private static void saving() {
+        PerkRun run = run(13, ANN, BEN);
+        run.altarOffer();
+        run.reroll(2);
+        run.take(ANN, Perks.BLIND_BARGAIN);
+        run.take(BEN, Perks.KEEN_STRIKES);
+        PerkRun back = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken());
+        check(back.taken().equals(run.taken()) && back.rerollPrice() == run.rerollPrice()
+                && back.altarOffer().equals(run.altarOffer()) && back.reroll(3).equals(run.reroll(3)),
+                "f1: a saved run goes on where it was");
+        PerkRun old = new PerkRun(13, 5000, -3, 0, java.util.Map.of(ANN, List.of("no_longer_there")));
+        check(old.altarOffer().size() == 3 && old.perksOf(ANN).size() == 1, "f2: an older list or an unknown perk is fine");
+    }
+
+    private static final StaffStats BASE = StaffTier.APPRENTICE.stats();
+
+    private static ShotResult fire(ShotRules rules, String... ids) {
+        List<SpellDef> deck = Stream.of(ids).map(Spells::get).toList();
+        return Shot.fire(BASE, deck, WandState.START, 1000, 1, rules);
+    }
+
+    private static Mods first(List<String> perks, String... ids) {
+        return fire(PerkShots.rules(perks, false), ids).emissions().getFirst().mods();
+    }
+
+    private static void shots() {
+        String keen = Perks.KEEN_STRIKES.id();
+        String echo = Perks.ECHOING_SPELLS.id();
+        check(first(List.of(), "spark_bolt").equals(Mods.NONE), "g1: no perks, no change");
+        check(near(first(List.of(keen, keen), "spark_bolt").critChance(), 0.20), "g2: two Keen Strikes, +20 points");
+        check(near(first(List.of(keen), "double_spell", "spark_bolt", "spark_bolt").critChance(), 0.10),
+                "g2: a multicast doesn't add to it");
+        check(first(List.of(Perks.FORCEFUL_SPELLS.id()), "double_spell", "spark_bolt", "spark_bolt").knockback()
+                == 2 * PerkShots.KNOCKBACK, "g3: Forceful Spells adds up in a multicast");
+        Mods back = first(List.of(Perks.RETURNING_SPELLS.id()), "spark_bolt");
+        check(back.returning() == PerkShots.RETURN_PULL && back.speedMult() == PerkShots.RETURN_SPEED
+                && back.damageAdd() == PerkShots.RETURN_DAMAGE, "g4: Returning Spells");
+        Mods ricochet = first(List.of(Perks.RICOCHET.id()), "spark_bolt");
+        check(ricochet.bounces() == 3 && ricochet.lifetimeAdd() == 20, "g5: Ricochet");
+        Mods mix = first(List.of(Perks.SWIFT_SPELLS.id(), Perks.SIGHTLINE.id(), Perks.STEADY_FOCUS.id()), "spark_bolt");
+        check(near(mix.speedMult(), 1.75 * 1.4) && near(mix.spreadAddDeg(), -4.5) && near(mix.damageAdd(), 3.5),
+                "g6: Swift Spells, Sightline and Steady Focus together");
+        check(fire(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false), "spark_bolt", "spark_bolt").waitTicks()
+                == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + 1, "g6: Steady Focus costs a tick");
+        check(near(first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").homing(), PerkShots.HOMING), "g7: Seeking Spells");
+
+        List<Emission> tails = fire(PerkShots.rules(List.of(echo, echo), false), "spark_bolt").emissions();
+        List<Emission> heads = fire(PerkShots.rules(List.of(echo, echo), true), "spark_bolt").emissions();
+        check(tails.size() == 1 && heads.size() == 3, "g8: two Echoing Spells fire one or three");
+        check(PerkShots.projectileDamageTaken(List.of()) == 1.0
+                && near(PerkShots.projectileDamageTaken(List.of(echo, echo)), 1.5625), "g8: +25% damage taken per copy");
+    }
+}

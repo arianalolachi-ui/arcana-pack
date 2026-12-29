@@ -15,10 +15,12 @@ package dev.arcana.staves.engine;
  * @param explodeOnExpire also explodes when its lifetime runs out (a bomb's fuse)
  * @param effect          what else it does where it lands
  * @param effectPower     strength of the effect (for DIG: radius in blocks)
+ * @param blastHurtsCaster its explosion, one added by a modifier included, also hurts and pushes its caster (as in
+ *                        Noita, where each projectile decides this: bombs and fire bolts do, most bolts don't)
  */
 public record BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
                          String particle, int bounces, double explosion, boolean explodeOnExpire, Effect effect,
-                         double effectPower) {
+                         double effectPower, boolean blastHurtsCaster) {
 
     /** Something a bolt does besides damage. */
     public enum Effect {
@@ -31,21 +33,27 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
                       String particle) {
-        this(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, 0, 0.0, false, Effect.NONE, 0.0);
+        this(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, 0, 0.0, false, Effect.NONE, 0.0, false);
     }
 
     public BoltParams bounce(int n) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, n, explosion,
-                explodeOnExpire, effect, effectPower);
+                explodeOnExpire, effect, effectPower, blastHurtsCaster);
     }
 
     public BoltParams explode(double radius, boolean onExpire) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, radius,
-                onExpire, effect, effectPower);
+                onExpire, effect, effectPower, blastHurtsCaster);
     }
 
     public BoltParams effect(Effect e, double power) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, e, power);
+                explodeOnExpire, e, power, blastHurtsCaster);
+    }
+
+    /** Its explosion hurts its caster too. */
+    public BoltParams hurtsCaster() {
+        return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
+                explodeOnExpire, effect, effectPower, true);
     }
 }
