@@ -89,6 +89,47 @@ public class SpellGameTest {
         });
     }
 
+    @GameTest(maxTicks = 60)
+    public void aHungryVoidDragsCreaturesIn(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        double z = husk.getZ();
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 0.5)), new Vec3(0.0, 1.0, 0.0), Spells.HUNGRY_VOID);
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(z - husk.getZ() > 0.5, "dragged " + (z - husk.getZ()) + " blocks");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 20)
+    public void aLightRayHitsAtOnce(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.LIGHT_RAY);
+        t.runAfterDelay(2, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it is hurt");
+            t.assertValueEqual(CastManager.countOf(player), 0, "rays left");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 30)
+    public void aMendingBoltHealsAndATradingBoltSwaps(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        husk.setHealth(5.0f);
+        cast(t, player, Spells.MENDING_BOLT);
+        t.runAfterDelay(6, () -> {
+            t.assertTrue(husk.getHealth() > 12.0f, "health after mending: " + husk.getHealth());
+            Vec3 there = husk.position();
+            cast(t, player, Spells.TRADING_BOLT);
+            t.runAfterDelay(6, () -> {
+                t.assertTrue(player.position().distanceTo(there) < 1.0, "the caster stands where the husk was");
+                leave(t, player);
+            });
+        });
+    }
+
     // --- Helpers ---
 
     /** A real player in survival, who casts from the test area: a bolt ends when its caster isn't in the world. */

@@ -19,5 +19,13 @@
   "subtitles.arcana_staves.spell.air_impact": "Air bursts",
   "subtitles.arcana_staves.spell.arcane_cast": "Arcane orb pulses",
   "subtitles.arcana_staves.spell.arcane_impact": "Arcane orb thuds",
+  "subtitles.arcana_staves.spell.thunder_cast": "Thunder snaps",
+  "subtitles.arcana_staves.spell.thunder_impact": "Thunder claps",
+  "subtitles.arcana_staves.spell.void_cast": "Void breathes in",
+  "subtitles.arcana_staves.spell.void_impact": "Void closes",
+  "subtitles.arcana_staves.spell.frost_cast": "Frost breathes",
+  "subtitles.arcana_staves.spell.frost_impact": "Ice breaks",
+  "subtitles.arcana_staves.spell.mend_cast": "Mending chimes",
+  "subtitles.arcana_staves.spell.mend_impact": "Mending rings out",
   "subtitles.arcana_staves.spell.staff_swing": "Staff swishes"
 }

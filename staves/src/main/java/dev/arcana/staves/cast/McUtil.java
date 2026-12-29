@@ -24,7 +24,7 @@ public final class McUtil {
 
     /** True for bolts drawn as small lightning by the clients (client/SparkArcs) instead of particles. */
     static boolean lightning(String key) {
-        return "spark".equals(key);
+        return "spark".equals(key) || "storm".equals(key);
     }
 
     /** Colour of the flash where a trigger releases a payload of this spell, and of its aim preview. */

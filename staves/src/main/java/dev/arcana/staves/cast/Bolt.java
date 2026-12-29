@@ -4,7 +4,6 @@ import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
-import dev.arcana.staves.engine.Shards;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.network.SparkArcPayload;
 import dev.arcana.staves.registry.ModSounds;
@@ -68,6 +67,8 @@ final class Bolt {
     private static final int REST_CHECK = 3;
     /** Ticks until a thing that waits for visitors is armed. */
     private static final int ARMING = 40;
+    /** Ticks until a reckless bolt can hurt its caster: long enough to leave their hand. */
+    private static final int RECKLESS_AFTER = 8;
 
     private final ServerLevel level;
     private final UUID casterId;
@@ -97,6 +98,8 @@ final class Bolt {
     private boolean resting;
     /** A blast, a visitor or its caster has set it off. */
     private boolean setOff;
+    /** Where it was aimed: what a payload follows when the bolt itself doesn't move. */
+    private Vec3 heading;
     private BlockPos lastFire;
 
     private Bolt(ServerLevel level, UUID casterId, Vec3 pos, Vec3 vel, int lifetime, double damage, BoltParams params,
@@ -105,6 +108,7 @@ final class Bolt {
         this.casterId = casterId;
         this.pos = pos;
         this.vel = vel;
+        this.heading = vel;
         this.ticksLeft = lifetime;
         this.damage = damage;
         this.params = params;
@@ -139,7 +143,10 @@ final class Bolt {
         double dmg = Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
         for (int i = 0; i < p.flight().count() && CastManager.hasRoom(out.size()); i++) {
             Vec3 d = withSpread(withSpread(dir, spread), p.flight().fanDeg());
-            out.add(new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(), e.payload(), m));
+            Bolt bolt = new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(),
+                    e.payload(), m);
+            bolt.heading = d;
+            out.add(bolt);
         }
     }
 
@@ -178,6 +185,15 @@ final class Bolt {
         age++;
         if (params.area().waits()) {
             watch();
+        } else if (params.area() != Area.NONE && age % params.area().every() == 0) {
+            if (params.area().eats() > 0) {
+                dig(caster, pos.add(vel), params.area().eats(), false);
+            }
+            if (params.area().kind() == Area.Kind.EMIT) {
+                emit(spawned);
+            } else {
+                Areas.act(level, this, pos, params.area());
+            }
         }
         if (resting) {
             if (age % REST_CHECK == 0) {
@@ -203,8 +219,10 @@ final class Bolt {
         double reach = 0.3 + params.flight().size() + params.flight().growth() * age;
         AABB sweep = new AABB(from, end).inflate(reach + 0.2);
         boolean touches = !params.flight().rests() && !params.flight().ghost();
-        for (Entity e : touches ? level.getEntities(caster, sweep, this::canHit) : List.<Entity>of()) {
-            Optional<Vec3> p = e.getBoundingBox().inflate(reach).clip(from, end);
+        Entity spared = params.flight().reckless() && age > RECKLESS_AFTER ? null : caster;
+        for (Entity e : touches ? level.getEntities(spared, sweep, this::canHit) : List.<Entity>of()) {
+            AABB box = e.getBoundingBox().inflate(reach);
+            Optional<Vec3> p = box.contains(from) ? Optional.of(from) : box.clip(from, end);
             if (p.isPresent()) {
                 double d = from.distanceToSqr(p.get());
                 if (d < best) {
@@ -222,12 +240,16 @@ final class Bolt {
 
         if (target != null) {
             hurt(caster, target, targetPoint);
+            touch(caster, target);
             alreadyHit.put(target.getUUID(), age);
             if (pierceLeft > 0) {
                 pierceLeft--;
                 impact(targetPoint);
                 if (trigger != TriggerKind.END) {
                     firePayload(caster, targetPoint, spawned);
+                }
+                if (params.effect() == BoltParams.Effect.LEAP) {
+                    return !leap(caster, target) || --ticksLeft <= 0 && expire(caster, spawned);
                 }
             } else {
                 land(caster, targetPoint, null, spawned);
@@ -265,9 +287,10 @@ final class Bolt {
         if (params.effect() == BoltParams.Effect.DETONATE) {
             CastManager.setOff(level, pos, params.effectPower(), casterId);
         }
-        if (params.effect() == BoltParams.Effect.TELEPORT) {
-            teleport(caster, pos);
+        if (params.shards() != null && params.explosion() <= 0 && params.area().kind() != Area.Kind.EMIT) {
+            scatter(pos, spawned);
         }
+        moveCaster(caster, pos);
         if (trigger == TriggerKind.TIMER || trigger == TriggerKind.END) {
             firePayload(caster, pos, spawned);
         }
@@ -279,13 +302,13 @@ final class Bolt {
         impact(at);
         if (explosion > 0) {
             explode(caster, at, spawned);
+        } else if (params.shards() != null && params.area().kind() != Area.Kind.EMIT) {
+            scatter(at, spawned);
         }
         if (params.effect() == BoltParams.Effect.DIG && block != null) {
-            dig(caster, block.getLocation().add(vel.normalize().scale(0.3)));
+            dig(caster, block.getLocation().add(vel.normalize().scale(0.3)), Math.max(0.5, params.effectPower()), true);
         }
-        if (params.effect() == BoltParams.Effect.TELEPORT) {
-            teleport(caster, at);
-        }
+        moveCaster(caster, at);
         firePayload(caster, at, spawned);
     }
 
@@ -398,7 +421,9 @@ final class Bolt {
         if (hitAt != null && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
             return false;
         }
-        return CastManager.FRIENDLY_FIRE || !(e instanceof Player);
+        // Players among the creatures it may touch: anyone for a kind effect, else only its own caster (Flight.reckless).
+        return CastManager.FRIENDLY_FIRE || !(e instanceof Player) || e.getUUID().equals(casterId)
+                || params.effect() == BoltParams.Effect.HEAL || params.effect() == BoltParams.Effect.SWAP;
     }
 
     private void hurt(Entity caster, Entity target, Vec3 at) {
@@ -453,21 +478,96 @@ final class Bolt {
         level.explode(from, source, rules, McUtil.x(at), McUtil.y(at), McUtil.z(at), (float) explosion, false,
                 Level.ExplosionInteraction.TNT);
         CastManager.setOff(level, at, explosion * 1.3, null);
-        Shards shards = params.shards();
-        if (shards != null) {
-            for (int i = 0; i < shards.count() && CastManager.hasRoom(spawned.size()); i++) {
-                // Half of them upward, so that a burst on the ground doesn't bury itself.
-                Vec3 way = withSpread(new Vec3(0.0, 1.0, 0.0), i % 2 == 0 ? 180.0 : 300.0);
-                BoltParams p = shards.bolt();
-                spawned.add(new Bolt(level, casterId, at.add(way.scale(0.2)), way.scale(p.speed()), p.lifetimeTicks(),
-                        p.damage() * mods.damageMult(), p, TriggerKind.NONE, List.of(), Mods.NONE));
+        if (params.effect() == BoltParams.Effect.FREEZE) {
+            double reach = explosion + 1.0;
+            for (Entity e : level.getEntities(caster, AABB.ofSize(at, reach * 2, reach * 2, reach * 2), this::canHit)) {
+                Areas.chill((LivingEntity) e, caster, (int) params.effectPower());
+            }
+        }
+        if (params.shards() != null) {
+            scatter(at, spawned);
+        }
+    }
+
+    /** Flies apart. Half of the pieces go upward, so that a burst on the ground doesn't bury itself. */
+    private void scatter(Vec3 at, List<Bolt> spawned) {
+        for (int i = 0; i < params.shards().count(); i++) {
+            shard(at, withSpread(new Vec3(0.0, 1.0, 0.0), i % 2 == 0 ? 180.0 : 300.0), spawned);
+        }
+    }
+
+    /** Sends its shards out sideways, evenly round, each turn a little further round than the last. */
+    private void emit(List<Bolt> spawned) {
+        int n = params.shards().count();
+        for (int i = 0; i < n; i++) {
+            double turn = Math.toRadians(params.area().power() * age / params.area().every() + 360.0 * i / n);
+            shard(pos, new Vec3(Math.cos(turn), 0.0, Math.sin(turn)), spawned);
+        }
+    }
+
+    private void shard(Vec3 at, Vec3 way, List<Bolt> spawned) {
+        if (CastManager.hasRoom(spawned.size())) {
+            BoltParams p = params.shards().bolt();
+            spawned.add(new Bolt(level, casterId, at.add(way.scale(0.2)), way.scale(p.speed()), p.lifetimeTicks(),
+                    p.damage() * mods.damageMult(), p, TriggerKind.NONE, List.of(), Mods.NONE));
+        }
+    }
+
+    /** What it does to a creature besides hurting it. */
+    private void touch(Entity caster, Entity target) {
+        if (!(target instanceof LivingEntity living)) {
+            return;
+        }
+        switch (params.effect()) {
+            case FREEZE -> Areas.chill(living, caster, (int) params.effectPower());
+            case HEAL -> {
+                living.heal((float) params.effectPower());
+                Vec3 c = living.getBoundingBox().getCenter();
+                level.sendParticles(ParticleTypes.HEART, c.x, c.y + 0.6, c.z, 4, 0.3, 0.3, 0.3, 0.0);
+            }
+            case SWAP -> {
+                Vec3 here = caster.position();
+                Vec3 there = living.position();
+                move(living, here);
+                move(caster, there);
+            }
+            case FETCH -> move(living, caster.position().add(caster.getLookAngle().multiply(1.0, 0.0, 1.0)));
+            default -> {
+                // nothing more
             }
         }
     }
 
-    /** Breaks soft blocks within the dig radius (not block entities, not past deepslate, not where not allowed). */
-    private void dig(Entity caster, Vec3 at) {
-        double r = Math.max(0.5, params.effectPower());
+    /** On to the nearest creature it hasn't hit yet and can see from this one. False if there is none. */
+    private boolean leap(Entity caster, Entity from) {
+        Vec3 here = from.getBoundingBox().getCenter();
+        double range = params.effectPower();
+        Vec3 next = null;
+        for (Entity e : level.getEntities(caster, AABB.ofSize(here, range * 2, range * 2, range * 2), this::canHit)) {
+            Vec3 there = e.getBoundingBox().getCenter();
+            double dist = there.distanceTo(here);
+            if (dist <= range && (next == null || dist < next.distanceTo(here)) && level.clip(new ClipContext(here, there,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).getType() == HitResult.Type.MISS) {
+                next = there;
+            }
+        }
+        if (next == null) {
+            return false;
+        }
+        pos = here;
+        vel = next.subtract(here).normalize().scale(Math.max(vel.length(), 0.5));
+        return true;
+    }
+
+    /** Bent by a pull or a push nearby. */
+    void drag(ServerLevel where, Vec3 at, double radius, double strength) {
+        if (where == level && !resting && !params.flight().ghost()) {
+            vel = vel.add(Areas.pull(at, pos, radius, strength));
+        }
+    }
+
+    /** Breaks soft blocks within {@code r} (not block entities, not past deepslate, not where not allowed). */
+    private void dig(Entity caster, Vec3 at, double r, boolean drops) {
         int span = (int) Math.ceil(r);
         BlockPos centre = BlockPos.containing(at);
         int broken = 0;
@@ -484,11 +584,23 @@ final class Bolt {
                             || !level.mayInteract(caster, bp)) {
                         continue;
                     }
-                    if (level.destroyBlock(bp, true, caster)) {
+                    if (level.destroyBlock(bp, drops, caster)) {
                         broken++;
                     }
                 }
             }
+        }
+    }
+
+    /** What the end of the bolt does to its caster: a teleport to there, or a pull toward it. */
+    private void moveCaster(Entity caster, Vec3 at) {
+        if (params.effect() == BoltParams.Effect.TELEPORT) {
+            teleport(caster, at);
+        } else if (params.effect() == BoltParams.Effect.GRAPPLE) {
+            Vec3 way = at.subtract(caster.getBoundingBox().getCenter());
+            caster.setDeltaMovement(way.normalize().scale(Math.min(params.effectPower(), way.length() * 0.4)));
+            caster.syncVelocity = true;
+            caster.resetFallDistance();
         }
     }
 
@@ -497,15 +609,19 @@ final class Bolt {
         if (!(caster instanceof ServerPlayer player) || player.level() != level) {
             return;
         }
-        Vec3 from = player.position();
         Vec3 dest = at.subtract(0.0, 0.5, 0.0);
         if (!level.getBlockState(BlockPos.containing(dest)).getCollisionShape(level, BlockPos.containing(dest))
                 .isEmpty()) {
             dest = at; // landed on a floor: stand on it
         }
-        player.teleportTo(level, McUtil.x(dest), McUtil.y(dest), McUtil.z(dest), Set.of(), player.getYRot(),
-                player.getXRot(), true);
-        player.resetFallDistance();
+        move(player, dest);
+    }
+
+    /** Teleports an entity, facing as it did, with a sound at both ends. */
+    private void move(Entity who, Vec3 dest) {
+        Vec3 from = who.position();
+        who.teleportTo(level, dest.x, dest.y, dest.z, Set.of(), who.getYRot(), who.getXRot(), true);
+        who.resetFallDistance();
         level.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.2f);
         level.playSound(null, dest.x, dest.y, dest.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.2f);
         level.sendParticles(ParticleTypes.PORTAL, from.x, from.y + 1.0, from.z, 30, 0.3, 0.6, 0.3, 0.4);
@@ -537,7 +653,7 @@ final class Bolt {
             return;
         }
         payloadFired = true;
-        Vec3 dir = vel.lengthSqr() > 1.0e-8 ? vel.normalize() : new Vec3(0, 0, 1);
+        Vec3 dir = vel.lengthSqr() > 1.0e-8 ? vel.normalize() : heading.normalize();
         for (Emission e : payload) {
             spawn(level, caster, at, dir, e, 0.0, spawned);
             releaseEffect(at, e);
@@ -568,6 +684,7 @@ final class Bolt {
             return;
         }
         ParticleOptions particle = look.trail();
+        shell(to, params.flight().size() + params.flight().growth() * age, 8);
         ParticleOptions accent = look.accent();
         Vec3 seg = to.subtract(from);
         int steps = Math.max(1, (int) Math.ceil(seg.length() / look.spacing()));
@@ -578,6 +695,17 @@ final class Bolt {
             if (accent != null && i % 2 == 0) {
                 level.sendParticles(accent, McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.08, 0.08, 0.08, 0.06);
             }
+        }
+    }
+
+    /** Shows how wide a wide bolt is: dots on a sphere round it. */
+    private void shell(Vec3 at, double radius, int dots) {
+        if (radius < 0.5) {
+            return;
+        }
+        for (int i = 0; i < dots; i++) {
+            Vec3 p = at.add(withSpread(new Vec3(0.0, 1.0, 0.0), 360.0).scale(radius));
+            level.sendParticles(look.trail(), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 

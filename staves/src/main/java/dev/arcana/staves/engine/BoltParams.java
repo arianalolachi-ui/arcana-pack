@@ -35,7 +35,19 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Moves the caster to where it lands (or where it fizzles out). */
         TELEPORT,
         /** Sets off whatever its caster has lying in wait within effectPower blocks of where it ends. */
-        DETONATE
+        DETONATE,
+        /** Leaps from what it hit to the nearest other creature within effectPower blocks, as often as it can pierce. */
+        LEAP,
+        /** Slows and chills what it hits, and what its blast reaches, for effectPower ticks. */
+        FREEZE,
+        /** Heals what it hits by effectPower, friend or foe. */
+        HEAL,
+        /** Its caster and what it hits change places. */
+        SWAP,
+        /** Brings what it hits to its caster. */
+        FETCH,
+        /** Pulls its caster toward where it lands, at effectPower blocks a tick. */
+        GRAPPLE
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
@@ -74,8 +86,15 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
     /** Does this to everything within {@code radius} blocks, every {@code every} ticks. */
     public BoltParams area(Area.Kind kind, double radius, int every, double power) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, new Area(kind, radius, every, power),
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, new Area(kind, radius, every, power, 0.0),
                 shards);
+    }
+
+    /** Cuts away soft ground within {@code blocks} of its path, every {@code every} ticks; keeps the rest of its area. */
+    public BoltParams eats(double blocks, int every) {
+        return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight,
+                new Area(area.kind(), area.radius(), every, area.power(), blocks), shards);
     }
 
     public BoltParams shards(int count, BoltParams bolt) {

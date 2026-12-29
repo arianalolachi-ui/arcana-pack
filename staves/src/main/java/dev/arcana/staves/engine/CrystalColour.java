@@ -101,13 +101,13 @@ public final class CrystalColour {
     public static Type typeOf(SpellDef spell) {
         if (spell.bolt() != null) {
             return switch (spell.bolt().particle()) {
-                case "spark", "crackle" -> Type.SPARK;
-                case "flame", "bomb", "stick", "comet", "star" -> Type.FIRE;
-                case "frost", "bubble", "crystal" -> Type.ICE;
-                case "arcane", "glimmer", "sleeper" -> Type.ARCANE;
-                case "teleport" -> Type.VOID;
-                case "dig", "saw", "quarrel" -> Type.EARTH;
-                case "bounce", "skip", "seed" -> Type.BOUNCE;
+                case "spark", "crackle", "storm", "leap" -> Type.SPARK;
+                case "flame", "bomb", "stick", "comet", "star", "grave" -> Type.FIRE;
+                case "frost", "bubble", "crystal", "rime" -> Type.ICE;
+                case "arcane", "glimmer", "sleeper", "hex", "whirl", "bitter" -> Type.ARCANE;
+                case "teleport", "void" -> Type.VOID;
+                case "dig", "saw", "quarrel", "disc", "grapple" -> Type.EARTH;
+                case "bounce", "skip", "seed", "mend" -> Type.BOUNCE;
                 default -> Type.LIGHT;
             };
         }

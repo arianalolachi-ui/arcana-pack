@@ -26,6 +26,14 @@ public final class ModSounds {
     public static final SoundEvent ARCANE_IMPACT = register("spell.arcane_impact");
     public static final SoundEvent AIR_CAST = register("spell.air_cast");
     public static final SoundEvent AIR_IMPACT = register("spell.air_impact");
+    public static final SoundEvent THUNDER_CAST = register("spell.thunder_cast");
+    public static final SoundEvent THUNDER_IMPACT = register("spell.thunder_impact");
+    public static final SoundEvent VOID_CAST = register("spell.void_cast");
+    public static final SoundEvent VOID_IMPACT = register("spell.void_impact");
+    public static final SoundEvent FROST_CAST = register("spell.frost_cast");
+    public static final SoundEvent FROST_IMPACT = register("spell.frost_impact");
+    public static final SoundEvent MEND_CAST = register("spell.mend_cast");
+    public static final SoundEvent MEND_IMPACT = register("spell.mend_impact");
     /** The staff's swing on each cast; played quietly on each client (client/StaffSwing). */
     public static final SoundEvent STAFF_SWING = register("spell.staff_swing");
 
@@ -49,8 +57,12 @@ public final class ModSounds {
         return switch (particleKey) {
             case "flame", "bomb", "stick", "comet", "star" -> FIRE_CAST;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
-                 "sleeper", "hallowed" -> ARCANE_CAST;
-            case "gust", "bubble", "seed", "quarrel" -> AIR_CAST;
+                 "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave" -> ARCANE_CAST;
+            case "gust", "bubble", "seed", "quarrel", "disc", "grapple" -> AIR_CAST;
+            case "storm" -> THUNDER_CAST;
+            case "void", "overflow" -> VOID_CAST;
+            case "rime" -> FROST_CAST;
+            case "mend", "bitter" -> MEND_CAST;
             default -> SPARK_CAST;
         };
     }
@@ -59,8 +71,12 @@ public final class ModSounds {
         return switch (particleKey) {
             case "flame", "bomb", "stick", "comet", "star" -> FIRE_IMPACT;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
-                 "sleeper", "hallowed" -> ARCANE_IMPACT;
-            case "gust", "bubble", "seed", "quarrel" -> AIR_IMPACT;
+                 "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave" -> ARCANE_IMPACT;
+            case "gust", "bubble", "seed", "quarrel", "disc", "grapple" -> AIR_IMPACT;
+            case "storm" -> THUNDER_IMPACT;
+            case "void", "overflow" -> VOID_IMPACT;
+            case "rime" -> FROST_IMPACT;
+            case "mend", "bitter" -> MEND_IMPACT;
             default -> SPARK_IMPACT;
         };
     }

@@ -31,16 +31,21 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | ROCKET, _TIER_2, _TIER_3 | Comet Dart, Comet, Great Comet | batch 2 |
 | GRENADE_TIER_2, _TIER_3, GRENADE_LARGE, GRENADE_ANTI, FIREBOMB | Great Fire Bolt, Vast Fire Bolt, Ember Drop, Rising Flame, Ember Flask | batch 2 |
 | METEOR, NUKE, BOMB_HOLY | Falling Star, Cataclysm, Hallowed Bomb | batch 2 |
+| BLACK_HOLE, _DEATH_TRIGGER, WHITE_HOLE | Hungry Void, with End Trigger, Overflowing Star | batch 3 |
+| DISC_BULLET, _BIG, _BIGGER | Saw Disc, Great Saw Disc, Vast Saw Disc | batch 3 |
+| EXPANDING_ORB, CURSED_ORB, SPIRAL_SHOT, GLOWING_BOLT, LANCE_HOLY, SPORE_POD | Swelling Orb, Hexed Orb, Whirling Orb, Held Light, Dawn Lance, Burr Pod | batch 3 |
+| FIREBALL, ICEBALL, THUNDERBALL | Blazing Ball, Rime Ball, Storm Ball | batch 3 |
+| LIGHTNING, BALL_LIGHTNING, LASER, MEGALASER | Thunder Strike, Loose Lightning, Light Ray, Great Light Ray | batch 3 |
+| LUMINOUS_DRILL, LASER_LUMINOUS_DRILL, POWERDIGGER | Light Chisel, with Timer, Rock Breaker | batch 3 |
+| CHAIN_BOLT, DEATH_CROSS, _BIG, FREEZING_GAZE | Leaping Bolt, Grave Mark, Great Grave Mark, Rime Gaze | batch 3 |
+| HEAL_BULLET, ANTIHEAL, HOOK, SWAPPER_PROJECTILE | Mending Bolt, Bitter Mending, Grapple Bolt, Trading Bolt | batch 3 |
+| TELEPORT_PROJECTILE_SHORT, _STATIC, _CLOSER | Short Hop, Way Back, Fetching Bolt | batch 3 |
 
 ## To do, by what they need
 
-- **Things that go off, the rest:** FIREBALL, ICEBALL, THUNDERBALL, FIREWORK. NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to
-  spread a blast over several ticks: ours stop at a radius of 7 blocks.
-- **An effect around a moving bolt:** BLACK_HOLE (and _DEATH_TRIGGER, big, giga), WHITE_HOLE (big, giga), DISC_BULLET 1 to 3,
-  EXPANDING_ORB, CURSED_ORB, INFESTATION, SPIRAL_SHOT, GLOWING_BOLT, LANCE_HOLY, DARKFLAME, SPORE_POD, TENTACLE, WORM_SHOT.
-- **Beams and lightning:** LIGHTNING, BALL_LIGHTNING, LASER, MEGALASER, LASER_EMITTER (four, cutter), LUMINOUS_DRILL,
-  POWERDIGGER, CHAIN_BOLT, DEATH_CROSS (and big), FREEZING_GAZE.
-- **Something else on a hit:** HEAL_BULLET, ANTIHEAL, HOOK, SWAPPER, TELEPORT_PROJECTILE_SHORT, _STATIC, _CLOSER.
+- **Left over from the groups that are done:** FIREWORK, BLACK_HOLE_BIG and WHITE_HOLE_BIG (and giga), INFESTATION, TENTACLE,
+  WORM_SHOT, LASER_EMITTER (four, cutter). NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to spread a blast over several ticks:
+  ours stop at a radius of 7 blocks. DARKFLAME waits for the materials mod.
 - **Fields that stay where they are cast:** SHIELD, FREEZE, REGENERATION, ELECTROCUTION, LEVITATION, TELEPORTATION, BERSERK
   fields, VACUUM_ENTITIES, PROJECTILE_THUNDER and _GRAVITY fields, PURPLE_EXPLOSION_FIELD, MAGIC_SHIELD (and big), CLOUD_THUNDER.
 - **Blasts and walls at the cast point:** EXPLOSION, EXPLOSION_LIGHT, FIRE_BLAST, THUNDER_BLAST, WALL_HORIZONTAL, _VERTICAL,
@@ -61,6 +66,6 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 ## How a spell is made
 
 `engine/Spells.java` holds the numbers. `BoltParams` is what most bolts have; `Flight` is how one flies (air drag, volleys,
-piercing, push, homing). `cast/BoltLook` is its look by particle key, `ModSounds.cast` and `impact` its sound,
+piercing, push, homing). `Area` is what one does to everything around it, `Shards` what it bursts into. `cast/BoltLook` is its look by particle key, `ModSounds.cast` and `impact` its sound,
 `CrystalColour.typeOf` its colour on the staff's crystal, `tools/generate_spell_icons.py` its icon. Trigger versions come from
 `SpellDef.with`. A new spell that hurts its caster goes on the list in `SpellListSelfTest`.

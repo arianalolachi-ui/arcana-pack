@@ -213,6 +213,15 @@ public final class CastManager {
         }
     }
 
+    /** Bends the way of every other bolt within {@code radius} ({@link Areas#pull}). */
+    static void drag(ServerLevel level, Bolt self, Vec3 at, double radius, double strength) {
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self) {
+                bolt.drag(level, at, radius, strength);
+            }
+        }
+    }
+
     private static void tick(MinecraftServer server) {
         List<Bolt> spawned = new ArrayList<>();
         Iterator<Bolt> bolts = BOLTS.iterator();

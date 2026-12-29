@@ -198,6 +198,93 @@ def air_impact(rng):
     return finish(pat + breath, 0.65)
 
 
+def thunder_cast(rng):
+    """A sharp electric snap with a short low rumble under it. No tones."""
+    d = 0.55
+    n = int(RATE * d)
+    snap = crackle_natural(n, rng, 260) * decay(n, 0.05) * 1.6
+    rumble = lowpass(rng.standard_normal(n), np.linspace(420, 90, n)) * decay(n, 0.16) * 3.0
+    return finish(snap + rumble * envelope(n, 0.004, 0.25), 0.8)
+
+
+def thunder_impact(rng):
+    """A clap close by, then the rumble rolling off in two or three waves."""
+    d = 0.9
+    n = int(RATE * d)
+    clap = highpass(rng.standard_normal(n), 900) * decay(n, 0.03) * 1.2
+    waves = 0.6 + 0.4 * np.sin(2 * np.pi * rng.uniform(4.0, 6.0) * t_axis(d) + rng.uniform(0, 6.28))[:n]
+    roll = lowpass(rng.standard_normal(n), np.linspace(300, 60, n)) * decay(n, 0.3) * waves * 4.0
+    return finish(clap + roll * envelope(n, 0.003, 0.4), 0.85)
+
+
+def void_cast(rng):
+    """Air drawn in: a dark breath that swells and stops short, over a sinking hum."""
+    d = 0.8
+    n = int(RATE * d)
+    swell = np.linspace(0, 1, n) ** 2 * envelope(n, 0.01, 0.08)
+    breath = lowpass(rng.standard_normal(n), np.linspace(250, 1100, n)) * swell * 2.0
+    hum = sweep(95 * rng.uniform(0.95, 1.05), 38, d) * envelope(n, 0.05, 0.3) * 0.6
+    return finish(breath + hum, 0.8)
+
+
+def void_impact(rng):
+    """The hole closing: a deep soft drop and a little dust."""
+    d = 0.6
+    n = int(RATE * d)
+    drop = sweep(120, 30, d, 0.5) * decay(n, 0.14)
+    dust = bandpass(rng.standard_normal(n), 300, 1800) * decay(n, 0.1) * 0.35
+    return finish(drop + dust, 0.8)
+
+
+def frost_cast(rng):
+    """A cold breath with a few glassy ticks in it."""
+    d = 0.45
+    n = int(RATE * d)
+    breath = highpass(lowpass(rng.standard_normal(n), 5200), 1500) * np.sin(np.linspace(0, np.pi, n)) ** 1.4 * 0.5
+    return finish(breath + glass(n, rng, 5, 0.3), 0.6)
+
+
+def frost_impact(rng):
+    """Thin ice breaking: a brittle handful of glassy ticks."""
+    n = int(RATE * 0.5)
+    crack = highpass(rng.standard_normal(n), 2500) * decay(n, 0.02) * 0.6
+    return finish(crack + glass(n, rng, 14, 0.22), 0.65)
+
+
+def glass(n, rng, count, spread):
+    """Small high pings at random moments in the first {spread} seconds."""
+    out = np.zeros(n)
+    for _ in range(count):
+        at = int(RATE * rng.uniform(0, spread))
+        m = min(n - at, int(RATE * 0.09))
+        f = rng.uniform(2600, 6200)
+        out[at:at + m] += np.sin(2 * np.pi * f * np.arange(m) / RATE) * decay(m, 0.016) * rng.uniform(0.2, 0.7)
+    return out
+
+
+def mend_cast(rng):
+    """Two soft, warm bell notes rising."""
+    return finish(bells(rng, (523.0, 784.0), 0.07, 0.55), 0.5)
+
+
+def mend_impact(rng):
+    """Three of them, slower to fade: something is whole again."""
+    return finish(bells(rng, (523.0, 659.0, 988.0), 0.06, 0.8), 0.55)
+
+
+def bells(rng, notes, step, d):
+    n = int(RATE * d)
+    out = np.zeros(n)
+    tune = rng.uniform(0.985, 1.015)
+    for i, f in enumerate(notes):
+        at = int(RATE * step * i)
+        m = n - at
+        t = np.arange(m) / RATE
+        note = np.sin(2 * np.pi * f * tune * t) + 0.25 * np.sin(2 * np.pi * f * tune * 2.76 * t) * decay(m, 0.05)
+        out[at:] += note * envelope(m, 0.006, d * 0.6) * decay(m, 0.18)
+    return out
+
+
 def staff_swing(rng):
     """A soft, airy swish: band-limited noise that rises and falls, for the staff's swing (played quietly)."""
     d = 0.28
@@ -217,6 +304,14 @@ SOUNDS = {
     "arcane_impact": arcane_impact,
     "air_cast": air_cast,
     "air_impact": air_impact,
+    "thunder_cast": thunder_cast,
+    "thunder_impact": thunder_impact,
+    "void_cast": void_cast,
+    "void_impact": void_impact,
+    "frost_cast": frost_cast,
+    "frost_impact": frost_impact,
+    "mend_cast": mend_cast,
+    "mend_impact": mend_impact,
     "staff_swing": staff_swing,
 }
 

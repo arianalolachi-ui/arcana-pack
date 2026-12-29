@@ -14,7 +14,9 @@ final class SpellListSelfTest {
             "fire_bolt", "bomb", "fire_bolt_trigger", "blast_stick", "glimmer_charge", "pressure_crystal",
             "pressure_crystal_end", "sleeping_crystal", "sleeping_crystal_end", "comet_dart", "comet",
             "great_comet", "great_fire_bolt", "vast_fire_bolt", "ember_drop", "rising_flame", "ember_flask",
-            "hallowed_bomb", "cataclysm");
+            "hallowed_bomb", "cataclysm", "held_light", "dawn_lance",
+            "blazing_ball", "rime_ball", "storm_ball", "thunder_strike", "loose_lightning", "grave_mark",
+            "great_grave_mark");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
@@ -72,7 +74,7 @@ final class SpellListSelfTest {
         // Changing one thing about a flight leaves the rest alone.
         Flight f = Flight.PLAIN.accel(0.9).pierce(2).size(0.4).volley(3, 9.0).rehit(5).knockback(1.0).homing(0.5)
                 .growth(0.1);
-        check.accept(f.equals(new Flight(0.9, 2, 0.4, 3, 9.0, 5, 1.0, 0.5, false, false, false, 0.1)), "list: every change to a flight sticks: " + f);
+        check.accept(f.equals(new Flight(0.9, 2, 0.4, 3, 9.0, 5, 1.0, 0.5, false, false, false, 0.1, false)), "list: every change to a flight sticks: " + f);
         BoltParams b = Spells.SPLINTER_VOLLEY.bolt().bounce(4).explode(1.0, false).hurtsCaster()
                 .effect(BoltParams.Effect.DIG, 1.0);
         check.accept(b.flight().count() == 3 && b.bounces() == 4, "list: changing a bolt keeps its flight");
