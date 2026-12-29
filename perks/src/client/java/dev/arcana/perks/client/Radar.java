@@ -11,6 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
@@ -20,7 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Staff Sense and Item Sense: marks around the crosshair that point to staves and items nearby, stronger the closer
+ * Staff, Item and Foe Sense: marks around the crosshair that point to staves, items and enemies nearby, stronger the closer
  * they are. The ring is the player's surroundings: something straight ahead sits in the middle, something to the side
  * or behind sits on the ring, on the side to turn to. It only knows what the server has sent this client.
  */
@@ -28,9 +29,11 @@ final class Radar {
 
     private static final int STAFF = 0x59C8FF;
     private static final int ITEM = 0xFFD95A;
+    private static final int FOE = 0xFF5A4C;
     private static final int RIM = 0x101018;
     private static final double STAFF_RANGE = 55.0;
     private static final double ITEM_RANGE = 44.0;
+    private static final double FOE_RANGE = 44.0;
     private static final double TOO_CLOSE = 1.2;
     /** The nearest this many of each kind get a mark. */
     private static final int MOST = 16;
@@ -58,13 +61,19 @@ final class Radar {
         }
         boolean staves = PerkManager.has(mc.player, Perks.STAFF_SENSE);
         boolean items = PerkManager.has(mc.player, Perks.ITEM_SENSE);
-        if (!staves && !items) {
+        boolean foes = PerkManager.has(mc.player, Perks.FOE_SENSE);
+        if (!staves && !items && !foes) {
             return List.of();
         }
         List<Mark> staffMarks = new ArrayList<>();
         List<Mark> itemMarks = new ArrayList<>();
+        List<Mark> foeMarks = new ArrayList<>();
         for (Entity e : mc.level.entitiesForRendering()) {
             // As in Noita a staff counts as a staff in an enemy's hand too, but not in a player's.
+            double away = e.distanceTo(mc.player);
+            if (foes && e instanceof Enemy && e.isAlive() && away > TOO_CLOSE && away <= FOE_RANGE) {
+                foeMarks.add(new Mark(e, away, FOE_RANGE, FOE));
+            }
             boolean staff = e instanceof ItemEntity item && item.getItem().getItem() instanceof StaffItem
                     || e instanceof LivingEntity holder && !(e instanceof Player)
                     && holder.getMainHandItem().getItem() instanceof StaffItem;
@@ -72,13 +81,12 @@ final class Radar {
             if (staff ? !staves : !items || !(e instanceof ItemEntity)) {
                 continue;
             }
-            double distance = e.distanceTo(mc.player);
-            if (distance > TOO_CLOSE && distance <= range) {
-                (staff ? staffMarks : itemMarks).add(new Mark(e, distance, range, staff ? STAFF : ITEM));
+            if (away > TOO_CLOSE && away <= range) {
+                (staff ? staffMarks : itemMarks).add(new Mark(e, away, range, staff ? STAFF : ITEM));
             }
         }
         List<Mark> out = new ArrayList<>();
-        for (List<Mark> kind : List.of(itemMarks, staffMarks)) {
+        for (List<Mark> kind : List.of(itemMarks, foeMarks, staffMarks)) {
             kind.stream().sorted(Comparator.comparingDouble(Mark::distance)).limit(MOST).forEach(out::add);
         }
         return out;

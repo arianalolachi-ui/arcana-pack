@@ -52,7 +52,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * these is bounded: homing looks for a target every other tick within {@link #HOMING_RANGE}, digging breaks at most
  * {@link #DIG_MAX} blocks, and fire is placed at most once per block of travel.
  */
-final class Bolt {
+final class Bolt implements AirBolt {
 
     /** How far homing looks for a foe, in blocks. */
     private static final double HOMING_RANGE = 10.0;
@@ -100,6 +100,7 @@ final class Bolt {
     private boolean resting;
     /** A blast, a visitor or its caster has set it off. */
     private boolean setOff;
+    private boolean stopped;
     /** Where it was aimed: what a payload follows when the bolt itself doesn't move. */
     private Vec3 heading;
     private BlockPos lastFire;
@@ -175,7 +176,7 @@ final class Bolt {
     /** Advances one tick. Returns true when the bolt is finished. Trigger payload bolts go into {@code spawned}. */
     boolean tick(List<Bolt> spawned) {
         Entity caster = level.getEntity(casterId);
-        if (caster == null) {
+        if (caster == null || stopped) {
             return true;
         }
         boolean over = step(caster, spawned);
@@ -390,8 +391,31 @@ final class Bolt {
         return where == level && params.flight().rests();
     }
 
-    Vec3 pos() {
+    @Override
+    public Vec3 pos() {
         return pos;
+    }
+
+    @Override
+    public Vec3 velocity() {
+        return vel;
+    }
+
+    @Override
+    public void redirect(Vec3 to, Vec3 velocity) {
+        pos = to;
+        vel = velocity;
+    }
+
+    @Override
+    public void stop() {
+        stopped = true;
+    }
+
+    /** Whether something can still change its way: it flies, and it is there to be touched. */
+    boolean isLoose(ServerLevel where, Vec3 at, double radius) {
+        return where == level && !stopped && !resting && !params.flight().ghost() && !params.flight().instant()
+                && pos.distanceToSqr(at) <= radius * radius;
     }
 
     /** Turns toward the nearest foe in front of the bolt, keeping its speed. */

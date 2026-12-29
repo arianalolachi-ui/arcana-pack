@@ -137,6 +137,9 @@ public final class PerkRun {
     }
 
     public boolean canTake(UUID player, Perk perk) {
+        if (perk == Perks.BLASTPROOF && count(player, Perks.BURSTING_FOES) > 0) {
+            return false; // it comes with that one
+        }
         return (perk.worldwide() ? countAll(perk) : count(player, perk)) < perk.max();
     }
 

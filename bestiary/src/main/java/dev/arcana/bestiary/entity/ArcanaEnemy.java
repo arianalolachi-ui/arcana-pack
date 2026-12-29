@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.api.GoldHooks;
 import dev.arcana.bestiary.combat.EnemyDamage;
@@ -187,8 +188,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 near.add(player);
             }
         }
+        int mood = EnemyHooks.mood(level);
         for (Herd other : Herd.values()) {
-            if (herd().attacks(other)) {
+            if (herd().attacks(other, mood)) {
                 near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range),
                         e -> e.herd() == other && fair(e)));
             }

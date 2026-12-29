@@ -14,8 +14,32 @@ public enum Herd {
     /** Cinder Adepts. */
     CASTERS;
 
+    /** A herd attacks whom it likes less than this. */
+    private static final int HOSTILE = 25;
+    /** What one step of a changed mood adds or takes. */
+    private static final int MOOD_STEP = 25;
+
+    /** How well this herd gets on with another: 0 = hates it, 100 = its own. It needn't be mutual. */
+    int feeling(Herd other) {
+        if (this == other) {
+            return 100;
+        }
+        if (this == RAIDERS && other == DEAD) {
+            return 10;
+        }
+        if (this == DEAD && other == RAIDERS) {
+            return 40;
+        }
+        return this == VERMIN || other == VERMIN ? 60 : 80;
+    }
+
     /** Whether one of this herd attacks one of the other on sight. Every herd attacks players. */
     public boolean attacks(Herd other) {
-        return this == RAIDERS && other == DEAD;
+        return attacks(other, 0);
+    }
+
+    /** @param mood 0 as usual, less = more hatred, more = more love. Nobody ever attacks their own herd */
+    public boolean attacks(Herd other, int mood) {
+        return this != other && feeling(other) + MOOD_STEP * mood < HOSTILE;
     }
 }
