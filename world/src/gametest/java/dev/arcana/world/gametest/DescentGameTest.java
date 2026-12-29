@@ -2,6 +2,7 @@ package dev.arcana.world.gametest;
 
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -43,7 +44,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The descent in a real headless world: {@code ./gradlew :world:runLoadCheck}. There is one run per server, so
@@ -78,6 +82,7 @@ public class DescentGameTest {
         RunPlan plan = Runs.plan(server);
         RunState state = Runs.state(server);
         RestRoom rest = plan.rest(0);
+        Set<Integer> met = new HashSet<>();
         List<ArcanaEnemy> intruders = new ArrayList<>();
         Spot find = plan.layer(0).spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).findFirst().orElseThrow();
         t.startSequence()
@@ -105,7 +110,9 @@ public class DescentGameTest {
                     t.assertTrue(ItemStack.matches(ann.getInventory().getItem(2), lying), "it is Ann's now");
                     use(ben, staff);
                     t.assertTrue(ben.getInventory().getItem(2).isEmpty() && finds(server, level, find).isEmpty(), "and nobody else's");
-                    enemiesFollowTheTable(t, server, level, plan, find);
+                })
+                .thenWaitUntil(() -> enemiesFollowTheTable(t, server, level, plan, find, met))
+                .thenExecute(() -> {
                     dropAndPickUp(t, level, ann, ben);
                     healingOncePerArea(t, ann, ben);
                     level.addFreshEntity(Pickup.heart(level, ann.position()));
@@ -140,8 +147,13 @@ public class DescentGameTest {
                     BlockPos altar = RestRooms.altar(server, rest);
                     t.assertTrue(level.getBlockState(altar).is(PerkBlocks.PERK_ALTAR), "the perk altar");
                     t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
-                    t.assertValueEqual(PerkAltars.reroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
-                            3, "perks the stone beside it rerolls");
+                    BlockPos stone = altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z);
+                    int price = (int) PerkManager.run(server).rerollPrice();
+                    Gold.add(ann, price - 1);
+                    t.assertValueEqual(PerkAltars.reroll(ann, stone), 0, "perks rerolled with one gold too few");
+                    Gold.add(ann, 1);
+                    t.assertValueEqual(PerkAltars.reroll(ann, stone), 3, "perks the stone beside it rerolls");
+                    t.assertValueEqual(Gold.get(ann), 0, "gold after the reroll");
                     t.assertTrue(StaffEditing.allowed(ann), "a staff's spells can be changed here");
                     shopFollowsTheStock(t, server, level, plan, ann);
                     ann.setHealth(30);
@@ -164,6 +176,7 @@ public class DescentGameTest {
                             "Ben's are still there");
                     // Ann goes on alone; Ben is still up in the first layer.
                     Runs.move(ann, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
+                    ann.getAbilities().invulnerable = true;
                     // One of each kind in the way down, and one in the shaft below the room.
                     Spot pool = plan.layer(0).portals().get(1);
                     keepAwake(level, Runs.block(server, pool.x(), pool.y(), pool.z()));
@@ -178,9 +191,9 @@ public class DescentGameTest {
                     t.assertTrue(!state.isClosed(0) && open(server, level, rest), "it stays open for Ben");
                     Runs.toRest(ben, 0);
                 })
-                .thenIdle(60)
+                .thenWaitUntil(() -> t.assertTrue(intruders.stream().allMatch(e -> e.isRemoved() || e.tickCount > 60),
+                        "the enemies have had time to try"))
                 .thenExecute(() -> {
-                    t.assertTrue(intruders.stream().anyMatch(e -> e.tickCount > 40), "the enemies were awake");
                     t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(
                             Runs.at(server, RestRoom.X0, rest.floor() - 1, RestRoom.Z0),
                             Runs.at(server, RestRoom.SHAFT_X1, rest.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1))).isEmpty(),
@@ -275,23 +288,29 @@ public class DescentGameTest {
         return level.getEntitiesOfClass(Pickup.class, AABB.ofSize(Runs.at(server, spot.x(), spot.y(), spot.z()), 2, 2, 2), Pickup::isAlive);
     }
 
-    /** Every spot in reach of Ann has its enemies, of the right kind. */
-    private static void enemiesFollowTheTable(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, Spot near) {
+    /**
+     * Every spot in reach of Ann gets its enemies, of the right kind. Chunks wake up one by one, so this is asked every
+     * tick until all are there; enemies that have been counted are taken away before they wander off or get to Ann.
+     */
+    private static void enemiesFollowTheTable(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, Spot near,
+                                              Set<Integer> met) {
         RunState state = Runs.state(server);
-        int met = 0;
         for (Spot spot : plan.layer(0).spots()) {
             EnemyTable.Group group = EnemyTable.at(0, spot);
             Vec3 at = Runs.at(server, spot.x(), spot.y(), spot.z());
-            if (group == null || !level.isPositionEntityTicking(BlockPos.containing(at))
+            if (group == null || met.contains(spot.index()) || !level.isPositionEntityTicking(BlockPos.containing(at))
                     || at.distanceTo(Runs.at(server, near.x(), near.y(), near.z())) > 38) {
                 continue;
             }
             t.assertTrue(state.isUsed(0, spot.index()), "spot " + spot.index() + " used");
-            t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, AABB.ofSize(at, 16, 12, 16),
-                    e -> e.kind() == group.type()).size() >= group.count(), "enemies at it");
-            met++;
+            List<ArcanaEnemy> there = level.getEntitiesOfClass(ArcanaEnemy.class, AABB.ofSize(at, 8, 6, 8),
+                    e -> e.kind() == group.type());
+            t.assertTrue(there.size() >= group.count(), "enemies at spot " + spot.index());
+            there.stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(at))).limit(group.count())
+                    .forEach(ArcanaEnemy::discard);
+            met.add(spot.index());
         }
-        t.assertTrue(met > 0, "no enemy spot was near enough to check");
+        t.assertTrue(!met.isEmpty(), "an enemy spot near enough to check");
     }
 
     private static void shopFollowsTheStock(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, ServerPlayer buyer) {

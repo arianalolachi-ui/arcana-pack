@@ -35,7 +35,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 2. Versions in `gradle.properties` match the `26.4` branch of FabricMC/fabric-example-mod (checked 2026-12-12):
    Loom `1.19-SNAPSHOT`, Loader `0.20.1`, Fabric API `0.169.3+26.4`, Gradle 9.8.2. To play a built jar in your own
    game, it needs Minecraft 26.4 and Fabric API 0.169.3+26.4 in its mods folder.
-3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 78 checks, 0 failures`.
+3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 291 checks, 0 failures` or more.
    ```
    javac -d /tmp/arcana-out staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/test/java/dev/arcana/staves/engine/EngineSelfTest.java
    java -cp /tmp/arcana-out dev.arcana.staves.engine.EngineSelfTest
@@ -53,7 +53,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
    ```
    Tap right-click: one shot per tap, the staff moves to the next spell. Hold right-click: it keeps firing, one shot per
    cast delay, then recharges after the last spell. Also try `/staff info` (shows the next slot), `/staff reset`,
-   `/staff spells`.
+   `/staff spells`. `/staff find 3` gives a random staff as found at depth 3 (1 to 7).
 6. Check the **hold pose** and the **animated gem** in hand, in the inventory and on the ground.
 
 ### Staff screen and cast swing
@@ -75,8 +75,9 @@ staff on the ground glows when you aim at it. Punching is replaced by a **kick**
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
-Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. To
-have them back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
+Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. In
+survival nobody **places or mines blocks** by hand, and Minecraft's chests hold no **tools, weapons or armour**; Creative
+builds as before. To have all of it back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
 in Noita, is listed in `docs/DESIGN.md` section 11.
 
 ### Levitation
@@ -135,15 +136,18 @@ world.
 ### Materials prototype
 
 `./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
-Seven blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame. Sand piles up and
+Fifteen blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
+Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock. What the newer ones do, and the stains they
+leave on you, is in `docs/DESIGN.md` section 7. Sand piles up and
 sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
 steam rains back down.
 
 | Command | What |
 |---|---|
-| `/arcana testbox [size] [layers\|sand\|water\|fire\|lava] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
+| `/arcana testbox [size] [layers\|sand\|water\|fire\|lava\|powder\|acid] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
 | `/arcana testbox remove` | Clears the room away |
 | `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
+| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted` |
 | `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
 | `/arcana sim stats [reset]` | The same as numbers in chat |
 | `/arcana sim budget <ms>`, `writes <blocks>`, `radius <blocks>` | Limits per tick (2 ms, 4096, 48 by default; a restart resets them) |
@@ -204,6 +208,9 @@ On 2026-12-28 the game check's pictures (`gamecheck/scenarios/swing.txt`, `wand_
 line ends on the crystal for all five tiers and the Vaelen skin, in first and third person, and with the Vaelen skin also
 left-handed and from the front (`docs/swing-line.jpg`; a second player watching was not tried); and shuffle, always-cast
 spells and use counts in the staff screen and the HUD.
+The same day `found_staffs.txt` showed staffs from the generator (`/staff find`): their stats, spells and always-cast
+spells in the screen and the HUD, the purple name of rare ones, one shot of each, and a second one going into the
+inventory. The engine self-test has 291 checks, `:staves:runLoadCheck` 31 in-world tests.
 
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
@@ -265,7 +272,8 @@ instead of 4.3; a spark shoves a husk 4.1 blocks with Forceful Spells, 2.0 witho
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
-orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
+orbs, advancements, placing, mining, gear in loot and gliding, each off and most of them back with the rule, have in-world
+tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks nothing were seen too.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
@@ -300,8 +308,6 @@ Still unverified (needs a game run):
 - Refused pulls: pressing right-click while the staff waits (cast delay or recharge), or a pull where every spell
   is skipped for lack of mana, shows a red reason line where the mana line goes and plays a quiet click for that
   player only; staves no longer dip out of view on each right-click (client mixin `HandsItemUsedMixin`)
-- The staff HUD (top right while holding a staff: mana bar, cast-delay/recharge bar, slot row with the next spell
-  outlined): it builds, but has not been seen in game or checked against `/staff info`
 - The hold pose (the "display" transforms were copied from memory of vanilla's handheld model)
 - The `select` / `custom_model_data` item-definition format used for skins (written by `generate_assets.py`)
 - Runtime behaviour: bolts, the `/staff` commands

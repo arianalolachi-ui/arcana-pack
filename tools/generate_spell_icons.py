@@ -944,6 +944,141 @@ def fetching_bolt(img):
     put(img, [(2, 9), (2, 10), (2, 11), (2, 12), (2, 13), (3, 13), (4, 13), (5, 13), (6, 13)], rgb(0xFFFFFF))
 
 
+# Fourth batch: fields, blasts, casting from elsewhere.
+
+def field(name, colour, inner, inside):
+    """A dome of dots with what it does inside."""
+    def draw(img):
+        ring(img, 7.5, 7.5, 6.8, colour, 22)
+        ring(img, 7.5, 7.5, 5.4, inner, 14)
+        inside(img)
+    ICONS[name] = draw
+
+
+def flake(img):
+    for x0, y0, x1, y1 in ((7, 4, 7, 11), (4, 7, 11, 7), (5, 5, 10, 10), (10, 5, 5, 10)):
+        line(img, x0, y0, x1, y1, rgb(0xE8FBFF))
+
+
+def small_strike(img):
+    strike(img, [(9, 3), (6, 7), (9, 8), (6, 12)], 0x5A8AFF)
+
+
+def rising(img):
+    for x, y in ((5, 8), (9, 5)):
+        line(img, x, y, x, y + 5, rgb(0xFFFFFF))
+        put(img, [(x - 1, y + 1), (x + 1, y + 1)], rgb(0xFFFFFF))
+
+
+def stray(img):
+    disc(img, 5, 9, 1.6, rgb(0x7A4AE0))
+    disc(img, 10, 5, 1.6, rgb(0xE0D0FF))
+    put(img, [(7, 8), (8, 7)], rgb(0xFFFFFF))
+
+
+field("rime_field", 0x7AC8F0, 0x3A7AA8, flake)
+field("mending_field", 0x5AE07A, 0x2E8A46, lambda img: (plus(img, 7, 7, 3, 3, 0x46D868), plus(img, 7, 7, 2, 1, 0xE8FFE8)))
+field("storm_field", 0x8CB8FF, 0x3A5AC8, small_strike)
+field("lifting_field", 0xD8F0FF, 0x8AA8C0, rising)
+field("stray_field", 0x9B5CFF, 0x5A2AB8, stray)
+
+
+@icon
+def gathering(img):
+    disc(img, 7.5, 7.5, 2.2, rgb(0xE0D0FF))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = 7.5 + 6 * sx, 7.5 + 6 * sy
+            line(img, round(x), round(y), round(7.5 + 3 * sx), round(7.5 + 3 * sy), rgb(0x8A5CFF))
+            put(img, [(round(7.5 + 3 * sx), round(7.5 + 5 * sy)), (round(7.5 + 5 * sx), round(7.5 + 3 * sy))], rgb(0x8A5CFF))
+
+
+@icon
+def violet_barrage(img):
+    for x, y, r in ((4, 5, 2.6), (11, 4, 1.8), (10, 11, 3), (4, 12, 1.6)):
+        disc(img, x, y, r, rgb(0xA83AD8))
+        disc(img, x, y, r * 0.5, rgb(0xFFD8FF))
+
+
+@icon
+def thunderhead(img):
+    for x, y, r in ((4, 5, 2.6), (8, 4, 3.2), (12, 5, 2.4)):
+        disc(img, x, y, r, rgb(0x7A8AA8))
+    line(img, 3, 6, 13, 6, rgb(0x5A6888), 2)
+    strike(img, [(8, 8), (6, 11), (9, 11), (7, 14)], 0x5A8AFF)
+
+
+@icon
+def falling_sky(img):
+    for x, y in ((3, 8), (8, 11), (13, 6)):
+        line(img, x + 2, y - 5, x, y, rgb(0xFF9A3A))
+        disc(img, x, y, 1.9, rgb(0xC84A1E))
+        put(img, [(x, y)], rgb(0xFFE070))
+    line(img, 1, 15, 14, 15, rgb(0x8A5A3A))
+
+
+def burst(name, dark, mid, light):
+    def draw(img):
+        for x, y in ((7, 0), (7, 15), (0, 7), (15, 7), (2, 2), (13, 2), (2, 13), (13, 13)):
+            line(img, 7, 7, x, y, rgb(mid))
+        disc(img, 7.5, 7.5, 4.4, rgb(dark))
+        disc(img, 7.5, 7.5, 3.2, rgb(mid))
+        disc(img, 7.5, 7.5, 1.7, rgb(light))
+    ICONS[name] = draw
+
+
+burst("plain_burst", 0x6A5A50, 0xD8903A, 0xFFF0C0)
+burst("pale_burst", 0xB8A86A, 0xFFF0B0, 0xFFFFFF)
+burst("flame_burst", 0xA82A14, 0xFF7A1E, 0xFFE070)
+burst("thunder_burst", 0x2A3A9A, 0x6A9AFF, 0xFFFFFF)
+
+
+@icon
+def loose_earth(img):
+    for x, y in ((3, 2), (8, 3), (12, 2), (5, 7), (10, 8), (7, 12)):
+        disc(img, x, y, 1.8, rgb(0x7A5A3A))
+        put(img, [(x, y), (x - 1, y - 1)], rgb(0xC89A68))
+    put(img, [(3, 5), (12, 5), (5, 10), (10, 11), (7, 15)], rgb(0xE8D0B0))
+
+
+def far(name, dots):
+    def draw(img):
+        disc(img, 2, 12, 1.4, rgb(0x9A6AC8))
+        for i in range(dots):
+            put(img, [(4 + i * 7 // dots, 10 - i * 7 // dots)], rgb(0xE6B8FF))
+        ring(img, 12, 3, 2.6, 0xFFFFFF, 20)
+        put(img, [(12, 3)], rgb(0xE6B8FF))
+    ICONS[name] = draw
+
+
+far("far_cast", 3)
+
+
+@icon
+def farther_cast(img):
+    ICONS["far_cast"](img)
+    line(img, 9, 12, 13, 8, rgb(0xE6B8FF))
+    put(img, [(13, 9), (13, 10), (12, 8), (11, 8)], rgb(0xE6B8FF))
+
+
+@icon
+def foe_cast(img):
+    ring(img, 7.5, 7.5, 5.4, 0xFF5A5A)
+    for a, b in (((7, 0), (7, 4)), ((7, 11), (7, 15)), ((0, 7), (4, 7)), ((11, 7), (15, 7))):
+        line(img, *a, *b, rgb(0xFF9A9A))
+    disc(img, 7.5, 7.5, 1.6, rgb(0xE0D0FF))
+
+
+@icon
+def patient_cast(img):
+    line(img, 4, 2, 11, 2, rgb(0xC8A8FF))
+    line(img, 4, 13, 11, 13, rgb(0xC8A8FF))
+    for y in range(3, 13):
+        w = abs(y - 7.5) * 0.7
+        put(img, [(round(7.5 - w), y), (round(7.5 + w), y)], rgb(0x8A5CC8))
+    put(img, [(7, 8), (7, 9), (7, 10), (6, 12), (7, 12), (8, 12), (7, 11), (8, 11), (6, 4), (7, 4), (8, 4), (7, 5)], rgb(0xFFE070))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
@@ -1291,6 +1426,154 @@ def homing_flee(img):
 @icon
 def homing_caster(img):
     curve(img, ((3, 12), (9, 13), (13, 9), (11, 4), (5, 3)), 0x6FE08A)
+
+
+def fork_mark(img, col=0x6FE08A):
+    """A road that splits: what every "if" has in common."""
+    line(img, 7, 14, 7, 9, rgb(col), 2)
+    line(img, 7, 9, 2, 4, rgb(col), 1)
+    line(img, 8, 9, 13, 4, rgb(0x6A7A8A), 1)
+
+
+def echo(img, x, y, col=0xC79BFF):
+    """A bright dot with two fading copies."""
+    disc(img, x + 5, y, 2.2, rgb(0x5A3A8C))
+    disc(img, x + 2, y, 2.2, rgb(0x8E4BD6))
+    disc(img, x - 1, y, 2.2, rgb(col))
+    put(img, [(x - 2, y - 1)], rgb(0xFFFFFF))
+
+
+@icon
+def if_foes(img):
+    fork_mark(img)
+    foe(img, 8, 3)
+
+
+@icon
+def if_projectiles(img):
+    fork_mark(img)
+    for x, y in ((6, 2), (9, 1), (8, 5)):
+        disc(img, x, y, 1.2, rgb(0xFFE070))
+
+
+@icon
+def if_wounded(img):
+    fork_mark(img)
+    disc(img, 6, 3, 1.6, rgb(0xE03A3A))
+    disc(img, 9, 3, 1.6, rgb(0xE03A3A))
+    put(img, [(6, 5), (7, 5), (8, 5), (9, 5), (7, 6), (8, 6)], rgb(0xE03A3A))
+
+
+@icon
+def if_other_time(img):
+    fork_mark(img)
+    disc(img, 6, 3, 1.6, rgb(0xFFFFFF))
+    disc(img, 10, 3, 1.6, rgb(0x5A6A7A))
+
+
+@icon
+def if_else(img):
+    line(img, 7, 14, 7, 9, rgb(0x6A7A8A), 2)
+    line(img, 7, 9, 2, 4, rgb(0x6A7A8A), 1)
+    line(img, 8, 9, 13, 4, rgb(0x6FE08A), 2)
+
+
+@icon
+def if_end(img):
+    line(img, 2, 12, 7, 7, rgb(0x6FE08A), 1)
+    line(img, 13, 12, 8, 7, rgb(0x6FE08A), 1)
+    line(img, 7, 7, 7, 2, rgb(0x6FE08A), 2)
+
+
+@icon
+def copy_first(img):
+    echo(img, 6, 6)
+    line(img, 2, 12, 2, 14, rgb(0xFFFFFF))
+    line(img, 4, 13, 13, 13, rgb(0x6A7A8A))
+
+
+@icon
+def copy_last(img):
+    echo(img, 6, 6)
+    line(img, 2, 13, 11, 13, rgb(0x6A7A8A))
+    line(img, 13, 12, 13, 14, rgb(0xFFFFFF))
+
+
+@icon
+def copy_next_two(img):
+    echo(img, 6, 4)
+    echo(img, 6, 11)
+
+
+@icon
+def copy_all(img):
+    for y in (3, 8, 13):
+        echo(img, 3, y)
+        disc(img, 13, y, 1.4, rgb(0xC79BFF))
+
+
+@icon
+def copy_modifiers(img):
+    echo(img, 6, 11, 0x7FA0FF)
+    line(img, 8, 1, 8, 7, rgb(0x7FA0FF), 2)
+    line(img, 5, 4, 12, 4, rgb(0x7FA0FF), 2)
+
+
+@icon
+def copy_projectiles(img):
+    echo(img, 6, 11, 0xFF9A50)
+    arrow_right(img, 4, 2, 13, rgb(0xFF9A50), 3)
+
+
+@icon
+def copy_borrowed(img):
+    line(img, 2, 14, 10, 6, rgb(0x8A6A3A), 2)
+    disc(img, 11, 4, 2.4, rgb(0xC79BFF))
+    put(img, [(3, 3), (3, 5), (5, 3), (5, 5), (4, 4)], rgb(0xFFFFFF))
+
+
+@icon
+def copy_shot(img):
+    curve(img, ring_points(7, 8, 5, 5, -50, 250), 0xC79BFF)
+    disc(img, 7, 8, 1.8, rgb(0xFFE070))
+
+
+def split(img, n):
+    for i in range(n):
+        y = round(8 + (i - (n - 1) / 2) * 11 / max(1, n - 1))
+        line(img, 5, 8, 12, y, rgb(0xC89A30))
+        disc(img, 13, y, 1.1, rgb(0xFFE070))
+    disc(img, 3, 8, 2.2, rgb(0xFFFFFF))
+
+
+@icon
+def split_2(img):
+    split(img, 2)
+
+
+@icon
+def split_3(img):
+    split(img, 3)
+
+
+@icon
+def split_4(img):
+    split(img, 4)
+
+
+@icon
+def split_10(img):
+    split(img, 7)
+
+
+@icon
+def refresh(img):
+    for x in (2, 7, 12):
+        for y in (12, 13):
+            line(img, x, y, x + 2, y, rgb(0xC79BFF))
+    line(img, 13, 9, 13, 4, rgb(0x6FE08A))
+    line(img, 13, 4, 3, 4, rgb(0x6FE08A))
+    arrow_down(img, 3, 4, 9, rgb(0xD8FFE0))
 
 
 def main():

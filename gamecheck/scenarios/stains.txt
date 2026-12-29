@@ -1,0 +1,47 @@
+# Stains: what clings to you after a dip in each liquid, the readout on the right, and what it does.
+cmd time set noon
+cmd gamerule advance_time false
+cmd gamemode survival
+cmd effect give @s minecraft:resistance 1 0 true
+look 0 20
+wait 20
+
+# A pool of sludge around the feet: green icon, health goes down, drops fall off.
+cmd fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 glass
+cmd fill ~-2 ~ ~-2 ~2 ~ ~2 glass
+cmd fill ~-1 ~ ~-1 ~1 ~ ~1 arcana_materials:blight_sludge
+wait 60
+shot 01_in_sludge
+view front
+wait 10
+shot 02_in_sludge_from_outside
+view first
+
+# Water washes it off.
+cmd fill ~-1 ~ ~-1 ~1 ~ ~1 arcana_materials:flowing_water
+wait 40
+shot 03_washed_off
+cmd fill ~-1 ~ ~-1 ~1 ~ ~1 air
+
+# All five at once, for the layout next to the staff's bars.
+cmd arcana stain oily
+cmd arcana stain bloodied 60
+cmd arcana stain oozy 80
+cmd arcana stain blighted 40
+wait 5
+shot 04_all_stains
+cmd arcana stain clean
+
+# Oily and on fire, then soaked and in flames.
+cmd arcana stain oily
+cmd fill ~ ~ ~ ~ ~ ~ arcana_materials:flame
+wait 30
+view front
+shot 05_oily_and_burning
+cmd arcana stain clean
+cmd arcana stain soaked
+wait 15
+cmd fill ~ ~ ~ ~ ~ ~ arcana_materials:flame
+wait 8
+shot 06_soaked_in_flames
+view first

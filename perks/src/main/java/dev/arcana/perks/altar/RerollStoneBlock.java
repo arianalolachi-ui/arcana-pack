@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Right-click: other perks at the altar next to it. Free until there is gold to pay with. */
+/** Right-click: other perks at the altar next to it. Costs gold, once {@link PerkAltars#payWith} was called. */
 public final class RerollStoneBlock extends Block {
 
     public RerollStoneBlock(Properties properties) {

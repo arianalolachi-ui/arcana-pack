@@ -1,0 +1,61 @@
+# Staffs as found in the world, by depth (certain seeds, so the pictures can be compared): HUD, screen and one shot each.
+cmd gamemode survival
+cmd time set noon
+cmd clear @s
+cmd staff find 1 seed 0
+wait 15
+shot 01_level1_shuffles
+look 0 -10
+key use 2
+wait 2
+shot 02_level1_fires
+cmd clear @s
+cmd staff find 1 seed 73
+wait 5
+shot 03_level1_rare_hud
+key open_staff
+wait 10
+shot 04_level1_rare_screen
+escape
+key use 2
+wait 3
+shot 05_level1_rare_fires
+cmd clear @s
+cmd staff find 3 seed 2
+wait 15
+key open_staff
+wait 10
+shot 06_level3_screen
+escape
+key use 2
+wait 3
+shot 07_level3_fires
+cmd clear @s
+cmd staff find 6 seed 29
+wait 5
+shot 08_level6_rare_hud
+key open_staff
+wait 10
+shot 09_level6_rare_screen
+escape
+key use 2
+wait 3
+shot 10_level6_four_at_once
+cmd clear @s
+cmd staff find 6 seed 3
+wait 15
+key open_staff
+wait 10
+shot 11_level6_screen
+escape
+key use 2
+wait 3
+shot 12_level6_fires
+# a full hand: the new one goes into the inventory
+cmd staff find 2 ordered
+cmd staff find 4
+wait 5
+key inventory
+wait 10
+shot 13_inventory
+escape

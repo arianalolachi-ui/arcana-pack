@@ -25,7 +25,7 @@ import java.util.function.Predicate;
 public final class PerkRun {
 
     public static final int BASE_OFFER = 3;
-    /** Price of the first reroll. A placeholder until gold is in the game. */
+    /** Price of the first reroll, in gold. */
     public static final long REROLL_BASE_PRICE = 100;
     /** How many perks a Blind Bargain gives. */
     public static final int BARGAIN_PERKS = 2;

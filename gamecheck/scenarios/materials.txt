@@ -1,5 +1,4 @@
-# Falling-sand materials: every material next to each other, then the measuring boxes of DESIGN section 7.
-# The rows with the timings are in the task's output ("Test box done") and in build/run/arcana-materials-results.md.
+# Falling-sand materials next to each other, and what they do to one another. Timings: materials_boxes.txt.
 cmd time set noon
 cmd gamerule advance_time false
 look 0 10
@@ -64,37 +63,3 @@ cmd arcana sim clear
 cmd fill ~-15 ~-8 ~8 ~15 ~-5 ~16 air
 cmd fill ~-1 ~-1 ~-2 ~1 ~-1 ~ air
 wait 20
-
-# The measuring boxes. Each starts after 2 s and stops when all is at rest (5, 9 and 14 s on the dev PC).
-look 0 0
-cmd arcana testbox 24
-cmd tp @s ~ ~ ~-14
-look 0 -20
-wait 30
-shot 10_layers24_built
-wait 30
-shot 11_layers24_running
-wait 90
-shot 12_layers24_end
-cmd arcana testbox remove
-wait 10
-look 0 0
-cmd arcana testbox 48
-cmd tp @s ~ ~ ~-24
-look 0 -25
-wait 70
-shot 13_layers48_running
-wait 190
-shot 14_layers48_end
-cmd arcana testbox remove
-wait 10
-look 0 0
-cmd arcana testbox 64
-cmd tp @s ~ ~ ~-34
-look 0 -25
-wait 70
-shot 15_layers64_running
-wait 290
-shot 16_layers64_end
-cmd arcana testbox remove
-wait 10
