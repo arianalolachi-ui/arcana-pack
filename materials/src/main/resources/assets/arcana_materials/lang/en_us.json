@@ -5,5 +5,15 @@
   "block.arcana_materials.molten_rock": "Molten Rock",
   "block.arcana_materials.smoke": "Smoke",
   "block.arcana_materials.steam": "Steam",
-  "block.arcana_materials.flame": "Flame"
+  "block.arcana_materials.flame": "Flame",
+  "block.arcana_materials.blood": "Blood",
+  "block.arcana_materials.blight_sludge": "Blight Sludge",
+  "block.arcana_materials.acid": "Acid",
+  "block.arcana_materials.black_powder": "Black Powder",
+  "block.arcana_materials.ooze": "Ooze",
+  "block.arcana_materials.blight_gas": "Blight Gas",
+  "block.arcana_materials.acid_fumes": "Acid Fumes",
+  "block.arcana_materials.blighted_rock": "Blighted Rock",
+  "death.attack.arcana_materials.black_powder": "%1$s stood too close to black powder",
+  "death.attack.arcana_materials.black_powder.player": "%1$s stood too close to black powder"
 }

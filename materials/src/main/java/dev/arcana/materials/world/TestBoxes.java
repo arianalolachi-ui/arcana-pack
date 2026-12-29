@@ -86,7 +86,7 @@ public final class TestBoxes {
                 return glass;
             }
             Material m = kind.cell(a, b, c, size, size, depth);
-            return m == Material.WALL ? stone : ModBlocks.state(m.id());
+            return m == Material.EARTH ? stone : ModBlocks.state(m.id());
         });
         sim.keepActive(box);
         sim.hold(HOLD_TICKS);

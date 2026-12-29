@@ -28,6 +28,19 @@ MATERIALS = {
     "smoke": ("Smoke", (74, 74, 80), 12, 255, 0.55),
     "steam": ("Steam", (224, 232, 240), 8, 255, 0.65),
     "flame": ("Flame", (255, 158, 36), 30, 255, 0.35),
+    "blood": ("Blood", (138, 12, 18), 10, 236, 0.0),
+    "blight_sludge": ("Blight Sludge", (58, 128, 34), 18, 255, 0.0),
+    "acid": ("Acid", (186, 232, 58), 14, 176, 0.0),
+    "black_powder": ("Black Powder", (56, 54, 60), 14, 255, 0.0),
+    "ooze": ("Ooze", (142, 98, 172), 12, 222, 0.0),
+    "blight_gas": ("Blight Gas", (104, 176, 56), 14, 255, 0.60),
+    "acid_fumes": ("Acid Fumes", (206, 224, 134), 10, 255, 0.70),
+    "blighted_rock": ("Blighted Rock", (70, 80, 64), 14, 255, 0.0),
+}
+
+# What dying of each damage type says.
+DEATHS = {
+    "black_powder": "%1$s stood too close to black powder",
 }
 
 
@@ -73,6 +86,13 @@ def texture(name, base, grain, alpha, clear):
             elif name == "flame":  # yellow core, red edges
                 heat = (broad[y][x] + 1) / 2
                 r, g, b = 255, 70 + 170 * heat, 20 + 90 * heat * heat
+            elif name == "blight_sludge":  # dark bubbles with a bright rim
+                rim = max(0.0, 1 - abs(fine[y][x] - 0.35) * 6)
+                r, g, b = r + 90 * rim, g + 100 * rim, b + 30 * rim
+            elif name == "black_powder" and rnd.random() < 0.12:  # pale grains
+                r, g, b = r + 46, g + 44, b + 40
+            elif name == "blighted_rock" and fine[y][x] > 0.38:  # veins of sludge
+                r, g, b = 86 + shade, 156 + shade, 52 + shade
             a = 0 if clear and fine[y][x] < cut else alpha
             img.putpixel((x, y), (clamp(r), clamp(g), clamp(b), a))
     return img
@@ -98,6 +118,9 @@ def main():
         write_json(os.path.join(ASSETS, "items", name + ".json"),
                    {"model": {"type": "minecraft:model", "model": model}})
         lang[f"block.{MOD}.{name}"] = title
+    for name, text in DEATHS.items():
+        lang[f"death.attack.{MOD}.{name}"] = text
+        lang[f"death.attack.{MOD}.{name}.player"] = text
     write_json(os.path.join(ASSETS, "lang", "en_us.json"), lang)
     print(f"{len(MATERIALS)} materials written to {os.path.relpath(ASSETS, ROOT)}")
 

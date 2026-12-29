@@ -1,13 +1,21 @@
 package dev.arcana.materials.sim;
 
+import static dev.arcana.materials.sim.Material.ACID;
 import static dev.arcana.materials.sim.Material.AIR;
+import static dev.arcana.materials.sim.Material.BLOOD;
+import static dev.arcana.materials.sim.Material.EARTH;
 import static dev.arcana.materials.sim.Material.FLAME;
+import static dev.arcana.materials.sim.Material.FUMES;
+import static dev.arcana.materials.sim.Material.GUNPOWDER;
 import static dev.arcana.materials.sim.Material.LAVA;
 import static dev.arcana.materials.sim.Material.OIL;
 import static dev.arcana.materials.sim.Material.ROCK;
 import static dev.arcana.materials.sim.Material.SAND;
+import static dev.arcana.materials.sim.Material.SLIME;
+import static dev.arcana.materials.sim.Material.SLUDGE;
 import static dev.arcana.materials.sim.Material.SMOKE;
 import static dev.arcana.materials.sim.Material.STEAM;
+import static dev.arcana.materials.sim.Material.TAINTED_ROCK;
 import static dev.arcana.materials.sim.Material.WALL;
 import static dev.arcana.materials.sim.Material.WATER;
 
@@ -71,7 +79,11 @@ public final class SimSelfTest {
         liquids();
         gasesAndFire();
         lava();
+        acid();
+        blackPowder();
+        sludgeBloodAndSlime();
         sleepingAndWaking();
+        crossingSections();
         budgets();
         world();
         boxes();
@@ -275,6 +287,162 @@ public final class SimSelfTest {
         check(ticks >= 0 && w.count(OIL) < 36 && w.count(LAVA) == 1, "molten rock sets oil alight, " + w.count(OIL) + " of 36 left, lava " + w.count(LAVA));
     }
 
+    private static void acid() {
+        // On earth: it digs, leaves fumes, and is gone in the end.
+        FakeWorld w = new FakeWorld(0, 0, 0, 12, 24, 12);
+        w.fill(0, 0, 0, 12, 12, 12, EARTH);
+        w.fill(4, 12, 4, 4, 2, 4, ACID); // 32
+        MaterialSim sim = start(w);
+        boolean fumes = false;
+        for (int t = 0; t < 400; t++) {
+            tick(w, sim);
+            fumes |= w.count(FUMES) > 0;
+        }
+        check(fumes, "acid gives off fumes while it eats");
+        int ticks = settle(w, sim, 60000);
+        int eaten = 12 * 12 * 12 - w.count(EARTH);
+        check(ticks >= 0 && w.count(ACID) == 0 && w.count(FUMES) == 0, "acid is used up in the end, after " + ticks
+                + ", left " + w.count(ACID) + " and " + w.count(FUMES) + " fumes");
+        check(eaten > 32 && eaten < 32 * 12, "a block of acid eats several blocks of earth, ate " + eaten + " with 32");
+        check(same(w, sim), "grid and world agree after acid");
+
+        // It leaves walls (glass and the like), oil and molten rock alone.
+        w = new FakeWorld(0, 0, 0, 6, 8, 6);
+        w.fill(0, 0, 0, 6, 1, 6, WALL);
+        w.fill(0, 1, 0, 6, 1, 6, ACID);
+        sim = start(w);
+        settle(w, sim, 60000);
+        check(w.count(ACID) == 0 && layerIs(w, 0, WALL), "acid can't eat a wall");
+        for (Material safe : new Material[]{OIL, LAVA, WALL, FLAME}) {
+            check(Reaction.of(ACID.id(), safe.id()) == null, "acid leaves " + safe + " alone");
+        }
+        for (Material food : new Material[]{WATER, BLOOD, SLUDGE, SLIME, SAND, GUNPOWDER, ROCK, TAINTED_ROCK, EARTH}) {
+            check(Reaction.of(ACID.id(), food.id()) != null, "acid eats " + food);
+        }
+
+        // Sealed in glass with no air it keeps, and rests.
+        w = new FakeWorld(0, 0, 0, 3, 3, 3);
+        w.fill(0, 0, 0, 3, 3, 3, ACID);
+        sim = start(w);
+        check(settle(w, sim, 200) >= 0 && w.count(ACID) == 27, "sealed acid keeps");
+
+        // Its fumes burn.
+        w = new FakeWorld(0, 0, 0, 6, 6, 6);
+        w.fill(0, 0, 0, 6, 6, 6, FUMES);
+        w.set(3, 0, 3, FLAME);
+        sim = start(w);
+        int flames = 0;
+        for (int t = 0; t < 20; t++) {
+            tick(w, sim);
+            flames = Math.max(flames, w.count(FLAME));
+        }
+        check(flames > 20, "a spark sets fumes alight, at most " + flames + " flames");
+    }
+
+    private static void blackPowder() {
+        FakeWorld w = new FakeWorld(0, 0, 0, 10, 24, 10);
+        w.fill(0, 0, 0, 10, 4, 10, EARTH); // 400
+        w.fill(2, 4, 2, 6, 3, 6, GUNPOWDER); // 108
+        MaterialSim sim = start(w);
+        settle(w, sim, 1000);
+        check(w.count(GUNPOWDER) == 108 && sim.blastCount() == 0, "black powder is harmless without fire");
+        sim.place(4, 12, 4, FLAME.id());
+        w.sync(sim);
+        w.set(4, 7, 4, FLAME);
+        w.wakeAll(sim);
+        int blasts = 0;
+        int most = 0;
+        int burnt = 0;
+        for (int t = 0; t < 200; t++) {
+            tick(w, sim);
+            if (w.count(GUNPOWDER) > 2) {
+                burnt = t + 1;
+            }
+            blasts += sim.blastCount();
+            most = Math.max(most, sim.blastCount());
+            sim.clearBlasts();
+        }
+        check(w.count(GUNPOWDER) <= 2, "a heap goes off but for a grain that rolled away, left " + w.count(GUNPOWDER));
+        check(burnt < 60, "and quickly, took " + burnt + " ticks");
+        check(blasts > 60 && blasts <= 108 && most <= MaterialSim.MAX_BLASTS, "each cell is a blast, " + blasts);
+        int cracked = 400 - w.count(EARTH);
+        check(cracked > 2 && cracked < 60, "it cracks some of the ground, " + cracked);
+        check(settle(w, sim, 5000) >= 0 && same(w, sim), "it settles after the blast");
+
+        // A trail one block wide burns from end to end.
+        w = new FakeWorld(0, 0, 0, 60, 6, 3);
+        w.fill(0, 0, 1, 60, 1, 1, GUNPOWDER);
+        w.set(0, 1, 1, FLAME);
+        sim = start(w);
+        check(settle(w, sim, 5000) >= 0 && w.count(GUNPOWDER) == 0, "a trail burns to its end, left " + w.count(GUNPOWDER));
+
+        // Falls and piles like sand, and sinks in water.
+        w = new FakeWorld(0, 0, 0, 1, 16, 1);
+        w.fill(0, 0, 0, 1, 4, 1, WATER);
+        w.set(0, 8, 0, GUNPOWDER);
+        sim = start(w);
+        settle(w, sim, 500);
+        check(w.get(0, 0, 0) == GUNPOWDER.id() && w.count(WATER) == 4, "black powder sinks in water");
+    }
+
+    private static void sludgeBloodAndSlime() {
+        // Order by weight: slime, blood, sludge, oil.
+        FakeWorld w = new FakeWorld(0, 0, 0, 1, 16, 1);
+        w.set(0, 0, 0, OIL);
+        w.set(0, 1, 0, SLUDGE);
+        w.set(0, 2, 0, BLOOD);
+        w.set(0, 3, 0, SLIME);
+        MaterialSim sim = start(w);
+        settle(w, sim, 500);
+        check(w.get(0, 0, 0) == SLIME.id() && w.get(0, 1, 0) == BLOOD.id() && w.get(0, 2, 0) == SLUDGE.id()
+                && w.get(0, 3, 0) == OIL.id(), "liquids settle by weight");
+
+        w = new FakeWorld(0, 0, 0, 8, 8, 8);
+        w.fill(0, 0, 0, 8, 1, 8, SLUDGE);
+        w.fill(0, 1, 0, 8, 2, 8, WATER);
+        sim = start(w);
+        int ticks = settle(w, sim, 60000);
+        check(ticks > 40 && w.count(SLUDGE) == 0 && w.count(WATER) == 192, "water slowly turns sludge into water, " + ticks);
+
+        w = new FakeWorld(0, 0, 0, 8, 8, 8);
+        w.fill(0, 0, 0, 8, 1, 8, SLIME);
+        w.fill(0, 1, 0, 8, 1, 8, WATER);
+        sim = start(w);
+        ticks = settle(w, sim, 60000);
+        check(ticks > 40 && w.count(SLIME) == 0 && w.count(WATER) == 64, "water slowly washes slime away, " + ticks);
+
+        // Fire: put out by slime (which goes with it), blood and sludge.
+        for (Material wet : new Material[]{SLIME, BLOOD, SLUDGE}) {
+            w = new FakeWorld(0, 0, 0, 1, 2, 1);
+            w.set(0, 0, 0, wet);
+            w.set(0, 1, 0, FLAME);
+            sim = start(w);
+            for (int t = 0; t < 4; t++) {
+                tick(w, sim);
+            }
+            check(w.count(FLAME) == 0 && w.count(wet) == (wet == SLIME ? 0 : 1), wet + " puts out fire");
+        }
+
+        // Molten rock.
+        check(meltsWith(BLOOD, ROCK) && meltsWith(SLIME, ROCK), "blood and slime cool molten rock to rock");
+        check(meltsWith(SLUDGE, TAINTED_ROCK), "sludge cools molten rock to tainted rock");
+        w = new FakeWorld(0, 0, 0, 4, 12, 4);
+        w.fill(0, 0, 0, 4, 2, 4, LAVA); // 32
+        w.fill(0, 4, 0, 4, 1, 4, SAND);
+        sim = start(w);
+        settle(w, sim, 20000);
+        check(w.count(SAND) == 0 && w.count(LAVA) == 32, "molten rock melts sand and doesn't grow, " + w.count(LAVA));
+    }
+
+    private static boolean meltsWith(Material wet, Material to) {
+        FakeWorld w = new FakeWorld(0, 0, 0, 1, 8, 1);
+        w.set(0, 0, 0, wet);
+        w.set(0, 1, 0, LAVA);
+        MaterialSim sim = start(w);
+        settle(w, sim, 1000);
+        return w.count(LAVA) == 0 && w.count(to) >= 1;
+    }
+
     private static void sleepingAndWaking() {
         FakeWorld w = new FakeWorld(-16, 0, -16, 32, 32, 32);
         w.fill(0, 0, 0, 32, 1, 32, WALL);
@@ -324,6 +492,36 @@ public final class SimSelfTest {
             }
         }
         return world;
+    }
+
+    private static void crossingSections() {
+        // Gas rising into a section that is awake already and updated later in the same step must stay awake.
+        FakeWorld w = new FakeWorld(0, 0, 0, 16, 64, 16);
+        w.fill(0, 8, 0, 16, 16, 16, STEAM);
+        MaterialSim sim = start(w);
+        check(settle(w, sim, 20000) >= 0 && w.count(STEAM) == 0, "no steam hangs in the air for good, "
+                + w.count(STEAM) + " left");
+        w = new FakeWorld(-16, 0, -16, 32, 48, 32);
+        w.fill(0, 1, 0, 32, 1, 32, SMOKE);
+        w.fill(4, 12, 4, 24, 8, 24, FUMES);
+        sim = start(w);
+        check(settle(w, sim, 20000) >= 0 && w.count(FUMES) + w.count(SMOKE) == 0, "nor smoke or fumes, "
+                + w.count(FUMES) + " and " + w.count(SMOKE) + " left");
+
+        // Gas that leaves the simulated area is gone. Sand that does so waits there.
+        w = new FakeWorld(0, 0, 0, 16, 64, 16);
+        w.fill(0, 28, 0, 16, 1, 16, SMOKE);
+        w.set(5, 40, 5, SAND);
+        sim = start(w);
+        for (int t = 0; t < 40; t++) {
+            sim.tick(TickBudget.unlimited(), (sx, sy, sz) -> sy < 2);
+            w.sync(sim);
+        }
+        boolean above = false;
+        for (int y = 32; y < 64; y++) {
+            above |= !layerIs(w, y, AIR) && y != 40;
+        }
+        check(!above && w.count(SMOKE) < 20 && w.get(5, 40, 5) == SAND.id(), "gas doesn't pile up outside the area");
     }
 
     private static void budgets() {

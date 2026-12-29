@@ -24,12 +24,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The seven material blocks, and the mapping between block states and the simulation's material ids. */
+/** The material blocks, and the mapping between block states and the simulation's material ids. */
 public final class ModBlocks {
     private static final ResourceKey<CreativeModeTab> NATURAL_TAB =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
 
-    /** Block state per material id; null for WALL, which the simulation never writes. */
+    /** Block state per material id; null for WALL and EARTH, which the simulation never writes. */
     private static final BlockState[] STATES = new BlockState[Material.values().length];
     private static final Map<String, MaterialBlock> BLOCKS = new LinkedHashMap<>();
     private static final List<Item> ITEMS = new ArrayList<>();
@@ -43,6 +43,15 @@ public final class ModBlocks {
         register("smoke", Material.SMOKE, fluid().mapColor(MapColor.COLOR_GRAY));
         register("steam", Material.STEAM, fluid().mapColor(MapColor.COLOR_LIGHT_GRAY));
         register("flame", Material.FLAME, fluid().mapColor(MapColor.FIRE).emissiveRendering(state -> true));
+        register("blood", Material.BLOOD, fluid().mapColor(MapColor.COLOR_RED));
+        register("blight_sludge", Material.SLUDGE, fluid().mapColor(MapColor.PLANT).emissiveRendering(state -> true));
+        register("acid", Material.ACID, fluid().mapColor(MapColor.COLOR_LIGHT_GREEN).emissiveRendering(state -> true));
+        register("black_powder", Material.GUNPOWDER, powder().mapColor(MapColor.COLOR_GRAY));
+        register("ooze", Material.SLIME, fluid().mapColor(MapColor.COLOR_PURPLE));
+        register("blight_gas", Material.TOXIC_GAS, fluid().mapColor(MapColor.PLANT));
+        register("acid_fumes", Material.FUMES, fluid().mapColor(MapColor.COLOR_LIGHT_GREEN));
+        register("blighted_rock", Material.TAINTED_ROCK,
+                base().strength(1.5F, 6.0F).sound(BlockSoundSets.STONE).mapColor(MapColor.TERRACOTTA_GREEN));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }
@@ -93,12 +102,19 @@ public final class ModBlocks {
         return state.getBlock() instanceof MaterialBlock;
     }
 
-    /** What the simulation sees in a block. Anything that is not air or ours is a wall, whatever its shape. */
+    /**
+     * What the simulation sees in a block. Anything that is not air or ours is solid, whatever its shape. Full opaque
+     * blocks are earth, which acid eats; glass, unbreakable blocks, blocks with contents and odd shapes are not.
+     */
     public static byte materialId(BlockState state) {
         if (state.isAir()) {
             return Material.AIR.id();
         }
-        return state.getBlock() instanceof MaterialBlock block ? block.material().id() : Material.WALL.id();
+        if (state.getBlock() instanceof MaterialBlock block) {
+            return block.material().id();
+        }
+        boolean earth = state.isSolidRender() && !state.hasBlockEntity() && state.getBlock().defaultDestroyTime() >= 0;
+        return earth ? Material.EARTH.id() : Material.WALL.id();
     }
 
     public static void init() {

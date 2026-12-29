@@ -18,6 +18,8 @@ import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,12 +108,53 @@ public final class MaterialGameTests {
                     helper.assertTrue(count(level, area, block("flowing_water")) == 0, "clear removes materials");
                     helper.assertTrue(count(level, area, Blocks.BLACKSTONE) == 1, "clear leaves other blocks alone");
                 })
+                // Acid eats the ground and not glass; powder goes off and hurts who stands close, not who stands far.
+                .thenExecuteAfter(5, () -> {
+                    fillFloor(helper, Blocks.STONE);
+                    helper.setBlock(3, 1, 3, Blocks.GLASS);
+                    for (int x = 2; x < 5; x++) {
+                        for (int z = 2; z < 5; z++) {
+                            helper.setBlock(x, 2, z, block("acid"));
+                        }
+                    }
+                })
+                .thenExecuteAfter(300, () -> {
+                    int stone = 0;
+                    for (int x = 1; x < 6; x++) {
+                        for (int z = 1; z < 6; z++) {
+                            stone += helper.getBlockState(new BlockPos(x, 1, z)).is(Blocks.STONE) ? 1 : 0;
+                        }
+                    }
+                    helper.assertTrue(stone < 24, "acid eats stone, " + stone + " of 24 left");
+                    helper.assertBlockPresent(Blocks.GLASS, 3, 1, 3);
+                    sim.clear(area);
+                    fillFloor(helper, Blocks.STONE);
+                    for (int x = 1; x < 6; x++) {
+                        helper.setBlock(x, 2, 1, block("black_powder"));
+                    }
+                    near = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 2, 2));
+                    away = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 2, 5));
+                    away.setNoGravity(true);
+                    away.teleportTo(away.getX(), away.getY() + 8, away.getZ());
+                    helper.setBlock(3, 3, 1, block("flame"));
+                })
+                .thenExecuteAfter(30, () -> {
+                    helper.assertTrue(count(level, area, block("black_powder")) <= 1, "the powder went off");
+                    helper.assertTrue(near.getHealth() < near.getMaxHealth(), "powder hurts who stands close");
+                    helper.assertTrue(away.getHealth() == away.getMaxHealth(), "but not who stands far");
+                    near.discard();
+                    away.discard();
+                    sim.clear(area);
+                    fillFloor(helper, Blocks.STONE);
+                })
                 .thenExecuteAfter(5, () -> {
                     sandTower(level, base.offset(3, 10, 3));
                     player.teleportTo(base.getX(), base.getY() + 2, base.getZ());
                 })
-                .thenExecuteAfter(60, () -> {
-                    helper.assertTrue(sim.sim().asleep(), "a fallen tower sleeps");
+                .thenIdle(60)
+                // Smoke from the powder may still be fading above.
+                .thenWaitUntil(() -> helper.assertTrue(sim.sim().asleep(), "a fallen tower sleeps"))
+                .thenExecute(() -> {
                     BlockPos top = base.offset(3, 0, 3);
                     int says = level.getHeight(Heightmap.Types.MOTION_BLOCKING, top.getX(), top.getZ());
                     int is = trueHeight(level, top.getX(), top.getZ());
@@ -246,7 +289,7 @@ public final class MaterialGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
             byte grid = sim.sim().get(pos.getX(), pos.getY(), pos.getZ());
             byte world = ModBlocks.materialId(level.getBlockState(pos));
-            if (grid != world && !(grid == Material.ROCK.id() && world == Material.WALL.id())) {
+            if (grid != world && !(grid == Material.ROCK.id() && world == Material.EARTH.id())) {
                 helper.fail("grid and world differ in the " + kind + " box at " + pos + ": " + grid + ", " + world);
             }
         }
@@ -257,6 +300,21 @@ public final class MaterialGameTests {
         }
     }
 
+    /** A whole floor under the basin again, two blocks thick, and nothing in it. */
+    private static void fillFloor(GameTestHelper helper, Block floor) {
+        for (int x = 1; x < 6; x++) {
+            for (int z = 1; z < 6; z++) {
+                helper.setBlock(x, 0, z, floor);
+                helper.setBlock(x, 1, z, floor);
+                for (int y = 2; y < 6; y++) {
+                    helper.setBlock(x, y, z, Blocks.AIR);
+                }
+            }
+        }
+    }
+
+    private LivingEntity near;
+    private LivingEntity away;
     private int farUnloads;
     private boolean done;
 
