@@ -38,6 +38,8 @@ import java.util.List;
  *       a spell can never draw itself. A wrap ends the pass: the staff recharges after that shot even
  *       if spells were left over. The shot's own first draw never wraps. After a skipped spell, the
  *       replacement search does not wrap either; only a fresh draw that finds the row empty does.</li>
+ *   <li><b>Shuffle.</b> A shuffle staff draws in a random order that lasts one pass ({@link Loadout#order}). A wrap
+ *       shuffles the spells that come back too.</li>
  *   <li>The wait after a shot is the staff's cast delay plus the delay change of every spell drawn outside a
  *       payload, never below zero.</li>
  *   <li>Recharge changes from spells collect across the whole pass. When a shot runs the row out (or
@@ -52,17 +54,20 @@ import java.util.List;
  * and hand: {@code drawPile} (still to come this pass, in order), {@code used} (drawn in earlier shots
  * of this pass, skipped for mana, or set aside by an Add Trigger) and the slots played in this shot (in
  * neither list). Between shots only the position is saved: without a wrap the draw pile is always the
- * tail of the row.
+ * tail of the pass's order.
  *
  * <p>No Minecraft types here, so it can be tested with plain Java.
  */
 public final class Shot {
 
+    private final Loadout staff;
     private final List<SpellDef> row;
     private final ArrayDeque<Integer> drawPile = new ArrayDeque<>();
     private final List<Integer> used = new ArrayList<>();
     private boolean wrapped;
     private double mana;
+    /** Decides how a shuffle staff's spells come back in a wrap; changes with each one. */
+    private long wrapSeed;
 
     private int rechargeAcc;
     private int fizzles;
@@ -86,44 +91,43 @@ public final class Shot {
         }
     }
 
-    private Shot(List<SpellDef> row, int pos, double mana) {
-        this.row = row;
+    private Shot(Loadout staff, List<Integer> order, WandState from, double mana) {
+        this.staff = staff;
+        this.row = staff.row();
         this.mana = mana;
-        for (int slot = 0; slot < row.size(); slot++) {
-            if (slot < pos) {
-                used.add(slot);
-            } else {
-                drawPile.addLast(slot);
-            }
-        }
+        this.wrapSeed = WandState.nextSeed(~from.seed());
+        used.addAll(order.subList(0, from.pos()));
+        drawPile.addAll(order.subList(from.pos(), order.size()));
     }
 
     /** A shot by a caster without {@link ShotRules} of their own. */
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana) {
-        return fire(stats, deck, state, mana, ShotRules.NONE);
+        return fire(new Loadout(stats, deck), state, mana, ShotRules.NONE);
     }
 
     /** With another number of spells per cast than the staff's own. */
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
                                   int spellsPerCast) {
-        return fire(stats.withSpellsPerCast(spellsPerCast), deck, state, mana, ShotRules.NONE);
+        return fire(stats, deck, state, mana, spellsPerCast, ShotRules.NONE);
     }
 
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
                                   int spellsPerCast, ShotRules rules) {
-        return fire(stats.withSpellsPerCast(spellsPerCast), deck, state, mana, rules);
+        return fire(new Loadout(stats.withSpellsPerCast(spellsPerCast), deck), state, mana, rules);
     }
 
     /** @param rules what the caster changes about the shot, whatever staff they hold (their perks) */
-    public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
-                                  ShotRules rules) {
-        if (deck.isEmpty()) {
-            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, WandState.START, List.of());
+    public static ShotResult fire(Loadout staff, WandState state, double mana, ShotRules rules) {
+        WandState start = new WandState(0, 0, state.seed());
+        if (staff.row().isEmpty()) {
+            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of());
         }
+        StaffStats stats = staff.stats();
         // A saved position past the end of the row (the row was edited) starts the pass over.
-        WandState from = state.pos() >= 0 && state.pos() < deck.size() ? state : WandState.START;
+        WandState from = state.pos() >= 0 && state.pos() < staff.row().size() ? state : start;
+        List<Integer> order = staff.order(from);
 
-        Shot shot = new Shot(List.copyOf(deck), from.pos(), Math.max(0.0, mana));
+        Shot shot = new Shot(staff, order, from, Math.max(0.0, mana));
         shot.rechargeAcc = from.rechargeAcc();
         shot.rules = rules;
         // The staff's own cast delay, spread (the glue adds it) and speed belong to the shot itself, not to payloads.
@@ -137,10 +141,10 @@ public final class Shot {
         WandState next;
         if (reloaded) {
             wait = Math.max(delay, Math.max(0, stats.rechargeTicks() + shot.rechargeAcc));
-            next = WandState.START;
+            next = stats.shuffle() ? new WandState(0, 0, WandState.nextSeed(from.seed())) : start;
         } else {
             wait = delay;
-            next = new WandState(shot.drawPile.peekFirst(), shot.rechargeAcc);
+            next = new WandState(order.indexOf(shot.drawPile.peekFirst()), shot.rechargeAcc, from.seed());
         }
         return new ShotResult(root.emissions(), shot.fizzles, Math.max(0.0, mana) - shot.mana,
                 shot.mana, wait, reloaded, next,
@@ -167,7 +171,12 @@ public final class Shot {
             if (!canWrap) {
                 return true;
             }
-            used.sort(null);
+            if (staff.stats().shuffle()) {
+                Loadout.shuffle(used, wrapSeed);
+                wrapSeed = WandState.nextSeed(wrapSeed);
+            } else {
+                used.sort(null);
+            }
             drawPile.addAll(used);
             used.clear();
             wrapped = true;

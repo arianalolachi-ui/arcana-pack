@@ -125,24 +125,11 @@ public final class StaffCommands {
                 .append(s.spreadDeg()).append(" deg, ").append(s.spellsPerCast()).append(" per cast")
                 .append(s.shuffle() ? ", shuffle" : "");
         List<String> ids = d.spells();
-        // The staff's position counts filled slots only, so find which slot number is next.
-        int nextSlot = -1;
-        int filled = 0;
-        for (int i = 0; i < ids.size(); i++) {
-            if (Spells.get(ids.get(i)) != null) {
-                if (filled == d.pos()) {
-                    nextSlot = i + 1;
-                }
-                filled++;
-            }
-        }
-        if (nextSlot < 0 && filled > 0) {
-            nextSlot = 1; // saved position is past the end; the staff starts over
-        }
+        int nextSlot = StaffStack.nextSlot(h.stack());
         for (int i = 0; i < s.capacity(); i++) {
             SpellDef def = i < ids.size() ? Spells.get(ids.get(i)) : null;
             sb.append("\n  ").append(i + 1).append(": ").append(def == null ? "(empty)" : def.displayName())
-                    .append(i + 1 == nextSlot ? "   <- next" : "");
+                    .append(i == nextSlot ? "   <- next" : "");
         }
         long wait = d.readyTick() - now;
         if (wait > 0) {

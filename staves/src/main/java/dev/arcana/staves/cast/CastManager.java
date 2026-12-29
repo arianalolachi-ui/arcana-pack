@@ -4,10 +4,9 @@ import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Loadout;
 import dev.arcana.staves.engine.Shot;
 import dev.arcana.staves.engine.ShotResult;
-import dev.arcana.staves.engine.SpellDef;
-import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -66,17 +65,17 @@ public final class CastManager {
     public static boolean tryFire(ServerPlayer player, ItemStack stack) {
         ServerLevel level = player.level();
         long now = level.getGameTime();
+        StaffStack.shuffleOnce(stack);
         StaffData data = StaffStack.data(stack);
         if (!data.isReady(now)) {
             return false;
         }
-        List<SpellDef> deck = Spells.deck(data.spells());
-        if (deck.isEmpty()) {
+        Loadout staff = StaffStack.loadout(stack);
+        if (staff.row().isEmpty()) {
             return false;
         }
-        StaffStats stats = StaffStack.stats(stack);
-        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now),
-                CasterRules.of(player, false));
+        StaffStats stats = staff.stats();
+        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), CasterRules.of(player, false));
         StaffStack.setData(stack, data.afterShot(result, now));
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana: the staff moved on but nothing flew.
@@ -106,7 +105,7 @@ public final class CastManager {
         // staff, the item component reaches every client, and the client plays the next of three swings
         // (client/StaffSwing).
 
-        player.sendOverlayMessage(Component.literal(status(stats, deck, result)));
+        player.sendOverlayMessage(Component.literal(status(staff, result)));
         return true;
     }
 
@@ -132,14 +131,17 @@ public final class CastManager {
                 player.getX(), player.getY(), player.getZ(), 0.35f, 1.7f, player.getRandom().nextLong()));
     }
 
-    /** "Mana 45/100 | next: Fire Bolt", with "(out of mana)" or "(recharging)" where it applies. */
-    private static String status(StaffStats stats, List<SpellDef> deck, ShotResult result) {
+    /**
+     * "Mana 45/100 | next: Fire Bolt", with "(out of mana)" or "(recharging)" where it applies. A shuffle staff doesn't
+     * give away what comes next.
+     */
+    private static String status(Loadout staff, ShotResult result) {
         StringBuilder sb = new StringBuilder("Mana ")
-                .append(Math.round(result.manaLeft())).append('/').append(Math.round(stats.manaMax()));
+                .append(Math.round(result.manaLeft())).append('/').append(Math.round(staff.stats().manaMax()));
         if (result.reloaded()) {
             sb.append(" | recharging");
-        } else {
-            sb.append(" | next: ").append(deck.get(result.next().pos()).displayName());
+        } else if (!staff.stats().shuffle()) {
+            sb.append(" | next: ").append(staff.row().get(staff.next(result.next())).displayName());
         }
         if (result.fizzles() > 0) {
             sb.append(" (out of mana)");

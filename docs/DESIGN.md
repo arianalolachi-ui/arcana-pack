@@ -48,7 +48,9 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 6. Mana lives on the staff, regenerates over time, and is stored lazily as `(mana, mana_tick)` in the item
    component. It is recomputed from the game clock when needed. The position in the row, the collected recharge and
    the next allowed fire time are stored in the same component, one small write per shot.
-7. Non-shuffle only. A shuffle staff is a later variant of the same engine.
+7. **Shuffle** staves draw the row in a random order, a new one after every recharge. Within a pass the order stays. A
+   wrap (rule 10) brings the used spells back shuffled as well. Only the seed of the order is saved, so the server and
+   the client's aim preview work it out alike. The screen and HUD don't mark the next spell of a shuffle staff.
 8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
    first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
    spells) before saving.
@@ -268,10 +270,13 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   has cards in it, and those cards are gathered back up. After a card is skipped for mana, the loop that looks for a
   replacement only runs while the deck has cards, so it never triggers a refill itself. Engine: section 3 rule 10,
   self-test cases j and z1 to z9.
+- **Shuffle** (2026-12-28, `order_deck` in `data/scripts/gun/gun.lua`; confirmed from the scripts). The deck is shuffled
+  before a wand's first shot, at every recharge, and whenever a draw refills it in the middle of a shot; every order is
+  equally likely. A wand that doesn't shuffle is put back in slot order at the same moments. Engine: `Loadout.order`.
 - **Recharge is summed over the whole pass:** each spell can add or remove recharge time, and the total is applied when
   the deck runs out. The default extra per drawn spell is 0.
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
-  cast, shuffle flag, spread. Our tiers use the same set (minus shuffle and spells per cast).
+  cast, shuffle flag, spread. Our staves have the same set.
 
 **Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
 place. This is what the engine and item now do (section 3).

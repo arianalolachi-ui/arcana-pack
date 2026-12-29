@@ -2,7 +2,10 @@ package dev.arcana.staves.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.arcana.staves.engine.Loadout;
+import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.engine.WandState;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.registry.ModComponents;
 import io.netty.buffer.ByteBuf;
@@ -12,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * What one staff is, read from and written to its item stack. Use this rather than the tier's stats: a staff can have
@@ -79,6 +83,7 @@ public final class StaffStack {
         } else {
             staff.set(ModComponents.STAFF_STATS, stats);
         }
+        shuffleOnce(staff);
         StaffData data = data(staff);
         int capacity = stats(staff).capacity();
         if (data.spells().size() <= capacity) {
@@ -88,6 +93,28 @@ public final class StaffStack {
         out.removeIf(String::isEmpty);
         setData(staff, data.withSpells(data.spells().subList(0, capacity)));
         return out;
+    }
+
+    /** The staff as the spell engine sees it. */
+    public static Loadout loadout(ItemStack staff) {
+        return new Loadout(stats(staff), Spells.deck(data(staff).spells()));
+    }
+
+    /**
+     * Slot number (0-based) of the spell the next shot draws first, or -1: it has none, or it shuffles, and then what
+     * comes next is a surprise.
+     */
+    public static int nextSlot(ItemStack staff) {
+        Loadout loadout = loadout(staff);
+        int next = loadout.stats().shuffle() ? -1 : loadout.next(data(staff).wandState());
+        return next < 0 ? -1 : data(staff).filledSlots().get(next);
+    }
+
+    /** Shuffles a shuffle staff that has no order yet. Server only: the client is told the result. */
+    public static void shuffleOnce(ItemStack staff) {
+        if (stats(staff).shuffle() && data(staff).seed() == 0L) {
+            setData(staff, data(staff).withSeed(WandState.nextSeed(ThreadLocalRandom.current().nextLong())));
+        }
     }
 
     /** Mana right now. */

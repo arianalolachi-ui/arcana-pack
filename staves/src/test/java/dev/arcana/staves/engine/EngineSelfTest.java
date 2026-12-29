@@ -130,6 +130,85 @@ public final class EngineSelfTest {
                 "stats: speed 1.2 with Speed Up is 2.4, and 1 for the payload");
     }
 
+    /** Ids of what the staff fires, shot by shot, over one pass; the state after it goes into {@code end[0]}. */
+    private static List<String> pass(Loadout staff, WandState from, WandState[] end) {
+        List<String> ids = new ArrayList<>();
+        WandState state = from;
+        for (int guard = 0; guard < 50; guard++) {
+            ShotResult res = Shot.fire(staff, state, 1000, ShotRules.NONE);
+            res.emissions().forEach(e -> ids.add(e.spell().id()));
+            state = res.next();
+            if (res.reloaded()) {
+                break;
+            }
+        }
+        end[0] = state;
+        return ids;
+    }
+
+    /** Shuffle staves (Noita: order_deck shuffles the deck on every recharge, and whenever a draw refills it). */
+    private static void shuffle() {
+        List<SpellDef> row = deck("spark_bolt", "fire_bolt", "arcane_orb", "magic_arrow", "bomb");
+        List<String> ids = row.stream().map(SpellDef::id).toList();
+        Loadout staff = new Loadout(BASE.withShuffle(true), row);
+        WandState[] end = new WandState[1];
+
+        // Every pass casts each spell once, in an order that keeps changing.
+        WandState state = new WandState(0, 0, 42);
+        java.util.Set<List<String>> orders = new java.util.HashSet<>();
+        java.util.Map<String, Integer> first = new java.util.TreeMap<>();
+        boolean onceEach = true;
+        for (int i = 0; i < 2000; i++) {
+            List<String> cast = pass(staff, state, end);
+            onceEach &= cast.stream().sorted().toList().equals(ids.stream().sorted().toList());
+            orders.add(cast);
+            first.merge(cast.get(0), 1, Integer::sum);
+            state = end[0];
+        }
+        check(onceEach, "shuffle: every pass casts each spell exactly once");
+        check(orders.size() == 120, "shuffle: all 120 orders of five spells turn up, got " + orders.size());
+        check(first.size() == 5 && first.values().stream().allMatch(n -> n > 330 && n < 470),
+                "shuffle: each spell comes first about as often: " + first);
+
+        // The same seed gives the same pass, so the client's aim preview shows what the server will fire.
+        check(pass(staff, new WandState(0, 0, 7), end).equals(pass(staff, new WandState(0, 0, 7), end)),
+                "shuffle: a pass follows from its seed");
+        ShotResult one = Shot.fire(staff, new WandState(0, 0, 7), 1000, ShotRules.NONE);
+        check(one.next().seed() == 7 && one.next().pos() == 1, "shuffle: the order holds until the pass is over");
+        check(staff.next(new WandState(0, 0, 7)) == one.castSlots().get(0),
+                "shuffle: the engine can tell what comes next");
+        check(end[0].seed() != 7 && end[0].seed() != 0 && end[0].pos() == 0, "shuffle: a recharge deals a new order");
+
+        // A staff that doesn't shuffle ignores the seed.
+        Loadout plain = new Loadout(BASE, row);
+        check(pass(plain, new WandState(0, 0, 7), end).equals(ids) && end[0].seed() == 7,
+                "shuffle: without it the row is cast left to right");
+
+        // A modifier that comes up last wraps to a spell of this pass, a random one, and never to itself.
+        Loadout mod = new Loadout(BASE.withShuffle(true), deck("spark_bolt", "fire_bolt", "damage_plus"));
+        java.util.Set<String> wrappedTo = new java.util.TreeSet<>();
+        boolean ok = true;
+        for (long seed = 1; seed <= 200; seed++) {
+            if (!mod.order(new WandState(0, 0, seed)).get(2).equals(2)) {
+                continue; // the modifier isn't last in this pass
+            }
+            WandState at = new WandState(2, 0, seed);
+            ShotResult res = Shot.fire(mod, at, 1000, ShotRules.NONE);
+            ok &= res.emissions().size() == 1 && res.emissions().get(0).mods().damageAdd() == 3.0 && res.reloaded();
+            wrappedTo.add(res.emissions().get(0).spell().id());
+        }
+        check(ok && wrappedTo.equals(java.util.Set.of("spark_bolt", "fire_bolt")),
+                "shuffle: a wrap brings the used spells back shuffled: " + wrappedTo);
+
+        // Skipping for mana and a stale position work as on any staff.
+        ShotResult poor = Shot.fire(new Loadout(BASE.withShuffle(true), deck("arcane_orb", "spark_bolt")),
+                new WandState(0, 0, 3), 10, ShotRules.NONE);
+        check(poor.emissions().size() == 1 && poor.emissions().get(0).spell() == Spells.SPARK_BOLT,
+                "shuffle: what you can't afford is skipped, wherever it comes");
+        ShotResult stale = Shot.fire(staff, new WandState(9, 5, 7), 1000, ShotRules.NONE);
+        check(stale.castSlots().equals(one.castSlots()), "shuffle: a position past the end starts the pass over");
+    }
+
     /** How strong a colour is: its largest channel minus its smallest. */
     private static int spread(int rgb) {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -728,6 +807,7 @@ public final class EngineSelfTest {
         }
 
         staffStats();
+        shuffle();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

@@ -314,7 +314,7 @@ public final class StaffScreen extends Screen {
         stat(g, x, y += 11, "Shuffle", st.shuffle() ? "Yes" : "No");
 
         g.text(font, "Spell row (casts left to right)", rowX, rowY - 12, GREY);
-        int next = nextSlot(data);
+        int next = nextSlot();
         for (int i = 0; i < slots.size(); i++) {
             int sx = rowX + (i % MAX_ROW) * PITCH;
             int sy = rowY + (i / MAX_ROW) * PITCH;
@@ -373,25 +373,10 @@ public final class StaffScreen extends Screen {
         return String.format(Locale.ROOT, "%.2f s", ticks / 20.0);
     }
 
-    /** The slot the next pull fires (the staff's position counts filled slots only), or -1. */
-    private int nextSlot(StaffData data) {
-        if (!slots.equals(padded(data.spells()))) {
-            return -1; // just edited; the server sends the staff back to its first slot
-        }
-        int filled = 0;
-        int first = -1;
-        for (int i = 0; i < slots.size(); i++) {
-            if (!slots.get(i).isEmpty()) {
-                if (first < 0) {
-                    first = i;
-                }
-                if (filled == data.pos()) {
-                    return i;
-                }
-                filled++;
-            }
-        }
-        return first;
+    /** The slot the next pull fires, or -1. */
+    private int nextSlot() {
+        // Just edited: the server hasn't answered yet, and sends the staff back to its first slot.
+        return slots.equals(padded(StaffStack.data(staffStack()).spells())) ? StaffStack.nextSlot(staffStack()) : -1;
     }
 
     private List<String> padded(List<String> saved) {

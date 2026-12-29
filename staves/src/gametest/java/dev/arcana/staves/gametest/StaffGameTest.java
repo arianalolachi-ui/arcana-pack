@@ -67,6 +67,20 @@ public class StaffGameTest {
         t.succeed();
     }
 
+    @GameTest
+    public void aShuffleStaffIsShuffledAndRemembersItsOrder(GameTestHelper t) {
+        ItemStack staff = staff(StaffTier.CELESTIAL, "spark_bolt", "", "fire_bolt", "arcane_orb");
+        t.assertValueEqual(StaffStack.nextSlot(staff), 0, "next slot of a staff that doesn't shuffle");
+        StaffStack.setStats(staff, StaffTier.CELESTIAL.stats().withShuffle(true));
+        t.assertTrue(StaffStack.data(staff).seed() != 0L, "it has an order");
+        t.assertValueEqual(StaffStack.nextSlot(staff), -1, "it doesn't tell what comes next");
+        int first = StaffStack.loadout(staff).next(StaffStack.data(staff).wandState());
+        ItemStack loaded = saveAndLoad(t, staff);
+        t.assertTrue(CastManager.tryFire(player(t, loaded), loaded), "it fires");
+        t.assertValueEqual(StaffStack.data(loaded).castSlots(), List.of(first), "the spell its order said, after saving");
+        t.succeed();
+    }
+
     // --- Helpers ---
 
     static ItemStack staff(StaffTier tier, String... spells) {

@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * The held staff's bars, top right like a Noita wand: mana, then the wait (cast delay, or recharge after the last
  * spell), then the slot row: the spells of the shot in progress glow gold, the next spell to fire has a dotted
- * outline.
+ * outline (not on a shuffle staff, where it is a surprise).
  *
  * <p>Everything comes from the staff's synced item component. Mana is worked out on the client from
  * {@code (mana, mana_tick)} and the game clock (plus the frame's partial tick), so the bar fills smoothly with no
@@ -96,7 +96,7 @@ public final class StaffHud {
         // Slot row: the shot in progress highlighted, the next spell dotted
         y += BAR_H + 5;
         List<String> spells = data.spells();
-        int next = nextSlot(data);
+        int next = StaffStack.nextSlot(stack);
         boolean casting = !data.castSlots().isEmpty()
                 && now < Math.max(data.readyTick(), data.swingTick() + CAST_HIGHLIGHT_MIN_TICKS);
         boolean[] cast = castingSlots(data, casting, st.capacity());
@@ -146,35 +146,12 @@ public final class StaffHud {
         if (!casting) {
             return out;
         }
-        int filled = 0;
-        for (int i = 0; i < data.spells().size(); i++) {
-            if (Spells.get(data.spells().get(i)) == null) {
-                continue;
+        List<Integer> slots = data.filledSlots();
+        for (int i : data.castSlots()) {
+            if (i < slots.size()) {
+                out[slots.get(i)] = true;
             }
-            if (data.castSlots().contains(filled)) {
-                out[i] = true;
-            }
-            filled++;
         }
         return out;
-    }
-
-    /** Slot index of the next spell (the staff's position counts filled slots only), or -1 if it has none. */
-    private static int nextSlot(StaffData data) {
-        int filled = 0;
-        int first = -1;
-        for (int i = 0; i < data.spells().size(); i++) {
-            if (Spells.get(data.spells().get(i)) == null) {
-                continue;
-            }
-            if (first < 0) {
-                first = i;
-            }
-            if (filled == data.pos()) {
-                return i;
-            }
-            filled++;
-        }
-        return first;
     }
 }
