@@ -88,7 +88,7 @@ public final class TestBoxes {
             Material m = kind.cell(a, b, c, size, size, depth);
             return m == Material.EARTH ? stone : ModBlocks.state(m.id());
         });
-        sim.keepActive(box);
+        sim.keepActive("test box", box);
         sim.hold(HOLD_TICKS);
         level = in;
         bounds = box;
@@ -109,7 +109,7 @@ public final class TestBoxes {
         if (sim != null) {
             BlockState air = Blocks.AIR.defaultBlockState();
             sim.edit(bounds, (x, y, z, now) -> air);
-            sim.keepActive(null);
+            sim.keepActive("test box", null);
         }
         stop();
         return true;
