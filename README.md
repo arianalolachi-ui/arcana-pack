@@ -72,6 +72,11 @@ staff on the ground glows when you aim at it. Punching is replaced by a **kick**
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
+### Levitation
+
+Hold **jump** to fly, as in Noita. The orange bar under your health is the charge: 3 seconds, refilled in half a second
+on the ground and slowly in the air once you let go. There is no fall damage. Creative keeps Minecraft's own flight.
+
 ### No Minecraft mobs
 
 The `bestiary` mod keeps every Minecraft mob out: monsters, animals, villagers and bosses. **Opening an older world with
@@ -183,6 +188,11 @@ spells of a row firing at the cast delay; the perk altar with its three floating
 tiers in the hand with their crystals and colours, the celestial rings turning, the Vaelen skin with its flowers and
 tassels, also from outside; the aim line; the kick with the leg in first person. Pictures can't show how motion, sound or
 strength feel, so those stay on the list below.
+
+**Levitation, seen in the running game on 2026-12-28** (scenario `levitation`, heights read from the server): 9 blocks up
+after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a second forward; full health after each
+landing; the bar draining, empty and full again; sparks at the feet; no bar in Creative. The server's count has 6
+in-world tests (`:staves:runLoadCheck`). Not tried yet: two players on one server, and a slow connection.
 
 Still unverified (needs a game run):
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row

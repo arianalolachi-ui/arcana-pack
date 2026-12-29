@@ -6,6 +6,7 @@ import dev.arcana.staves.network.SetStaffSpellsPayload;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.staves.rules.Kick;
+import dev.arcana.staves.rules.Levitation;
 import dev.arcana.staves.rules.NoBlockDrops;
 import dev.arcana.staves.rules.NoHandDigging;
 import net.fabricmc.api.ModInitializer;
@@ -35,6 +36,7 @@ public class ArcanaStaves implements ModInitializer {
         NoBlockDrops.init();
         NoHandDigging.init();
         Kick.init();
+        Levitation.init();
         dev.arcana.staves.dev.DevTestStaff.init(); // dev client: a staff with every spell on each join
         LOGGER.info("Arcana: Staves loaded");
     }
