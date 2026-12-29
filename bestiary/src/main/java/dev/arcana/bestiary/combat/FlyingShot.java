@@ -1,6 +1,7 @@
 package dev.arcana.bestiary.combat;
 
 import dev.arcana.bestiary.api.AirShot;
+import dev.arcana.bestiary.engine.DamageType;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyShot.Velocity;
 import dev.arcana.bestiary.engine.Herd;
@@ -110,8 +111,8 @@ final class FlyingShot implements AirShot {
         }
         Vec3 from = pos;
         Vec3 to = pos.add(vel);
-        // What explodes on contact also goes off in water; the rest flies through it.
-        boolean burstsInWater = kind.blast() != null && kind.flight().bounces() == 0;
+        // Fire ends in water; the rest flies through it.
+        boolean burstsInWater = kind.hit().type() == DamageType.FIRE;
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 burstsInWater ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, shooter));
         boolean hitBlock = block.getType() != HitResult.Type.MISS;
@@ -122,7 +123,7 @@ final class FlyingShot implements AirShot {
             if (struck != null) {
                 hit(struck.target);
                 pos = struck.at;
-                finish();
+                finish(struck.target);
                 return true;
             }
         }
@@ -131,7 +132,7 @@ final class FlyingShot implements AirShot {
             double into = -vel.dot(normal);
             if (!kind.bounces(new Velocity(vel.x, vel.y, vel.z), into, bouncesLeft)) {
                 pos = end.add(normal.scale(SURFACE_GAP));
-                finish();
+                finish(null);
                 return true;
             }
             bounce(end, normal, into);
@@ -140,8 +141,8 @@ final class FlyingShot implements AirShot {
             vel = vel.add(0.0, -kind.flight().gravity(), 0.0);
         }
         if (age > kind.flight().lifeTicks()) {
-            if (kind.blast() != null) {
-                explode();
+            if (kind.blast() != null || kind.splash() != null) {
+                finish(null);
             }
             return true;
         }
@@ -199,10 +200,14 @@ final class FlyingShot implements AirShot {
         }
     }
 
-    /** It ran into something. */
-    private void finish() {
+    /** It ran into something, or into {@code struck}. */
+    private void finish(LivingEntity struck) {
         if (kind.blast() != null) {
             explode();
+            return;
+        }
+        if (kind.splash() != null) {
+            Spill.at(level, pos, kind, shooter, struck);
             return;
         }
         level.sendParticles(ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);

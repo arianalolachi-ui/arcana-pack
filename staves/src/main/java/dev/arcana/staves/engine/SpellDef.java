@@ -17,17 +17,28 @@ import java.util.function.UnaryOperator;
  * @param addedTrigger     the trigger an Add Trigger / Add Timer gives the next projectile; NONE for other spells
  * @param maxUses          how often it can be cast until its uses are refilled; {@link #UNLIMITED} for most spells
  * @param staysLimited     a perk that makes limited spells unlimited leaves this one alone (the strongest ones)
+ * @param row              what a spell of kind OTHER does to the staff's row; null for all others. A few
+ *                         modifiers and utility spells have one too
  */
 public record SpellDef(String id, String displayName, SpellKind kind, int manaCost,
                        int castDelayDelta, int rechargeDelta, int draw,
                        UnaryOperator<Mods> modifier, TriggerKind trigger, BoltParams bolt,
                        boolean resetsCastDelay, String description, TriggerKind addedTrigger,
-                       int maxUses, boolean staysLimited) {
+                       int maxUses, boolean staysLimited, RowEffect row) {
 
     /** {@link #maxUses} of a spell that never runs out. */
     public static final int UNLIMITED = -1;
     /** {@link #draw} of a multicast that casts everything still to come in this pass over the row. */
     public static final int DRAW_ALL = Integer.MAX_VALUE;
+
+    /** Any spell that doesn't work on the row. */
+    public SpellDef(String id, String displayName, SpellKind kind, int manaCost, int castDelayDelta, int rechargeDelta,
+                    int draw, UnaryOperator<Mods> modifier, TriggerKind trigger, BoltParams bolt,
+                    boolean resetsCastDelay, String description, TriggerKind addedTrigger, int maxUses,
+                    boolean staysLimited) {
+        this(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw, modifier, trigger, bolt,
+                resetsCastDelay, description, addedTrigger, maxUses, staysLimited, null);
+    }
 
     public static SpellDef bolt(String id, String name, int mana, BoltParams bolt) {
         return new SpellDef(id, name, SpellKind.PROJECTILE, mana, 0, 0, 0, null, TriggerKind.NONE, bolt, false, "",
@@ -77,37 +88,69 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
                 TriggerKind.NONE, UNLIMITED, false);
     }
 
+    /** Works on the staff's row, see {@link RowSpells}. */
+    public static SpellDef row(String id, String name, int mana, RowEffect effect) {
+        return row(id, name, SpellKind.OTHER, mana, effect);
+    }
+
+    /** The same for a spell that counts as another kind. */
+    public static SpellDef row(String id, String name, SpellKind kind, int mana, RowEffect effect) {
+        return new SpellDef(id, name, kind, mana, 0, 0, 0, null, TriggerKind.NONE, null, false, "",
+                TriggerKind.NONE, UNLIMITED, false, effect);
+    }
+
     public SpellDef delays(int castDelayDelta, int rechargeDelta) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited, row);
     }
 
     /** Also changes the modifiers of its shot when played. */
     public SpellDef changes(UnaryOperator<Mods> fn) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                fn, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
+                fn, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited, row);
     }
 
     public SpellDef resetCastDelay() {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, true, description, addedTrigger, maxUses, staysLimited);
+                modifier, trigger, bolt, true, description, addedTrigger, maxUses, staysLimited, row);
+    }
+
+    /** Several projectiles of the next spell, for {@link RowEffect#MORE_OF_NEXT}. */
+    SpellDef count(int n) {
+        return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, n,
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited, row);
     }
 
     public SpellDef desc(String text) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, resetsCastDelay, text, addedTrigger, maxUses, staysLimited);
+                modifier, trigger, bolt, resetsCastDelay, text, addedTrigger, maxUses, staysLimited, row);
     }
 
     /** Can be cast {@code n} times, then it is spent until its uses are refilled. */
     public SpellDef uses(int n) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, n, staysLimited);
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, n, staysLimited, row);
     }
 
     /** Limited even for a caster whose other spells aren't. */
     public SpellDef alwaysLimited() {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, true);
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, true, row);
+    }
+
+    /** The same projectile, flying for {@code ticks}. */
+    public SpellDef lasting(int ticks) {
+        BoltParams b = bolt;
+        return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw, modifier, trigger,
+                new BoltParams(b.speed(), ticks, b.damage(), b.gravity(), b.igniteSeconds(), b.particle(), b.bounces(),
+                        b.explosion(), b.explodeOnExpire(), b.effect(), b.effectPower(), b.blastHurtsCaster(), b.flight(),
+                        b.area(), b.shards()), resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
+    }
+
+    /** Listed and counted as another kind: a field that stays where it's cast is an AREA, a helper cast a UTILITY. */
+    public SpellDef as(SpellKind other) {
+        return new SpellDef(id, displayName, other, manaCost, castDelayDelta, rechargeDelta, draw,
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
     }
 
     public boolean limited() {

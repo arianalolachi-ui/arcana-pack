@@ -1,0 +1,97 @@
+# The fifth batch: lanterns, crates and what was left of the earlier groups, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 -5
+wait 5
+cmd staff set 1 festival_comet
+wait 25
+key use 1
+wait 24
+shot 01_festival_comet
+wait 30
+look 0 -5
+wait 5
+cmd staff set 1 skittering_swarm
+wait 25
+key use 1
+wait 20
+shot 02_skittering_swarm
+wait 60
+look 0 -5
+wait 5
+cmd staff set 1 lashing_vine
+wait 25
+key use 1
+wait 5
+shot 03_lashing_vine
+wait 20
+look 0 -5
+wait 5
+cmd staff set 1 beam_lantern
+wait 25
+key use 1
+wait 12
+shot 04_beam_lantern
+wait 30
+look 0 -5
+wait 5
+cmd staff set 1 cross_lantern
+wait 25
+key use 1
+wait 12
+shot 05_cross_lantern
+wait 30
+look 0 -5
+wait 5
+cmd staff set 1 burrower
+wait 25
+key use 1
+wait 10
+shot 06_burrower
+wait 50
+look 0 15
+wait 5
+cmd staff set 1 powder_crate
+wait 25
+key use 1
+wait 40
+shot 07_powder_crate
+wait 10
+look 0 15
+wait 5
+cmd staff set 1 fire_keg
+wait 25
+key use 1
+wait 40
+shot 08_fire_keg
+wait 10
+look 0 15
+wait 5
+cmd staff set 1 plain_burst
+wait 25
+key use 1
+wait 3
+shot 09_plain_burst
+wait 60
+look 0 -5
+wait 5
+cmd staff set 1 great_hungry_void
+wait 25
+key use 1
+wait 20
+shot 10_great_hungry_void
+wait 170
+look 0 -5
+wait 5
+cmd staff set 1 great_overflowing_star
+wait 25
+key use 1
+wait 20
+shot 11_great_overflowing_star
+wait 30

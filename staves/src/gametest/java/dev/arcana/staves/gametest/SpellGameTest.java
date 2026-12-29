@@ -133,6 +133,71 @@ public class SpellGameTest {
         });
     }
 
+    @GameTest(maxTicks = 40)
+    public void fieldsHealLiftAndShockWhoeverIsInside(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        husk.setHealth(4.0f);
+        CastManager.fireFrom(player, husk.position(), AHEAD, Spells.MENDING_FIELD);
+        t.runAfterDelay(14, () -> {
+            float healed = husk.getHealth();
+            t.assertTrue(healed > 7.0f, "health in a mending field: " + healed);
+            CastManager.fireFrom(player, husk.position(), AHEAD, Spells.LIFTING_FIELD);
+            t.runAfterDelay(10, () -> {
+                t.assertTrue(husk.getDeltaMovement().y > 0.05 || husk.getY() > t.absoluteVec(FROM).y - 0.9, "it rises");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 30)
+    public void aFarCastReleasesItsSpellFurtherOn(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        t.setBlock(3, 3, 6, Blocks.STONE);
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, Spells.FAR_CAST);
+        t.runAfterDelay(3, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 0, "it is over at once, wall or not");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void looseEarthFalls(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        t.setBlock(3, 5, 4, Blocks.STONE);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.2, 4.5)), new Vec3(0.0, 1.0, 0.0), Spells.LOOSE_EARTH);
+        t.runAfterDelay(12, () -> {
+            t.assertBlockPresent(Blocks.AIR, 3, 5, 4);
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aBlastSetsOffACrate(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.0)), new Vec3(0.0, -1.0, 0.0), Spells.POWDER_CRATE);
+        t.runAfterDelay(25, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "crates");
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(4.5, 3.0, 5.0)), AHEAD, Spells.PLAIN_BURST);
+            t.runAfterDelay(12, () -> {
+                t.assertValueEqual(CastManager.countOf(player), 0, "crates after a blast");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aLanternsRayGoesWhereItWasAimed(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.BEAM_LANTERN);
+        t.runAfterDelay(12, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the ray reaches the husk ahead");
+            leave(t, player);
+        });
+    }
+
     /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */
     @GameTest
     public void modifiersAddToASpellsOwnFlight(GameTestHelper t) {

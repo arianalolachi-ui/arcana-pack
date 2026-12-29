@@ -16,7 +16,8 @@ final class SpellListSelfTest {
             "great_comet", "great_fire_bolt", "vast_fire_bolt", "ember_drop", "rising_flame", "ember_flask",
             "hallowed_bomb", "cataclysm", "held_light", "dawn_lance",
             "blazing_ball", "rime_ball", "storm_ball", "thunder_strike", "loose_lightning", "grave_mark",
-            "great_grave_mark");
+            "great_grave_mark", "plain_burst", "pale_burst", "flame_burst", "thunder_burst",
+            "festival_comet", "seeking_comet", "powder_crate", "great_powder_crate", "fire_keg");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
@@ -33,7 +34,8 @@ final class SpellListSelfTest {
             boolean ok = d.manaCost() >= 0 && b.speed() >= 0 && b.speed() <= 3.5 && b.lifetimeTicks() > 0
                     && b.flight().count() >= 1 && b.flight().count() <= 8 && b.flight().accel() > 0.5
                     && b.explosion() <= 7.0 && trigger == d.draw() > 0
-                    && trigger == d.displayName().contains(" with ");
+                    && (trigger || !d.displayName().contains(" with "))
+                    && (d.kind() != SpellKind.PROJECTILE || trigger == d.displayName().contains(" with "));
             if (!ok) {
                 wrong.add(d.id());
             }
@@ -54,6 +56,14 @@ final class SpellListSelfTest {
                     && pair[0].modifier() == pair[1].modifier() && pair[1].manaCost() > pair[0].manaCost()
                     && pair[0].trigger() == TriggerKind.NONE, "list: " + pair[1].id() + " is its plain spell plus a trigger");
         }
+
+        // What a field sends out it needs to have, and a field that ends must not burst into the same again.
+        check.accept(bolts.stream().allMatch(d -> !d.bolt().area().sends() || d.bolt().shards() != null),
+                "list: what sends out shards has some");
+        check.accept(bolts.stream().filter(d -> d.kind() == SpellKind.AREA).allMatch(d -> d.bolt().speed() == 0),
+                "list: static projectiles stand still");
+        check.accept(Spells.FARTHER_CAST.bolt().lifetimeTicks() == 10
+                && Spells.FARTHER_CAST.bolt().flight().equals(Spells.FAR_CAST.bolt().flight()), "list: farther, same flight");
 
         // Only what lies on the ground can wait there or be kicked, and what waits says so in one place.
         List<String> restless = bolts.stream().filter(d -> d.bolt().area().waits() && !d.bolt().flight().rests())

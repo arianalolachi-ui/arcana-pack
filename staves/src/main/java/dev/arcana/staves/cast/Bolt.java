@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -67,6 +69,9 @@ final class Bolt implements AirBolt {
     private static final int REST_CHECK = 3;
     /** Ticks until a thing that waits for visitors is armed. */
     private static final int ARMING = 40;
+    /** Widest area whose edge is shown. */
+    private static final double DRAWN_RADIUS = 6.0;
+    private static final int CRUMBLE_MAX = 48;
     /** How long a bolt that can hit its own caster still spares them, so that it can get away from the staff. */
     private static final int CASTER_SAFE_TICKS = 6;
 
@@ -194,16 +199,22 @@ final class Bolt implements AirBolt {
             if (params.area().eats() > 0) {
                 dig(caster, pos.add(vel), params.area().eats(), false);
             }
-            if (params.area().kind() == Area.Kind.EMIT) {
-                emit(spawned);
-            } else {
-                Areas.act(level, this, pos, params.area());
+            switch (params.area().kind()) {
+                case EMIT -> emit(spawned);
+                case BLASTS -> barrage(caster, spawned);
+                case RAIN -> rain(caster, spawned);
+                default -> Areas.act(level, this, caster, pos, params.area(), mods.harmless() ? 0.0 : mods.damageMult());
             }
+        }
+        if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
+            shell(pos, params.area().radius(), 14);
+        } else if (params.area().eats() >= 1.0 && params.flight().ghost()) {
+            shell(pos, params.area().eats(), 8);
         }
         if (resting) {
             if (age % REST_CHECK == 0) {
                 resting = supported();
-                trail(pos, pos);
+                lie();
             }
             return --ticksLeft <= 0 && expire(caster, spawned);
         }
@@ -294,10 +305,17 @@ final class Bolt implements AirBolt {
         if (params.effect() == BoltParams.Effect.DETONATE) {
             CastManager.setOff(level, pos, params.effectPower(), casterId);
         }
-        if (params.shards() != null && params.explosion() <= 0 && params.area().kind() != Area.Kind.EMIT) {
+        if (params.shards() != null && params.explosion() <= 0 && !params.area().sends()) {
             scatter(pos, spawned);
         }
         moveCaster(caster, pos);
+        if (params.effect() == BoltParams.Effect.SEEK) {
+            List<LivingEntity> foes = Areas.inside(level, pos, params.effectPower()).stream()
+                    .filter(e -> e != caster && canHit(e)).toList();
+            if (!foes.isEmpty()) {
+                pos = foes.get(ThreadLocalRandom.current().nextInt(foes.size())).getBoundingBox().getCenter();
+            }
+        }
         if (trigger == TriggerKind.TIMER || trigger == TriggerKind.EXPIRE) {
             firePayload(caster, pos, spawned);
         }
@@ -309,11 +327,14 @@ final class Bolt implements AirBolt {
         impact(at);
         if (explosion > 0) {
             explode(caster, at, spawned);
-        } else if (params.shards() != null && params.area().kind() != Area.Kind.EMIT) {
+        } else if (params.shards() != null && !params.area().sends()) {
             scatter(at, spawned);
         }
         if (params.effect() == BoltParams.Effect.DIG && block != null) {
             dig(caster, block.getLocation().add(vel.normalize().scale(0.3)), Math.max(0.5, params.effectPower()), true);
+        }
+        if (params.effect() == BoltParams.Effect.CRUMBLE && block != null) {
+            crumble(caster, block.getLocation());
         }
         moveCaster(caster, at);
         firePayload(caster, at, spawned);
@@ -371,6 +392,10 @@ final class Bolt implements AirBolt {
             level.sendParticles(look.trail(), McUtil.x(pos), McUtil.y(pos), McUtil.z(pos),
                     3, 0.05, 0.05, 0.05, 0.02);
         }
+    }
+
+    boolean isNear(Level where, Vec3 at, double range) {
+        return where == level && pos.distanceToSqr(at) <= range * range;
     }
 
     boolean castBy(Entity who) {
@@ -530,13 +555,44 @@ final class Bolt implements AirBolt {
         }
     }
 
-    /** Sends its shards out sideways, evenly round, each turn a little further round than the last. */
+    /** Sends its shards out evenly round, from where it was aimed; each turn a little further round, if it turns. */
     private void emit(List<Bolt> spawned) {
         int n = params.shards().count();
         for (int i = 0; i < n; i++) {
             double turn = Math.toRadians(params.area().power() * age / params.area().every() + 360.0 * i / n);
-            shard(pos, new Vec3(Math.cos(turn), 0.0, Math.sin(turn)), spawned);
+            Vec3 way = heading.normalize();
+            way = new Vec3(way.x * Math.cos(turn) - way.z * Math.sin(turn), params.area().power() == 0.0 ? way.y : 0.0,
+                    way.x * Math.sin(turn) + way.z * Math.cos(turn));
+            shard(pos, way.lengthSqr() < 1.0e-6 ? new Vec3(Math.cos(turn), 0.0, Math.sin(turn)) : way.normalize(), spawned);
         }
+    }
+
+    private Vec3 randomSpot(double radius) {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        return pos.add(r.nextDouble(-radius, radius), r.nextDouble(-radius, radius), r.nextDouble(-radius, radius));
+    }
+
+    private void barrage(Entity caster, List<Bolt> spawned) {
+        double radius = params.area().radius();
+        Vec3 at = randomSpot(radius);
+        if (ThreadLocalRandom.current().nextInt(5) == 0) {
+            at = Areas.inside(level, pos, radius).stream().filter(e -> e != caster && canHit(e)).findAny()
+                    .map(e -> e.getBoundingBox().getCenter()).orElse(at);
+        }
+        shard(at, Vec3.ZERO, spawned);
+    }
+
+    /** From as high as there is room above a random spot. */
+    private void rain(Entity caster, List<Bolt> spawned) {
+        Vec3 spot = randomSpot(params.area().radius());
+        spot = new Vec3(spot.x, pos.y, spot.z);
+        BlockHitResult roof = level.clip(new ClipContext(spot, spot.add(0.0, params.area().power(), 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        Vec3 from = roof.getLocation().subtract(0.0, 0.3, 0.0);
+        if (params.area().radius() <= DRAWN_RADIUS) {
+            level.sendParticles(look.trail(), from.x, from.y, from.z, 10, 1.2, 0.2, 1.2, 0.01); // the cloud itself
+        }
+        shard(from, new Vec3(0.0, -1.0, 0.0), spawned);
     }
 
     private void shard(Vec3 at, Vec3 way, List<Bolt> spawned) {
@@ -593,6 +649,13 @@ final class Bolt implements AirBolt {
         return true;
     }
 
+    void gather(ServerLevel where, Vec3 at, double radius) {
+        if (where == level && !params.flight().ghost() && pos.distanceToSqr(at) <= radius * radius) {
+            pos = at;
+            resting = false;
+        }
+    }
+
     /** Bent by a pull or a push nearby. */
     void drag(ServerLevel where, Vec3 at, double radius, double strength) {
         if (where == level && !resting && !params.flight().ghost()) {
@@ -620,6 +683,29 @@ final class Bolt implements AirBolt {
                     }
                     if (level.destroyBlock(bp, drops, caster)) {
                         broken++;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Soft ground within reach comes loose, lowest first, as falling blocks. */
+    private void crumble(Entity caster, Vec3 at) {
+        double r = params.effectPower();
+        int span = (int) Math.ceil(r);
+        BlockPos centre = BlockPos.containing(at);
+        int loosened = 0;
+        for (int dy = -span; dy <= span; dy++) {
+            for (int dx = -span; dx <= span; dx++) {
+                for (int dz = -span; dz <= span && loosened < CRUMBLE_MAX; dz++) {
+                    BlockPos bp = centre.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(bp);
+                    float hard = state.getDestroySpeed(level, bp);
+                    if (Vec3.atCenterOf(bp).distanceTo(at) <= r && !state.isAir() && !state.hasBlockEntity() && hard >= 0
+                            && hard <= DIG_HARDNESS && state.getFluidState().isEmpty() && level.mayInteract(caster, bp)
+                            && FallingBlock.isFree(level.getBlockState(bp.below()))) {
+                        FallingBlockEntity.fall(level, bp, state);
+                        loosened++;
                     }
                 }
             }
@@ -730,6 +816,17 @@ final class Bolt implements AirBolt {
             if (accent != null && i % 2 == 0) {
                 level.sendParticles(accent, McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.08, 0.08, 0.08, 0.06);
             }
+        }
+    }
+
+    /** A thing at rest: a small upright heap of its light, so that it can be seen on the ground. */
+    private void lie() {
+        for (int i = 0; i < 4; i++) {
+            level.sendParticles(look.trail(), pos.x, pos.y + 0.05 + i * 0.13, pos.z, 1, 0.05 * (3 - i), 0.02, 0.05 * (3 - i),
+                    0.0);
+        }
+        if (look.accent() != null && age % (REST_CHECK * 3) == 0) {
+            level.sendParticles(look.accent(), pos.x, pos.y + 0.5, pos.z, 2, 0.15, 0.1, 0.15, 0.01);
         }
     }
 

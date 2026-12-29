@@ -21,10 +21,31 @@ public record Area(Kind kind, double radius, int every, double power, double eat
         /** The same, away from it. */
         PUSH,
         /** Sends out its {@link Shards} each turn, {@code power} degrees further round than the turn before. */
-        EMIT
+        EMIT,
+        /** Chills foes for {@code power} ticks. */
+        FREEZE,
+        /** Heals everyone by {@code power}. */
+        HEAL,
+        /** Hurts everyone by {@code power}, its caster too. */
+        SHOCK,
+        /** Lifts everyone, at {@code power} blocks a tick faster each turn. */
+        LIFT,
+        /** Throws everyone to a random free place up to {@code power} blocks away. */
+        WARP,
+        /** Puts everything loose or alive, bolts too, in its middle. */
+        GATHER,
+        /** Its {@link Shards} go off at random places within its radius, now and then right at a foe. */
+        BLASTS,
+        /** Its {@link Shards} fall from up to {@code power} blocks above it, or from the ceiling. */
+        RAIN
     }
 
     public static final Area NONE = new Area(Kind.NONE, 0.0, 1, 0.0, 0.0);
+
+    /** Whether its shards are what it sends out as it lives, rather than what it bursts into. */
+    public boolean sends() {
+        return kind == Kind.EMIT || kind == Kind.BLASTS || kind == Kind.RAIN;
+    }
 
     /** Whether it waits to be set off, rather than going off by itself when its time is up. */
     public boolean waits() {

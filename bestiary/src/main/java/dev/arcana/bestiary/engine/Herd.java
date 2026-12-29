@@ -12,7 +12,15 @@ public enum Herd {
     /** Sappers and Scattergunners: they can't stand the dead, who don't mind them. */
     RAIDERS,
     /** Cinder Adepts. */
-    CASTERS;
+    CASTERS,
+    /** Blight and Caustic Bloats. */
+    BLOATS,
+    /** Gnawers: they go for anything small that flies. */
+    RODENTS,
+    /** Duskwings. */
+    BATS,
+    /** Cinderflies. */
+    FLIES;
 
     /** A herd attacks whom it likes less than this. */
     private static final int HOSTILE = 25;
@@ -24,11 +32,16 @@ public enum Herd {
         if (this == other) {
             return 100;
         }
-        if (this == RAIDERS && other == DEAD) {
+        boolean hunts = switch (this) {
+            case RAIDERS -> other == DEAD || other == RODENTS;
+            case RODENTS -> other == BATS || other == FLIES;
+            default -> false;
+        };
+        if (hunts) {
             return 10;
         }
-        if (this == DEAD && other == RAIDERS) {
-            return 40;
+        if (other == RAIDERS && (this == DEAD || this == RODENTS)) {
+            return 40; // they know who hunts them
         }
         return this == VERMIN || other == VERMIN ? 60 : 80;
     }
