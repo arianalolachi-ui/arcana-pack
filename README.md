@@ -34,7 +34,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 2. Versions in `gradle.properties` match the `26.4` branch of FabricMC/fabric-example-mod (checked 2026-12-12):
    Loom `1.19-SNAPSHOT`, Loader `0.20.1`, Fabric API `0.169.3+26.4`, Gradle 9.8.2. To play a built jar in your own
    game, it needs Minecraft 26.4 and Fabric API 0.169.3+26.4 in its mods folder.
-3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 78 checks, 0 failures`.
+3. Run the engine self-test (no Minecraft needed). Expected: `engine self-test: 291 checks, 0 failures` or more.
    ```
    javac -d /tmp/arcana-out staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/test/java/dev/arcana/staves/engine/EngineSelfTest.java
    java -cp /tmp/arcana-out dev.arcana.staves.engine.EngineSelfTest
@@ -52,7 +52,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
    ```
    Tap right-click: one shot per tap, the staff moves to the next spell. Hold right-click: it keeps firing, one shot per
    cast delay, then recharges after the last spell. Also try `/staff info` (shows the next slot), `/staff reset`,
-   `/staff spells`.
+   `/staff spells`. `/staff find 3` gives a random staff as found at depth 3 (1 to 7).
 6. Check the **hold pose** and the **animated gem** in hand, in the inventory and on the ground.
 
 ### Staff screen and cast swing
@@ -201,6 +201,9 @@ On 2026-12-28 the game check's pictures (`gamecheck/scenarios/swing.txt`, `wand_
 line ends on the crystal for all five tiers and the Vaelen skin, in first and third person, and with the Vaelen skin also
 left-handed and from the front (`docs/swing-line.jpg`; a second player watching was not tried); and shuffle, always-cast
 spells and use counts in the staff screen and the HUD.
+The same day `found_staffs.txt` showed staffs from the generator (`/staff find`): their stats, spells and always-cast
+spells in the screen and the HUD, the purple name of rare ones, one shot of each, and a second one going into the
+inventory. The engine self-test has 291 checks, `:staves:runLoadCheck` 31 in-world tests.
 
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
@@ -289,8 +292,6 @@ Still unverified (needs a game run):
 - Refused pulls: pressing right-click while the staff waits (cast delay or recharge), or a pull where every spell
   is skipped for lack of mana, shows a red reason line where the mana line goes and plays a quiet click for that
   player only; staves no longer dip out of view on each right-click (client mixin `HandsItemUsedMixin`)
-- The staff HUD (top right while holding a staff: mana bar, cast-delay/recharge bar, slot row with the next spell
-  outlined): it builds, but has not been seen in game or checked against `/staff info`
 - The hold pose (the "display" transforms were copied from memory of vanilla's handheld model)
 - The `select` / `custom_model_data` item-definition format used for skins (written by `generate_assets.py`)
 - Runtime behaviour: bolts, the `/staff` commands

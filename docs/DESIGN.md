@@ -97,6 +97,26 @@ spells that no longer fit and returns them.
 
 `/staff stat <stat> <value>` changes one number of the staff in your hand, `/staff stat default` goes back to the tier's.
 
+### Staffs found in the world
+
+`engine/StaffGenerator` makes them from a seed and a depth level (1 to 7), Noita's way (section 9) with our own numbers.
+The same seed and level give the same staff. In the game: `StaffStack.found(seed, level, inOrder)`; to try one,
+`/staff find <level> [ordered | seed <number>]` or the K menu. Shops and cave pedestals of the descent use it.
+
+1. **Budget:** the level gives points, a little luck included. One staff in twenty is **rare**: far more points, a
+   purple name, and always a spell it casts with every shot. Others have such a spell now and then.
+2. **Spending:** recharge, cast delay and spread first, in a random order; then slots; then casting in order and several
+   spells per cast, again in a random order. A poor value gives points back, a good one costs them, and nothing is
+   bought that can't be paid. What is left goes into more slots. So staffs of one depth are good at different things.
+3. **Shuffle:** most staffs shuffle at the top, under half deep down. Casting in order costs more the more slots
+   there are, and big staffs can't buy it. Some come in order for free, more often deeper; a shop can ask for that.
+4. **Mana** isn't bought. It grows with the level; some staffs are slow chargers (big pool, slow), some fast ones.
+5. **Spells:** half to all of the slots but one. Half of the staffs are put together with a plan (perhaps a multicast,
+   mostly a modifier, then one kind of projectile), the others at random. The last spell is always a projectile the
+   staff has the mana for, so none comes useless; that guarantee is ours. Which spells turn up how deep:
+   `engine/SpellDepth`, from what a spell is worth, so new spells need no entry. Shop prices use the same worth.
+6. **Look:** the tier whose stats are closest. Noita picks its wand pictures by the stats too.
+
 ### Tiers (placeholders, not Noita values)
 
 | Tier | Slots | Mana | Regen/s | Cast delay | Recharge | Spread |
@@ -356,8 +376,8 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
-- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
-  are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Staffs** come from the staves mod's generator (section 3) by depth.
+- **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
   dimension needs more height for them), and enemies dropping staffs.
 - **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
@@ -445,7 +465,21 @@ place. This is what the engine and item now do (section 3).
   to a small range, and unshuffled wands pay a lot for each slot. **Check against our tiers:** our five fixed tiers
   improve every stat at once, which is fine for Phase 1 test staves; their mana-to-charge ratio (about 4 to 5 seconds
   to refill) is in the same range as Noita's. For staves found in the world (Phase 3), use the budget idea, with our
-  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants.
+  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants. **Done
+  2026-12-28:** section 3, "Staffs found in the world".
+- [x] **The rest of the wand generator (2026-12-28, `generate_gun`, `get_gun_data`, `apply_random_variable` and
+  `wand_add_random_cards` in `gun_procedural.lua`; confirmed from the scripts).** Recharge, cast delay, spread and speed
+  are settled first in a random order, then slots, then shuffle and spells per cast; each is limited by what the budget
+  still allows, and speed is free. Leftover points become slots, at twice the price if the wand doesn't shuffle. A wand
+  with a very long recharge gets more spells per cast. The chance to be unshuffled for free grows with the level. A few
+  are rare: much more budget, always a permanently attached spell, and a light in the world. Attached spells are mostly
+  modifiers. Half of the wands get a planned row (multicast, modifier, one projectile repeated), the rest a random mix
+  whose projectile changes more often deeper down. Which spells come at which level is listed spell by spell. A second
+  script (`gun_procedural_better.lua`) has tighter ranges for some places; we have no counterpart. Not built: the light
+  of rare ones (ours have the purple name).
+- [x] **Starting wands (2026-12-28, `starting_wand.lua`, `starting_bomb_wand.lua`; confirmed from the scripts).** A run
+  starts with two: a small unshuffled one with a few of one plain projectile and slightly random stats, and one with a
+  single slot holding a bomb. Not built yet: the descent starts with what you carry.
 - [ ] Exact starting and regeneration numbers for each wand level (we use placeholder tiers; see the budget note
   above for the approach).
 - [x] **Biome order (read from the game's biome map, 2026-12-10, `noita-reference` skill: `noita_query.py biomes`).**
