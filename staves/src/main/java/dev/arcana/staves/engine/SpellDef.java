@@ -26,6 +26,8 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
 
     /** {@link #maxUses} of a spell that never runs out. */
     public static final int UNLIMITED = -1;
+    /** {@link #draw} of a multicast that casts everything still to come in this pass over the row. */
+    public static final int DRAW_ALL = Integer.MAX_VALUE;
 
     public static SpellDef bolt(String id, String name, int mana, BoltParams bolt) {
         return new SpellDef(id, name, SpellKind.PROJECTILE, mana, 0, 0, 0, null, TriggerKind.NONE, bolt, false, "",

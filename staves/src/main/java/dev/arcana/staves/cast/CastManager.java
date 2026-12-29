@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -97,10 +98,16 @@ public final class CastManager {
         Vec3 origin = StaffGeometry.castOrigin(player);
         Vec3 aim = StaffGeometry.aimFrom(player, origin);
         List<Bolt> fresh = new ArrayList<>();
-        for (Emission e : result.emissions()) {
-            Bolt.spawn(level, player, origin, aim, e, stats.spreadDeg(), fresh);
+        List<Emission> shot = result.emissions();
+        for (int i = 0; i < shot.size(); i++) {
+            Bolt.spawn(level, player, origin, Aim.of(aim, shot, i), shot.get(i), stats.spreadDeg(), fresh);
         }
         BOLTS.addAll(fresh);
+        double recoil = shot.getFirst().mods().recoil(); // the same for the whole shot
+        if (recoil != 0) {
+            player.setDeltaMovement(player.getDeltaMovement().add(aim.normalize().scale(-recoil)));
+            player.connection.send(new ClientboundSetEntityMotionPacket(player)); // their own client moves them
+        }
         CasterRules.fired(player, result.emissions(), aim);
 
         // One cast sound per spell family in the shot (a multicast of three sparks zaps once).

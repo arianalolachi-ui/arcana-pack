@@ -127,6 +127,9 @@ Recipes are decided later; higher tiers need rarer materials.
 | double_spell | multicast | 2 | +2 delay, draws 2 |
 | triple_spell | multicast | 5 | +4 delay, draws 3 |
 
+The later spells are in `engine/Spells.java` only, each with its numbers and a line of text; section 10 says where they
+come from and what is still missing.
+
 Later kinds already in the engine's enum: area effects, utility, summoning.
 
 ## 3a. Engine and Minecraft glue
@@ -482,6 +485,26 @@ place. This is what the engine and item now do (section 3).
     still needs an in-game test.
   - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
     in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- **Modifiers and multicasts: the list (2026-12-28, `gun_actions.lua` and `scripts/projectiles/`; numbers and names are
+  ours).** Noita has 160 modifiers and 14 multicasts; many of the rest of the row spells below are typed "other".
+  - *Batch 1, done:* eight at once, the whole rest of the row (30 uses), a wide scatter of four; six formations; wild
+    spread, shorter recharge, longer, shorter and almost no lifetime, gravity down and up, slowing down, light and fast,
+    knockback, recoil, more damage that can hit its caster, no damage, no bounce, no blast, a small dense blast.
+    Formations: Noita sets the angle after drawing, so the outer of two decides; how the engine spreads the shots over
+    the angle is inferred from the spells' names and icons. Its shapes lie in the 2D plane; ours lie level, to your left
+    and right (`cast/Aim`).
+  - *Next, paths and homing:* weaving, jittering, back and forth, wall-avoiding, hovering, turning down or up, level,
+    locked to eighths, circling, spiralling, blinking through walls, orbiting the caster; homing kinds: away from foes,
+    short but strong, aim once at launch, speeding up, back to the caster, along your aim; trigger on expiry.
+  - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
+    copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
+    projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
+    damage.
+  - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
+    copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
+  - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
+    freeze, charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
+  - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
   - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in

@@ -289,10 +289,81 @@ public final class EngineSelfTest {
         return Shot.fire(staff, from, 100, ShotRules.NONE);
     }
 
+    private static ShotResult shot(String... ids) {
+        return Shot.fire(BASE, deck(ids), WandState.START, 1000);
+    }
+
+    private static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    /** Big multicasts and formations (Noita: BURST_8, BURST_X and the *_SHAPE spells). */
+    private static void formations() {
+        check(near(Formation.angle(180, 0, 2), 0) && near(Formation.angle(180, 1, 2), 180),
+                "formation: one ahead, one behind");
+        check(near(Formation.angle(45, 0, 2), -45) && near(Formation.angle(45, 1, 2), 45), "formation: a fork");
+        check(near(Formation.angle(90, 0, 3), -90) && near(Formation.angle(90, 1, 3), 0)
+                && near(Formation.angle(90, 2, 3), 90), "formation: ahead and both sides");
+        check(near(Formation.angle(180, 1, 6), 60) && near(Formation.angle(180, 5, 6), 300), "formation: a ring of six");
+        check(Formation.angle(45, 0, 1) == 0 && Formation.angle(0, 1, 3) == 0, "formation: one spell flies straight");
+
+        ShotResult eight = shot("octuple_spell", "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt",
+                "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt");
+        check(eight.emissions().size() == 8 && !eight.reloaded(), "octuple: 8 of 9 sparks");
+        ShotResult all = shot("cast_all", "spark_bolt", "fire_bolt", "spark_bolt");
+        check(all.emissions().size() == 3 && all.reloaded(), "cast all: the whole row");
+        check(shot("cast_all").emissions().isEmpty(), "cast all: nothing after it, nothing cast");
+        // It counts the spells once, so one that draws another takes from the count and the last draw wraps.
+        ShotResult mod = shot("spark_bolt", "cast_all", "damage_plus", "fire_bolt");
+        check(mod.emissions().size() == 1, "cast all: only its own shot, starting at the spark");
+        ShotResult second = Shot.fire(BASE, deck("spark_bolt", "cast_all", "damage_plus", "fire_bolt"), mod.next(), 1000);
+        check(second.emissions().size() == 2 && second.emissions().get(1).spell() == Spells.SPARK_BOLT,
+                "cast all: the modifier's draw makes the second one wrap to the spark");
+
+        ShotResult fork = shot("formation_fork", "spark_bolt", "fire_bolt", "spark_bolt");
+        check(fork.emissions().size() == 2 && fork.emissions().stream().allMatch(e -> e.mods().patternDeg() == 45),
+                "formation: both spells know the shape");
+        // The outer formation decides (Noita sets the shape after drawing).
+        ShotResult nested = shot("formation_back", "formation_trident", "spark_bolt", "spark_bolt", "spark_bolt",
+                "spark_bolt");
+        check(nested.emissions().size() == 4 && nested.emissions().get(0).mods().patternDeg() == 180,
+                "formation: the first of two decides the shape");
+        // In a payload it shapes the payload only.
+        Emission t = shot("spark_bolt_trigger", "formation_ring", "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt",
+                "spark_bolt", "spark_bolt").emissions().get(0);
+        check(t.mods().patternDeg() == 0 && t.payload().size() == 6 && t.payload().get(0).mods().patternDeg() == 180,
+                "formation: a ring as payload");
+    }
+
+    /** Modifiers that only change numbers. */
+    private static void numberModifiers() {
+        check(Mods.NONE.addGravity(1).equals(Mods.NONE.addGravity(1)) && !Mods.NONE.addGravity(1).equals(Mods.NONE)
+                && Mods.NONE.gravityAdd() == 0, "mods: compared by value, never changed in place");
+        Mods m = mods("gravity", "gravity", "anti_gravity", "spark_bolt");
+        check(near(m.gravityAdd(), 0.06), "gravity adds up and anti-gravity takes it off");
+        check(mods("bounce", "no_bounce", "spark_bolt").bounces() == 0
+                && mods("no_bounce", "bounce", "spark_bolt").bounces() == 10
+                && mods("no_bounce", "bounce", "spark_bolt").noOwnBounces(), "no bounce: only a bounce after it counts");
+        check(mods("no_blast", "explosive_projectile", "spark_bolt").blastScale() == 0, "no blast: whatever the order");
+        Mods dense = mods("dense_blast", "bomb");
+        check(near(dense.blastScale(), 0.4) && near(dense.blastDamage(), 2.0) && dense.damageMult() == 1.0,
+                "dense blast: smaller, stronger, and hits stay as they are");
+        check(mods("harmless_shot", "damage_plus", "spark_bolt").harmless(), "hollow shot: more damage doesn't undo it");
+        check(mods("bloodthirst", "spark_bolt").hitsCaster() && mods("recoil", "recoil", "spark_bolt").recoil() == 1.4,
+                "bloodthirst and kickback");
+        check(mods("instant_end", "long_life", "spark_bolt").lifetimeMult() == 0
+                && mods("long_life", "short_life", "spark_bolt").lifetimeAdd() == 16, "lifetime modifiers");
+        check(shot("quick_recharge", "spark_bolt").waitTicks() == 30 - 8, "quick recharge: 8 ticks off");
+        check(shot("quick_recharge", "spark_bolt", "spark_bolt").waitTicks() == 10 - 3, "quick recharge: cast delay too");
+    }
+
+    private static Mods mods(String... ids) {
+        return shot(ids).emissions().get(0).mods();
+    }
+
     /** Spells with limited uses (Noita: uses_remaining in draw_action and move_hand_to_discarded). */
     private static void limitedUses() {
-        check(Spells.BOMB.maxUses() == 4 && Spells.all().stream().filter(SpellDef::limited).toList()
-                .equals(List.of(Spells.BOMB)), "uses: the bomb is the only limited spell so far, with 4");
+        check(Spells.BOMB.maxUses() == 4 && Spells.CAST_ALL.maxUses() == 30, "uses: bomb 4, empty the staff 30");
         SpellDef changed = Spells.BOMB.desc("x").delays(1, 1).changes(m -> m).resetCastDelay();
         check(changed.maxUses() == 4 && Spells.BOMB.alwaysLimited().delays(1, 1).staysLimited(),
                 "uses: changing a spell's other numbers keeps its uses");
@@ -973,6 +1044,8 @@ public final class EngineSelfTest {
         shuffle();
         alwaysCast();
         limitedUses();
+        formations();
+        numberModifiers();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
