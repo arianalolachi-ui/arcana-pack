@@ -1,5 +1,6 @@
 package dev.arcana.staves.registry;
 
+import com.mojang.serialization.Codec;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
@@ -7,6 +8,9 @@ import dev.arcana.staves.engine.StaffStats;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+
+import java.util.List;
 
 public final class ModComponents {
     // Pattern from the Fabric docs for 26.2: persistent(Codec) + networkSynchronized(StreamCodec).
@@ -25,6 +29,15 @@ public final class ModComponents {
             DataComponentType.<StaffStats>builder()
                     .persistent(StaffStack.STATS_CODEC)
                     .networkSynchronized(StaffStack.STATS_STREAM_CODEC)
+                    .build());
+
+    /** Ids of the spells a staff casts with every shot, outside its row. */
+    public static final DataComponentType<List<String>> ALWAYS_CAST = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            ArcanaStaves.id("always_cast"),
+            DataComponentType.<List<String>>builder()
+                    .persistent(Codec.STRING.listOf())
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()))
                     .build());
 
     private ModComponents() {

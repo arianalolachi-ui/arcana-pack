@@ -3,7 +3,6 @@ package dev.arcana.staves.item;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
-import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffTier;
 import net.fabricmc.fabric.api.item.v1.FabricItem;
 import net.minecraft.network.chat.Component;
@@ -43,7 +42,7 @@ public class StaffItem extends Item implements FabricItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         StaffData data = StaffStack.data(stack);
-        if (Spells.deck(data.spells()).isEmpty()) {
+        if (!StaffStack.loadout(stack).canFire()) {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
             }

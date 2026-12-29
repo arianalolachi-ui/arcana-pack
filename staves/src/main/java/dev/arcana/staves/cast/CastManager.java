@@ -71,7 +71,7 @@ public final class CastManager {
             return false;
         }
         Loadout staff = StaffStack.loadout(stack);
-        if (staff.row().isEmpty()) {
+        if (!staff.canFire()) {
             return false;
         }
         StaffStats stats = staff.stats();

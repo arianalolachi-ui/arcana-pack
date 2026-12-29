@@ -81,6 +81,23 @@ public class StaffGameTest {
         t.succeed();
     }
 
+    @GameTest
+    public void alwaysCastSpellsAreSavedAndFireWithEveryShot(GameTestHelper t) {
+        ItemStack staff = staff(StaffTier.MASTER);
+        t.assertFalse(CastManager.tryFire(player(t, staff), staff), "an empty staff doesn't fire");
+        t.assertFalse(StaffStack.addAlwaysCast(staff, "no_such_spell"), "unknown spells are refused");
+        for (int i = 0; i < StaffStack.MAX_ALWAYS_CAST; i++) {
+            t.assertTrue(StaffStack.addAlwaysCast(staff, "spark_bolt"), "always-cast spell " + i);
+        }
+        t.assertFalse(StaffStack.addAlwaysCast(staff, "spark_bolt"), "no more than the maximum");
+        ItemStack loaded = saveAndLoad(t, staff);
+        t.assertValueEqual(StaffStack.alwaysCast(loaded).size(), StaffStack.MAX_ALWAYS_CAST, "after saving");
+        t.assertTrue(CastManager.tryFire(player(t, loaded), loaded), "it fires without a spell in its row");
+        t.assertValueEqual(StaffStack.data(loaded).swings(), 1, "shots that fired something");
+        t.assertValueEqual(StaffStack.data(loaded).mana(), StaffTier.MASTER.stats().manaMax(), "mana after a free shot");
+        t.succeed();
+    }
+
     // --- Helpers ---
 
     static ItemStack staff(StaffTier tier, String... spells) {

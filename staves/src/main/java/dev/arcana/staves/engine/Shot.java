@@ -46,6 +46,12 @@ import java.util.List;
  *       wraps), the staff reloads: the wait is the larger of the cast delay and the recharge time (base
  *       plus collected changes), and the staff is back at the start. The larger-wins rule is an
  *       assumption, see docs/DESIGN.md.</li>
+ *   <li><b>Always cast.</b> A staff's always-cast spells ({@link Loadout#alwaysCast}) are played at the start of every
+ *       shot and belong to it: a modifier among them changes the whole shot, a projectile is fired along with it, and
+ *       their delays and recharge changes count. They cost no mana (one that gives mana does give it) and never run
+ *       out. While they play, whatever draws a single spell draws nothing, so an always-cast modifier doesn't take
+ *       a spell of its own and an always-cast trigger has no payload; a multicast does draw its several spells. A staff
+ *       with nothing else recharges after every shot.</li>
  *   <li>The caster can bring {@link ShotRules} of their own (perks): values every shot and payload starts from, and
  *       changes made each time a projectile is played (not when an Add Trigger fires one).</li>
  * </ul>
@@ -72,6 +78,10 @@ public final class Shot {
     private int rechargeAcc;
     private int fizzles;
     private ShotRules rules = ShotRules.NONE;
+    /** The spell played last, in the row or not: what a caster's rules repeat. */
+    private SpellDef last;
+    /** True while the staff's always-cast spells play. */
+    private boolean always;
     /** Slots that did something in this shot, in order (payloads and modifiers included, skipped spells not). */
     private final List<Integer> played = new ArrayList<>();
 
@@ -119,7 +129,7 @@ public final class Shot {
     /** @param rules what the caster changes about the shot, whatever staff they hold (their perks) */
     public static ShotResult fire(Loadout staff, WandState state, double mana, ShotRules rules) {
         WandState start = new WandState(0, 0, state.seed());
-        if (staff.row().isEmpty()) {
+        if (!staff.canFire()) {
             return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of());
         }
         StaffStats stats = staff.stats();
@@ -133,6 +143,9 @@ public final class Shot {
         // The staff's own cast delay, spread (the glue adds it) and speed belong to the shot itself, not to payloads.
         State root = new State(rules.start().scaleSpeed(stats.speedMult()));
         root.castDelay = stats.castDelayTicks();
+        shot.always = true;
+        staff.alwaysCast().forEach(s -> shot.playAlways(s, root));
+        shot.always = false;
         shot.draw(stats.spellsPerCast(), false, root);
 
         int delay = Math.max(0, root.castDelay);
@@ -156,6 +169,9 @@ public final class Shot {
      * following ones are tried in its place. {@code canWrap} is false only for the shot's own draw.
      */
     private void draw(int n, boolean canWrap, State st) {
+        if (always && n == 1) {
+            return;
+        }
         for (int i = 0; i < n; i++) {
             if (!drawOne(canWrap, st)) {
                 while (!drawPile.isEmpty() && !drawOne(canWrap, st)) {
@@ -192,11 +208,22 @@ public final class Shot {
             return false;
         }
         played.add(slot);
+        playCard(s, st);
+        return true;
+    }
+
+    /** A spell that belongs to the staff: free, but one that gives mana still does. */
+    private void playAlways(SpellDef s, State st) {
+        mana += Math.max(0, s.manaCost()); // play() takes it off again
+        playCard(s, st);
+    }
+
+    private void playCard(SpellDef s, State st) {
+        last = s;
         play(s, st);
         if (s.bolt() != null) {
             applyRules(st);
         }
-        return true;
     }
 
     /** What the caster's {@link ShotRules} do each time a projectile is played. */
@@ -206,7 +233,6 @@ public final class Shot {
         for (int i = 0; i < rules.repeats(); i++) {
             // The last spell played, once more and for free. After a plain projectile that is the projectile; after a
             // trigger it is the last spell of its payload, which then flies from the staff (as in Noita).
-            SpellDef last = row.get(played.getLast());
             mana += last.manaCost(); // play() takes it off again
             play(last, st);
         }

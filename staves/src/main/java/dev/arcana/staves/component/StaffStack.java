@@ -50,6 +50,9 @@ public final class StaffStack {
     /** For an item that isn't a staff. */
     private static final StaffStats NO_STAFF = new StaffStats(1, 1, 0, 0, 0, 0.0);
 
+    /** The most always-cast spells a staff can get (Noita's perk stops at four as well). */
+    public static final int MAX_ALWAYS_CAST = 4;
+
     private StaffStack() {
     }
 
@@ -97,7 +100,31 @@ public final class StaffStack {
 
     /** The staff as the spell engine sees it. */
     public static Loadout loadout(ItemStack staff) {
-        return new Loadout(stats(staff), Spells.deck(data(staff).spells()));
+        return new Loadout(stats(staff), Spells.deck(data(staff).spells()), Spells.deck(alwaysCast(staff)));
+    }
+
+    /** Ids of the spells the staff casts with every shot, outside its row. */
+    public static List<String> alwaysCast(ItemStack staff) {
+        return staff.getOrDefault(ModComponents.ALWAYS_CAST, List.of());
+    }
+
+    public static void setAlwaysCast(ItemStack staff, List<String> spells) {
+        if (spells.isEmpty()) {
+            staff.remove(ModComponents.ALWAYS_CAST);
+        } else {
+            staff.set(ModComponents.ALWAYS_CAST, List.copyOf(spells));
+        }
+    }
+
+    /** One more always-cast spell. False if the staff has {@link #MAX_ALWAYS_CAST} already or the id is unknown. */
+    public static boolean addAlwaysCast(ItemStack staff, String spell) {
+        List<String> spells = new ArrayList<>(alwaysCast(staff));
+        if (spells.size() >= MAX_ALWAYS_CAST || Spells.get(spell) == null) {
+            return false;
+        }
+        spells.add(spell);
+        setAlwaysCast(staff, spells);
+        return true;
     }
 
     /**

@@ -51,7 +51,7 @@ public final class AimPreview {
         ClientLevel level = mc.level;
         StaffData data = StaffStack.data(stack);
         Loadout staff = StaffStack.loadout(stack);
-        if (level == null || staff.row().isEmpty() || staff.stats().shuffle() && data.seed() == 0L) {
+        if (level == null || !staff.canFire() || staff.stats().shuffle() && data.seed() == 0L) {
             return; // the last one: a shuffle staff the server hasn't shuffled yet, so nobody knows what comes
         }
         long now = level.getGameTime();

@@ -28,7 +28,8 @@ import java.util.Optional;
 
 /**
  * The staff screen, laid out like a Noita wand panel: the held staff's stats on the left, its row of spell
- * slots on the right, and every spell below to drag onto the row.
+ * slots on the right with the spells it always casts below them, and every spell at the bottom to drag onto the row
+ * (the mouse wheel scrolls them when they don't all fit).
  *
  * <p>Click a spell to pick it up and click a slot to drop it there, or drag it straight on. Picking up a spell
  * from a slot and dropping it on another slot moves it (swapping with what was there). Dropping it anywhere
@@ -43,7 +44,7 @@ public final class StaffScreen extends Screen {
     private static final int S = 20;      // tile size
     private static final int PITCH = 22;  // tile size plus gap
     private static final int STATS_W = 128;
-    private static final int MAX_ROW = 12;
+    private static final int MAX_ROW = 13; // two lines for the biggest staff
 
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GREY = 0xFFA8A8A8;
@@ -70,6 +71,11 @@ public final class StaffScreen extends Screen {
     private int palX;
     private int palY;
     private int palCols;
+    private int palLines;   // lines of spells there are
+    private int palShown;   // lines that fit on the screen
+    private int palScroll;  // first line shown
+    private int rowCols;
+    private int alwaysY;
     private int panelW;
     private int panelH;
 
@@ -105,19 +111,24 @@ public final class StaffScreen extends Screen {
             }
             lastSent = trimmed();
         }
-        int rowCols = Math.min(MAX_ROW, capacity());
-        int rowLines = (capacity() + MAX_ROW - 1) / MAX_ROW;
-        int rowW = rowCols * PITCH;
-        palCols = Math.max(rowCols, Math.min(MAX_ROW, palette.size()));
-        int palLines = (palette.size() + palCols - 1) / palCols;
-        panelW = STATS_W + 12 + Math.max(rowW, palCols * PITCH) + 16;
+        // Narrow windows get fewer slots per line, low ones fewer lines of spells.
+        rowCols = Math.clamp((width - 8 - STATS_W - 28) / PITCH, 4, MAX_ROW);
+        int rowLines = (capacity() + rowCols - 1) / rowCols;
+        panelW = STATS_W + 28 + rowCols * PITCH;
+        palCols = (panelW - 16 + PITCH - S) / PITCH;
+        palLines = (palette.size() + palCols - 1) / palCols;
         int statsH = 8 * 11 + 4;
-        int upperH = Math.max(statsH, 14 + rowLines * PITCH);
-        panelH = 26 + upperH + 14 + 14 + palLines * PITCH + 18;
+        int rowH = 14 + rowLines * PITCH + (StaffStack.alwaysCast(staffStack()).isEmpty() ? 0 : 16 + PITCH);
+        int upperH = Math.max(statsH, rowH);
+        int restH = 26 + upperH + 14 + 14 + 18;
+        palShown = Math.clamp((height - 8 - restH) / PITCH, 1, palLines);
+        palScroll = Math.clamp(palScroll, 0, palLines - palShown);
+        panelH = restH + palShown * PITCH;
         left = (width - panelW) / 2;
         top = Math.max(4, (height - panelH) / 2);
         rowX = left + 8 + STATS_W + 12;
         rowY = top + 26 + 14;
+        alwaysY = rowY + rowLines * PITCH + 14;
         palX = left + 8;
         palY = top + 26 + upperH + 14 + 14;
     }
@@ -126,8 +137,8 @@ public final class StaffScreen extends Screen {
 
     private int slotAt(double x, double y) {
         for (int i = 0; i < slots.size(); i++) {
-            int sx = rowX + (i % MAX_ROW) * PITCH;
-            int sy = rowY + (i / MAX_ROW) * PITCH;
+            int sx = rowX + (i % rowCols) * PITCH;
+            int sy = rowY + (i / rowCols) * PITCH;
             if (x >= sx && x < sx + S && y >= sy && y < sy + S) {
                 return i;
             }
@@ -136,14 +147,31 @@ public final class StaffScreen extends Screen {
     }
 
     private int paletteAt(double x, double y) {
-        for (int i = 0; i < palette.size(); i++) {
+        for (int i = palScroll * palCols; i < Math.min(palette.size(), (palScroll + palShown) * palCols); i++) {
             int px = palX + (i % palCols) * PITCH;
-            int py = palY + (i / palCols) * PITCH;
+            int py = palY + (i / palCols - palScroll) * PITCH;
             if (x >= px && x < px + S && y >= py && y < py + S) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** Index of the always-cast spell under the mouse, or -1. */
+    private int alwaysAt(double x, double y) {
+        int i = (int) Math.floor((x - rowX) / PITCH);
+        boolean over = y >= alwaysY && y < alwaysY + S && x >= rowX && x < rowX + i * PITCH + S;
+        return over && i < alwaysCast().size() ? i : -1;
+    }
+
+    private List<SpellDef> alwaysCast() {
+        return Spells.deck(StaffStack.alwaysCast(staffStack()));
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        palScroll = Math.clamp(palScroll - (int) Math.signum(dy), 0, palLines - palShown);
+        return true;
     }
 
     // ---- editing ----
@@ -316,8 +344,8 @@ public final class StaffScreen extends Screen {
         g.text(font, "Spell row (casts left to right)", rowX, rowY - 12, GREY);
         int next = nextSlot();
         for (int i = 0; i < slots.size(); i++) {
-            int sx = rowX + (i % MAX_ROW) * PITCH;
-            int sy = rowY + (i / MAX_ROW) * PITCH;
+            int sx = rowX + (i % rowCols) * PITCH;
+            int sy = rowY + (i / rowCols) * PITCH;
             g.fill(sx, sy, sx + S, sy + S, SLOT_BG);
             g.outline(sx, sy, S, S, i == next && held == null ? GOLD : SLOT_EDGE);
             SpellDef def = Spells.get(slots.get(i));
@@ -326,9 +354,25 @@ public final class StaffScreen extends Screen {
             }
         }
 
-        g.text(font, "Spells (click or drag onto a slot)", palX, palY - 12, GREY);
-        for (int i = 0; i < palette.size(); i++) {
-            tile(g, palette.get(i), palX + (i % palCols) * PITCH, palY + (i / palCols) * PITCH);
+        List<SpellDef> always = alwaysCast();
+        if (!always.isEmpty()) {
+            g.text(font, "Always casts (with every shot, for free)", rowX, alwaysY - 12, GREY);
+            for (int i = 0; i < always.size(); i++) {
+                tile(g, always.get(i), rowX + i * PITCH, alwaysY);
+            }
+        }
+
+        g.text(font, "Spells (click or drag onto a slot" + (palLines > palShown ? "; mouse wheel for more)" : ")"),
+                palX, palY - 12, GREY);
+        for (int i = palScroll * palCols; i < Math.min(palette.size(), (palScroll + palShown) * palCols); i++) {
+            tile(g, palette.get(i), palX + (i % palCols) * PITCH, palY + (i / palCols - palScroll) * PITCH);
+        }
+        if (palLines > palShown) {
+            // A thin scroll bar at the right edge.
+            int h = palShown * PITCH - 2;
+            int y0 = palY + h * palScroll / palLines;
+            g.fill(left + panelW - 5, palY, left + panelW - 3, palY + h, SLOT_BG);
+            g.fill(left + panelW - 5, y0, left + panelW - 3, y0 + h * palShown / palLines, SLOT_EDGE);
         }
         g.text(font, "Click a slot to pick its spell up, right-click to empty it. Changes save at once.",
                 left + 8, top + panelH - 12, GREY);
@@ -341,7 +385,9 @@ public final class StaffScreen extends Screen {
         } else {
             int slot = slotAt(mouseX, mouseY);
             int p = paletteAt(mouseX, mouseY);
-            SpellDef hover = slot >= 0 ? Spells.get(slots.get(slot)) : p >= 0 ? palette.get(p) : null;
+            int a = alwaysAt(mouseX, mouseY);
+            SpellDef hover = slot >= 0 ? Spells.get(slots.get(slot)) : p >= 0 ? palette.get(p)
+                    : a >= 0 ? always.get(a) : null;
             if (hover != null) {
                 g.setTooltipForNextFrame(font, tooltip(hover), Optional.empty(), mouseX, mouseY);
             }

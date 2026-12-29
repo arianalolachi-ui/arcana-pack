@@ -8,13 +8,25 @@ import java.util.Random;
 /**
  * One staff as the engine sees it: its stats and the spells on it.
  *
- * @param stats the staff's numbers
- * @param row   the spells in its filled slots, in slot order. "Row index" means a place in this list
+ * @param stats      the staff's numbers
+ * @param row        the spells in its filled slots, in slot order. "Row index" means a place in this list
+ * @param alwaysCast spells that are part of the staff itself: every shot casts them, for free, and they are not in the
+ *                   row (see {@link Shot})
  */
-public record Loadout(StaffStats stats, List<SpellDef> row) {
+public record Loadout(StaffStats stats, List<SpellDef> row, List<SpellDef> alwaysCast) {
 
     public Loadout {
         row = List.copyOf(row);
+        alwaysCast = List.copyOf(alwaysCast);
+    }
+
+    public Loadout(StaffStats stats, List<SpellDef> row) {
+        this(stats, row, List.of());
+    }
+
+    /** Whether pulling the trigger can do anything at all. */
+    public boolean canFire() {
+        return !row.isEmpty() || !alwaysCast.isEmpty();
     }
 
     /**

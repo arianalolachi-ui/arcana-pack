@@ -209,6 +209,75 @@ public final class EngineSelfTest {
         check(stale.castSlots().equals(one.castSlots()), "shuffle: a position past the end starts the pass over");
     }
 
+    private static ShotResult fireAlways(String always, double mana, WandState from, String... row) {
+        return Shot.fire(new Loadout(BASE, deck(row), deck(always.split(","))), from, mana, ShotRules.NONE);
+    }
+
+    private static List<String> ids(ShotResult res) {
+        return res.emissions().stream().map(e -> e.spell().id()).toList();
+    }
+
+    /** Always-cast spells (Noita: _play_permanent_card, and the playing_permanent_card rule in draw_actions). */
+    private static void alwaysCast() {
+        // A projectile is fired along with every shot, for free and without taking the row's turn.
+        ShotResult s = fireAlways("arcane_orb", 5, WandState.START, "spark_bolt", "fire_bolt");
+        check(ids(s).equals(List.of("arcane_orb", "spark_bolt")), "always: orb and first spell, got " + ids(s));
+        check(s.manaSpent() == 5 && s.fizzles() == 0, "always: the orb is free, spent " + s.manaSpent());
+        check(s.castSlots().equals(List.of(0)) && s.next().pos() == 1, "always: the row goes on as usual");
+        check(s.waitTicks() == 10 + 6, "always: its cast delay counts, got " + s.waitTicks());
+        ShotResult s2 = fireAlways("arcane_orb", 100, s.next(), "spark_bolt", "fire_bolt");
+        check(ids(s2).equals(List.of("arcane_orb", "fire_bolt")) && s2.reloaded(), "always: with the second shot too");
+
+        // A modifier changes the whole shot but doesn't draw a spell of its own.
+        ShotResult m = fireAlways("damage_plus", 100, WandState.START, "spark_bolt", "fire_bolt");
+        check(ids(m).equals(List.of("spark_bolt")) && m.emissions().get(0).mods().damageAdd() == 3.0
+                && m.next().pos() == 1, "always: a modifier powers one spell up, not two");
+        ShotResult many = fireAlways("damage_plus,damage_plus,speed_up", 100, WandState.START, "spark_bolt");
+        check(many.emissions().get(0).mods().damageAdd() == 6.0 && many.emissions().get(0).mods().speedMult() == 2.0,
+                "always: several add up");
+        // Not the payload of a trigger: that is a shot of its own.
+        Emission t = fireAlways("damage_plus", 100, WandState.START, "spark_bolt_trigger", "fire_bolt")
+                .emissions().get(0);
+        check(t.mods().damageAdd() == 3.0 && t.payload().get(0).mods().damageAdd() == 0.0,
+                "always: a payload is left alone");
+
+        // A trigger gets no payload, a multicast draws its spells, and a modifier it draws doesn't draw another.
+        ShotResult trig = fireAlways("spark_bolt_trigger", 100, WandState.START, "fire_bolt", "spark_bolt");
+        check(ids(trig).equals(List.of("spark_bolt_trigger", "fire_bolt"))
+                && trig.emissions().get(0).payload().isEmpty(), "always: a trigger has no payload");
+        ShotResult multi = fireAlways("double_spell", 100, WandState.START, "spark_bolt", "fire_bolt", "arcane_orb",
+                "bomb");
+        check(ids(multi).equals(List.of("spark_bolt", "fire_bolt", "arcane_orb")) && multi.next().pos() == 3,
+                "always: a double spell adds two spells to the shot's own: " + ids(multi));
+        ShotResult odd = fireAlways("double_spell", 100, WandState.START, "damage_plus", "spark_bolt", "fire_bolt",
+                "arcane_orb");
+        check(ids(odd).equals(List.of("spark_bolt", "fire_bolt")) && odd.next().pos() == 3,
+                "always: a modifier drawn by it uses up one of the two: " + ids(odd));
+
+        // Mana, recharge and a reset of the cast delay.
+        ShotResult gift = fireAlways("add_mana", 0, WandState.START, "spark_bolt", "spark_bolt");
+        check(gift.emissions().size() == 1 && gift.manaLeft() == 25, "always: Add Mana gives its 30, got "
+                + gift.manaLeft());
+        ShotResult saw = fireAlways("chainsaw", 100, WandState.START, "spark_bolt", "spark_bolt");
+        check(saw.waitTicks() == 0 && saw.next().rechargeAcc() == -4,
+                "always: a chainsaw resets the delay and its recharge change adds up");
+
+        // Nothing else on the staff: it still fires, and recharges after every shot.
+        ShotResult alone = Shot.fire(new Loadout(BASE, List.of(), deck("spark_bolt")), WandState.START, 0,
+                ShotRules.NONE);
+        check(ids(alone).equals(List.of("spark_bolt")) && alone.reloaded() && alone.waitTicks() == 30,
+                "always: a staff with only that recharges after each shot");
+        check(!new Loadout(BASE, List.of()).canFire() && new Loadout(BASE, List.of(), deck("spark_bolt")).canFire(),
+                "always: such a staff isn't empty");
+
+        // Perks see it like any projectile: a change per projectile counts it, and a repeat repeats it.
+        ShotRules perks = new ShotRules(Mods.NONE, x -> x.addKnockback(0.5), 0, 1);
+        ShotResult p = Shot.fire(new Loadout(BASE, deck("fire_bolt", "bomb"), deck("spark_bolt")), WandState.START, 100,
+                perks);
+        check(ids(p).equals(List.of("spark_bolt", "spark_bolt", "fire_bolt", "fire_bolt")) && p.manaSpent() == 12
+                && p.emissions().get(0).mods().knockback() == 1.0, "always: perks apply, for the mana of the fire bolt");
+    }
+
     /** How strong a colour is: its largest channel minus its smallest. */
     private static int spread(int rgb) {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -808,6 +877,7 @@ public final class EngineSelfTest {
 
         staffStats();
         shuffle();
+        alwaysCast();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

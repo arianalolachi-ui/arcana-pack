@@ -41,6 +41,7 @@ import java.util.List;
  * /staff reset                 go back to the first slot and clear any wait
  * /staff stat &lt;stat&gt; &lt;value&gt;  give this one staff another number (shuffle: 1 or 0); "/staff stat default" goes back
  *                              to its tier's
+ * /staff always &lt;spell&gt;       one more spell it casts with every shot, outside the row ("/staff always none" removes them)
  * /staff skin &lt;name&gt;          change the staff's look to a drawn skin ("default" resets)
  * </pre>
  * Get a staff with /give @s arcana_staves:apprentice_staff (adept_staff, master_staff, archmage_staff, celestial_staff).
@@ -81,6 +82,11 @@ public final class StaffCommands {
                         .then(Commands.argument("name", StringArgument.word())
                                 .suggests(SKIN_SUGGESTIONS)
                                 .executes(StaffCommands::skin)))
+                .then(Commands.literal("always")
+                        .then(Commands.literal("none").executes(StaffCommands::noAlwaysCast))
+                        .then(Commands.argument("spell", StringArgument.word())
+                                .suggests(SPELL_SUGGESTIONS)
+                                .executes(StaffCommands::alwaysCast)))
                 .then(Commands.literal("stat")
                         .then(Commands.literal("default").executes(StaffCommands::defaultStats))
                         .then(Commands.argument("stat", StringArgument.word())
@@ -131,6 +137,9 @@ public final class StaffCommands {
             sb.append("\n  ").append(i + 1).append(": ").append(def == null ? "(empty)" : def.displayName())
                     .append(i == nextSlot ? "   <- next" : "");
         }
+        for (SpellDef def : StaffStack.loadout(h.stack()).alwaysCast()) {
+            sb.append("\n  always casts ").append(def.displayName());
+        }
         long wait = d.readyTick() - now;
         if (wait > 0) {
             sb.append("\n  ready in ").append(wait).append(" ticks");
@@ -169,6 +178,32 @@ public final class StaffCommands {
         ctx.getSource().sendSuccess(() -> Component.literal("This staff's " + name + " is now "
                 + (name.equals("shuffle") ? (changed.shuffle() ? "on" : "off") : Double.toString(v))
                 + (out.isEmpty() ? "" : "; no room any more for " + String.join(", ", out))), false);
+        return 1;
+    }
+
+    private static int alwaysCast(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        String id = StringArgument.getString(ctx, "spell");
+        if (!StaffStack.addAlwaysCast(h.stack(), id)) {
+            ctx.getSource().sendFailure(Component.literal(Spells.get(id) == null
+                    ? "Unknown spell '" + id + "'. Try /staff spells."
+                    : "This staff already has " + StaffStack.MAX_ALWAYS_CAST + " always-cast spells."));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("Always casts " + Spells.get(id).displayName()), false);
+        return 1;
+    }
+
+    private static int noAlwaysCast(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        StaffStack.setAlwaysCast(h.stack(), List.of());
+        ctx.getSource().sendSuccess(() -> Component.literal("No always-cast spells."), false);
         return 1;
     }
 

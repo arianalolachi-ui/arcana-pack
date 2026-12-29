@@ -4,7 +4,6 @@ import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
-import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -46,7 +45,7 @@ public record CastPayload(boolean fresh) implements CustomPacketPayload {
             return;
         }
         StaffData data = StaffStack.data(stack);
-        if (Spells.deck(data.spells()).isEmpty()) {
+        if (!StaffStack.loadout(stack).canFire()) {
             if (fresh) {
                 player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
             }
