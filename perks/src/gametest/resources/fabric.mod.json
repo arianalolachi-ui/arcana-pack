@@ -7,6 +7,9 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
+    "main": [
+      "dev.arcana.perks.gametest.TestEnemy"
+    ],
     "fabric-gametest": [
       "dev.arcana.perks.gametest.PerkGameTest"
     ]

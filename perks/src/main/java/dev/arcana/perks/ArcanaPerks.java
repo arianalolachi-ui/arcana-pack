@@ -2,17 +2,23 @@ package dev.arcana.perks;
 
 import dev.arcana.perks.command.PerkCommands;
 import dev.arcana.perks.engine.PerkShots;
+import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.registry.PerkEntities;
 import dev.arcana.perks.state.PerkEffects;
 import dev.arcana.perks.state.PerkManager;
+import dev.arcana.perks.state.PerkTicker;
+import dev.arcana.perks.state.WhenHurt;
+import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.engine.ShotRules;
+import dev.arcana.staves.rules.Kick;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Collections;
 import java.util.List;
 
 public class ArcanaPerks implements ModInitializer {
@@ -27,6 +33,8 @@ public class ArcanaPerks implements ModInitializer {
     public void onInitialize() {
         PerkManager.init();
         PerkEffects.init();
+        WhenHurt.init();
+        PerkTicker.init();
         PerkBlocks.init();
         PerkEntities.init();
         PerkCommands.init();
@@ -35,8 +43,10 @@ public class ArcanaPerks implements ModInitializer {
         CasterRules.set((caster, preview) -> {
             List<String> taken = PerkManager.taken(caster);
             return taken.isEmpty() ? ShotRules.NONE
-                    : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean());
+                    : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean(), PerkEffects.nearlyDead(caster));
         });
+        CasterRules.onFired(CopycatSpirit::repeatFor);
+        Kick.setStrength(player -> Collections.frequency(PerkManager.taken(player), Perks.HEAVY_BOOTS.id()));
         LOGGER.info("Arcana: Perks loaded");
     }
 }

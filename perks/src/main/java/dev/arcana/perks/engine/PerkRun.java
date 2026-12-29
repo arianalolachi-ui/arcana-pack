@@ -30,15 +30,19 @@ public final class PerkRun {
     /** How many perks a Blind Bargain gives. */
     public static final int BARGAIN_PERKS = 2;
 
+    /** Stands in a player's perks for a {@link Perks#SECOND_WIND} that has been used: its icon stays, as in Noita. */
+    public static final String SPENT_WIND = Perks.SECOND_WIND.id() + "_spent";
+
     private final long seed;
     private final List<Perk> offers;
     private int altarNext;
     private int rerollNext;
     private int rerolls;
     private final Map<UUID, List<String>> taken = new LinkedHashMap<>();
+    private final Map<UUID, Double> healthGained = new LinkedHashMap<>();
 
     public PerkRun(long seed) {
-        this(seed, 0, 0, 0, Map.of());
+        this(seed, 0, 0, 0, Map.of(), Map.of());
     }
 
     /**
@@ -47,8 +51,10 @@ public final class PerkRun {
      * @param altarNext  place in the offer list the next altar perk comes from, counted from the front
      * @param rerollNext place the next rerolled perk comes from, counted from the back
      * @param taken      perk ids per player, in the order they were taken, one entry per copy
+     * @param healthGained see {@link #healthGained(UUID)}
      */
-    public PerkRun(long seed, int altarNext, int rerollNext, int rerolls, Map<UUID, List<String>> taken) {
+    public PerkRun(long seed, int altarNext, int rerollNext, int rerolls, Map<UUID, List<String>> taken,
+                   Map<UUID, Double> healthGained) {
         this.seed = seed;
         this.offers = OfferList.build(seed, Perks.all());
         // A newer version of the mod may have a list of another length.
@@ -56,6 +62,7 @@ public final class PerkRun {
         this.rerollNext = Math.floorMod(rerollNext, offers.size());
         this.rerolls = Math.max(0, rerolls);
         taken.forEach((player, ids) -> this.taken.put(player, new ArrayList<>(ids)));
+        this.healthGained.putAll(healthGained);
     }
 
     public long seed() {
@@ -78,6 +85,10 @@ public final class PerkRun {
         Map<UUID, List<String>> copy = new LinkedHashMap<>();
         taken.forEach((player, ids) -> copy.put(player, List.copyOf(ids)));
         return copy;
+    }
+
+    public Map<UUID, Double> healthGained() {
+        return Map.copyOf(healthGained);
     }
 
     // ---- Players ----
@@ -156,7 +167,33 @@ public final class PerkRun {
         if (n > 0) {
             taken.get(player).removeIf(perk.id()::equals);
         }
+        if (perk == Perks.STOUT_HEART) {
+            healthGained.remove(player);
+        }
         return n;
+    }
+
+    /**
+     * How much Stout Hearts have added to a player's maximum health, as a share of the health everyone starts with.
+     * Kept as a number because a copy adds half of the maximum at that moment: hearts found later don't count.
+     */
+    public double healthGained(UUID player) {
+        return healthGained.getOrDefault(player, 0.0);
+    }
+
+    public void gainHealth(UUID player, double share) {
+        healthGained.merge(player, share, Double::sum);
+    }
+
+    /** Uses up one Second Wind. Returns false if the player has none left. */
+    public boolean useSecondWind(UUID player) {
+        List<String> ids = taken.getOrDefault(player, List.of());
+        int i = ids.indexOf(Perks.SECOND_WIND.id());
+        if (i < 0) {
+            return false;
+        }
+        ids.set(i, SPENT_WIND);
+        return true;
     }
 
     /** Takes all of a player's perks away. */
@@ -164,6 +201,7 @@ public final class PerkRun {
         if (taken.containsKey(player)) {
             taken.get(player).clear();
         }
+        healthGained.remove(player);
     }
 
     // ---- Altars ----

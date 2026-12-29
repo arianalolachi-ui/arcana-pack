@@ -6,7 +6,7 @@ package dev.arcana.staves.engine;
  *
  * @param speedMult     multiplies projectile speed (stacks multiplicatively)
  * @param damageAdd     flat damage added before damageMult
- * @param damageMult    multiplies damage (stacks multiplicatively)
+ * @param damageMult    multiplies damage, blasts included, and widens blasts too (stacks multiplicatively)
  * @param spreadAddDeg  degrees added to the staff's spread (may be negative; the glue clamps at 0)
  * @param lifetimeMult  multiplies projectile lifetime
  * @param pierce        how many extra entities a projectile passes through

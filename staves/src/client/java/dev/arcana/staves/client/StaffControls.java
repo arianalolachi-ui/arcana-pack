@@ -61,7 +61,7 @@ public final class StaffControls {
 
         boolean aimDown = aimKey.isDown();
         if (aimDown) {
-            AimPreview.tick(mc, mc.player, stack, (StaffItem) stack.getItem());
+            AimPreview.tick(mc, mc.player, stack);
         } else if (aimDownLast) {
             ClientPlayNetworking.send(new CastPayload(true)); // let go: cast the aimed spell
         }

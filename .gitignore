@@ -6,6 +6,10 @@ run/
 !/*/src/**/run/
 out/
 *.log
+# ...but never skip source code: a Java package may be called run, build or out.
+!**/src/**/run/
+!**/src/**/build/
+!**/src/**/out/
 
 # IDEs
 .idea/

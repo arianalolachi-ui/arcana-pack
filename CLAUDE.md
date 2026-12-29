@@ -41,6 +41,7 @@ javac -d <tmp> staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/t
 java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
+./gradlew :staves:rulesSelfTest      # levitation rules (staves/rules/Flight)
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
 ./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
