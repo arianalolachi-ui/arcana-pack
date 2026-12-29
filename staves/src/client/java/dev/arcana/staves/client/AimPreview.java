@@ -2,6 +2,7 @@ package dev.arcana.staves.client;
 
 import dev.arcana.staves.cast.Aim;
 import dev.arcana.staves.cast.BoltMotion;
+import dev.arcana.staves.cast.BoltPath;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.McUtil;
 import dev.arcana.staves.cast.StaffGeometry;
@@ -75,7 +76,7 @@ public final class AimPreview {
             int life = BoltMotion.lifetime(p, m);
             Vec3 way = Aim.of(aim, shot.emissions(), i);
             double gravity = BoltMotion.gravity(p, m);
-            String key = speed + "/" + life + "/" + gravity + "/" + m.returning() + "/" + m.accel() + "/" + way;
+            String key = speed + "/" + life + "/" + gravity + "/" + m.returning() + "/" + m.accel() + "/" + m.paths() + way;
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
@@ -93,11 +94,14 @@ public final class AimPreview {
         ColorParticleOption dot = ColorParticleOption.create(ModParticles.AIM_DOT, argb);
         Vec3 pos = origin;
         double untilNext = FIRST_DOT;
+        BoltPath bends = new BoltPath(m.paths(), origin, null);
         for (int t = 0; t < life && dots[0] < MAX_DOTS; t++) {
+            pos = bends.skip(pos, vel, t + 1);
+            vel = bends.bend(level, player, pos, vel, t + 1);
             Vec3 to = pos.add(vel);
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
-            boolean blocked = hit.getType() != HitResult.Type.MISS;
+            boolean blocked = hit.getType() != HitResult.Type.MISS && !bends.throughBlocks();
             Vec3 end = blocked ? hit.getLocation() : to;
             Vec3 seg = end.subtract(pos);
             double len = seg.length();

@@ -81,6 +81,7 @@ final class Bolt {
     private final double returning;
     private final double gravity;
     private final boolean hitsCaster;
+    private final BoltPath path;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -105,6 +106,7 @@ final class Bolt {
         this.bouncesLeft = (m.noOwnBounces() ? 0 : params.bounces()) + m.bounces();
         this.gravity = BoltMotion.gravity(params, m);
         this.hitsCaster = m.hitsCaster();
+        this.path = new BoltPath(m.paths(), pos, this::canHit);
         this.homing = m.homing();
         this.accel = m.accel();
         this.explosion = BoltMotion.blastRadius(params, m);
@@ -165,11 +167,13 @@ final class Bolt {
             steer(caster);
         }
 
+        pos = path.skip(pos, vel, age);
+        vel = path.bend(level, caster, pos, vel, age);
         Vec3 from = pos;
         Vec3 to = pos.add(vel);
         BlockHitResult blockHit = level.clip(
                 new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
-        boolean hitBlock = blockHit.getType() != HitResult.Type.MISS;
+        boolean hitBlock = blockHit.getType() != HitResult.Type.MISS && !path.throughBlocks();
         Vec3 end = hitBlock ? blockHit.getLocation() : to;
 
         Entity target = null;
@@ -200,7 +204,9 @@ final class Bolt {
             if (pierceLeft > 0) {
                 pierceLeft--;
                 impact(targetPoint);
-                firePayload(caster, targetPoint, spawned);
+                if (trigger != TriggerKind.EXPIRE) {
+                    firePayload(caster, targetPoint, spawned);
+                }
             } else {
                 land(caster, targetPoint, null, spawned);
                 return true;
@@ -234,7 +240,7 @@ final class Bolt {
         if (params.effect() == BoltParams.Effect.TELEPORT) {
             teleport(caster, pos);
         }
-        if (trigger == TriggerKind.TIMER) {
+        if (trigger == TriggerKind.TIMER || trigger == TriggerKind.EXPIRE) {
             firePayload(caster, pos, spawned);
         }
         return true;
