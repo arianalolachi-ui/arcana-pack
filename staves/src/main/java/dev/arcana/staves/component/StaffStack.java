@@ -2,8 +2,10 @@ package dev.arcana.staves.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.arcana.staves.engine.FoundStaff;
 import dev.arcana.staves.engine.Loadout;
 import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffGenerator;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.WandState;
 import dev.arcana.staves.item.StaffItem;
@@ -12,6 +14,9 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.core.component.DataComponents;
+import dev.arcana.staves.registry.ModItems;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,6 +101,23 @@ public final class StaffStack {
         out.removeIf(String::isEmpty);
         setData(staff, data.cutTo(capacity));
         return out;
+    }
+
+    /**
+     * A staff as it lies in the world at this depth (1 is the first layer): the same one for the same seed.
+     *
+     * @param inOrder never a shuffle staff
+     */
+    public static ItemStack found(long seed, int level, boolean inOrder) {
+        FoundStaff found = StaffGenerator.roll(seed, level, inOrder);
+        ItemStack staff = new ItemStack(ModItems.staff(found.look()));
+        setData(staff, StaffData.EMPTY.withSpells(found.row()));
+        setStats(staff, found.stats());
+        setAlwaysCast(staff, found.alwaysCast());
+        if (found.rare()) {
+            staff.set(DataComponents.RARITY, Rarity.EPIC); // the purple name shows it is special
+        }
+        return staff;
     }
 
     /** The staff as the spell engine sees it. */
