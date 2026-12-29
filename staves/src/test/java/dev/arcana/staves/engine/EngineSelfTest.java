@@ -664,7 +664,9 @@ public final class EngineSelfTest {
                 "found: some charge slowly and some fast: " + slow + ", " + fast);
         check(between(multi, 0.1 * all, 0.5 * all), "found: some fire several spells at once: " + multi);
         check(looks.size() == StaffTier.values().length, "found: every staff model turns up: " + looks);
-        check(spells.size() > Spells.all().size() * 0.9, "found: nearly every spell turns up: " + spells.size());
+        // As in Noita, static projectiles and utility spells aren't among them: those are sold in shops.
+        long placed = Spells.all().stream().filter(d -> d.kind() != SpellKind.AREA && d.kind() != SpellKind.UTILITY).count();
+        check(spells.size() > placed * 0.9, "found: nearly every spell turns up: " + spells.size() + " of " + placed);
 
         // Points are traded: of two halves of one level, the quicker staffs have fewer slots.
         List<StaffStats> same = new ArrayList<>();

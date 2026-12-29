@@ -49,7 +49,7 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("comet", glow(0xFF9A4A, 0.20f), 0.25, 0xFF9A4A, ParticleTypes.SMOKE, 12);
         put("star", glow(0xFF7A2E, 0.42f), 0.3, 0xFF7A2E, ParticleTypes.FLAME, 20);
         put("hallowed", glow(0xFFF6C0, 0.30f), 0.4, 0xFFF6C0, ParticleTypes.END_ROD, 20);
-        put("void", glow(0x5A2AD8, 0.45f), 0.3, 0x5A2AD8, ParticleTypes.REVERSE_PORTAL, 24);
+        put("void", glow(0x7A4AFF, 0.45f), 0.3, 0x7A4AFF, ParticleTypes.REVERSE_PORTAL, 24);
         put("overflow", glow(0xF4F8FF, 0.45f), 0.3, 0xF4F8FF, ParticleTypes.END_ROD, 24);
         put("disc", glow(0xC8D4E0, 0.14f), 0.25, 0xC8D4E0, ParticleTypes.CRIT, 8);
         put("swell", glow(0x5AE8C8, 0.20f), 0.4, 0x5AE8C8, null, 14);
@@ -65,6 +65,8 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("mend", glow(0x7CFF8C, 0.13f), 0.4, 0x7CFF8C, null, 12);
         put("bitter", glow(0xC8FF4A, 0.13f), 0.4, 0xC8FF4A, glow(0xB03AE0, 0.08f), 12);
         put("grapple", glow(0xD8A860, 0.10f), 0.2, 0xD8A860, null, 8);
+        put("lift", glow(0xD8F0FF, 0.12f), 0.5, 0xD8F0FF, null, 8);
+        put("cloud", ParticleTypes.LARGE_SMOKE, 0.5, 0x8C9AB8, null, 14);
         put("seed", glow(0xFF9CCB, 0.12f), 0.5, 0xFF9CCB, null, 8);
     }
 

@@ -47,7 +47,11 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Brings what it hits to its caster. */
         FETCH,
         /** Pulls its caster toward where it lands, at effectPower blocks a tick. */
-        GRAPPLE
+        GRAPPLE,
+        /** Loosens the ground within effectPower blocks of where it lands, so that it falls. */
+        CRUMBLE,
+        /** Ends at a random foe within effectPower blocks of where it is, for what it releases there. */
+        SEEK
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,

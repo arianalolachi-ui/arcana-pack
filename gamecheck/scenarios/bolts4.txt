@@ -1,0 +1,147 @@
+# The fourth batch: fields, blasts and casting from elsewhere, and a few of the others again, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 -5
+wait 20
+look 0 -5
+cmd staff set 1 leaping_bolt
+wait 5
+key use 1
+wait 5
+shot 01_leaping_bolt
+wait 30
+look 0 20
+cmd staff set 1 sleeping_crystal
+wait 5
+key use 1
+wait 45
+shot 02_sleeping_crystal
+wait 10
+cmd staff set 1 wake_up_call
+wait 5
+key use 1
+wait 6
+shot 03_wake_up_call
+wait 20
+look 0 -5
+cmd staff set 1 hungry_void
+wait 5
+key use 1
+wait 8
+shot 04_hungry_void
+wait 40
+cmd tp @s ~ ~ ~ 0 0
+cmd tp @s ~8 ~ ~ 0 0
+look 0 10
+wait 5
+cmd staff set 1 rime_field
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-6
+wait 8
+shot 05_rime_field
+wait 12
+cmd tp @s ~8 ~ ~ 0 0
+look 0 10
+wait 5
+cmd staff set 1 mending_field
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-6
+wait 8
+shot 06_mending_field
+wait 12
+cmd tp @s ~8 ~ ~ 0 0
+look 0 10
+wait 5
+cmd staff set 1 storm_field
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-6
+wait 8
+shot 07_storm_field
+wait 12
+cmd tp @s ~8 ~ ~ 0 0
+look 0 10
+wait 5
+cmd staff set 1 lifting_field
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-6
+wait 8
+shot 08_lifting_field
+wait 12
+cmd tp @s ~8 ~ ~ 0 0
+look 0 10
+wait 5
+cmd staff set 1 stray_field
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-6
+wait 8
+shot 09_stray_field
+wait 12
+cmd tp @s ~16 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 violet_barrage
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-9
+wait 60
+shot 10_violet_barrage
+wait 12
+cmd tp @s ~16 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 thunderhead
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-9
+wait 40
+shot 11_thunderhead
+wait 12
+cmd tp @s ~16 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 falling_sky
+wait 5
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-9
+wait 60
+shot 12_falling_sky
+wait 12
+cmd tp @s ~40 ~ ~ 0 0
+wait 10
+cmd staff set 1 far_cast
+cmd staff set 2 flame_burst
+wait 25
+key use 1
+wait 4
+shot 13_flame_burst
+wait 30
+cmd staff set 1 far_cast
+cmd staff set 2 thunder_burst
+wait 25
+key use 1
+wait 4
+shot 14_thunder_burst
+wait 30
+key open_staff
+wait 10
+shot 15_spell_list
+escape

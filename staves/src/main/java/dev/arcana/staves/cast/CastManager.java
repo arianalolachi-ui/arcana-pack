@@ -227,6 +227,15 @@ public final class CastManager {
         }
     }
 
+    /** Puts every other bolt within {@code radius} at {@code at}. */
+    static void gather(ServerLevel level, Bolt self, Vec3 at, double radius) {
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self) {
+                bolt.gather(level, at, radius);
+            }
+        }
+    }
+
     /** Bends the way of every other bolt within {@code radius} ({@link Areas#pull}). */
     static void drag(ServerLevel level, Bolt self, Vec3 at, double radius, double strength) {
         for (Bolt bolt : BOLTS) {
