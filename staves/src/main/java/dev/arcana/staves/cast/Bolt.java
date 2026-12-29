@@ -13,7 +13,6 @@ import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -22,7 +21,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
@@ -456,9 +454,8 @@ final class Bolt {
         if (hitAt != null && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
             return false;
         }
-        // Players among the creatures it may touch: anyone for a kind effect, else only its own caster (hitsCaster).
-        return CastManager.FRIENDLY_FIRE || !(e instanceof Player) || e.getUUID().equals(casterId)
-                || params.effect() == BoltParams.Effect.HEAL || params.effect() == BoltParams.Effect.SWAP;
+        // A kind effect is for anyone; otherwise some are spared, but never its own caster (hitsCaster).
+        return !CastManager.spares(level.getEntity(casterId), e) || params.effect() == BoltParams.Effect.HEAL || params.effect() == BoltParams.Effect.SWAP;
     }
 
     private void hurt(Entity caster, Entity target, Vec3 at) {
@@ -498,8 +495,7 @@ final class Bolt {
         ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(Explosion e, Entity entity) {
-                return (CastManager.FRIENDLY_FIRE || !(entity instanceof Player) || entity == caster)
-                        && super.shouldDamageEntity(e, entity);
+                return !CastManager.blastSpares(caster, entity) && super.shouldDamageEntity(e, entity);
             }
 
             @Override
@@ -700,9 +696,9 @@ final class Bolt {
         }
     }
 
-    /** Moves the caster to where the bolt landed (a player only), feet just below the point. */
+    /** Moves the caster to where the bolt landed, feet just below the point. */
     private void teleport(Entity caster, Vec3 at) {
-        if (!(caster instanceof ServerPlayer player) || player.level() != level) {
+        if (caster.level() != level) {
             return;
         }
         Vec3 dest = at.subtract(0.0, 0.5, 0.0);
@@ -710,7 +706,7 @@ final class Bolt {
                 .isEmpty()) {
             dest = at; // landed on a floor: stand on it
         }
-        move(player, dest);
+        move(caster, dest);
     }
 
     /** Teleports an entity, facing as it did, with a sound at both ends. */

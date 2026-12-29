@@ -117,6 +117,13 @@ The same seed and level give the same staff. In the game: `StaffStack.found(seed
    `engine/SpellDepth`, from what a spell is worth, so new spells need no entry. Shop prices use the same worth.
 6. **Look:** the tier whose stats are closest. Noita picks its wand pictures by the stats too.
 
+### Creatures with staffs
+
+`CastManager.tryFire(mob, staff, origin, target)` lets a creature fire a staff it carries, by the same rules as a player:
+the staff's own mana, waits, modifiers and uses. Perks don't count for it. Its bolts, blasts and areas hurt players, and
+a teleport bolt moves it. Players still spare each other. Its bolts pass whom `CasterRules.sparing` names (its own herd),
+its blasts pass nobody. Which enemies pick staffs up, fight with them and drop them belongs to the bestiary.
+
 ### Tiers (placeholders, not Noita values)
 
 | Tier | Slots | Mana | Regen/s | Cast delay | Recharge | Spread |
@@ -549,6 +556,12 @@ place. This is what the engine and item now do (section 3).
   whose projectile changes more often deeper down. Which spells come at which level is listed spell by spell. A second
   script (`gun_procedural_better.lua`) has tighter ranges for some places; we have no counterpart. Not built: the light
   of rare ones (ours have the purple name).
+- [x] **Enemies with wands (2026-12-28, `ItemPickUpperComponent` in `data/entities/animals/*.xml`, its entry in
+  `component_documentation.txt`, `wand_ghost.lua`; confirmed from the scripts and the component's own notes).** Most
+  two-legged enemies (miners, gunners, the scavenger family, mages, some robots) can pick up a wand that lies about, and
+  drop what they hold when they die. One ghost is made with a level 3 wand in its grip, takes no other, and can't have it
+  kicked out of its hands; all others can. How they aim and how often they fire is in the engine and needs an in-game
+  look, as does whether limited spells run out for them (with us they do).
 - [x] **Starting wands (2026-12-28, `starting_wand.lua`, `starting_bomb_wand.lua`; confirmed from the scripts).** A run
   starts with two: a small unshuffled one with a few of one plain projectile and slightly random stats, and one with a
   single slot holding a bomb. Not built yet: the descent starts with what you carry.

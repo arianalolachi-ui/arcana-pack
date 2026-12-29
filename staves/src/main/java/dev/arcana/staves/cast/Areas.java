@@ -37,7 +37,7 @@ final class Areas {
             case GATHER -> gather(level, self, at, area.radius());
             case FREEZE -> {
                 for (LivingEntity e : inside(level, at, area.radius())) {
-                    if (e != caster && (CastManager.FRIENDLY_FIRE || !(e instanceof Player))) {
+                    if (e != caster && !CastManager.spares(caster, e)) {
                         chill(e, caster, (int) area.power());
                     }
                 }
@@ -45,7 +45,7 @@ final class Areas {
             case HEAL -> inside(level, at, area.radius()).forEach(e -> e.heal((float) area.power()));
             case SHOCK -> {
                 for (LivingEntity e : inside(level, at, area.radius())) {
-                    if (strength > 0 && (e == caster || CastManager.FRIENDLY_FIRE || !(e instanceof Player))) {
+                    if (strength > 0 && !CastManager.spares(caster, e)) {
                         e.hurtServer(level, level.damageSources().indirectMagic(caster, caster),
                                 (float) (area.power() * strength));
                         SparkArcPayload.send(level, at, e.getBoundingBox().getCenter(), false);

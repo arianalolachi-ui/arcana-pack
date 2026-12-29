@@ -6,6 +6,7 @@ import dev.arcana.staves.engine.RowEffect;
 import dev.arcana.staves.engine.Situation;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.item.StaffItem;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,23 +31,23 @@ public final class Surroundings {
     }
 
     /** @param preview for the aim preview: nothing random, and bolts aren't known to the client, so none count */
-    public static Situation of(Player caster, ItemStack held, Loadout staff, boolean preview) {
+    public static Situation of(LivingEntity caster, ItemStack held, Loadout staff, boolean preview) {
         return new Situation(asks(staff, RowEffect.IF_FOES) && foes(caster) >= MANY_FOES,
                 asks(staff, RowEffect.IF_PROJECTILES) && !preview && projectiles(caster) >= MANY_PROJECTILES,
                 caster.getHealth() < WOUNDED * caster.getMaxHealth(),
-                asks(staff, RowEffect.COPY_BORROWED) ? otherSpells(caster, held) : List.of(),
-                caster.getHealth() / point(caster), Purse.of(caster), preview ? 0L : caster.getRandom().nextLong() | 1L);
+                asks(staff, RowEffect.COPY_BORROWED) && caster instanceof Player p ? otherSpells(p, held) : List.of(),
+                caster.getHealth() / point(caster), caster instanceof Player p ? Purse.of(p) : 0, preview ? 0L : caster.getRandom().nextLong() | 1L);
     }
 
-    /** One of the pack's health points in the numbers the game keeps for this player. */
-    private static double point(Player caster) {
-        return caster.getAttributeBaseValue(Attributes.MAX_HEALTH) / 100.0;
+    /** One of the pack's health points in the numbers the game keeps: a player has 100, a creature as many as it has. */
+    private static double point(LivingEntity caster) {
+        return caster instanceof Player ? caster.getAttributeBaseValue(Attributes.MAX_HEALTH) / 100.0 : 1.0;
     }
 
     /** Takes this many health points for a shot. It isn't a hit: nothing protects from it, and it never kills. */
-    static void pay(Player caster, double points) {
+    static void pay(LivingEntity caster, double points) {
         if (points > 0 && !caster.hasInfiniteMaterials()) {
-            caster.setHealth((float) Math.max(point(caster), caster.getHealth() - points * point(caster)));
+            caster.setHealth((float) Math.max(Math.min(point(caster), caster.getHealth()), caster.getHealth() - points * point(caster)));
         }
     }
 
@@ -54,12 +55,12 @@ public final class Surroundings {
         return Stream.concat(staff.row().stream(), staff.alwaysCast().stream()).anyMatch(s -> s.row() == effect);
     }
 
-    private static int foes(Player caster) {
+    private static int foes(LivingEntity caster) {
         return caster.level().getEntities(caster, caster.getBoundingBox().inflate(FOE_RANGE),
-                e -> e instanceof Mob && e.isAlive()).size();
+                e -> (caster instanceof Player ? e instanceof Mob : e instanceof Player) && e.isAlive()).size();
     }
 
-    private static int projectiles(Player caster) {
+    private static int projectiles(LivingEntity caster) {
         return CastManager.boltsNear(caster.level(), caster.position(), PROJECTILE_RANGE)
                 + caster.level().getEntities(caster, caster.getBoundingBox().inflate(PROJECTILE_RANGE),
                 e -> e instanceof Projectile).size();

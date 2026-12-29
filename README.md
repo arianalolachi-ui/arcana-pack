@@ -222,7 +222,7 @@ The same day `found_staffs.txt` showed staffs from the generator (`/staff find`)
 spells in the screen and the HUD, the purple name of rare ones, one shot of each, and a second one going into the
 inventory. `staff_screen.txt` showed the spell list with 148 spells: tabs by kind, search, the scroll bar dragged and
 the list at its end, tooltips that hide no spell, at GUI scales 1 to 3 and in the smallest window (320 x 240).
-The engine self-test has 308 checks, `:staves:runLoadCheck` 31 in-world tests.
+The engine self-test has 371 checks, `:staves:runLoadCheck` 51 in-world tests (a husk firing a staff at a player among them).
 
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
