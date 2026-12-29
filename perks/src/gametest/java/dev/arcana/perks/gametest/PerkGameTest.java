@@ -166,7 +166,11 @@ public class PerkGameTest {
             List<PerkPickup> row = altar(t);
             List<Vec3> places = row.stream().map(PerkPickup::position).toList();
             List<Perk> offers = PerkManager.run(server).offers();
+            PerkAltars.payWith((player, price) -> price < 100);
+            t.assertValueEqual(PerkAltars.reroll(ann, at), 0, "no gold, no reroll");
+            PerkAltars.payWith((player, price) -> price == 100);
             t.assertValueEqual(PerkAltars.reroll(ann, at), 3, "perks swapped");
+            PerkAltars.payWith(null);
             t.assertValueEqual(row.stream().map(PerkPickup::perk).toList(), offers.reversed().subList(0, 3),
                     "taken from the back of the list");
             t.assertValueEqual(row.stream().map(PerkPickup::position).toList(), places, "in the same places");

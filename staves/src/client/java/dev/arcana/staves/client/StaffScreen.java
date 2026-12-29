@@ -512,14 +512,15 @@ public final class StaffScreen extends Screen {
     }
 
     private static String kindName(SpellDef def) {
-        if (def.trigger() == TriggerKind.TIMER) {
+        if (def.kind() == SpellKind.PROJECTILE && def.trigger() == TriggerKind.TIMER) {
             return "Projectile with timer";
         }
-        if (def.trigger() != TriggerKind.NONE) {
+        if (def.kind() == SpellKind.PROJECTILE && def.trigger() != TriggerKind.NONE) {
             return "Projectile with trigger";
         }
         return switch (def.kind()) {
             case PROJECTILE -> "Projectile";
+            case AREA -> "Static projectile";
             case MODIFIER -> "Modifier";
             case MULTICAST -> "Multicast";
             default -> def.kind().name().charAt(0) + def.kind().name().substring(1).toLowerCase(Locale.ROOT);

@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -59,6 +60,11 @@ public final class CastManager {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BOLTS.clear());
     }
 
+    /** How many bolts are in the air around a point. */
+    static int boltsNear(Level level, Vec3 at, double range) {
+        return (int) BOLTS.stream().filter(b -> b.isNear(level, at, range)).count();
+    }
+
     static boolean hasRoom(int pending) {
         return BOLTS.size() + pending < MAX_BOLTS;
     }
@@ -85,7 +91,8 @@ public final class CastManager {
             return false;
         }
         StaffStats stats = staff.stats();
-        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), rules);
+        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), rules,
+                Surroundings.of(player, stack, staff, false));
         StaffStack.setData(stack, data.afterShot(result, now));
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana (or there was nothing for a modifier to
@@ -217,6 +224,15 @@ public final class CastManager {
     static void setOff(ServerLevel level, Vec3 at, double radius, UUID onlyOf) {
         for (Bolt bolt : BOLTS) {
             bolt.setOff(level, at, radius, onlyOf);
+        }
+    }
+
+    /** Puts every other bolt within {@code radius} at {@code at}. */
+    static void gather(ServerLevel level, Bolt self, Vec3 at, double radius) {
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self) {
+                bolt.gather(level, at, radius);
+            }
         }
     }
 

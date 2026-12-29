@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
@@ -16,15 +17,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Minecraft's own progression, which Noita has nothing like (docs/DESIGN.md section 11): crafting and every block that
- * makes or improves items, beds, experience, advancements. All of it is off, and one game rule brings it back:
+ * makes or improves items, beds, experience, advancements, building, mining ({@link NoHandDigging}) and gear
+ * ({@link NoMinecraftGear}). All of it is off outside Creative, and one game rule brings it back:
  * {@code /gamerule arcana_staves:minecraft_features true}.
  *
  * <p>Only what is registered under {@code minecraft:} is off. Recipes, blocks and advancements of our own mods work.
@@ -70,8 +74,21 @@ public final class MinecraftFeatures {
 
     /** Whether this thing of the game's data, a recipe or an advancement, is out of the game here. */
     public static boolean isOut(Identifier id, Level level) {
-        return id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) && level instanceof ServerLevel server
+        return isMinecrafts(id) && level instanceof ServerLevel server
                 && !areOn(server);
+    }
+
+    private static boolean isMinecrafts(Identifier id) {
+        return id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE);
+    }
+
+    static boolean isMinecrafts(Item item) {
+        return isMinecrafts(BuiltInRegistries.ITEM.getKey(item));
+    }
+
+    /** Whether this item does nothing to blocks in this player's hand. Dispensers have no player and still work. */
+    public static boolean cannotBuildWith(Item item, @Nullable Player player) {
+        return player != null && !player.isCreative() && isMinecrafts(item) && !areOn(player);
     }
 
     /** Whether right-clicking this block does nothing for this player. */

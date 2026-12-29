@@ -7,8 +7,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Bare hands neither dig nor punch, as in Noita: an empty hand can't break blocks outside Creative, and its left click
- * is a kick ({@link Kick}) instead of a punch. Anything held in the main hand works as usual.
+ * Nobody digs by hand and bare hands don't punch, as in Noita: outside Creative no block breaks, whatever you hold,
+ * and an empty hand's left click is a kick ({@link Kick}) instead of a punch. With the game rule of
+ * {@link MinecraftFeatures} on, tools mine again, but an empty hand still doesn't.
  *
  * <p>The client already turns the click into a kick (client/KickControls); these events run on both sides, so there is
  * no crack animation, and a client without that code can't dig or punch either.
@@ -31,8 +32,8 @@ public final class NoHandDigging {
         return !player.isSpectator() && player.getMainHandItem().isEmpty();
     }
 
-    /** Creative builders may still break blocks by hand. */
+    /** Creative builders may still break blocks. */
     public static boolean cannotDig(Player player) {
-        return bareHanded(player) && !player.isCreative();
+        return !player.isCreative() && !player.isSpectator() && (bareHanded(player) || !MinecraftFeatures.areOn(player));
     }
 }

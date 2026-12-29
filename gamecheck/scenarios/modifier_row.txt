@@ -1,0 +1,101 @@
+# Spells that work on the row, batch 3, and the paths of batch 2 that need a view from outside.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff refill
+wait 25
+look 0 5
+# A split: a narrow fan of four, from the aim line and for real
+cmd staff set 1 split_4
+cmd staff set 2 arcane_orb
+hold attack
+wait 10
+shot 01_split_aim_line
+release attack
+key use 1
+wait 8
+shot 02_split
+wait 40
+# If surrounded: spark alone, fire among foes
+cmd staff clear
+cmd staff set 1 if_foes
+cmd staff set 2 fire_bolt
+cmd staff set 3 if_else
+cmd staff set 4 magic_arrow
+cmd staff set 5 if_end
+wait 5
+key use 1
+wait 4
+shot 03_alone_arrow
+wait 30
+cmd summon minecraft:husk ~-4 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~-3 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~-2 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~-1 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~1 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~2 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~3 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~4 ~ ~6 {NoAI:1b,Tags:["t"]}
+wait 5
+key use 1
+wait 4
+shot 04_surrounded_fire
+cmd kill @e[tag=t]
+wait 30
+# Every other time
+cmd staff clear
+cmd staff set 1 if_other_time
+cmd staff set 2 fire_bolt
+cmd staff set 3 if_else
+cmd staff set 4 magic_arrow
+cmd staff set 5 if_end
+key use 1
+wait 4
+shot 05_first_time_fire
+wait 30
+key use 1
+wait 4
+shot 06_second_time_arrow
+wait 30
+# Refresh: the staff goes on without a recharge
+cmd staff clear
+cmd staff set 1 spark_bolt
+cmd staff set 2 refresh
+key use 1
+wait 6
+key use 1
+wait 2
+shot 07_refresh_no_recharge
+wait 20
+key open_staff
+wait 10
+shot 08_staff_screen
+escape
+wait 5
+# Batch 2 from above
+cmd staff clear
+cmd staff set 2 arcane_orb
+view third
+look 0 60
+hold attack
+cmd staff set 1 path_circle
+wait 10
+shot 09_circle
+cmd staff set 1 path_spiral
+wait 10
+shot 10_spiral
+release attack
+view first
+look 0 0
+cmd summon minecraft:husk ~3 ~ ~8 {NoAI:1b,Tags:["t"]}
+cmd staff set 1 homing_aim
+wait 5
+key use 1
+wait 40
+cmd tellraw @s ["target after keen eye ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd staff set 1 homing_close
+key use 1
+wait 40
+cmd tellraw @s ["target after bloodhound ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 3
+shot 11_homing

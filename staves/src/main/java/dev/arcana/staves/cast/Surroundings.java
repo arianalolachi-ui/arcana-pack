@@ -1,0 +1,66 @@
+package dev.arcana.staves.cast;
+
+import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.Loadout;
+import dev.arcana.staves.engine.RowEffect;
+import dev.arcana.staves.engine.Situation;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.item.StaffItem;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** Looks around a caster for the spells that ask ({@link Situation}). Numbers are ours. */
+public final class Surroundings {
+
+    private static final double FOE_RANGE = 12.0;
+    private static final int MANY_FOES = 8;
+    private static final double PROJECTILE_RANGE = 10.0;
+    private static final int MANY_PROJECTILES = 12;
+    private static final float WOUNDED = 0.3f;
+
+    private Surroundings() {
+    }
+
+    /** @param preview for the aim preview: nothing random, and bolts aren't known to the client, so none count */
+    public static Situation of(Player caster, ItemStack held, Loadout staff, boolean preview) {
+        return new Situation(asks(staff, RowEffect.IF_FOES) && foes(caster) >= MANY_FOES,
+                asks(staff, RowEffect.IF_PROJECTILES) && !preview && projectiles(caster) >= MANY_PROJECTILES,
+                caster.getHealth() < WOUNDED * caster.getMaxHealth(),
+                asks(staff, RowEffect.COPY_BORROWED) ? otherSpells(caster, held) : List.of(),
+                preview ? 0L : caster.getRandom().nextLong() | 1L);
+    }
+
+    private static boolean asks(Loadout staff, RowEffect effect) {
+        return Stream.concat(staff.row().stream(), staff.alwaysCast().stream()).anyMatch(s -> s.row() == effect);
+    }
+
+    private static int foes(Player caster) {
+        return caster.level().getEntities(caster, caster.getBoundingBox().inflate(FOE_RANGE),
+                e -> e instanceof Mob && e.isAlive()).size();
+    }
+
+    private static int projectiles(Player caster) {
+        return CastManager.boltsNear(caster.level(), caster.position(), PROJECTILE_RANGE)
+                + caster.level().getEntities(caster, caster.getBoundingBox().inflate(PROJECTILE_RANGE),
+                e -> e instanceof Projectile).size();
+    }
+
+    /** The spells on the staffs in the caster's hotbar, except the one in their hand. */
+    private static List<SpellDef> otherSpells(Player caster, ItemStack held) {
+        List<SpellDef> out = new ArrayList<>();
+        for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+            ItemStack stack = caster.getInventory().getItem(i);
+            if (stack != held && stack.getItem() instanceof StaffItem) {
+                out.addAll(StaffStack.loadout(stack).row());
+            }
+        }
+        return out;
+    }
+}
