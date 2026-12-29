@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.arcana.staves.client.StaffSwing;
 import dev.arcana.staves.client.TasselPhysics;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
@@ -123,6 +124,8 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
     private final boolean[] crystal;
     /** Spin pivot (mesh space x, z): centre of the crystal triangles' bounds. */
     private final float pivotX, pivotZ;
+    /** Middle of the crystal's height (mesh space y); each mesh has its own. */
+    private final float crystalY;
     /** Per crystal or tinted-metal corner: its place in a colour ramp, by height (0 = that part's bottom). */
     private final int[] rampIndex;
     /** Per glass triangle: the first triangle of its flat facet, so a facet cut into slices still shades as one. */
@@ -155,6 +158,7 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         this.hasCrystal = any;
         this.hasGlass = anyGlass;
         this.hasTint = anyTint;
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
         for (int t = 0; t < mesh.triangles; t++) {
             if (!crystal[t]) {
@@ -164,12 +168,15 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
                 int i = (t * 3 + c) * ObjMesh.STRIDE;
                 minX = Math.min(minX, mesh.data[i]);
                 maxX = Math.max(maxX, mesh.data[i]);
+                minY = Math.min(minY, mesh.data[i + 1]);
+                maxY = Math.max(maxY, mesh.data[i + 1]);
                 minZ = Math.min(minZ, mesh.data[i + 2]);
                 maxZ = Math.max(maxZ, mesh.data[i + 2]);
             }
         }
         this.pivotX = minX <= maxX ? (minX + maxX) / 2 : 0;
         this.pivotZ = minZ <= maxZ ? (minZ + maxZ) / 2 : 0;
+        this.crystalY = minY <= maxY ? (minY + maxY) / 2 : CRYSTAL_HEIGHT;
         this.rampIndex = new int[mesh.triangles * 3];
         rampIndices(mesh, mesh.crystal, rampIndex);
         rampIndices(mesh, mesh.tint, rampIndex);
@@ -351,9 +358,13 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
             collector.submitCustomGeometry(poseStack, glassType,
                     (pose, vc) -> draw(pose, vc, GLINT, light, overlay, spin, rings, bob, shimmerPhase, sec, null, null, 0));
         }
-        if (mesh.flowers.length > 0 && isNearby(poseStack.last().pose())) {
+        if (mesh.flowers.length > 0 && isNearby(poseStack.last().pose(), FlowerGlow.RANGE)) {
             collector.submitCustomGeometry(poseStack, lightType, (pose, vc) -> FlowerGlow.draw(vc,
                     new Matrix4f(pose.pose()).mul(PLACE), mesh.flowers, sec, HIGHLIGHT_V, overlay, FULL_BRIGHT));
+        }
+        if (isNearby(poseStack.last().pose(), Float.MAX_VALUE)) {
+            StaffSwing.submitStroke(poseStack.last().pose(),
+                    PLACE.transformPosition(new Vector3f(pivotX, crystalY + bob, pivotZ)), collector);
         }
         if (outlineColor != 0) {
             // Glowing: Minecraft draws the outline around whatever is written in this pass, in its colour.
@@ -362,10 +373,10 @@ public final class MeshStaffRenderer implements SpecialModelRenderer<MeshStaffRe
         }
     }
 
-    /** Whether flowers get their light: in a hand or in the world, near the camera (the origin), not in an icon. */
-    private static boolean isNearby(Matrix4f m) {
+    /** Whether the staff is in a hand or in the world, this near the camera (the origin), and not in an icon. */
+    private static boolean isNearby(Matrix4f m, float range) {
         float scale = new Vector3f(m.m10(), m.m11(), m.m12()).length();
-        return scale <= GUI_SCALE && new Vector3f(m.m30(), m.m31(), m.m32()).length() <= FlowerGlow.RANGE;
+        return scale <= GUI_SCALE && new Vector3f(m.m30(), m.m31(), m.m32()).length() <= range;
     }
 
     private static final int SOLID = 0, GLASS = 1, GLINT = 2, SILHOUETTE = 3;

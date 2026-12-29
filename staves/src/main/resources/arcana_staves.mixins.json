@@ -4,7 +4,11 @@
   "package": "dev.arcana.staves.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockExperienceMixin"
+    "BlockExperienceMixin",
+    "MinecraftAdvancementsMixin",
+    "MinecraftBlocksMixin",
+    "MinecraftRecipesMixin",
+    "PlayerLevitationMixin"
   ],
   "injectors": {
     "defaultRequire": 1

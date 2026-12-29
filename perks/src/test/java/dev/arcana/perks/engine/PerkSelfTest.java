@@ -1,5 +1,7 @@
 package dev.arcana.perks.engine;
 
+import dev.arcana.staves.engine.SpellKind;
+import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
@@ -16,6 +18,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /** Checks of the perk rules, without Minecraft: {@code ./gradlew :perks:perkSelfTest}. */
@@ -58,6 +62,9 @@ public final class PerkSelfTest {
         bargain();
         saving();
         shots();
+        body();
+        staves();
+        flight();
         System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -206,11 +213,13 @@ public final class PerkSelfTest {
         run.reroll(2);
         run.take(ANN, Perks.BLIND_BARGAIN);
         run.take(BEN, Perks.KEEN_STRIKES);
-        PerkRun back = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken());
+        PerkRun back = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken(),
+                run.healthGained());
         check(back.taken().equals(run.taken()) && back.rerollPrice() == run.rerollPrice()
                 && back.altarOffer().equals(run.altarOffer()) && back.reroll(3).equals(run.reroll(3)),
                 "f1: a saved run goes on where it was");
-        PerkRun old = new PerkRun(13, 5000, -3, 0, java.util.Map.of(ANN, List.of("no_longer_there")));
+        PerkRun old = new PerkRun(13, 5000, -3, 0, java.util.Map.of(ANN, List.of("no_longer_there")),
+                java.util.Map.of());
         check(old.altarOffer().size() == 3 && old.perksOf(ANN).size() == 1, "f2: an older list or an unknown perk is fine");
     }
 
@@ -222,7 +231,7 @@ public final class PerkSelfTest {
     }
 
     private static Mods first(List<String> perks, String... ids) {
-        return fire(PerkShots.rules(perks, false), ids).emissions().getFirst().mods();
+        return fire(PerkShots.rules(perks, false, false), ids).emissions().getFirst().mods();
     }
 
     private static void shots() {
@@ -242,14 +251,121 @@ public final class PerkSelfTest {
         Mods mix = first(List.of(Perks.SWIFT_SPELLS.id(), Perks.SIGHTLINE.id(), Perks.STEADY_FOCUS.id()), "spark_bolt");
         check(near(mix.speedMult(), 1.75 * 1.4) && near(mix.spreadAddDeg(), -4.5) && near(mix.damageAdd(), 3.5),
                 "g6: Swift Spells, Sightline and Steady Focus together");
-        check(fire(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false), "spark_bolt", "spark_bolt").waitTicks()
+        check(fire(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false, false), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + 1, "g6: Steady Focus costs a tick");
         check(near(first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").homing(), PerkShots.HOMING), "g7: Seeking Spells");
 
-        List<Emission> tails = fire(PerkShots.rules(List.of(echo, echo), false), "spark_bolt").emissions();
-        List<Emission> heads = fire(PerkShots.rules(List.of(echo, echo), true), "spark_bolt").emissions();
+        List<Emission> tails = fire(PerkShots.rules(List.of(echo, echo), false, false), "spark_bolt").emissions();
+        List<Emission> heads = fire(PerkShots.rules(List.of(echo, echo), true, false), "spark_bolt").emissions();
         check(tails.size() == 1 && heads.size() == 3, "g8: two Echoing Spells fire one or three");
-        check(PerkShots.projectileDamageTaken(List.of()) == 1.0
-                && near(PerkShots.projectileDamageTaken(List.of(echo, echo)), 1.5625), "g8: +25% damage taken per copy");
+        check(PerkBody.damageTaken(List.of(), true, true) == 1.0
+                && near(PerkBody.damageTaken(List.of(echo, echo), true, false), 1.5625)
+                && PerkBody.damageTaken(List.of(echo, echo), false, true) == 1.0, "g8: +25% damage taken per copy");
+
+        String fury = Perks.BRITTLE_FURY.id();
+        String edge = Perks.DESPERATE_POWER.id();
+        Mods rage = fire(PerkShots.rules(List.of(fury, edge), false, true), "double_spell", "spark_bolt", "spark_bolt")
+                .emissions().getFirst().mods();
+        check(rage.damageMult() == 15.0, "g9: 5x and 3x multiply, once per shot and not per projectile");
+        check(first(List.of(fury, edge), "spark_bolt").damageMult() == 5.0, "g9: no 3x while you are healthy");
+        check(first(List.of(fury, fury), "spark_bolt").damageMult() == 25.0, "g9: a second Brittle Fury multiplies too");
+        Mods payload = fire(PerkShots.rules(List.of(fury), false, false), "spark_bolt_trigger", "spark_bolt")
+                .emissions().getFirst().payload().getFirst().mods();
+        check(payload.damageMult() == 5.0, "g9: a trigger's payload gets it as well");
+        String ray = Perks.SEARING_RAY.id();
+        check(fire(PerkShots.rules(List.of(ray, ray), false, false), "spark_bolt", "spark_bolt").waitTicks()
+                == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + PerkShots.RAY_DELAY,
+                "g10: Searing Ray slows the staff, once however many copies");
+    }
+
+    private static void staves() {
+        RandomGenerator random = new SplittableRandom(5);
+        StaffStats slow = StaffTier.APPRENTICE.stats();
+        StaffStats fast = StaffTier.CELESTIAL.stats();
+        boolean more = true;
+        boolean charge = true;
+        boolean roomy = true;
+        for (int i = 0; i < SEEDS; i++) {
+            StaffStats well = StaffTuning.deepWell(slow, random);
+            more &= well.manaMax() >= slow.manaMax() + 100 && well.manaMax() <= slow.manaMax() + 500
+                    && well.capacity() == slow.capacity() / 2 && well.castDelayTicks() == slow.castDelayTicks();
+            charge &= well.manaChargePerSec() >= 2 * slow.manaChargePerSec() - 1
+                    && StaffTuning.deepWell(fast, random).manaChargePerSec() <= fast.manaChargePerSec() + 250;
+            int slots = StaffTuning.roomy(slow, random).capacity() - slow.capacity();
+            roomy &= slots >= 1 && slots <= 3;
+        }
+        check(more, "i1: Deep Well adds 100 to 500 mana and halves the slots, nothing else");
+        check(charge, "i1: and charges at least twice as fast, a fast staff by a fixed amount");
+        check(StaffTuning.deepWell(slow.withCapacity(1), random).capacity() == 1, "i1: one slot always stays");
+        check(roomy && StaffTuning.roomy(slow.withCapacity(StaffStats.MAX_CAPACITY), random).capacity()
+                == StaffStats.MAX_CAPACITY, "i2: Roomy Staves adds 1 to 3 slots, up to the most a staff can have");
+        StaffStats brisk = StaffTuning.brisk(slow.withDelays(10, 40));
+        check(brisk.castDelayTicks() == 7 && brisk.rechargeTicks() == 30
+                && brisk.manaChargePerSec() == slow.manaChargePerSec() + 25, "i3: Brisk Staves");
+        check(StaffTuning.brisk(slow.withDelays(0, 0)).castDelayTicks() < 0, "i3: waits can go below zero");
+
+        int favourites = 0;
+        int projectiles = 0;
+        boolean plain = true;
+        for (int i = 0; i < 4000; i++) {
+            SpellDef s = StaffTuning.constantSpell(random);
+            favourites += StaffTuning.FAVOURITES.contains(s) ? 1 : 0;
+            projectiles += s.kind() == SpellKind.PROJECTILE ? 1 : 0;
+            plain &= s.addedTrigger() == TriggerKind.NONE && s.kind() != SpellKind.MULTICAST;
+        }
+        check(favourites > 2000 && projectiles > 120 && projectiles < 400,
+                "i4: Constant Spell is mostly a modifier that suits any staff: " + favourites + ", " + projectiles);
+        check(plain, "i4: never a multicast or an added trigger");
+
+        PerkRun run = run(8, ANN, BEN);
+        run.take(ANN, Perks.KEEN_STRIKES);
+        check(run.shared().isEmpty(), "i5: your own perks are not shared");
+        run.take(ANN, Perks.ENDLESS_SPELLS);
+        check(run.shared().equals(List.of(Perks.ENDLESS_SPELLS.id())) && !run.canTake(BEN, Perks.ENDLESS_SPELLS),
+                "i5: Endless Spells holds for everyone, so one is enough");
+    }
+
+    private static void flight() {
+        String far = Perks.LONG_FLIGHT.id();
+        String fast = Perks.HASTY_FLIGHT.id();
+        check(PerkBody.flightTime(List.of()) == 1.0 && PerkBody.flightTime(List.of(far)) == 2.0
+                && PerkBody.flightTime(List.of(far, far)) == 4.0, "j1: every Long Flight doubles the time");
+        check(PerkBody.flightSpeed(List.of(fast)) == 1.6 && PerkBody.gravity(List.of(fast)) == 1.4
+                && PerkBody.gravity(List.of(fast, fast, fast)) == 1.7, "j2: Hasty Flight, with a limit on the weight");
+        check(PerkBody.wakeDamage(2) == 2 * PerkBody.wakeDamage(1), "j3: more Stinging Wakes sting harder");
+    }
+
+    private static void body() {
+        List<String> none = List.of();
+        List<String> fury = List.of(Perks.BRITTLE_FURY.id());
+        check(PerkBody.maximum(225, none) == 225 && PerkBody.maximum(225, fury) == 50 && PerkBody.maximum(20, fury) == 20,
+                "h1: Brittle Fury caps the maximum at 50");
+        check(PerkBody.nearlyDead(24.9, 100) && !PerkBody.nearlyDead(25, 100), "h2: nearly dead below 25 points");
+        check(PerkBody.nearlyDead(49, 200) && !PerkBody.nearlyDead(50, 200), "h2: or below a quarter of the maximum");
+        List<String> blink = List.of(Perks.STARTLED_BLINK.id());
+        String fuse = Perks.SHORT_FUSE.id();
+        check(near(PerkBody.damageTaken(blink, false, false), 0.8), "h3: Startled Blink takes a fifth off everything");
+        check(near(PerkBody.damageTaken(List.of(fuse, fuse), false, true), 0.5625)
+                && PerkBody.damageTaken(List.of(fuse), true, false) == 1.0, "h3: Short Fuse only off explosions, per copy");
+        List<String> thread = List.of(Perks.LAST_THREAD.id());
+        check(PerkBody.threadHolds(thread, 1.5) && !PerkBody.threadHolds(thread, 1.0) && !PerkBody.threadHolds(none, 80),
+                "h4: Last Thread holds from above 1 health");
+        check(PerkBody.rayLength(3) > PerkBody.rayLength(1) && PerkBody.rayDamage(3) > PerkBody.rayDamage(1),
+                "h5: more Searing Rays reach further and burn hotter");
+
+        PerkRun run = run(21, ANN, BEN);
+        run.take(ANN, Perks.SECOND_WIND);
+        run.take(ANN, Perks.SECOND_WIND);
+        check(run.useSecondWind(ANN) && run.count(ANN, Perks.SECOND_WIND) == 1 && run.perksOf(ANN).size() == 2,
+                "h6: a used Second Wind stays in the list, spent");
+        check(run.useSecondWind(ANN) && !run.useSecondWind(ANN) && !run.useSecondWind(BEN), "h6: one life per copy");
+        run.take(ANN, Perks.STOUT_HEART);
+        run.gainHealth(ANN, 0.5);
+        run.gainHealth(ANN, 0.75);
+        check(run.healthGained(ANN) == 1.25 && run.healthGained(BEN) == 0.0, "h7: health gained adds up per player");
+        PerkRun back = new PerkRun(run.seed(), 0, 0, 0, run.taken(), run.healthGained());
+        check(back.healthGained(ANN) == 1.25, "h7: and is saved");
+        run.remove(ANN, Perks.STOUT_HEART);
+        check(run.healthGained(ANN) == 0.0, "h7: and goes with the perk");
     }
 }

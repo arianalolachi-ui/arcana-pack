@@ -1,20 +1,19 @@
 package dev.arcana.staves.client;
 
+import dev.arcana.staves.cast.Aim;
 import dev.arcana.staves.cast.BoltMotion;
+import dev.arcana.staves.cast.BoltPath;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.McUtil;
 import dev.arcana.staves.cast.StaffGeometry;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Loadout;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
 import dev.arcana.staves.engine.ShotResult;
-import dev.arcana.staves.engine.SpellDef;
-import dev.arcana.staves.engine.Spells;
-import dev.arcana.staves.engine.StaffStats;
-import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -42,24 +41,23 @@ public final class AimPreview {
 
     private static final double SPACING = 0.55;  // blocks between dots
     private static final double FIRST_DOT = 0.5; // keep the first dot off the crystal
-    private static final int MAX_DOTS = 140;
-    private static final int MAX_PATHS = 3;
+    private static final int MAX_DOTS = 240;
+    private static final int MAX_PATHS = 6;
     private static final int NOT_READY_ALPHA = 0x70;
     private static final int READY_ALPHA = 0xE0;
 
     private AimPreview() {
     }
 
-    public static void tick(Minecraft mc, Player player, ItemStack stack, StaffItem staff) {
+    public static void tick(Minecraft mc, Player player, ItemStack stack) {
         ClientLevel level = mc.level;
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        List<SpellDef> deck = Spells.deck(data.spells());
-        if (level == null || deck.isEmpty()) {
-            return;
+        StaffData data = StaffStack.data(stack);
+        Loadout staff = StaffStack.loadout(stack);
+        if (level == null || !staff.canFire() || staff.stats().shuffle() && data.seed() == 0L) {
+            return; // the last one: a shuffle staff the server hasn't shuffled yet, so nobody knows what comes
         }
-        StaffStats stats = staff.tier().stats();
         long now = level.getGameTime();
-        ShotResult shot = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
+        ShotResult shot = Shot.fire(staff, data.wandState(), data.manaNow(staff.stats(), now),
                 CasterRules.of(player, true));
         int alpha = data.isReady(now) ? READY_ALPHA : NOT_READY_ALPHA;
         Vec3 origin = StaffGeometry.castOrigin(player);
@@ -67,7 +65,8 @@ public final class AimPreview {
 
         int[] dots = {0};
         List<String> drawn = new ArrayList<>();
-        for (Emission e : shot.emissions()) {
+        for (int i = 0; i < shot.emissions().size(); i++) {
+            Emission e = shot.emissions().get(i);
             BoltParams p = e.spell().bolt();
             if (p == null) {
                 continue;
@@ -75,13 +74,15 @@ public final class AimPreview {
             Mods m = e.mods();
             double speed = BoltMotion.speed(p, m);
             int life = BoltMotion.lifetime(p, m);
-            String key = speed + "/" + life + "/" + p.gravity() + "/" + m.returning();
+            Vec3 way = Aim.of(aim, shot.emissions(), i);
+            double gravity = BoltMotion.gravity(p, m);
+            String key = speed + "/" + life + "/" + gravity + "/" + m.returning() + "/" + m.accel() + "/" + m.paths() + way;
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
             drawn.add(key);
             int rgb = McUtil.releaseColour(p.particle());
-            path(level, player, origin, aim.scale(speed), life, p.gravity(), m.returning(), alpha << 24 | rgb, dots);
+            path(level, player, origin, way.scale(speed), life, gravity, m, alpha << 24 | rgb, dots);
             if (drawn.size() >= MAX_PATHS) {
                 break;
             }
@@ -89,15 +90,18 @@ public final class AimPreview {
     }
 
     private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, double gravity,
-                             double returning, int argb, int[] dots) {
+                             Mods m, int argb, int[] dots) {
         ColorParticleOption dot = ColorParticleOption.create(ModParticles.AIM_DOT, argb);
         Vec3 pos = origin;
         double untilNext = FIRST_DOT;
+        BoltPath bends = new BoltPath(m.paths(), origin, null);
         for (int t = 0; t < life && dots[0] < MAX_DOTS; t++) {
+            pos = bends.skip(pos, vel, t + 1);
+            vel = bends.bend(level, player, pos, vel, t + 1);
             Vec3 to = pos.add(vel);
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
-            boolean blocked = hit.getType() != HitResult.Type.MISS;
+            boolean blocked = hit.getType() != HitResult.Type.MISS && !bends.throughBlocks();
             Vec3 end = blocked ? hit.getLocation() : to;
             Vec3 seg = end.subtract(pos);
             double len = seg.length();
@@ -120,8 +124,9 @@ public final class AimPreview {
             }
             pos = end;
             vel = vel.add(0.0, -gravity, 0.0);
-            if (returning > 0) {
-                vel = BoltMotion.pullBack(vel, pos, player.getBoundingBox().getCenter(), returning);
+            vel = BoltMotion.accelerate(vel, m.accel());
+            if (m.returning() > 0) {
+                vel = BoltMotion.pullBack(vel, pos, player.getBoundingBox().getCenter(), m.returning());
             }
         }
     }

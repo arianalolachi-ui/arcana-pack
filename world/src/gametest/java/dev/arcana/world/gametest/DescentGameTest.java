@@ -1,0 +1,270 @@
+package dev.arcana.world.gametest;
+
+import dev.arcana.perks.altar.PerkAltars;
+import dev.arcana.perks.registry.PerkBlocks;
+import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.item.StaffItem;
+import dev.arcana.world.engine.Descent;
+import dev.arcana.world.engine.EnemyTable;
+import dev.arcana.world.engine.Mat;
+import dev.arcana.world.engine.RestRoom;
+import dev.arcana.world.engine.RunPlan;
+import dev.arcana.world.engine.Spot;
+import dev.arcana.world.engine.Stock;
+import dev.arcana.world.registry.WorldBlocks;
+import dev.arcana.world.rest.Goods;
+import dev.arcana.world.rest.Hearts;
+import dev.arcana.world.rest.Pickup;
+import dev.arcana.world.rest.RestRooms;
+import dev.arcana.world.rest.StaffEditing;
+import dev.arcana.world.run.RunState;
+import dev.arcana.world.run.Runs;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The descent in a real headless world: {@code ./gradlew :world:runLoadCheck}. There is one run per server, so
+ * everything that plays in it is one test after the other in {@link #aRunFromTopToBottom}.
+ */
+public class DescentGameTest {
+
+    private static ServerPlayer player(GameTestHelper t) {
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        p.getAbilities().invulnerable = false;
+        p.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        return p;
+    }
+
+    @GameTest
+    public void theDimensionIsThere(GameTestHelper t) {
+        ServerLevel level = Runs.level(t.getLevel().getServer());
+        t.assertTrue(level != null, "the descent dimension exists");
+        t.assertValueEqual(level.getMinY(), Descent.MIN_Y, "its lowest y");
+        t.assertValueEqual(level.getHeight(), Descent.HEIGHT, "its height");
+        t.succeed();
+    }
+
+    @GameTest(maxTicks = 6000)
+    public void aRunFromTopToBottom(GameTestHelper t) {
+        MinecraftServer server = t.getLevel().getServer();
+        List<ServerPlayer> players = new ArrayList<>(List.of(player(t), player(t)));
+        ServerPlayer ann = players.get(0);
+        ServerPlayer ben = players.get(1);
+        Runs.start(server);
+        ServerLevel level = Runs.level(server);
+        RunPlan plan = Runs.plan(server);
+        RunState state = Runs.state(server);
+        RestRoom rest = plan.rest(0);
+        Spot find = plan.layer(0).spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).findFirst().orElseThrow();
+        t.startSequence()
+                .thenExecute(() -> {
+                    t.assertValueEqual(plan.seed(), Descent.runSeed(level.getSeed(), state.slot()), "the run's seed");
+                    for (ServerPlayer p : players) {
+                        t.assertTrue(p.level() == level, "everyone is in the descent");
+                        t.assertTrue(p.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 0.1,
+                                "at the start");
+                        t.assertValueEqual(p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count(), 2L,
+                                "starting staffs");
+                    }
+                    blocksFollowThePlan(t, server, level, plan);
+                    t.assertTrue(!StaffEditing.allowed(ann), "no changing staffs up here");
+                    keepAwake(level, Runs.block(server, find.x(), find.y(), find.z()));
+                    Runs.move(ann, find.x(), find.y(), find.z());
+                })
+                .thenWaitUntil(() -> t.assertTrue(state.isUsed(0, find.index()), "the staff's spot is filled"))
+                .thenExecute(() -> {
+                    Pickup staff = finds(server, level, find).getFirst();
+                    ItemStack lying = staff.stack().copy();
+                    t.assertTrue(lying.getItem() instanceof StaffItem && staff.price() == 0, "a staff, for free");
+                    t.assertTrue(staff.isPickable(), "it can be aimed at");
+                    use(ann, staff);
+                    t.assertTrue(ItemStack.matches(ann.getInventory().getItem(2), lying), "it is Ann's now");
+                    use(ben, staff);
+                    t.assertTrue(ben.getInventory().getItem(2).isEmpty() && finds(server, level, find).isEmpty(), "and nobody else's");
+                    enemiesFollowTheTable(t, server, level, plan, find);
+                    // With full hands it changes places with the staff held.
+                    for (int i = 0; i < ann.getInventory().getNonEquipmentItems().size(); i++) {
+                        ann.getInventory().setItem(i, new ItemStack(Items.STICK));
+                    }
+                    level.addFreshEntity(Pickup.found(level, lying, Runs.at(server, find.x(), find.y(), find.z())));
+                    ann.getInventory().setItem(0, Goods.spell("bomb"));
+                    use(ann, finds(server, level, find).getFirst());
+                    t.assertTrue(ItemStack.matches(ann.getMainHandItem(), lying), "swapped");
+                    t.assertTrue(ItemStack.matches(finds(server, level, find).getFirst().stack(), Goods.spell("bomb")), "for what she held");
+                    ann.getInventory().clearContent();
+                    ann.getInventory().add(ben.getInventory().getItem(0).copy());
+                    ann.getInventory().add(ben.getInventory().getItem(1).copy());
+                    Spot portal = plan.layer(0).portals().get(1);
+                    Runs.move(ann, portal.x(), portal.y(), portal.z());
+                })
+                .thenWaitUntil(() -> t.assertTrue(at(server, ann, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z),
+                        "the portal leads to the rest room"))
+                .thenExecute(() -> {
+                    t.assertValueEqual(state.deepest(), 0, "the deepest rest room reached");
+                    BlockPos altar = RestRooms.altar(server, rest);
+                    t.assertTrue(level.getBlockState(altar).is(PerkBlocks.PERK_ALTAR), "the perk altar");
+                    t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
+                    t.assertValueEqual(PerkAltars.reroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
+                            3, "perks the stone beside it rerolls");
+                    t.assertTrue(StaffEditing.allowed(ann), "staffs can be changed here");
+                    shopFollowsTheStock(t, server, level, plan, ann);
+                    ann.setHealth(30);
+                    empty(ann);
+                    keepAwake(level, Runs.block(server, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z));
+                    Runs.move(ann, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z);
+                })
+                .thenWaitUntil(() -> t.assertTrue(level.isPositionEntityTicking(ann.blockPosition()), "the rest room is awake"))
+                .thenWaitUntil(() -> t.assertValueEqual(ann.getHealth(), (float) (100 + Hearts.EXTRA_HEALTH), "health after the heart"))
+                .thenExecute(() -> Runs.move(ann, RestRoom.REFRESH_X, rest.floor(), RestRoom.MID_Z))
+                .thenWaitUntil(() -> t.assertValueEqual(bombs(ann), Spells.BOMB.maxUses(), "bombs after the font"))
+                .thenExecute(() -> {
+                    ann.setHealth(30);
+                    Runs.move(ann, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    t.assertValueEqual(ann.getHealth(), 30.0F, "the heart works once for each player");
+                    t.assertTrue(RestRooms.pickups(server, level, rest).stream().noneMatch(p -> p.isGoneFor(ben)),
+                            "Ben's are still there");
+                    // Ann goes on alone; Ben is still up in the first layer.
+                    Runs.move(ann, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    t.assertTrue(!state.isClosed(0) && open(server, level, rest), "it stays open for Ben");
+                    Runs.toRest(ben, 0);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    t.assertTrue(!state.isClosed(0), "and while he is in it");
+                    Runs.move(ben, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
+                })
+                .thenWaitUntil(() -> t.assertTrue(state.isClosed(0), "it closes behind the last one"))
+                .thenExecute(() -> {
+                    t.assertTrue(!open(server, level, rest), "the way back is walled up");
+                    t.assertTrue(RestRooms.pickups(server, level, rest).isEmpty()
+                            && PerkAltars.perksAt(level, RestRooms.altar(server, rest)).isEmpty(), "and what was left is gone");
+                    Runs.toRest(ben, 0);
+                    t.assertTrue(ben.getY() < rest.leftBelow(), "a latecomer lands behind the closed room");
+                    int before = state.slot();
+                    Runs.start(server);
+                    t.assertTrue(state.slot() == before + 1 && state.deepest() == -1 && !state.isClosed(0), "a new run");
+                    t.assertTrue(Runs.plan(server).seed() != plan.seed(), "with another seed");
+                    t.assertValueEqual(ann.getMaxHealth(), 100.0F, "without the last run's hearts");
+                    t.assertTrue(Descent.slotAt(ann.blockPosition().getX()) == state.slot(), "and everyone is in it");
+                    players.forEach(server.getPlayerList()::remove);
+                })
+                .thenSucceed();
+    }
+
+    private static void empty(ServerPlayer p) {
+        ItemStack staff = p.getInventory().getItem(1);
+        StaffStack.setData(staff, StaffStack.data(staff).withSpells(List.of("bomb"), List.of(0)));
+    }
+
+    private static int bombs(ServerPlayer p) {
+        return StaffStack.data(p.getInventory().getItem(1)).usesLeft(0);
+    }
+
+    /** A test player keeps no chunks awake, and the finds and spawns only work in chunks that are. */
+    private static void keepAwake(ServerLevel level, BlockPos pos) {
+        for (int cx = -1; cx <= 1; cx++) {
+            for (int cz = -1; cz <= 1; cz++) {
+                level.setChunkForced((pos.getX() >> 4) + cx, (pos.getZ() >> 4) + cz, true);
+            }
+        }
+    }
+
+    private static void use(ServerPlayer player, Pickup thing) {
+        thing.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+    }
+
+    private static List<Pickup> finds(MinecraftServer server, ServerLevel level, Spot spot) {
+        return level.getEntitiesOfClass(Pickup.class, AABB.ofSize(Runs.at(server, spot.x(), spot.y(), spot.z()), 2, 2, 2), Pickup::isAlive);
+    }
+
+    /** Spots near Ann are used up if the bestiary's enemies exist (they come later than this mod), and kept if not. */
+    private static void enemiesFollowTheTable(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, Spot near) {
+        RunState state = Runs.state(server);
+        for (Spot spot : plan.layer(0).spots()) {
+            EnemyTable.Group group = EnemyTable.at(0, spot);
+            Vec3 at = Runs.at(server, spot.x(), spot.y(), spot.z());
+            if (group == null || !level.isPositionEntityTicking(BlockPos.containing(at))
+                    || at.distanceTo(Runs.at(server, near.x(), near.y(), near.z())) > 38) {
+                continue;
+            }
+            boolean known = BuiltInRegistries.ENTITY_TYPE.containsKey(ArcanaBestiary.id(group.type().id()));
+            t.assertValueEqual(state.isUsed(0, spot.index()), known, "spot " + spot.index() + " used");
+            if (known) {
+                t.assertTrue(level.getEntitiesOfClass(Mob.class, AABB.ofSize(at, 12, 8, 12)).size() >= group.count(), "enemies at it");
+            }
+        }
+    }
+
+    private static void shopFollowsTheStock(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, ServerPlayer buyer) {
+        RestRoom rest = plan.rest(0);
+        Stock stock = Stock.of(plan.seed(), 0);
+        List<Pickup> all = RestRooms.pickups(server, level, rest);
+        t.assertValueEqual(all.size(), 2 + stock.offers().size(), "heart, font and the shop's goods");
+        for (Stock.Offer offer : stock.offers()) {
+            Vec3 place = Runs.at(server, RestRoom.shopX(offer.column()), rest.floor() + 1 + offer.row(), RestRoom.shopZ(offer.row()));
+            Pickup goods = all.stream().filter(p -> p.position().distanceTo(place) < 1).findFirst().orElseThrow();
+            t.assertValueEqual(goods.price(), offer.price(), "its price");
+            t.assertTrue(offer.spell() == null ? goods.stack().getItem() instanceof StaffItem
+                    : ItemStack.matches(goods.stack(), Goods.spell(offer.spell())), "what is for sale");
+        }
+        Pickup bought = all.stream().filter(p -> p.price() > 0).findFirst().orElseThrow();
+        ItemStack goods = bought.stack().copy();
+        use(buyer, bought);
+        t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(2), goods), "bought");
+    }
+
+    private static boolean at(MinecraftServer server, ServerPlayer p, int x, int y, int z) {
+        return p.position().distanceTo(Runs.at(server, x, y, z)) < 2;
+    }
+
+    private static boolean open(MinecraftServer server, ServerLevel level, RestRoom rest) {
+        return level.getBlockState(Runs.block(server, RestRoom.X1 + 2, rest.floor(), RestRoom.MID_Z)).isAir();
+    }
+
+    private static void blocksFollowThePlan(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan) {
+        int cx = 4;
+        int cz = 2;
+        byte[] column = plan.column(cx, cz);
+        int wrong = 0;
+        BlockPos corner = Runs.block(server, cx * 16, 0, cz * 16);
+        for (int y = Descent.MIN_Y; y < Descent.MAX_Y; y++) {
+            for (int i = 0; i < 256; i++) {
+                Mat mat = RunPlan.read(column, i & 15, y, i >> 4);
+                wrong += level.getBlockState(corner.offset(i & 15, y, i >> 4)) == WorldBlocks.state(mat) ? 0 : 1;
+            }
+        }
+        t.assertValueEqual(wrong, 0, "blocks that differ from the plan");
+        for (int layer = 0; layer < Descent.LAYERS; layer++) {
+            for (Spot p : plan.layer(layer).portals()) {
+                t.assertTrue(level.getBlockState(Runs.block(server, p.x(), p.y() - 1, p.z())) == WorldBlocks.state(Mat.PORTAL),
+                        "portal of layer " + layer);
+            }
+        }
+        Vec3 outside = Runs.at(server, Descent.WIDTH + 40, 0, 8);
+        t.assertTrue(level.getBlockState(BlockPos.containing(outside)).isAir(), "nothing between two runs");
+    }
+}

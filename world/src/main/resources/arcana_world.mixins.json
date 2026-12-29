@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "dev.arcana.world.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"SetStaffSpellsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

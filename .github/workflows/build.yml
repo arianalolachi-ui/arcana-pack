@@ -22,11 +22,17 @@ jobs:
       # Validates the Gradle wrapper jar and caches Gradle and Loom downloads between runs.
       - uses: gradle/actions/setup-gradle@v6
 
-      # `build` runs `check`, which runs the engine self-test.
+      # `build` runs `check`, which runs the staff engine's and the material simulation's self-tests.
       - run: ./gradlew build --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:
           name: arcana-staves-jar
           path: staves/build/libs/*.jar
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arcana-materials-jar
+          path: materials/build/libs/*.jar
           if-no-files-found: error

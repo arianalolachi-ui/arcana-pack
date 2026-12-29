@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "arcana_world:block/pedestal_top",
+    "side": "arcana_world:block/pedestal_side"
+  }
+}

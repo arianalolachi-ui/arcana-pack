@@ -92,6 +92,376 @@ public final class EngineSelfTest {
         check((high >> 8 & 0xFF) - (low >> 8 & 0xFF) >= 60, "colour: fire on metal runs from red to orange");
     }
 
+    /** The stats of one staff: what a staff can have of its own, and what each does to a shot. */
+    private static void staffStats() {
+        StaffStats plain = new StaffStats(8, 100, 20, 10, 30, 4.0);
+        check(plain.spellsPerCast() == 1 && !plain.shuffle() && plain.speedMult() == 1.0,
+                "stats: without saying so, one spell per cast, in order, at normal speed");
+        for (StaffTier tier : StaffTier.values()) {
+            check(tier.stats().spellsPerCast() == 1 && !tier.stats().shuffle() && tier.stats().speedMult() == 1.0,
+                    "stats: " + tier + " keeps the rules it had");
+        }
+        // Each change leaves the other numbers alone.
+        StaffStats all = plain.withCapacity(5).withMana(200, 40).withDelays(3, 12).withSpread(1.5).withSpellsPerCast(2)
+                .withShuffle(true).withSpeed(1.2);
+        check(all.equals(new StaffStats(5, 200, 40, 3, 12, 1.5, 2, true, 1.2)), "stats: every change sticks: " + all);
+        // Nonsense is brought into range, so a hand-edited item can't break the engine.
+        StaffStats odd = new StaffStats(99, -5, -1, -4, -9, -3.0, 0, false, 0.0);
+        check(odd.capacity() == StaffStats.MAX_CAPACITY && odd.manaMax() == 1.0 && odd.manaChargePerSec() == 0.0
+                && odd.spellsPerCast() == 1 && odd.speedMult() == 1.0, "stats: impossible numbers are clamped: " + odd);
+        check(odd.castDelayTicks() == -4 && odd.rechargeTicks() == -9 && odd.spreadDeg() == -3.0,
+                "stats: delays and spread may be below zero, as in Noita");
+
+        // Spells per cast come from the staff.
+        List<SpellDef> three = deck("spark_bolt", "fire_bolt", "arcane_orb");
+        ShotResult two = Shot.fire(BASE.withSpellsPerCast(2), three, WandState.START, 100);
+        check(two.emissions().size() == 2 && two.next().pos() == 2, "stats: a staff that casts 2 fires both at once");
+        ShotResult rest = Shot.fire(BASE.withSpellsPerCast(2), three, two.next(), 100);
+        check(rest.emissions().size() == 1 && rest.reloaded(), "stats: with one spell left it fires one and recharges");
+        // A delay below zero makes up for slow spells, but a wait is never below zero.
+        ShotResult slow = Shot.fire(BASE.withDelays(-4, 30), deck("arcane_orb", "spark_bolt"), WandState.START, 100);
+        check(slow.waitTicks() == 2, "stats: -4 and the orb's +6 is 2 ticks, got " + slow.waitTicks());
+        ShotResult quick = Shot.fire(BASE.withDelays(-4, -9), deck("spark_bolt"), WandState.START, 100);
+        check(quick.reloaded() && quick.waitTicks() == 0, "stats: never less than no wait, got " + quick.waitTicks());
+        // The staff's speed reaches what it fires, on top of modifiers, and not the payload of a trigger.
+        Emission fast = Shot.fire(BASE.withSpeed(1.2), deck("speed_up", "spark_bolt_trigger", "spark_bolt"),
+                WandState.START, 100).emissions().get(0);
+        check(Math.abs(fast.mods().speedMult() - 2.4) < 1e-9 && fast.payload().get(0).mods().speedMult() == 1.0,
+                "stats: speed 1.2 with Speed Up is 2.4, and 1 for the payload");
+    }
+
+    /** Ids of what the staff fires, shot by shot, over one pass; the state after it goes into {@code end[0]}. */
+    private static List<String> pass(Loadout staff, WandState from, WandState[] end) {
+        List<String> ids = new ArrayList<>();
+        WandState state = from;
+        for (int guard = 0; guard < 50; guard++) {
+            ShotResult res = Shot.fire(staff, state, 1000, ShotRules.NONE);
+            res.emissions().forEach(e -> ids.add(e.spell().id()));
+            state = res.next();
+            if (res.reloaded()) {
+                break;
+            }
+        }
+        end[0] = state;
+        return ids;
+    }
+
+    /** Shuffle staves (Noita: order_deck shuffles the deck on every recharge, and whenever a draw refills it). */
+    private static void shuffle() {
+        List<SpellDef> row = deck("spark_bolt", "fire_bolt", "arcane_orb", "magic_arrow", "bomb");
+        List<String> ids = row.stream().map(SpellDef::id).toList();
+        Loadout staff = new Loadout(BASE.withShuffle(true), row);
+        WandState[] end = new WandState[1];
+
+        // Every pass casts each spell once, in an order that keeps changing.
+        WandState state = new WandState(0, 0, 42);
+        java.util.Set<List<String>> orders = new java.util.HashSet<>();
+        java.util.Map<String, Integer> first = new java.util.TreeMap<>();
+        boolean onceEach = true;
+        for (int i = 0; i < 2000; i++) {
+            List<String> cast = pass(staff, state, end);
+            onceEach &= cast.stream().sorted().toList().equals(ids.stream().sorted().toList());
+            orders.add(cast);
+            first.merge(cast.get(0), 1, Integer::sum);
+            state = end[0];
+        }
+        check(onceEach, "shuffle: every pass casts each spell exactly once");
+        check(orders.size() == 120, "shuffle: all 120 orders of five spells turn up, got " + orders.size());
+        check(first.size() == 5 && first.values().stream().allMatch(n -> n > 330 && n < 470),
+                "shuffle: each spell comes first about as often: " + first);
+
+        // The same seed gives the same pass, so the client's aim preview shows what the server will fire.
+        check(pass(staff, new WandState(0, 0, 7), end).equals(pass(staff, new WandState(0, 0, 7), end)),
+                "shuffle: a pass follows from its seed");
+        ShotResult one = Shot.fire(staff, new WandState(0, 0, 7), 1000, ShotRules.NONE);
+        check(one.next().seed() == 7 && one.next().pos() == 1, "shuffle: the order holds until the pass is over");
+        check(staff.next(new WandState(0, 0, 7)) == one.castSlots().get(0),
+                "shuffle: the engine can tell what comes next");
+        check(end[0].seed() != 7 && end[0].seed() != 0 && end[0].pos() == 0, "shuffle: a recharge deals a new order");
+
+        // A staff that doesn't shuffle ignores the seed.
+        Loadout plain = new Loadout(BASE, row);
+        check(pass(plain, new WandState(0, 0, 7), end).equals(ids) && end[0].seed() == 7,
+                "shuffle: without it the row is cast left to right");
+
+        // A modifier that comes up last wraps to a spell of this pass, a random one, and never to itself.
+        Loadout mod = new Loadout(BASE.withShuffle(true), deck("spark_bolt", "fire_bolt", "damage_plus"));
+        java.util.Set<String> wrappedTo = new java.util.TreeSet<>();
+        boolean ok = true;
+        for (long seed = 1; seed <= 200; seed++) {
+            if (!mod.order(new WandState(0, 0, seed)).get(2).equals(2)) {
+                continue; // the modifier isn't last in this pass
+            }
+            WandState at = new WandState(2, 0, seed);
+            ShotResult res = Shot.fire(mod, at, 1000, ShotRules.NONE);
+            ok &= res.emissions().size() == 1 && res.emissions().get(0).mods().damageAdd() == 3.0 && res.reloaded();
+            wrappedTo.add(res.emissions().get(0).spell().id());
+        }
+        check(ok && wrappedTo.equals(java.util.Set.of("spark_bolt", "fire_bolt")),
+                "shuffle: a wrap brings the used spells back shuffled: " + wrappedTo);
+
+        // Skipping for mana and a stale position work as on any staff.
+        ShotResult poor = Shot.fire(new Loadout(BASE.withShuffle(true), deck("arcane_orb", "spark_bolt")),
+                new WandState(0, 0, 3), 10, ShotRules.NONE);
+        check(poor.emissions().size() == 1 && poor.emissions().get(0).spell() == Spells.SPARK_BOLT,
+                "shuffle: what you can't afford is skipped, wherever it comes");
+        ShotResult stale = Shot.fire(staff, new WandState(9, 5, 7), 1000, ShotRules.NONE);
+        check(stale.castSlots().equals(one.castSlots()), "shuffle: a position past the end starts the pass over");
+    }
+
+    private static ShotResult fireAlways(String always, double mana, WandState from, String... row) {
+        return Shot.fire(new Loadout(BASE, deck(row), deck(always.split(","))), from, mana, ShotRules.NONE);
+    }
+
+    private static List<String> ids(ShotResult res) {
+        return res.emissions().stream().map(e -> e.spell().id()).toList();
+    }
+
+    /** Always-cast spells (Noita: _play_permanent_card, and the playing_permanent_card rule in draw_actions). */
+    private static void alwaysCast() {
+        // A projectile is fired along with every shot, for free and without taking the row's turn.
+        ShotResult s = fireAlways("arcane_orb", 5, WandState.START, "spark_bolt", "fire_bolt");
+        check(ids(s).equals(List.of("arcane_orb", "spark_bolt")), "always: orb and first spell, got " + ids(s));
+        check(s.manaSpent() == 5 && s.fizzles() == 0, "always: the orb is free, spent " + s.manaSpent());
+        check(s.castSlots().equals(List.of(0)) && s.next().pos() == 1, "always: the row goes on as usual");
+        check(s.waitTicks() == 10 + 6, "always: its cast delay counts, got " + s.waitTicks());
+        ShotResult s2 = fireAlways("arcane_orb", 100, s.next(), "spark_bolt", "fire_bolt");
+        check(ids(s2).equals(List.of("arcane_orb", "fire_bolt")) && s2.reloaded(), "always: with the second shot too");
+
+        // A modifier changes the whole shot but doesn't draw a spell of its own.
+        ShotResult m = fireAlways("damage_plus", 100, WandState.START, "spark_bolt", "fire_bolt");
+        check(ids(m).equals(List.of("spark_bolt")) && m.emissions().get(0).mods().damageAdd() == 3.0
+                && m.next().pos() == 1, "always: a modifier powers one spell up, not two");
+        ShotResult many = fireAlways("damage_plus,damage_plus,speed_up", 100, WandState.START, "spark_bolt");
+        check(many.emissions().get(0).mods().damageAdd() == 6.0 && many.emissions().get(0).mods().speedMult() == 2.0,
+                "always: several add up");
+        // Not the payload of a trigger: that is a shot of its own.
+        Emission t = fireAlways("damage_plus", 100, WandState.START, "spark_bolt_trigger", "fire_bolt")
+                .emissions().get(0);
+        check(t.mods().damageAdd() == 3.0 && t.payload().get(0).mods().damageAdd() == 0.0,
+                "always: a payload is left alone");
+
+        // A trigger gets no payload, a multicast draws its spells, and a modifier it draws doesn't draw another.
+        ShotResult trig = fireAlways("spark_bolt_trigger", 100, WandState.START, "fire_bolt", "spark_bolt");
+        check(ids(trig).equals(List.of("spark_bolt_trigger", "fire_bolt"))
+                && trig.emissions().get(0).payload().isEmpty(), "always: a trigger has no payload");
+        ShotResult multi = fireAlways("double_spell", 100, WandState.START, "spark_bolt", "fire_bolt", "arcane_orb",
+                "bomb");
+        check(ids(multi).equals(List.of("spark_bolt", "fire_bolt", "arcane_orb")) && multi.next().pos() == 3,
+                "always: a double spell adds two spells to the shot's own: " + ids(multi));
+        ShotResult odd = fireAlways("double_spell", 100, WandState.START, "damage_plus", "spark_bolt", "fire_bolt",
+                "arcane_orb");
+        check(ids(odd).equals(List.of("spark_bolt", "fire_bolt")) && odd.next().pos() == 3,
+                "always: a modifier drawn by it uses up one of the two: " + ids(odd));
+
+        // Mana, recharge and a reset of the cast delay.
+        ShotResult gift = fireAlways("add_mana", 0, WandState.START, "spark_bolt", "spark_bolt");
+        check(gift.emissions().size() == 1 && gift.manaLeft() == 25, "always: Add Mana gives its 30, got "
+                + gift.manaLeft());
+        ShotResult saw = fireAlways("chainsaw", 100, WandState.START, "spark_bolt", "spark_bolt");
+        check(saw.waitTicks() == 0 && saw.next().rechargeAcc() == -4,
+                "always: a chainsaw resets the delay and its recharge change adds up");
+
+        // Nothing else on the staff: it still fires, and recharges after every shot.
+        ShotResult alone = Shot.fire(new Loadout(BASE, List.of(), deck("spark_bolt")), WandState.START, 0,
+                ShotRules.NONE);
+        check(ids(alone).equals(List.of("spark_bolt")) && alone.reloaded() && alone.waitTicks() == 30,
+                "always: a staff with only that recharges after each shot");
+        check(!new Loadout(BASE, List.of()).canFire() && new Loadout(BASE, List.of(), deck("spark_bolt")).canFire(),
+                "always: such a staff isn't empty");
+
+        // Perks see it like any projectile: a change per projectile counts it, and a repeat repeats it.
+        ShotRules perks = new ShotRules(Mods.NONE, x -> x.addKnockback(0.5), 0, 1);
+        ShotResult p = Shot.fire(new Loadout(BASE, deck("fire_bolt", "bomb"), deck("spark_bolt")), WandState.START, 100,
+                perks);
+        check(ids(p).equals(List.of("spark_bolt", "spark_bolt", "fire_bolt", "fire_bolt")) && p.manaSpent() == 12
+                && p.emissions().get(0).mods().knockback() == 1.0, "always: perks apply, for the mana of the fire bolt");
+    }
+
+    private static final SpellDef TWO_SHOTS = SpellDef.bolt("two_shots", "Two Shots", 5, Spells.SPARK_BOLT.bolt())
+            .uses(2);
+
+    private static Loadout withUses(List<SpellDef> row, Integer... uses) {
+        return new Loadout(BASE, row, List.of(), List.of(uses));
+    }
+
+    private static ShotResult fire(Loadout staff, WandState from) {
+        return Shot.fire(staff, from, 100, ShotRules.NONE);
+    }
+
+    private static ShotResult shot(String... ids) {
+        return Shot.fire(BASE, deck(ids), WandState.START, 1000);
+    }
+
+    private static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    /** Big multicasts and formations (Noita: BURST_8, BURST_X and the *_SHAPE spells). */
+    private static void formations() {
+        check(near(Formation.angle(180, 0, 2), 0) && near(Formation.angle(180, 1, 2), 180),
+                "formation: one ahead, one behind");
+        check(near(Formation.angle(45, 0, 2), -45) && near(Formation.angle(45, 1, 2), 45), "formation: a fork");
+        check(near(Formation.angle(90, 0, 3), -90) && near(Formation.angle(90, 1, 3), 0)
+                && near(Formation.angle(90, 2, 3), 90), "formation: ahead and both sides");
+        check(near(Formation.angle(180, 1, 6), 60) && near(Formation.angle(180, 5, 6), 300), "formation: a ring of six");
+        check(Formation.angle(45, 0, 1) == 0 && Formation.angle(0, 1, 3) == 0, "formation: one spell flies straight");
+
+        ShotResult eight = shot("octuple_spell", "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt",
+                "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt");
+        check(eight.emissions().size() == 8 && !eight.reloaded(), "octuple: 8 of 9 sparks");
+        ShotResult all = shot("cast_all", "spark_bolt", "fire_bolt", "spark_bolt");
+        check(all.emissions().size() == 3 && all.reloaded(), "cast all: the whole row");
+        check(shot("cast_all").emissions().isEmpty(), "cast all: nothing after it, nothing cast");
+        // It counts the spells once, so one that draws another takes from the count and the last draw wraps.
+        ShotResult mod = shot("spark_bolt", "cast_all", "damage_plus", "fire_bolt");
+        check(mod.emissions().size() == 1, "cast all: only its own shot, starting at the spark");
+        ShotResult second = Shot.fire(BASE, deck("spark_bolt", "cast_all", "damage_plus", "fire_bolt"), mod.next(), 1000);
+        check(second.emissions().size() == 2 && second.emissions().get(1).spell() == Spells.SPARK_BOLT,
+                "cast all: the modifier's draw makes the second one wrap to the spark");
+
+        ShotResult fork = shot("formation_fork", "spark_bolt", "fire_bolt", "spark_bolt");
+        check(fork.emissions().size() == 2 && fork.emissions().stream().allMatch(e -> e.mods().patternDeg() == 45),
+                "formation: both spells know the shape");
+        // The outer formation decides (Noita sets the shape after drawing).
+        ShotResult nested = shot("formation_back", "formation_trident", "spark_bolt", "spark_bolt", "spark_bolt",
+                "spark_bolt");
+        check(nested.emissions().size() == 4 && nested.emissions().get(0).mods().patternDeg() == 180,
+                "formation: the first of two decides the shape");
+        // In a payload it shapes the payload only.
+        Emission t = shot("spark_bolt_trigger", "formation_ring", "spark_bolt", "spark_bolt", "spark_bolt", "spark_bolt",
+                "spark_bolt", "spark_bolt").emissions().get(0);
+        check(t.mods().patternDeg() == 0 && t.payload().size() == 6 && t.payload().get(0).mods().patternDeg() == 180,
+                "formation: a ring as payload");
+    }
+
+    /** Modifiers that only change numbers. */
+    private static void numberModifiers() {
+        check(Mods.NONE.addGravity(1).equals(Mods.NONE.addGravity(1)) && !Mods.NONE.addGravity(1).equals(Mods.NONE)
+                && Mods.NONE.gravityAdd() == 0, "mods: compared by value, never changed in place");
+        Mods m = mods("gravity", "gravity", "anti_gravity", "spark_bolt");
+        check(near(m.gravityAdd(), 0.06), "gravity adds up and anti-gravity takes it off");
+        check(mods("bounce", "no_bounce", "spark_bolt").bounces() == 0
+                && mods("no_bounce", "bounce", "spark_bolt").bounces() == 10
+                && mods("no_bounce", "bounce", "spark_bolt").noOwnBounces(), "no bounce: only a bounce after it counts");
+        check(mods("no_blast", "explosive_projectile", "spark_bolt").blastScale() == 0, "no blast: whatever the order");
+        Mods dense = mods("dense_blast", "bomb");
+        check(near(dense.blastScale(), 0.4) && near(dense.blastDamage(), 2.0) && dense.damageMult() == 1.0,
+                "dense blast: smaller, stronger, and hits stay as they are");
+        check(mods("harmless_shot", "damage_plus", "spark_bolt").harmless(), "hollow shot: more damage doesn't undo it");
+        check(mods("bloodthirst", "spark_bolt").hitsCaster() && mods("recoil", "recoil", "spark_bolt").recoil() == 1.4,
+                "bloodthirst and kickback");
+        check(mods("instant_end", "long_life", "spark_bolt").lifetimeMult() == 0
+                && mods("long_life", "short_life", "spark_bolt").lifetimeAdd() == 16, "lifetime modifiers");
+        check(shot("quick_recharge", "spark_bolt").waitTicks() == 30 - 8, "quick recharge: 8 ticks off");
+        check(shot("quick_recharge", "spark_bolt", "spark_bolt").waitTicks() == 10 - 3, "quick recharge: cast delay too");
+    }
+
+    /** Paths, homing kinds and the expiry trigger. */
+    private static void paths() {
+        check(mods("spark_bolt").paths().isEmpty(), "path: none by default");
+        Mods m = mods("path_hover", "path_weave", "path_weave", "spark_bolt");
+        check(m.paths().equals(java.util.Set.of(Path.WEAVE, Path.HOVER)) && near(m.speedMult(), 4.0),
+                "path: twice the same path is one, but its speed counts twice");
+        check(List.copyOf(m.paths()).equals(List.of(Path.WEAVE, Path.HOVER)), "path: always in the same order");
+        for (Path path : Path.values()) {
+            check(Spells.all().stream().anyMatch(d -> d.kind() == SpellKind.MODIFIER && d.modifier() != null
+                    && d.modifier().apply(Mods.NONE).paths().contains(path)), "path: a spell gives " + path);
+        }
+        check(mods("homing_caster", "spark_bolt").returning() > 0, "homecoming pulls back");
+        Emission e = shot("add_expire_trigger", "path_ping_pong", "spark_bolt", "fire_bolt").emissions().get(0);
+        check(e.trigger() == TriggerKind.EXPIRE && e.payload().size() == 1
+                && e.mods().paths().contains(Path.PING_PONG), "expiry trigger: like the other two, modifiers included");
+        check(shot("add_trigger", "add_expire_trigger", "spark_bolt", "fire_bolt").emissions().get(0).trigger()
+                == TriggerKind.HIT, "expiry trigger: skipped by another one, as they all are");
+    }
+
+    private static Mods mods(String... ids) {
+        return shot(ids).emissions().get(0).mods();
+    }
+
+    /** Spells with limited uses (Noita: uses_remaining in draw_action and move_hand_to_discarded). */
+    private static void limitedUses() {
+        check(Spells.BOMB.maxUses() == 4 && Spells.CAST_ALL.maxUses() == 30, "uses: bomb 4, empty the staff 30");
+        SpellDef changed = Spells.BOMB.desc("x").delays(1, 1).changes(m -> m).resetCastDelay();
+        check(changed.maxUses() == 4 && Spells.BOMB.alwaysLimited().delays(1, 1).staysLimited(),
+                "uses: changing a spell's other numbers keeps its uses");
+        check(new Loadout(BASE, List.of(TWO_SHOTS, Spells.SPARK_BOLT)).uses().equals(List.of(2, -1)),
+                "uses: a staff without a count has them all");
+
+        // Each cast costs one use; a shot that doesn't cast it costs none.
+        List<SpellDef> row = List.of(TWO_SHOTS, Spells.SPARK_BOLT, Spells.FIRE_BOLT);
+        ShotResult s = fire(withUses(row, 2, -1, -1), WandState.START);
+        check(s.usesSpent().equals(List.of(0)), "uses: casting it costs one, got " + s.usesSpent());
+        check(fire(withUses(row, 1, -1, -1), s.next()).usesSpent().isEmpty(), "uses: the spark after it costs none");
+
+        // A spent spell is as good as an empty slot: passed over, never the reason for a shot without anything.
+        Loadout spent = withUses(row, 0, -1, -1);
+        check(spent.next(WandState.START) == 1, "uses: a spent spell is not next");
+        ShotResult t = fire(spent, WandState.START);
+        check(ids(t).equals(List.of("spark_bolt")) && t.next().pos() == 2 && t.fizzles() == 0,
+                "uses: a spent spell is passed over");
+        ShotResult last = fire(withUses(List.of(Spells.SPARK_BOLT, TWO_SHOTS), -1, 0), WandState.START);
+        check(last.reloaded(), "uses: with only spent spells left the staff recharges at once");
+        check(!withUses(List.of(TWO_SHOTS), 0).canFire() && withUses(List.of(TWO_SHOTS), 0).hasSpells(),
+                "uses: a staff with nothing but spent spells can't fire");
+        check(fire(withUses(List.of(TWO_SHOTS), 0), WandState.START).emissions().isEmpty(), "uses: and fires nothing");
+        // A wrap doesn't bring it back, and a modifier isn't wasted on it.
+        ShotResult wrap = fire(withUses(List.of(TWO_SHOTS, Spells.FIRE_BOLT, Spells.DAMAGE_PLUS), 0, -1, -1),
+                new WandState(2, 0));
+        check(ids(wrap).equals(List.of("fire_bolt")), "uses: a wrap passes a spent spell over too: " + ids(wrap));
+        // The order of a shuffle staff doesn't change when a spell runs out in the middle of a pass.
+        Loadout full = new Loadout(BASE.withShuffle(true), row, List.of(), List.of(1, -1, -1));
+        Loadout after = new Loadout(BASE.withShuffle(true), row, List.of(), List.of(0, -1, -1));
+        boolean ok = true;
+        for (long seed = 1; seed <= 60; seed++) {
+            List<Integer> cast = new ArrayList<>();
+            WandState at = new WandState(0, 0, seed);
+            for (int i = 0; i < 3; i++) {
+                ShotResult x = fire(cast.contains(0) ? after : full, at);
+                cast.addAll(x.castSlots());
+                at = x.next();
+                ok &= x.reloaded() == (i == 2);
+            }
+            ok &= cast.stream().sorted().toList().equals(List.of(0, 1, 2));
+        }
+        check(ok, "uses: running out mid-pass doesn't disturb a shuffled pass");
+
+        // Payload spells and multicasts cost their uses; a shot without a projectile costs none.
+        ShotResult pay = fire(withUses(List.of(Spells.SPARK_BOLT_TRIGGER, TWO_SHOTS), -1, 2), WandState.START);
+        check(pay.usesSpent().equals(List.of(1)), "uses: a payload costs one");
+        SpellDef boost = SpellDef.modifier("boost", "Boost", 0, m -> m.addDamage(1)).uses(3);
+        check(fire(withUses(List.of(boost), 3), WandState.START).usesSpent().isEmpty(),
+                "uses: a modifier with nothing to change keeps its use");
+        check(fire(withUses(List.of(boost, Spells.SPARK_BOLT), 3, -1), WandState.START).usesSpent()
+                .equals(List.of(0)), "uses: with a projectile it costs one");
+        // Add Trigger spends its projectile's use although it is never drawn; one it can't afford costs nothing.
+        ShotResult add = fire(withUses(List.of(Spells.ADD_TRIGGER, TWO_SHOTS, Spells.SPARK_BOLT), -1, 2, -1),
+                WandState.START);
+        check(add.usesSpent().equals(List.of(1)) && add.emissions().get(0).spell() == TWO_SHOTS,
+                "uses: an added trigger spends the projectile's use");
+        ShotResult skip = fire(withUses(List.of(Spells.ADD_TRIGGER, TWO_SHOTS, Spells.SPARK_BOLT, Spells.SPARK_BOLT),
+                -1, 0, -1, -1), WandState.START);
+        check(skip.emissions().get(0).spell() == Spells.SPARK_BOLT, "uses: Add Trigger looks past a spent projectile");
+        ShotResult poor = Shot.fire(withUses(List.of(TWO_SHOTS), 2), WandState.START, 1, ShotRules.NONE);
+        check(poor.usesSpent().isEmpty() && poor.fizzles() == 1, "uses: a spell skipped for mana keeps its use");
+        // The last use can go to an Add Trigger in the same shot that wraps back to the spell: it isn't cast twice.
+        ShotResult once = fire(withUses(List.of(Spells.ADD_TRIGGER, TWO_SHOTS, Spells.DOUBLE_SPELL, Spells.SPARK_BOLT),
+                -1, 1, -1, -1), WandState.START);
+        check(once.usesSpent().equals(List.of(1)) && once.emissions().get(0).payload().size() == 1,
+                "uses: the last use is only spent once");
+
+        // Always-cast spells never run out, and a caster can have unlimited uses.
+        ShotResult always = Shot.fire(new Loadout(BASE, deck("spark_bolt"), List.of(TWO_SHOTS)), WandState.START, 100,
+                ShotRules.NONE);
+        check(always.emissions().size() == 2 && always.usesSpent().isEmpty(), "uses: always-cast spells don't run out");
+        ShotRules endless = ShotRules.NONE.withUnlimitedUses(true);
+        ShotResult free = Shot.fire(withUses(List.of(TWO_SHOTS), 0), WandState.START, 100, endless);
+        check(free.emissions().size() == 1 && free.usesSpent().isEmpty(), "uses: unlimited for a caster with that perk");
+        ShotResult strict = Shot.fire(withUses(List.of(TWO_SHOTS.alwaysLimited()), 2), WandState.START, 100, endless);
+        check(strict.usesSpent().equals(List.of(0)), "uses: except for spells that stay limited");
+    }
+
     /** How strong a colour is: its largest channel minus its smallest. */
     private static int spread(int rgb) {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -688,6 +1058,14 @@ public final class EngineSelfTest {
             check(fired.equals(List.of("spark_bolt_trigger", "fire_bolt")), "c6: trigger, then its payload spell: " + fired);
             check(s.emissions().get(0).payload().size() == 2, "c6: the payload itself is doubled too");
         }
+
+        staffStats();
+        shuffle();
+        alwaysCast();
+        limitedUses();
+        formations();
+        numberModifiers();
+        paths();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

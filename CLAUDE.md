@@ -21,10 +21,12 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 | Path | What |
 |---|---|
 | `staves/` | Mod 1: staff + spell engine. `engine/` is pure Java (no Minecraft types); `cast/`, `component/`, `item/`, `registry/`, `command/` are the Minecraft glue; `src/client/` is client-only |
+| `materials/` | Mod 4 (prototype, M5): falling-sand materials. `sim/` is pure Java (no Minecraft types), `world/` connects it to chunks; `src/gametest/` holds checks on real chunks |
 | `staves/src/test/.../EngineSelfTest.java` | Engine self-test (plain `main`, no JUnit) |
 | `staves/src/gametest/` | In-world tests of the terrain rules and the kick (`rules/`), run by `runLoadCheck`; not in the jar |
 | `bestiary/` | Mod 2: enemies and player health. `engine/` is pure Java (enemy and health rules); `health/` puts player health in the game; `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests both in a real world; `src/client/` is the health bar |
 | `perks/` | Mod 3: perks, a test altar and rerolls (needs `staves`). `engine/` is pure Java; the full list and build plan are in `docs/PERKS.md` |
+| `world/` | Mod 4: the descent, a seeded dimension of cave layers with rest rooms and shops (needs `staves`, `perks`, `bestiary`). `engine/` is pure Java (layout, stock, tables); `gen/` makes chunks from it, `run/` is the current run, `rest/` what can be taken |
 | `gamecheck/` | Plays scripted scenarios in a real client and saves screenshots, nobody at the keyboard. Steps and how to write one: `gamecheck/README.md` |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
@@ -41,13 +43,18 @@ javac -d <tmp> staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/t
 java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
+./gradlew :staves:rulesSelfTest      # levitation rules (staves/rules/Flight)
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
 ./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
 ./gradlew :perks:perkSelfTest        # perk rules self-test; :perks:runLoadCheck tests altars and effects in a world
+./gradlew :materials:simSelfTest     # material simulation self-test
+./gradlew :materials:runLoadCheck    # same as the staves one, plus in-world checks; -Parcana.measure runs all box sizes
+./gradlew :world:worldSelfTest       # run layout, shop and spawn rules; :world:runLoadCheck plays a run in a headless world
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 ./gradlew :gamecheck:runClientCheck -Pscenario=pack   # plays gamecheck/scenarios/pack.txt in a real client, saves screenshots
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
+python tools/generate_world_assets.py   # the descent's block textures, models and names; run again when there are new spells
 python tools/generate_sounds.py      # regenerate the synthesized spell sounds (needs numpy, soundfile)
 blender -b --factory-startup -P tools/blender/build_staves.py   # rebuild staff meshes (OBJ + texture + .blend)
 ```
@@ -64,7 +71,7 @@ Use a temp folder outside the repo for `javac` output.
    its content). The unpacked game data lives in `%USERPROFILE%\Noita Reference`, outside the repo.
 3. To check how Noita does something, use the **`noita-reference` skill**. Write findings in your own words in
    `docs/DESIGN.md` section 9, with the source file, the date, and whether it still needs an in-game test.
-4. Keep `engine/` free of Minecraft imports and keep the self-test green; add a check for every rule change.
+4. Keep `engine/` and `sim/` free of Minecraft imports and keep the self-tests green; add a check for every rule change.
 5. The Minecraft glue was written against 26.3 Mojang names and ported to 26.4 on 2026-12-12 (Loom non-remapping). When something is verified in a
    real build or game run, move it from "Still unverified" to "What has been verified" in `README.md`.
 6. Bolts are simulated, not entities; per-tick work must stay bounded (bolt cap, active regions, tick budgets).

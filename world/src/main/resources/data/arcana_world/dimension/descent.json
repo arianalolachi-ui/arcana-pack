@@ -1,0 +1,7 @@
+{
+  "type": "arcana_world:descent",
+  "generator": {
+    "type": "arcana_world:descent",
+    "biome": "arcana_world:descent"
+  }
+}

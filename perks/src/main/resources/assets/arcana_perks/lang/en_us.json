@@ -1,5 +1,6 @@
 {
   "block.arcana_perks.perk_altar": "Perk Altar",
   "block.arcana_perks.reroll_stone": "Reroll Stone",
-  "entity.arcana_perks.perk": "Perk"
+  "entity.arcana_perks.perk": "Perk",
+  "entity.arcana_perks.copycat_spirit": "Copycat Spirit"
 }
