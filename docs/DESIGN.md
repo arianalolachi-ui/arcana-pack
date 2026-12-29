@@ -554,6 +554,16 @@ place. This is what the engine and item now do (section 3).
   half price. A spell costs part of its own listed price plus an extra that grows with the square of the depth, rounded.
   A wand costs a base plus an amount that grows ever faster with depth, give or take a bit; its level follows the depth,
   and half of the wands never shuffle. Goods can be stolen. Ours: `engine/Stock`, `engine/Prices`, own numbers.
+- [x] **Staff, flight and kick perks** (2026-12-28, `perk_list.lua` and the scripts it names in `data/scripts/perks/`;
+  confirmed from the scripts unless noted). The high-mana and always-cast perks change only the wand in hand, and do
+  nothing if you hold none; the faster-wands and extra-slots perks change every wand you carry. All four are permanent.
+  An always-cast perk picks from six good modifiers half of the time, otherwise nearly always some modifier. The
+  no-shuffle and unlimited-spells perks belong to the world, not the player. Strong Levitation doubles the flight time
+  with every copy. Rage-fueled Levitation counts any death of an enemy that has been near you, whoever killed it.
+  Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
+  puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
+  what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
+- [ ] Shop rules.
 
 ## 10. Known gaps (Phase 1)
 
@@ -605,6 +615,14 @@ place. This is what the engine and item now do (section 3).
     orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
     level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
     "Rotate towards foes" is what our plain Homing already does.
+    *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
+    Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
+    Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
+    *Batch 3, how Noita does it (`check_recursion`, `draw_action` in `gun.lua`):* a copied spell acts without costing
+    mana, and draws unless the copier switches draws off (all, by type, and the first copy of a divide do). Spells that
+    copy others may be nested only a few levels deep. A failed requirement sets aside the spells up to "otherwise" or
+    "end", or just the next one if neither follows before another requirement; a met one sets aside "otherwise" to "end".
+    Staff refresh puts everything back in the row, stops all draws and so skips the reload.
   - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
     copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
     projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random

@@ -4,16 +4,19 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.arcana.bestiary.ArcanaBestiary;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.monster.spider.SpiderModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -30,6 +33,7 @@ public final class EnemyRenderers {
     }
 
     public static void init() {
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, BestiaryEntities.GOLD, GoldRenderer::new);
         for (EnemyType kind : EnemyType.values()) {
             ModelLayerRegistry.registerModelLayer(EnemyModel.layer(kind), () -> kind == EnemyType.SKITTERLING
                     ? SpiderModel.createSpiderBodyLayer() : EnemyModel.create(kind));
@@ -37,6 +41,17 @@ public final class EnemyRenderers {
                     context -> kind == EnemyType.SKITTERLING
                             ? new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))))
                             : new Renderer<>(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind)))));
+        }
+    }
+
+    private static final class GoldRenderer extends ThrownItemRenderer<GoldNugget> {
+        private GoldRenderer(EntityRendererProvider.Context context) {
+            super(context, 0.9f, true);
+        }
+
+        @Override
+        public boolean shouldRender(GoldNugget nugget, Frustum culler, double x, double y, double z, float partialTicks) {
+            return nugget.shown() && super.shouldRender(nugget, culler, x, y, z, partialTicks);
         }
     }
 
