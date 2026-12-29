@@ -267,11 +267,19 @@ final class Bolt {
 
     /** Kicked away: only a bomb on a fuse is solid enough. Its fuse keeps burning. */
     boolean kick(ServerLevel where, Vec3 foot, double radius, Vec3 velocity) {
-        if (where != level || !params.explodeOnExpire() || pos.distanceToSqr(foot) > radius * radius) {
+        if (!isBombIn(where) || pos.distanceToSqr(foot) > radius * radius) {
             return false;
         }
         vel = velocity;
         return true;
+    }
+
+    boolean isBombIn(ServerLevel where) {
+        return where == level && params.explodeOnExpire();
+    }
+
+    Vec3 pos() {
+        return pos;
     }
 
     /** Turns toward the nearest foe in front of the bolt, keeping its speed. */

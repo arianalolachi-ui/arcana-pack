@@ -121,6 +121,11 @@ public final class PerkRun {
         return taken.values().stream().mapToInt(ids -> count(ids, perk)).sum();
     }
 
+    /** Ids of the world-wide perks that anyone has. */
+    public List<String> shared() {
+        return Perks.all().stream().filter(p -> p.worldwide() && countAll(p) > 0).map(Perk::id).toList();
+    }
+
     static int count(List<String> ids, Perk perk) {
         int n = 0;
         for (String id : ids) {

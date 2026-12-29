@@ -200,6 +200,11 @@ public final class CastManager {
         return any;
     }
 
+    /** Where this world's bombs are: what {@link #kickBombs} can move. */
+    public static List<Vec3> bombs(ServerLevel level) {
+        return BOLTS.stream().filter(b -> b.isBombIn(level)).map(Bolt::pos).toList();
+    }
+
     private static void tick(MinecraftServer server) {
         List<Bolt> spawned = new ArrayList<>();
         Iterator<Bolt> bolts = BOLTS.iterator();
