@@ -1,0 +1,61 @@
+// Plays scripted scenarios (scenarios/*.txt) in a real client, with nobody at the keyboard, and saves screenshots:
+//   ./gradlew :gamecheck:runClientCheck -Pscenario=staffs            one scenario (or several: a,b,c)
+//   ./gradlew :gamecheck:runClientCheck                              all of them
+// Pictures: gamecheck/build/shots/<scenario>/. Development only: never part of a mod jar. See gamecheck/README.md.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = '0.1.0'
+group = 'dev.arcana'
+
+base {
+	archivesName = 'arcana-gamecheck'
+}
+
+loom {
+	mods {
+		"arcana_gamecheck" {
+			sourceSet sourceSets.main
+		}
+	}
+	runs {
+		clientCheck {
+			client()
+			name "Client check (scripted scenarios)"
+			vmArg "-Xmx3G"
+			vmArg "-Dfabric.client.gametest"
+			vmArg "-Dfabric.client.gametest.modid=arcana_gamecheck"
+			vmArg "-Darcana.scenarios=${project.findProperty('scenario') ?: ''}"
+			vmArg "-Darcana.scenarioDir=${file('scenarios').absolutePath}"
+			vmArg "-Darcana.shotDir=${file('build/shots').absolutePath}"
+			// The window's size. Resizing it while the game runs can crash the graphics driver, so there is no step for it.
+			programArgs "--width", "1600", "--height", "900"
+			runDir "build/run"
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// The whole pack. Add new mods here.
+	runtimeOnly project(':staves')
+	runtimeOnly project(':bestiary')
+	runtimeOnly project(':perks')
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
+}

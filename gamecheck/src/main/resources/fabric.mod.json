@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_gamecheck",
+  "version": "0.1.0",
+  "name": "Arcana: Game check",
+  "description": "Plays scripted scenarios in a real client and saves screenshots. Development only.",
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": [
+      "dev.arcana.gamecheck.OneAtATime"
+    ],
+    "fabric-client-gametest": [
+      "dev.arcana.gamecheck.ScenarioRunner"
+    ]
+  },
+  "depends": {
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,23 @@
+# Everything in main at a glance: health bar, staves, kick, perk altar.
+cmd gamemode survival
+cmd time set noon
+cmd give @s arcana_staves:apprentice_staff
+wait 40
+shot 01_start_survival
+cmd staff set 1 spark_bolt
+cmd staff set 2 fire_bolt
+cmd staff refill
+wait 10
+shot 02_staff_loaded
+key open_staff
+wait 10
+shot 03_staff_screen
+escape
+wait 5
+look 0 0
+key use 6
+shot 04_cast
+wait 40
+cmd perk altar
+wait 20
+shot 05_perk_altar

@@ -1,0 +1,40 @@
+# Every staff tier and skin, first and third person, and the kick and aim line.
+cmd gamemode survival
+cmd clear @s
+cmd item replace entity @s weapon.mainhand with arcana_staves:apprentice_staff
+wait 25
+shot 01_apprentice
+cmd item replace entity @s weapon.mainhand with arcana_staves:adept_staff
+wait 25
+shot 02_adept
+cmd item replace entity @s weapon.mainhand with arcana_staves:master_staff
+wait 25
+shot 03_master
+cmd item replace entity @s weapon.mainhand with arcana_staves:archmage_staff
+wait 25
+shot 04_archmage
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+wait 25
+shot 05_celestial
+view front
+wait 10
+shot 06_celestial_front
+cmd staff skin vaelen
+wait 25
+shot 07_vaelen_front
+view first
+wait 10
+shot 08_vaelen_first
+cmd staff set 1 spark_bolt
+cmd setblock ~ ~ ~5 minecraft:stone
+look 0 0
+hold attack
+wait 15
+shot 09_aim_line
+release attack
+wait 10
+cmd setblock ~ ~ ~2 minecraft:stone
+cmd summon minecraft:armor_stand ~ ~ ~2
+key kick
+wait 3
+shot 10_kick
