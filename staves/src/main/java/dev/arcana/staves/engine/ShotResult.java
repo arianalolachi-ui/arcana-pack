@@ -15,7 +15,10 @@ import java.util.List;
  * @param next      the staff's position for the following shot; save it
  * @param castSlots row positions (deck indices) of the spells this shot played, in draw order: the shot's own
  *                  draw, the spells its modifiers, multicasts and triggers drew, wrapped ones included
+ * @param usesSpent row positions of the spells that lost a use, once per use; take them off with
+ *                  {@code StaffData.afterShot}
  */
 public record ShotResult(List<Emission> emissions, int fizzles, double manaSpent, double manaLeft,
-                         int waitTicks, boolean reloaded, WandState next, List<Integer> castSlots) {
+                         int waitTicks, boolean reloaded, WandState next, List<Integer> castSlots,
+                         List<Integer> usesSpent) {
 }

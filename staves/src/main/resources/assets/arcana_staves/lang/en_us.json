@@ -6,6 +6,8 @@
   "item.arcana_staves.celestial_staff": "Celestial Staff",
   "key.category.arcana_staves.main": "Arcana",
   "key.arcana_staves.open_staff": "Edit held staff",
+  "attribute.name.arcana_staves.levitation_time": "Levitation Time",
+  "attribute.name.arcana_staves.levitation_speed": "Levitation Speed",
   "key.arcana_staves.kick": "Kick",
   "key.category.arcana_staves.dev": "Arcana (dev)",
   "key.arcana_staves.dev_tests": "Open test menu",

@@ -30,6 +30,7 @@ public class ArcanaStavesClient implements ClientModInitializer {
         InteractHighlight.init(); // outline only usable blocks; aimed-at ground staves glow
         dev.arcana.staves.client.mesh.MeshStaffRenderer.init(); // staves drawn from Blender meshes
         StaffHud.init(); // mana, wait and slot row for the held staff, top right
+        FlightHud.init(); // levitation bar above them
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openStaff.consumeClick()) {
                 if (mc.player == null || mc.gui.screen() != null) {

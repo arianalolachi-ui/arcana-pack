@@ -1,6 +1,8 @@
 package dev.arcana.bestiary;
 
+import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.health.PlayerHealth;
+import dev.arcana.bestiary.registry.BestiaryParticles;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -17,7 +19,9 @@ public class ArcanaBestiary implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BestiaryParticles.init();
         PlayerHealth.init();
+        Shots.init();
         LOGGER.info("Arcana: Bestiary loaded");
     }
 }

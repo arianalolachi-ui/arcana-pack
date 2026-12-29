@@ -458,7 +458,7 @@ public class PerkGameTest {
             t.assertValueEqual(CopycatSpirit.of(ann).size(), 2, "one spirit per copy");
             CopycatSpirit spirit = CopycatSpirit.of(ann).getFirst();
             t.assertValueEqual(spirit.memory(), Spells.SPARK_BOLT, "it starts with a Spark Bolt");
-            t.assertTrue(CastManager.tryFire(ann, staff("magic_arrow"), StaffTier.APPRENTICE), "the staff fires");
+            t.assertTrue(CastManager.tryFire(ann, staff("magic_arrow")), "the staff fires");
             t.assertValueEqual(spirit.memory(), Spells.MAGIC_ARROW, "then it knows your spell");
             PerkManager.clear(ann);
             CopycatSpirit.keepCompany(ann);
