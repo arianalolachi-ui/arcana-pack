@@ -16,7 +16,11 @@ public enum TestBox {
     /** Oil draining through a floor with holes onto a fire. */
     FIRE,
     /** Molten rock and water draining side by side into the same room. */
-    LAVA;
+    LAVA,
+    /** Black powder draining through a floor with holes onto a fire. */
+    POWDER,
+    /** Acid eating its way through a floor of stone, and what is under it. */
+    ACID;
 
     public static final int MIN_SIZE = 8;
     public static final int MAX_SIZE = 64;
@@ -44,9 +48,9 @@ public enum TestBox {
         if (y == shelf) {
             boolean hole = x % HOLE_EVERY >= HOLE_EVERY / 2 - 1 && x % HOLE_EVERY < HOLE_EVERY / 2 - 1 + HOLE_WIDTH
                     && z % HOLE_EVERY >= HOLE_EVERY / 2 - 1 && z % HOLE_EVERY < HOLE_EVERY / 2 - 1 + HOLE_WIDTH;
-            return hole ? Material.AIR : Material.WALL;
+            return hole ? Material.AIR : Material.EARTH;
         }
-        if (this == FIRE && y == 0) {
+        if ((this == FIRE || this == POWDER) && y == 0) {
             return Material.FLAME;
         }
         if (y < shelf || y >= h - h / 8) {
@@ -60,6 +64,8 @@ public enum TestBox {
             case SAND -> Material.SAND;
             case WATER -> Material.WATER;
             case FIRE -> Material.OIL;
+            case POWDER -> Material.GUNPOWDER;
+            case ACID -> Material.ACID;
             default -> x < w / 2 ? Material.LAVA : Material.WATER;
         };
     }

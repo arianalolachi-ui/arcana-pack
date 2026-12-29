@@ -181,6 +181,10 @@ public final class LevelSim implements MaterialSim.Source {
         if (!outboxes.isEmpty()) {
             send(settings.resendTicks);
         }
+        if (sim.blastCount() > 0) {
+            Blasts.play(level, sim);
+            sim.clearBlasts();
+        }
     }
 
     // ------------------------------------------------------------------ reading
