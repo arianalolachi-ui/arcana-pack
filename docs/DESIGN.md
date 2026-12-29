@@ -107,7 +107,7 @@ spells that no longer fit and returns them.
 | Archmage | 8 | 260 | 60 | 6 t | 16 t | 2° |
 | Celestial | 12 | 450 | 110 | 4 t | 10 t | 0° |
 
-Recipes are decided later; higher tiers need rarer materials.
+Staffs are never crafted: as in Noita they are found, bought or carried by enemies.
 
 ### Spells (placeholders)
 
@@ -266,7 +266,7 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 
 1. **Done:** engine, tiers, projectile/modifier/multicast/trigger spells, commands, models, skins.
 2. HUD (mana and cooldown bar via `HudElementRegistry`), spell-arranging GUI, spell items you find or buy.
-3. Area, utility and summon spells. Shuffle staves. Always-cast spells. Recipes.
+3. Area, utility and summon spells. Shuffle staves. Always-cast spells.
 
 ## 7. The Noita map in Minecraft: how hard, and the plan
 
@@ -660,7 +660,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Minecraft feature | Now | Code |
 |---|---|---|
 | Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
-| Digging by hand | An empty hand can't break blocks outside Creative. Held items still mine, for now | `rules/NoHandDigging` |
+| Digging by hand and with tools | Nobody breaks blocks by hand outside Creative, whatever they hold: only spells dig | `rules/NoHandDigging` |
 | Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
 | Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
 | Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
@@ -672,26 +672,29 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
-| Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
+| Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
+| Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
+| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
+| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
 
-The last four rows before that one have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
+From crafting to gear, and mining with tools, there is one switch: `/gamerule arcana_staves:minecraft_features true`
+brings them all back.
 
 ### What Minecraft still has: "Is this in Noita?"
 
-Gone through on 2026-12-28, against the game files. **Nothing here has been changed.** The first table needs a decision
+Gone through on 2026-12-28, against the game files. **Nothing here has been changed**; what was a plain
+"no" has moved to the table above. The first table needs a decision
 from you or belongs to a mod that isn't built yet; the second is in Noita as well and stays.
 
 | Still in survival | Is this in Noita? | Suggestion |
 |---|---|---|
-| Recipes for staff tiers (planned: section 3, section 6, `PHASE1_PLAN`) | No. Wands are found, bought or carried by enemies, never made | Drop the plan. Until staffs can be found, they come from `/give` and the test menu |
 | Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
-| Placing blocks | No. Only some spells put material into the world | Take it out in survival once `world` exists; until then it is handy for testing |
-| Mining with tools, and tools, swords, bows, shields and armour from chests | No. Wands are the only weapons and tools, and there is no armour | Take them out, so that only staffs dig and fight. Chests then need loot of ours |
 | 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
-| Fishing, farming, bone meal, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
-| Gliding with elytra | No | Take it out with the other gear |
+| Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
+| Buckets, boats, and what is left in Minecraft's chests: ore, food, seeds, building blocks | No, apart from flasks that pour liquids | Chests get loot of ours with `world` and `materials` |
+| Hitting with whatever you hold | No. Only a kick, and what staffs do | Left click kicks, whatever is in your hand |
 | Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
 | Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
 | Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |
@@ -704,5 +707,3 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
 | Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
 | TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
-| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
-| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |

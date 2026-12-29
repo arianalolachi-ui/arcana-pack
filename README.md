@@ -75,8 +75,9 @@ staff on the ground glows when you aim at it. Punching is replaced by a **kick**
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
-Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. To
-have them back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
+Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. In
+survival nobody **places or mines blocks** by hand, and Minecraft's chests hold no **tools, weapons or armour**; Creative
+builds as before. To have all of it back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
 in Noita, is listed in `docs/DESIGN.md` section 11.
 
 ### Levitation
@@ -264,7 +265,8 @@ instead of 4.3; a spark shoves a husk 4.1 blocks with Forceful Spells, 2.0 witho
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
-orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
+orbs, advancements, placing, mining, gear in loot and gliding, each off and most of them back with the rule, have in-world
+tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks nothing were seen too.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
