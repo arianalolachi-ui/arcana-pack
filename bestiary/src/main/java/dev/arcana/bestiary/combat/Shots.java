@@ -1,0 +1,105 @@
+package dev.arcana.bestiary.combat;
+
+import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.bestiary.engine.Herd;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.SplittableRandom;
+import java.util.UUID;
+
+/**
+ * All enemy shots in the air, advanced once a server tick. Each player nearby gets one small packet a tick saying where
+ * they are ({@link ShotsPayload}); the client draws them.
+ */
+public final class Shots {
+
+    /** The most in the air at once in all worlds. An enemy that fires beyond it fires a blank. */
+    public static final int MAX_SHOTS = 200;
+
+    private static final List<FlyingShot> SHOTS = new ArrayList<>();
+    /** Players whose screen still shows shots. */
+    private static final Set<UUID> SHOWN = new HashSet<>();
+    private static final SplittableRandom RANDOM = new SplittableRandom();
+    private static int nextId;
+
+    private Shots() {
+    }
+
+    public static void init() {
+        ShotsPayload.init();
+        ServerTickEvents.END_SERVER_TICK.register(Shots::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            SHOTS.clear();
+            SHOWN.clear();
+        });
+    }
+
+    /**
+     * Fires one shot from {@code from} at {@code at}, with the shot's own spread. Returns false if there are too many in
+     * the air.
+     */
+    public static boolean fire(Entity shooter, EnemyShot kind, Vec3 from, Vec3 at) {
+        if (SHOTS.size() >= MAX_SHOTS || !(shooter.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        EnemyShot.Velocity v = kind.launch(at.x - from.x, at.y - from.y, at.z - from.z, RANDOM);
+        SHOTS.add(new FlyingShot(nextId++, level, kind, shooter, herdOf(shooter), from, new Vec3(v.x(), v.y(), v.z())));
+        return true;
+    }
+
+    /** How many are in the air in this world. */
+    public static int count(ServerLevel level) {
+        return (int) SHOTS.stream().filter(s -> s.level == level).count();
+    }
+
+    /** A kick sends every bomb within {@code radius} of {@code foot} flying. Returns true if there was one. */
+    public static boolean kick(ServerLevel level, Vec3 foot, double radius, Vec3 velocity) {
+        boolean any = false;
+        for (FlyingShot shot : SHOTS) {
+            any |= shot.kick(level, foot, radius, velocity);
+        }
+        return any;
+    }
+
+    /** The herd of an enemy of ours, or null for anything else. */
+    static Herd herdOf(Entity entity) {
+        return entity instanceof HerdMember member ? member.herd() : null;
+    }
+
+    private static void tick(MinecraftServer server) {
+        // Over a copy: whatever a hit sets off may fire at once, and that shot waits for the next tick.
+        Set<FlyingShot> over = new HashSet<>();
+        for (FlyingShot shot : List.copyOf(SHOTS)) {
+            if (shot.tick()) {
+                over.add(shot);
+            }
+        }
+        SHOTS.removeAll(over);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            show(player);
+        }
+    }
+
+    private static void show(ServerPlayer player) {
+        List<ShotsPayload.Seen> near = new ArrayList<>();
+        for (FlyingShot shot : SHOTS) {
+            if (shot.level == player.level() && player.position().distanceToSqr(shot.pos()) <= ShotsPayload.RANGE_SQR) {
+                near.add(new ShotsPayload.Seen(shot.id, shot.kind, shot.pos()));
+            }
+        }
+        // One empty packet clears the screen, then silence.
+        if (near.isEmpty() ? SHOWN.remove(player.getUUID()) : (SHOWN.add(player.getUUID()) || true)) {
+            ShotsPayload.send(player, near);
+        }
+    }
+}

@@ -1,51 +1,163 @@
 package dev.arcana.bestiary.engine;
 
+import java.util.random.RandomGenerator;
+
 /**
- * What enemies fire or throw, and how much it hurts. How each one flies comes with the shot simulation (a later step).
+ * What enemies fire or throw: how much it hurts and how it flies. Speeds are in blocks per tick, gravity in blocks per
+ * tick per tick. The shapes are Noita's (docs/DESIGN.md section 9): a bomb is an object that bounces and rolls until
+ * its fuse runs out, pellets fly straight and glance off at a shallow angle, a fireball is lobbed and bursts on
+ * whatever it touches. The numbers are ours.
  *
  * @see Attack#shoot
  */
 public enum EnemyShot {
-    /** Bounces and rolls until its fuse runs out, so only the blast hurts. */
-    BOMB(0.0, DamageType.PROJECTILE, 45.0, 2.3, false),
-    PELLET(7.0, DamageType.PROJECTILE, 0.0, 0.0, false),
+    /** Bounces and rolls until its fuse runs out, so only the blast hurts. Its thrower is not safe from it. */
+    BOMB(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(45.0, 2.3, 3.0, false, false),
+            new Flight(0.9, 0.05, 24, 3.0, -1, 90.0, 0.45)),
+    PELLET(new Hit(7.0, DamageType.PROJECTILE, 0.12), null,
+            new Flight(1.6, 0.0, 14, 7.0, 1, 25.0, 0.9)),
     /** A small burn on contact, then a blast that leaves fire behind. */
-    FIREBALL(6.0, DamageType.FIRE, 40.0, 1.7, true);
+    FIREBALL(new Hit(6.0, DamageType.FIRE, 0.3), new Blast(40.0, 1.7, 0.6, true, true),
+            new Flight(0.9, 0.03, 24, 2.0, 0, 0.0, 0.0));
 
-    private final double hitDamage;
-    private final DamageType hitType;
-    private final double blastDamage;
-    private final double blastRadius;
-    private final boolean leavesFire;
-
-    EnemyShot(double hitDamage, DamageType hitType, double blastDamage, double blastRadius, boolean leavesFire) {
-        this.hitDamage = hitDamage;
-        this.hitType = hitType;
-        this.blastDamage = blastDamage;
-        this.blastRadius = blastRadius;
-        this.leavesFire = leavesFire;
+    /**
+     * What touching it does.
+     *
+     * @param damage 0 = it doesn't hit anyone, it bounces off them like off a wall
+     * @param push   knockback, where a Minecraft punch is 0.4
+     */
+    public record Hit(double damage, DamageType type, double push) {
     }
 
-    /** Damage of the shot itself where it hits. */
-    public double hitDamage() {
-        return hitDamage;
+    /**
+     * Its explosion.
+     *
+     * @param damage       at the centre, before resistances
+     * @param radius       in blocks; nothing is hurt beyond it
+     * @param digs         hardest block it breaks, on Minecraft's scale (dirt 0.5, stone 1.5, deepslate 3)
+     * @param leavesFire   sets the ground around it on fire
+     * @param sparesSource it doesn't hurt whoever fired it
+     */
+    public record Blast(double damage, double radius, double digs, boolean leavesFire, boolean sparesSource) {
     }
 
-    public DamageType hitType() {
-        return hitType;
+    /**
+     * How it moves.
+     *
+     * @param speed         how fast it covers the distance to what it is aimed at
+     * @param lifeTicks     it is gone after this long; what explodes then explodes
+     * @param spreadDeg     full angle of the cone its direction is picked from
+     * @param bounces       how many times it can bounce off blocks (-1 = always)
+     * @param bounceMaxDeg  it bounces only when it comes in at this angle to the surface or less
+     * @param bounceKeep    share of its speed it keeps
+     */
+    public record Flight(double speed, double gravity, int lifeTicks, double spreadDeg, int bounces,
+                         double bounceMaxDeg, double bounceKeep) {
+
+        /** How far it gets before its time is up, on level ground. */
+        public double range() {
+            return speed * lifeTicks;
+        }
     }
 
-    /** Explosion damage at the centre of the blast, before resistances (0 = no blast). */
-    public double blastDamage() {
-        return blastDamage;
+    /** A velocity, in blocks per tick. */
+    public record Velocity(double x, double y, double z) {
+        public double length() {
+            return Math.sqrt(x * x + y * y + z * z);
+        }
     }
 
-    /** Blast radius in blocks. */
-    public double blastRadius() {
-        return blastRadius;
+    private final Hit hit;
+    private final Blast blast;
+    private final Flight flight;
+
+    EnemyShot(Hit hit, Blast blast, Flight flight) {
+        this.hit = hit;
+        this.blast = blast;
+        this.flight = flight;
     }
 
-    public boolean leavesFire() {
-        return leavesFire;
+    public Hit hit() {
+        return hit;
+    }
+
+    /** Its explosion, or null if it has none. */
+    public Blast blast() {
+        return blast;
+    }
+
+    public Flight flight() {
+        return flight;
+    }
+
+    /**
+     * How to fire it at something this far away: straight at it, and just enough higher that gravity brings it down on
+     * the spot. The simulation moves first and applies gravity after, so after n ticks it has dropped n(n-1)/2 times
+     * the gravity.
+     */
+    public Velocity launch(double dx, double dy, double dz) {
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double ticks = Math.max(1.0, distance / flight.speed);
+        return new Velocity(dx / ticks, dy / ticks + flight.gravity * (ticks - 1.0) / 2.0, dz / ticks);
+    }
+
+    /** {@link #launch} with its spread: the direction turned by a random angle inside the cone. */
+    public Velocity launch(double dx, double dy, double dz, RandomGenerator random) {
+        return scatter(launch(dx, dy, dz), flight.spreadDeg, random);
+    }
+
+    static Velocity scatter(Velocity v, double coneDeg, RandomGenerator random) {
+        double speed = v.length();
+        if (coneDeg <= 0.0 || speed < 1e-9) {
+            return v;
+        }
+        double[] d = {v.x / speed, v.y / speed, v.z / speed};
+        // Two directions square to it: cross products with whichever axis it is least along.
+        double[] axis = Math.abs(d[1]) < 0.9 ? new double[]{0, 1, 0} : new double[]{1, 0, 0};
+        double[] a = cross(d, axis);
+        double n = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+        a = new double[]{a[0] / n, a[1] / n, a[2] / n};
+        double[] b = cross(d, a);
+        double off = Math.toRadians(coneDeg / 2.0) * Math.sqrt(random.nextDouble());
+        double turn = random.nextDouble() * Math.PI * 2.0;
+        double along = Math.cos(off) * speed;
+        double sideA = Math.sin(off) * Math.cos(turn) * speed;
+        double sideB = Math.sin(off) * Math.sin(turn) * speed;
+        return new Velocity(d[0] * along + a[0] * sideA + b[0] * sideB, d[1] * along + a[1] * sideA + b[1] * sideB,
+                d[2] * along + a[2] * sideA + b[2] * sideB);
+    }
+
+    private static double[] cross(double[] a, double[] b) {
+        return new double[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    }
+
+    /**
+     * Whether it bounces off a surface it runs into.
+     *
+     * @param v           its velocity
+     * @param into        the part of that velocity that points straight into the surface (0 or more)
+     * @param bouncesLeft -1 = no limit
+     */
+    public boolean bounces(Velocity v, double into, int bouncesLeft) {
+        if (bouncesLeft == 0) {
+            return false;
+        }
+        double speed = v.length();
+        double angle = speed < 1e-9 ? 0.0 : Math.toDegrees(Math.asin(Math.min(1.0, Math.max(0.0, into) / speed)));
+        return angle <= flight.bounceMaxDeg;
+    }
+
+    /**
+     * What its explosion does to a body this far from the centre, before resistances: all of it up close, falling off
+     * evenly to nothing at the radius.
+     *
+     * @param distance from the centre to the nearest point of the body
+     * @param seen     share of the body that is not behind blocks, 0 to 1
+     */
+    public double blastDamage(double distance, double seen) {
+        if (blast == null || distance >= blast.radius) {
+            return 0.0;
+        }
+        return blast.damage * (1.0 - Math.max(0.0, distance) / blast.radius) * Math.max(0.0, Math.min(1.0, seen));
     }
 }
