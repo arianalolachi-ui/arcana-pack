@@ -35,13 +35,30 @@ public final class EnemyRenderers {
     public static void init() {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, BestiaryEntities.GOLD, GoldRenderer::new);
         for (EnemyType kind : EnemyType.values()) {
-            ModelLayerRegistry.registerModelLayer(EnemyModel.layer(kind), () -> kind == EnemyType.SKITTERLING
-                    ? SpiderModel.createSpiderBodyLayer() : EnemyModel.create(kind));
+            ModelLayerRegistry.registerModelLayer(EnemyModel.layer(kind), () -> switch (shape(kind)) {
+                case SPIDER -> SpiderModel.createSpiderBodyLayer();
+                case HUMAN -> EnemyModel.create(kind);
+                case CRITTER -> CritterModel.create(kind);
+            });
             EntityRenderers.<ArcanaEnemy>register(BuiltInClientRegistries.ENTITY_RENDERER, BestiaryEntities.of(kind),
-                    context -> kind == EnemyType.SKITTERLING
-                            ? new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))))
-                            : new Renderer<>(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind)))));
+                    context -> switch (shape(kind)) {
+                        case SPIDER -> new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))));
+                        case HUMAN -> new Renderer<>(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind))));
+                        case CRITTER -> new Renderer<>(context, kind, new CritterModel(context.bakeLayer(EnemyModel.layer(kind))));
+                    });
         }
+    }
+
+    private enum Shape {
+        HUMAN, SPIDER, CRITTER
+    }
+
+    private static Shape shape(EnemyType kind) {
+        return switch (kind) {
+            case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT -> Shape.HUMAN;
+            case SKITTERLING -> Shape.SPIDER;
+            case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY -> Shape.CRITTER;
+        };
     }
 
     private static final class GoldRenderer extends ThrownItemRenderer<GoldNugget> {
@@ -62,6 +79,8 @@ public final class EnemyRenderers {
             case SKITTERLING -> 0.42f;
             case SAPPER -> 0.8f;
             case CINDER_ADEPT -> 1.12f;
+            case BLIGHT_BLOAT, GNAWER, DUSKWING, CINDERFLY -> 1.0f;
+            case CAUSTIC_BLOAT -> 1.1f;
         };
     }
 
@@ -71,7 +90,7 @@ public final class EnemyRenderers {
         private final Identifier texture;
 
         private Renderer(EntityRendererProvider.Context context, EnemyType kind, M model) {
-            super(context, model, kind == EnemyType.SKITTERLING ? 0.35f : 0.45f * size(kind));
+            super(context, model, shape(kind) == Shape.HUMAN ? 0.45f * size(kind) : 0.35f);
             this.kind = kind;
             this.texture = texture(kind, "");
             addLayer(new Glow<>(this, RenderTypes.eyes(texture(kind, "_glow"))));
@@ -99,7 +118,7 @@ public final class EnemyRenderers {
 
         @Override
         protected float getFlipDegrees() {
-            return kind == EnemyType.SKITTERLING ? 180.0f : 90.0f;
+            return shape(kind) == Shape.HUMAN ? 90.0f : 180.0f;
         }
 
         @Override

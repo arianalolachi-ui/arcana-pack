@@ -91,6 +91,8 @@ public class DescentGameTest {
                     Runs.move(ann, find.x(), find.y(), find.z());
                 })
                 .thenWaitUntil(() -> t.assertTrue(state.isUsed(0, find.index()), "the staff's spot is filled"))
+                // The chunks around wake up one by one, and the spawner looks only every few ticks.
+                .thenWaitUntil(() -> enemiesFollowTheTable(t, server, level, plan, find))
                 .thenExecute(() -> {
                     Pickup staff = finds(server, level, find).getFirst();
                     ItemStack lying = staff.stack().copy();
@@ -100,7 +102,6 @@ public class DescentGameTest {
                     t.assertTrue(ItemStack.matches(ann.getInventory().getItem(2), lying), "it is Ann's now");
                     use(ben, staff);
                     t.assertTrue(ben.getInventory().getItem(2).isEmpty() && finds(server, level, find).isEmpty(), "and nobody else's");
-                    enemiesFollowTheTable(t, server, level, plan, find);
                     // With full hands it changes places with the staff held.
                     for (int i = 0; i < ann.getInventory().getNonEquipmentItems().size(); i++) {
                         ann.getInventory().setItem(i, new ItemStack(Items.STICK));

@@ -24,5 +24,15 @@
   "entity.arcana_bestiary.gold": "Gold",
   "item.arcana_bestiary.gold_nugget": "Gold Nugget",
   "item.arcana_bestiary.gold_lump": "Lump of Gold",
-  "item.arcana_bestiary.gold_heap": "Heap of Gold"
+  "item.arcana_bestiary.gold_heap": "Heap of Gold",
+  "entity.arcana_bestiary.blight_bloat": "Blight Bloat",
+  "item.arcana_bestiary.blight_bloat_spawn_egg": "Blight Bloat Spawn Egg",
+  "entity.arcana_bestiary.caustic_bloat": "Caustic Bloat",
+  "item.arcana_bestiary.caustic_bloat_spawn_egg": "Caustic Bloat Spawn Egg",
+  "entity.arcana_bestiary.gnawer": "Gnawer",
+  "item.arcana_bestiary.gnawer_spawn_egg": "Gnawer Spawn Egg",
+  "entity.arcana_bestiary.duskwing": "Duskwing",
+  "item.arcana_bestiary.duskwing_spawn_egg": "Duskwing Spawn Egg",
+  "entity.arcana_bestiary.cinderfly": "Cinderfly",
+  "item.arcana_bestiary.cinderfly_spawn_egg": "Cinderfly Spawn Egg"
 }

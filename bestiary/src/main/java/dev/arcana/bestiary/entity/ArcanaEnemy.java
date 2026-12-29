@@ -12,6 +12,7 @@ import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.engine.PlayerRules;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -24,6 +25,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -65,6 +68,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private static final double LUNGE_MIN = 0.35;
     private static final double LUNGE_MAX = 1.15;
     private static final double LUNGE_UP = 0.36;
+    private static final double AIR_DRAG = 0.95;
 
     /** How far a bomb still rolls after it lands. */
     private static final double BOMB_ROLL = 1.3;
@@ -90,6 +94,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         this.dice = new SplittableRandom(random.nextLong());
         this.mind = new Brain(kind.stats(), dice);
         this.xpReward = 0;
+        if (kind.flies()) {
+            this.moveControl = new FlyControl(this);
+            this.navigation = new FlyingPathNavigation(this, level);
+            setNoGravity(true);
+        }
         getNavigation().setCanFloat(true);
         if (kind.stats().wetDamagePerSec() > 0.0) {
             setPathfindingMalus(PathType.WATER, -1.0f);
@@ -222,12 +231,16 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             case STAY -> getNavigation().stop();
             case WANDER -> {
                 if (getNavigation().isDone() && dice.nextInt(WANDER_CHANCE) == 0) {
-                    walk(DefaultRandomPos.getPos(this, 6, 3), WANDER_SPEED);
+                    walk(kind.flies() ? airNearby(Vec3.ZERO) : DefaultRandomPos.getPos(this, 6, 3), WANDER_SPEED);
                 }
             }
             case TOWARD -> {
                 if (prey != null && (repathIn == 0 || getNavigation().isDone() && repathIn < REPATH_TICKS / 2)) {
-                    getNavigation().moveTo(prey, 1.0);
+                    if (kind.flies()) {
+                        walk(prey.getEyePosition(), 1.0);
+                    } else {
+                        getNavigation().moveTo(prey, 1.0);
+                    }
                     repathIn = REPATH_TICKS + dice.nextInt(5);
                 }
             }
@@ -240,11 +253,43 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             case AWAY -> {
                 Vec3 danger = prey != null ? prey.position() : lastSeen;
                 if (danger != null && getNavigation().isDone() && repathIn == 0) {
-                    walk(DefaultRandomPos.getPosAway(this, 12, 5, danger), 1.0);
+                    walk(kind.flies() ? airNearby(position().subtract(danger).normalize().scale(8.0))
+                            : DefaultRandomPos.getPosAway(this, 12, 5, danger), 1.0);
                     repathIn = REPATH_TICKS / 2;
                 }
             }
         }
+    }
+
+    /** A free spot in the air around {@code off} from here and not far above the ground, or null if it found none. */
+    private Vec3 airNearby(Vec3 off) {
+        for (int tries = 0; tries < 6; tries++) {
+            BlockPos at = BlockPos.containing(position().add(off).add(dice.nextDouble(-5.0, 5.0), dice.nextDouble(-2.0, 3.0),
+                    dice.nextDouble(-5.0, 5.0)));
+            for (int down = 0; down < 4 && level().isEmptyBlock(at.below(2)); down++) {
+                at = at.below();
+            }
+            if (level().isEmptyBlock(at)) {
+                return Vec3.atCenterOf(at);
+            }
+        }
+        return null;
+    }
+
+    boolean isLunging() {
+        return lunge != null;
+    }
+
+    /** Flyers glide on their own speed; {@link FlyControl} sets it. A dead one drops. */
+    @Override
+    public void travel(Vec3 input) {
+        if (!kind.flies() || isDeadOrDying()) {
+            setNoGravity(false);
+            super.travel(input);
+            return;
+        }
+        move(MoverType.SELF, getDeltaMovement());
+        setDeltaMovement(getDeltaMovement().scale(AIR_DRAG));
     }
 
     private void walk(Vec3 to, double speed) {
@@ -284,7 +329,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 Vec3 to = prey == null ? getLookAngle().scale(attack.maxRange()) : prey.position().subtract(position());
                 double flat = Math.max(1.0e-3, to.horizontalDistance());
                 double speed = Math.clamp(flat * LUNGE_PER_BLOCK, LUNGE_MIN, LUNGE_MAX);
-                double up = LUNGE_UP + Math.clamp(to.y * 0.12, 0.0, 0.25);
+                double up = kind.flies() ? Math.clamp((to.y + 0.8) / flat * speed, -0.6, 0.6)
+                        : LUNGE_UP + Math.clamp(to.y * 0.12, 0.0, 0.25);
                 setDeltaMovement(to.x / flat * speed, up, to.z / flat * speed);
                 needsSync = true;
                 lunge = attack;
@@ -327,6 +373,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         Vec3 ahead = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 eye = getEyePosition();
+        if (kind.flies()) {
+            return eye;
+        }
         Vec3 hand = eye.add(0.0, -getBbHeight() * 0.14, 0.0).add(ahead.scale(getBbWidth() * 0.5 + 0.35))
                 .add(right.scale(getBbWidth() * 0.45));
         HitResult wall = level.clip(new ClipContext(eye, hand, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
