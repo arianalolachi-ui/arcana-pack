@@ -6,6 +6,7 @@ import dev.arcana.staves.cast.BoltPath;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.McUtil;
 import dev.arcana.staves.cast.StaffGeometry;
+import dev.arcana.staves.cast.Surroundings;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.BoltParams;
@@ -58,7 +59,7 @@ public final class AimPreview {
         }
         long now = level.getGameTime();
         ShotResult shot = Shot.fire(staff, data.wandState(), data.manaNow(staff.stats(), now),
-                CasterRules.of(player, true));
+                CasterRules.of(player, true), Surroundings.of(player, stack, staff, true));
         int alpha = data.isReady(now) ? READY_ALPHA : NOT_READY_ALPHA;
         Vec3 origin = StaffGeometry.castOrigin(player);
         Vec3 aim = StaffGeometry.aimFrom(player, origin);

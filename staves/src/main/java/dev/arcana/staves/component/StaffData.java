@@ -29,14 +29,16 @@ import java.util.List;
  * @param seed        decides the order of this pass on a shuffle staff (see engine.WandState); 0 = none yet
  * @param uses        uses left by slot, for spells with limited uses; {@link #ALL_USES}, or a list that ends sooner,
  *                    is a spell that still has them all. Read it with {@link #usesLeft}
+ * @param alternate   see engine.WandState
+ * @param skipped     see engine.WandState
  */
 public record StaffData(List<String> spells, double mana, long manaTick,
                         int pos, int rechargeAcc, long readyTick, int swings, long swingTick,
-                        List<Integer> castSlots, long seed, List<Integer> uses) {
+                        List<Integer> castSlots, long seed, List<Integer> uses, boolean alternate, List<Integer> skipped) {
     private static final int ALL_USES = -1;
     public static final double FULL = -1.0;
     public static final StaffData EMPTY = new StaffData(List.of(), FULL, 0L, 0, 0, 0L, 0, Long.MIN_VALUE / 2,
-            List.of(), 0L, List.of());
+            List.of(), 0L, List.of(), false, List.of());
 
     public static final Codec<StaffData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.listOf().optionalFieldOf("spells", List.of()).forGetter(StaffData::spells),
@@ -49,7 +51,9 @@ public record StaffData(List<String> spells, double mana, long manaTick,
             Codec.LONG.optionalFieldOf("swing_tick", Long.MIN_VALUE / 2).forGetter(StaffData::swingTick),
             Codec.INT.listOf().optionalFieldOf("cast_slots", List.of()).forGetter(StaffData::castSlots),
             Codec.LONG.optionalFieldOf("seed", 0L).forGetter(StaffData::seed),
-            Codec.INT.listOf().optionalFieldOf("uses", List.of()).forGetter(StaffData::uses)
+            Codec.INT.listOf().optionalFieldOf("uses", List.of()).forGetter(StaffData::uses),
+            Codec.BOOL.optionalFieldOf("alternate", false).forGetter(StaffData::alternate),
+            Codec.INT.listOf().optionalFieldOf("skipped", List.of()).forGetter(StaffData::skipped)
     ).apply(i, StaffData::new));
 
     public static final StreamCodec<ByteBuf, StaffData> STREAM_CODEC = StreamCodec.composite(
@@ -64,12 +68,15 @@ public record StaffData(List<String> spells, double mana, long manaTick,
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), StaffData::castSlots,
             ByteBufCodecs.LONG, StaffData::seed,
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), StaffData::uses,
+            ByteBufCodecs.BOOL, StaffData::alternate,
+            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), StaffData::skipped,
             StaffData::new);
 
     public StaffData {
         spells = List.copyOf(spells);
         castSlots = List.copyOf(castSlots);
         uses = List.copyOf(uses);
+        skipped = List.copyOf(skipped);
     }
 
     /** Uses left of the spell in this slot (0-based), or SpellDef.UNLIMITED if it doesn't run out or is empty. */
@@ -92,7 +99,7 @@ public record StaffData(List<String> spells, double mana, long manaTick,
 
     /** Where the staff is in its row, in the engine's terms. */
     public WandState wandState() {
-        return new WandState(pos, rechargeAcc, seed);
+        return new WandState(pos, rechargeAcc, seed, alternate, skipped);
     }
 
     /** True once the cast delay or recharge from the last shot is over. */
@@ -110,7 +117,7 @@ public record StaffData(List<String> spells, double mana, long manaTick,
         return new StaffData(spells, result.manaLeft(), gameTime, next.pos(), next.rechargeAcc(),
                 gameTime + Math.max(1, result.waitTicks()),
                 fired ? swings + 1 : swings, fired ? gameTime : swingTick, fired ? result.castSlots() : castSlots,
-                next.seed(), afterSpending(result.usesSpent()));
+                next.seed(), afterSpending(result.usesSpent()), next.alternate(), next.skipped());
     }
 
     /** The saved uses after the spells at these row positions lost one each. */
@@ -132,19 +139,19 @@ public record StaffData(List<String> spells, double mana, long manaTick,
     /** Every spell with limited uses has them all again. */
     public StaffData withAllUses() {
         return new StaffData(spells, mana, manaTick, pos, rechargeAcc, readyTick, swings, swingTick, castSlots, seed,
-                List.of());
+                List.of(), alternate, skipped);
     }
 
     /** Changes the mana only (used by /staff refill). */
     public StaffData withMana(double newMana, long gameTime) {
         return new StaffData(spells, newMana, gameTime, pos, rechargeAcc, readyTick, swings, swingTick, castSlots,
-                seed, uses);
+                seed, uses, alternate, skipped);
     }
 
     /** With this seed for its shuffling, if it is a shuffle staff. */
     public StaffData withSeed(long newSeed) {
         return new StaffData(spells, mana, manaTick, pos, rechargeAcc, readyTick, swings, swingTick, castSlots,
-                newSeed, uses);
+                newSeed, uses, alternate, skipped);
     }
 
     /**
@@ -158,7 +165,7 @@ public record StaffData(List<String> spells, double mana, long manaTick,
     /** New spell row with the uses each spell has left, by slot ({@link #usesLeft}). */
     public StaffData withSpells(List<String> newSpells, List<Integer> newUses) {
         return new StaffData(newSpells, mana, manaTick, 0, 0, readyTick, swings, swingTick, List.of(), reshuffled(),
-                newUses);
+                newUses, false, List.of());
     }
 
     /** Only the first {@code capacity} slots, and what is in them. */
@@ -183,7 +190,8 @@ public record StaffData(List<String> spells, double mana, long manaTick,
 
     /** Back to the start of the row, ready to fire now (used by /staff reset). */
     public StaffData reset() {
-        return new StaffData(spells, mana, manaTick, 0, 0, 0L, swings, swingTick, List.of(), reshuffled(), uses);
+        return new StaffData(spells, mana, manaTick, 0, 0, 0L, swings, swingTick, List.of(), reshuffled(), uses,
+                false, List.of());
     }
 
     private long reshuffled() {

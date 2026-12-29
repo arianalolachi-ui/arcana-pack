@@ -204,7 +204,7 @@ final class Bolt {
             if (pierceLeft > 0) {
                 pierceLeft--;
                 impact(targetPoint);
-                if (trigger != TriggerKind.EXPIRE) {
+                if (trigger != TriggerKind.END) {
                     firePayload(caster, targetPoint, spawned);
                 }
             } else {
@@ -240,7 +240,7 @@ final class Bolt {
         if (params.effect() == BoltParams.Effect.TELEPORT) {
             teleport(caster, pos);
         }
-        if (trigger == TriggerKind.TIMER || trigger == TriggerKind.EXPIRE) {
+        if (trigger == TriggerKind.TIMER || trigger == TriggerKind.END) {
             firePayload(caster, pos, spawned);
         }
         return true;
@@ -271,6 +271,10 @@ final class Bolt {
             level.sendParticles(McUtil.particle(params.particle()), McUtil.x(pos), McUtil.y(pos), McUtil.z(pos),
                     3, 0.05, 0.05, 0.05, 0.02);
         }
+    }
+
+    boolean isNear(Level where, Vec3 at, double range) {
+        return where == level && pos.distanceToSqr(at) <= range * range;
     }
 
     /** Kicked away: only a bomb on a fuse is solid enough. Its fuse keeps burning. */

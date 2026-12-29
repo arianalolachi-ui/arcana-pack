@@ -1,5 +1,7 @@
 package dev.arcana.staves.engine;
 
+import java.util.List;
+
 /**
  * Where a staff is in its spell row between shots. Immutable and tiny, so it can be saved on the
  * item stack.
@@ -10,14 +12,24 @@ package dev.arcana.staves.engine;
  *                    added to the staff's base recharge when the row runs out, then reset
  * @param seed        decides the order of this pass on a shuffle staff. The order follows from it, so the server and
  *                    the client's aim preview agree on it without the order itself being saved. 0 = none yet
+ * @param alternate   whether the next "every other time" requirement of this staff is one that isn't met
+ * @param skipped     row indices of spells still ahead that a requirement has set aside for the rest of this pass
  */
-public record WandState(int pos, int rechargeAcc, long seed) {
+public record WandState(int pos, int rechargeAcc, long seed, boolean alternate, List<Integer> skipped) {
+
+    public WandState {
+        skipped = List.copyOf(skipped);
+    }
 
     /** A staff at the start of its row with nothing collected. */
     public static final WandState START = new WandState(0, 0);
 
     public WandState(int pos, int rechargeAcc) {
         this(pos, rechargeAcc, 0L);
+    }
+
+    public WandState(int pos, int rechargeAcc, long seed) {
+        this(pos, rechargeAcc, seed, false, List.of());
     }
 
     /** The seed of the pass after the one with this seed: a well-mixed other number, never 0. */

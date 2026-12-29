@@ -536,7 +536,7 @@ public final class StaffScreen extends Screen {
                     ? "Changes the next projectile" : "Changes every projectile cast with it"));
         } else if (def.trigger() == TriggerKind.TIMER) {
             lines.add(Component.literal("Casts the next spell a moment after it's cast"));
-        } else if (def.trigger() == TriggerKind.EXPIRE) {
+        } else if (def.trigger() == TriggerKind.END) {
             lines.add(Component.literal("Casts the next spell where it ends"));
         } else if (def.trigger() != TriggerKind.NONE) {
             lines.add(Component.literal("Casts the next spell where it hits"));
