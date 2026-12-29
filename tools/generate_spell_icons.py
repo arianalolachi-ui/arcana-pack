@@ -12,6 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell"
+PARTICLES = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/particle"
 # Hand-made icons dropped here (art/spell_icons/<spell id>.png) win over the generated ones.
 CUSTOM = ROOT / "art/spell_icons"
 N = 16
@@ -397,6 +398,558 @@ def triple_scatter(img):
     fan(img, 3)
 
 
+# ---- more projectiles ----
+
+def variant(name, base, *marks):
+    """An icon that is another one with a mark in its bottom-right corner (a trigger, a timer...)."""
+    def draw(img):
+        base(img)
+        for x in range(10, N):
+            for y in range(9, N):
+                img.putpixel((x, y), (0, 0, 0, 0))
+        for mark in marks:
+            mark(img)
+    ICONS[name] = draw
+
+
+def end_mark(img):
+    """A small red cross in the bottom-right corner: 'casts the next spell where it ends'."""
+    for i in range(4):
+        put(img, [(11 + i, 11 + i), (14 - i, 11 + i)], rgb(0xFF8A7A))
+
+
+def twin_mark(img):
+    trigger_mark(img)
+    put(img, [(14, 9), (15, 10)], rgb(0xB8FF7A))
+    put(img, [(9, 14), (10, 15)], rgb(0xB8FF7A))
+
+
+variant("spark_bolt_twin", spark_bolt, twin_mark)
+variant("magic_arrow_trigger", magic_arrow, trigger_mark)
+variant("magic_arrow_timer", magic_arrow, timer_mark)
+variant("arcane_orb_trigger", arcane_orb, trigger_mark)
+variant("arcane_orb_timer", arcane_orb, timer_mark)
+
+
+@icon
+def hammer_bolt(img):
+    line(img, 1, 13, 6, 8, rgb(0xB8792E), 2)
+    disc(img, 9.5, 5.5, 4.4, rgb(0xE59A3C))
+    disc(img, 9.8, 5.2, 3, rgb(0xFFC46A))
+    disc(img, 10.2, 4.6, 1.4, rgb(0xFFF3D6))
+
+
+variant("hammer_bolt_trigger", hammer_bolt, trigger_mark)
+variant("hammer_bolt_timer", hammer_bolt, timer_mark)
+
+
+def crackles(img, sparks):
+    for x, y, r in sparks:
+        for d in range(1, r + 1):
+            put(img, [(x + d, y), (x - d, y), (x, y + d), (x, y - d)], rgb(0xFFE84D if d < r else 0xD89A20))
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+@icon
+def crackle(img):
+    crackles(img, [(8, 7, 3), (4, 12, 1), (12, 3, 1)])
+
+
+@icon
+def big_crackle(img):
+    crackles(img, [(7, 8, 4), (12, 3, 2), (3, 3, 1), (13, 12, 1)])
+
+
+@icon
+def wild_crackle(img):
+    crackles(img, [(7, 8, 6), (12, 3, 2), (2, 2, 1), (13, 13, 2), (3, 13, 1)])
+
+
+variant("crackle_timer", crackle, timer_mark)
+variant("big_crackle_timer", big_crackle, timer_mark)
+variant("wild_crackle_timer", wild_crackle, timer_mark)
+
+
+@icon
+def drift_bubble(img):
+    import math
+    for cx, cy, r in ((7, 8, 5), (13, 3, 1.6)):
+        for i in range(48):
+            a = math.tau * i / 48
+            put(img, [(round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))], rgb(0x7FF0E4))
+    disc(img, 7, 8, 4, rgb(0x2E8C94))
+    put(img, [(5, 5), (6, 5), (4, 6), (5, 6)], rgb(0xFFFFFF))
+
+
+variant("drift_bubble_trigger", drift_bubble, trigger_mark)
+
+
+@icon
+def skipping_orb(img):
+    for x, y in [(1, 8), (2, 10), (3, 12), (4, 13), (5, 12), (6, 10)]:
+        put(img, [(x, y)], rgb(0x2E9A5E))
+    disc(img, 9.5, 6, 4.4, rgb(0x1E8A50))
+    disc(img, 9.5, 6, 3.2, rgb(0x46F09A))
+    put(img, [(8, 4), (9, 4), (8, 5)], rgb(0xFFFFFF))
+
+
+variant("skipping_orb_timer", skipping_orb, timer_mark)
+
+
+@icon
+def splinter_volley(img):
+    for y1 in (2, 8, 13):
+        line(img, 3, 8, 13, y1, rgb(0x9A6AC8))
+        put(img, [(12, round(8 + (y1 - 8) * 0.9)), (13, y1), (14, y1)], rgb(0xFFFFFF))
+    disc(img, 2.5, 8, 1.6, rgb(0xE6B8FF))
+
+
+@icon
+def gust(img):
+    for y, x0, x1 in ((4, 3, 11), (8, 1, 13), (12, 4, 10)):
+        line(img, x0, y, x1, y, rgb(0xDDE8EE))
+        put(img, [(x1 + 1, y - 1), (x1 + 1, y - 2), (x1, y - 3), (x1 - 1, y - 2)], rgb(0xA8C4D2))
+
+
+@icon
+def quarrel(img):
+    line(img, 3, 12, 11, 4, rgb(0xB08850), 1)
+    put(img, [(13, 2), (12, 2), (13, 3), (12, 3), (11, 3), (12, 4), (11, 2), (13, 4)], rgb(0xC8CCD8))
+    put(img, [(2, 10), (3, 11), (1, 11), (4, 13), (5, 12), (4, 14)], rgb(0xE8E8F0))
+
+
+@icon
+def sun_lance(img):
+    line(img, 1, 14, 10, 5, rgb(0xD8A830), 2)
+    line(img, 2, 13, 13, 2, rgb(0xFFF0A0), 1)
+    put(img, [(14, 1), (13, 1), (14, 2), (12, 2), (13, 3), (11, 2), (13, 4)], rgb(0xFFFFFF))
+    put(img, [(8, 3), (12, 7), (9, 2), (13, 6)], rgb(0xFFD860))
+
+
+@icon
+def drifting_seed(img):
+    disc(img, 8, 11, 2.2, rgb(0x9A5A3A))
+    line(img, 8, 5, 8, 9, rgb(0xE8D0C0))
+    for x, y in [(8, 2), (5, 3), (11, 3), (3, 5), (13, 5), (6, 4), (10, 4), (7, 3), (9, 3)]:
+        put(img, [(x, y)], rgb(0xFF9CCB))
+    put(img, [(8, 1), (3, 4), (13, 4)], rgb(0xFFFFFF))
+
+
+# Second batch: things that lie, fall and go off.
+
+@icon
+def blast_stick(img):
+    line(img, 4, 12, 9, 7, rgb(0xA81E1E), 3)
+    line(img, 4, 11, 9, 6, rgb(0xE8483A), 1)
+    line(img, 10, 5, 12, 3, rgb(0xC8B088))
+    put(img, [(13, 2), (13, 3), (14, 2), (12, 2), (13, 1)], rgb(0xFFE070))
+
+
+@icon
+def glimmer_charge(img):
+    disc(img, 8, 9, 4, rgb(0x7A2E9A))
+    disc(img, 8, 9, 2.8, rgb(0xE07CFF))
+    for x, y in [(2, 3), (13, 3), (3, 13), (13, 13), (8, 1), (1, 8), (14, 8)]:
+        put(img, [(x, y)], rgb(0xFFE6FF))
+    put(img, [(7, 8), (8, 7)], rgb(0xFFFFFF))
+
+
+def crystal(img, dark, mid, light):
+    for y in range(3, 14):
+        half = min(y - 2, 4, 14 - y)
+        for x in range(8 - half, 8 + half):
+            put(img, [(x, y)], rgb(light if x < 7 else mid if x < 10 else dark))
+    line(img, 7, 3, 7, 12, rgb(0xFFFFFF))
+
+
+@icon
+def pressure_crystal(img):
+    crystal(img, 0x1E7A9A, 0x3CC0E0, 0x9AF0FF)
+    put(img, [(1, 14), (2, 13), (3, 14), (12, 14), (13, 13), (14, 14)], rgb(0xFF5A4A))
+
+
+@icon
+def sleeping_crystal(img):
+    crystal(img, 0x4A2E8A, 0x7E55D0, 0xBFA0FF)
+    put(img, [(12, 1), (13, 1), (14, 1), (13, 2), (12, 3), (13, 3), (14, 3)], rgb(0xFFFFFF))
+
+
+variant("pressure_crystal_end", pressure_crystal, end_mark)
+variant("sleeping_crystal_end", sleeping_crystal, end_mark)
+
+
+@icon
+def wake_up_call(img):
+    disc(img, 8, 7, 3.4, rgb(0xD89A20))
+    disc(img, 7.6, 6.4, 2.2, rgb(0xFFE070))
+    line(img, 4, 11, 12, 11, rgb(0xD89A20))
+    put(img, [(8, 13), (7, 13), (8, 2), (7, 2)], rgb(0xFFF3C0))
+    for x, s in ((2, 1), (13, -1)):
+        put(img, [(x, 5), (x - s, 6), (x - s, 7), (x, 8)], rgb(0xFFFFFF))
+
+
+def comet_icon(name, r):
+    def draw(img):
+        line(img, 1, 14, 9, 6, rgb(0x9A3A1E), max(1, round(r)))
+        line(img, 2, 13, 9, 6, rgb(0xFF8A3A), 1)
+        disc(img, 10.5, 5, r, rgb(0xE8602A))
+        disc(img, 10.8, 4.7, r * 0.6, rgb(0xFFE0A0))
+    ICONS[name] = draw
+
+
+comet_icon("comet_dart", 2.2)
+comet_icon("comet", 3.3)
+comet_icon("great_comet", 4.6)
+
+
+@icon
+def great_fire_bolt(img):
+    disc(img, 8, 8, 5.6, rgb(0xA82A14))
+    disc(img, 8, 8.5, 4.4, rgb(0xFF7A1E))
+    disc(img, 8, 9, 2.4, rgb(0xFFE070))
+    put(img, [(8, 1), (5, 2), (11, 2), (13, 4), (3, 4)], rgb(0xFF7A1E))
+
+
+@icon
+def vast_fire_bolt(img):
+    great_fire_bolt(img)
+    for x, y in [(1, 8), (14, 8), (2, 12), (13, 12), (8, 14), (2, 2), (13, 2)]:
+        put(img, [(x, y), (x, y - 1)], rgb(0xFFB03A))
+
+
+@icon
+def ember_drop(img):
+    line(img, 8, 1, 8, 6, rgb(0xFF9A3A))
+    disc(img, 8, 10, 4, rgb(0xC83A1A))
+    disc(img, 8, 10.5, 2.4, rgb(0xFFC04A))
+    put(img, [(5, 2), (5, 3), (11, 3), (11, 4)], rgb(0xC83A1A))
+
+
+@icon
+def rising_flame(img):
+    flame(img, 0, -1)
+    put(img, [(2, 6), (1, 7), (3, 7), (13, 6), (12, 7), (14, 7)], rgb(0xFFFFFF))
+    put(img, [(2, 7), (2, 8), (2, 9), (13, 7), (13, 8), (13, 9)], rgb(0xFFFFFF))
+
+
+@icon
+def ember_flask(img):
+    disc(img, 8, 10, 4.4, rgb(0x7A8A9A))
+    disc(img, 8, 10.4, 3.4, rgb(0xE8501E))
+    disc(img, 8, 11, 1.8, rgb(0xFFD060))
+    line(img, 7, 3, 7, 6, rgb(0xAFC0CC), 2)
+    line(img, 6, 2, 9, 2, rgb(0x8A5A3A))
+
+
+@icon
+def falling_star(img):
+    for d in (0, 3, 6):
+        line(img, 8 + d, 1, 5 + d // 2, 7, rgb(0xFF8A3A))
+    disc(img, 6, 10, 4.4, rgb(0x5A2A1E))
+    disc(img, 6, 10, 3.2, rgb(0xC84A1E))
+    put(img, [(5, 9), (7, 11), (4, 11), (7, 8)], rgb(0xFFD060))
+
+
+@icon
+def hallowed_bomb(img):
+    disc(img, 8, 9, 5, rgb(0xB89A3A))
+    disc(img, 8, 9, 4, rgb(0xFFF0B0))
+    line(img, 8, 6, 8, 12, rgb(0xC8962A))
+    line(img, 6, 8, 10, 8, rgb(0xC8962A))
+    put(img, [(6, 1), (7, 1), (8, 1), (9, 1), (5, 2), (10, 2), (6, 3), (7, 3), (8, 3), (9, 3)], rgb(0xFFFFFF))
+
+
+@icon
+def cataclysm(img):
+    line(img, 8, 8, 8, 13, rgb(0xC8602A), 3)
+    disc(img, 8, 5.5, 4.6, rgb(0xA82A14))
+    disc(img, 8, 5, 3.4, rgb(0xFF9A3A))
+    disc(img, 8, 4.4, 1.8, rgb(0xFFF3C0))
+    line(img, 3, 14, 13, 14, rgb(0xFFC04A))
+
+
+# Third batch: pulls and pushes, discs, lightning, rays, and bolts that do something else on a hit.
+
+def ring(img, cx, cy, r, col, steps=48):
+    import math
+    for i in range(steps):
+        a = math.tau * i / steps
+        put(img, [(round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))], rgb(col))
+
+
+def swirl(img, colour, core):
+    import math
+    for arm in range(3):
+        for i in range(14):
+            a = math.tau * arm / 3 + i * 0.22
+            r = 3 + i * 0.3
+            put(img, [(round(7.5 + r * math.cos(a)), round(7.5 + r * math.sin(a)))], rgb(colour))
+    disc(img, 7.5, 7.5, 3, rgb(core))
+
+
+@icon
+def hungry_void(img):
+    swirl(img, 0x8A5CFF, 0x1A0A3A)
+    ring(img, 7.5, 7.5, 3.4, 0xC8A8FF)
+
+
+variant("hungry_void_end", hungry_void, end_mark)
+
+
+@icon
+def overflowing_star(img):
+    swirl(img, 0xA8C8FF, 0xFFFFFF)
+    for x, y in [(7, 0), (0, 7), (15, 8), (8, 15)]:
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+def saw(img, r, teeth):
+    import math
+    for i in range(teeth):
+        a = math.tau * i / teeth
+        line(img, round(7.5 + (r - 1) * math.cos(a)), round(7.5 + (r - 1) * math.sin(a)),
+             round(7.5 + (r + 1.3) * math.cos(a + 0.25)), round(7.5 + (r + 1.3) * math.sin(a + 0.25)), rgb(0xE8EEF4))
+    disc(img, 7.5, 7.5, r, rgb(0x8A98A8))
+    disc(img, 7.5, 7.5, r - 1.2, rgb(0xC8D4E0))
+    disc(img, 7.5, 7.5, 1, rgb(0x3A4450))
+
+
+@icon
+def saw_disc(img):
+    saw(img, 3.2, 6)
+
+
+@icon
+def great_saw_disc(img):
+    saw(img, 4.6, 8)
+
+
+@icon
+def vast_saw_disc(img):
+    saw(img, 5.8, 10)
+    put(img, [(6, 7), (7, 6), (8, 9), (9, 8)], rgb(0xFF5A4A))
+
+
+@icon
+def swelling_orb(img):
+    ring(img, 7.5, 7.5, 6.6, 0x2E9A86)
+    ring(img, 7.5, 7.5, 4.6, 0x46C8AC)
+    disc(img, 7.5, 7.5, 2.6, rgb(0x8AFFE0))
+
+
+@icon
+def hexed_orb(img):
+    disc(img, 7.5, 8, 5, rgb(0x5A1A7A))
+    disc(img, 7.5, 8, 3.8, rgb(0xB03AE0))
+    line(img, 5, 8, 10, 8, rgb(0x1A0A2A), 2)
+    put(img, [(7, 7), (8, 7), (7, 8), (8, 8), (7, 9), (8, 9)], rgb(0xC8FF5A))
+
+
+@icon
+def whirling_orb(img):
+    disc(img, 7.5, 7.5, 2.6, rgb(0xD88CFF))
+    for sx in (1, -1):
+        for x, y in [(4, 0), (5, 1), (6, 3), (5, 5), (3, 6)]:
+            put(img, [(round(7.5 + sx * x), round(7.5 + sx * y))], rgb(0xF0C8FF))
+
+
+@icon
+def held_light(img):
+    disc(img, 7.5, 7.5, 2.4, rgb(0xFFFFFF))
+    for x, y in [(7, 1), (7, 2), (7, 13), (7, 12), (1, 7), (2, 7), (13, 7), (12, 7), (3, 3), (11, 3), (3, 11), (11, 11)]:
+        put(img, [(x, y)], rgb(0xFFE88A))
+    ring(img, 7.5, 7.5, 3.8, 0xFFF3C0)
+
+
+@icon
+def dawn_lance(img):
+    line(img, 1, 14, 11, 4, rgb(0xC8962A), 2)
+    line(img, 2, 13, 13, 2, rgb(0xFFFFFF))
+    put(img, [(14, 1), (12, 1), (14, 3), (11, 2), (13, 4), (12, 3)], rgb(0xFFF6C0))
+    line(img, 3, 8, 7, 12, rgb(0xFFD860))
+
+
+@icon
+def burr_pod(img):
+    for x, y in [(7, 1), (7, 14), (1, 7), (14, 7), (3, 3), (12, 3), (3, 12), (12, 12)]:
+        line(img, 7, 7, x, y, rgb(0xFF9CCB))
+    disc(img, 7.5, 7.5, 3.8, rgb(0x7A3A4A))
+    disc(img, 7, 7, 2.2, rgb(0xC86A7A))
+
+
+@icon
+def blazing_ball(img):
+    disc(img, 7.5, 8, 6, rgb(0xC83A14))
+    disc(img, 7.5, 8, 4.6, rgb(0xFF9A2E))
+    for x, y in [(5, 6), (6, 6), (9, 8), (10, 9), (6, 11), (9, 5)]:
+        put(img, [(x, y)], rgb(0xFFE890))
+
+
+@icon
+def rime_ball(img):
+    disc(img, 7.5, 8, 6, rgb(0x3A8AB8))
+    disc(img, 7.5, 8, 4.6, rgb(0x9AE0FF))
+    line(img, 7, 5, 7, 11, rgb(0xFFFFFF))
+    line(img, 4, 8, 10, 8, rgb(0xFFFFFF))
+
+
+@icon
+def storm_ball(img):
+    disc(img, 7.5, 8, 6, rgb(0x2A3A9A))
+    disc(img, 7.5, 8, 4.8, rgb(0x5A7AE8))
+    put(img, [(8, 4), (7, 5), (7, 6), (6, 7), (7, 7), (8, 7), (9, 7), (8, 8), (8, 9), (7, 10), (7, 11)], rgb(0xFFFFFF))
+
+
+def strike(img, pts, colour):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(colour), 2)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(0xFFFFFF), 1)
+
+
+@icon
+def thunder_strike(img):
+    strike(img, [(1, 13), (6, 10), (6, 7), (11, 5), (14, 1)], 0x5A8AFF)
+    put(img, [(12, 7), (13, 8), (4, 6), (3, 5)], rgb(0x8CB8FF))
+
+
+@icon
+def loose_lightning(img):
+    for x, y in ((4, 4), (11, 6), (6, 11)):
+        disc(img, x, y, 2.4, rgb(0x5A8AFF))
+        disc(img, x, y, 1.2, rgb(0xFFFFFF))
+    put(img, [(8, 5), (7, 4), (9, 9), (8, 10), (4, 8), (5, 7), (14, 3), (13, 12), (1, 10)], rgb(0x8CB8FF))
+
+
+@icon
+def light_ray(img):
+    line(img, 1, 14, 14, 1, rgb(0xE83A5A), 2)
+    line(img, 1, 14, 14, 1, rgb(0xFFD0D8), 1)
+
+
+@icon
+def great_light_ray(img):
+    line(img, 1, 14, 14, 1, rgb(0xC82A4A), 5)
+    line(img, 1, 14, 14, 1, rgb(0xFF6A8A), 3)
+    line(img, 1, 14, 14, 1, rgb(0xFFFFFF), 1)
+
+
+@icon
+def light_chisel(img):
+    line(img, 3, 12, 6, 9, rgb(0x8A6A4A), 3)
+    line(img, 7, 8, 12, 3, rgb(0xFF6A8A), 2)
+    line(img, 7, 8, 13, 2, rgb(0xFFFFFF))
+
+
+variant("light_chisel_timer", light_chisel, timer_mark)
+
+
+@icon
+def rock_breaker(img):
+    disc(img, 8, 9, 5, rgb(0x6A6460))
+    disc(img, 7.5, 8.5, 3.8, rgb(0x9A928A))
+    for a, b in (((8, 4), (7, 7)), ((7, 7), (10, 9)), ((10, 9), (8, 13)), ((7, 7), (3, 8))):
+        line(img, *a, *b, rgb(0x2A2422))
+    put(img, [(2, 2), (13, 2), (14, 5), (1, 13), (14, 13)], rgb(0xC8BEB4))
+
+
+@icon
+def leaping_bolt(img):
+    pts = [(2, 12), (5, 4), (9, 10), (13, 3)]
+    for a, b in zip(pts, pts[1:]):
+        line(img, *a, *b, rgb(0x4AB8E0))
+    for x, y in pts:
+        disc(img, x, y, 1.5, rgb(0xD8FBFF))
+
+
+def mark_icon(name, w):
+    def draw(img):
+        line(img, 7, 2, 7, 13, rgb(0xC82A3A), w)
+        line(img, 3, 6, 12, 6, rgb(0xC82A3A), w)
+        line(img, 7, 3, 7, 12, rgb(0xFFB0B8), max(1, w - 2))
+        line(img, 4, 6, 11, 6, rgb(0xFFB0B8), max(1, w - 2))
+    ICONS[name] = draw
+
+
+mark_icon("grave_mark", 2)
+mark_icon("great_grave_mark", 4)
+
+
+@icon
+def rime_gaze(img):
+    disc(img, 3.5, 7.5, 2.8, rgb(0xE8FBFF))
+    disc(img, 4, 7.5, 1.2, rgb(0x2A6A9A))
+    for y in (2, 5, 10, 13):
+        line(img, 7, 7 + (y > 7), 14, y, rgb(0x8AD8FF))
+    line(img, 7, 7, 14, 7, rgb(0xFFFFFF))
+
+
+def plus(img, cx, cy, r, w, col):
+    line(img, cx - r, cy, cx + r, cy, rgb(col), w)
+    line(img, cx, cy - r, cx, cy + r, rgb(col), w)
+
+
+@icon
+def mending_bolt(img):
+    line(img, 1, 14, 6, 9, rgb(0x2E9A4A), 2)
+    plus(img, 9, 6, 4, 3, 0x46D868)
+    plus(img, 9, 6, 3, 1, 0xE8FFE8)
+
+
+@icon
+def bitter_mending(img):
+    line(img, 1, 14, 6, 9, rgb(0x6A8A1A), 2)
+    plus(img, 9, 6, 4, 3, 0xA8D83A)
+    plus(img, 9, 6, 3, 1, 0x5A1A7A)
+
+
+@icon
+def grapple_bolt(img):
+    line(img, 1, 14, 8, 7, rgb(0xB08850))
+    put(img, [(3, 13), (5, 11), (7, 9)], rgb(0xE8D0A0))
+    line(img, 8, 7, 12, 3, rgb(0xC8D0D8), 2)
+    put(img, [(13, 2), (13, 3), (13, 4), (13, 5), (12, 6), (11, 2), (10, 2), (9, 3), (12, 2)], rgb(0xE8EEF4))
+
+
+@icon
+def trading_bolt(img):
+    arrow_right(img, 5, 2, 13, rgb(0xC8A8FF))
+    line(img, 3, 11, 13, 11, rgb(0x7ACBFF))
+    for d in range(1, 4):
+        put(img, [(2 + d, 11 - d), (2 + d, 11 + d)], rgb(0x7ACBFF))
+
+
+@icon
+def short_hop(img):
+    ring(img, 3.5, 11, 2.4, 0x7A4AE0)
+    disc(img, 12, 5, 2.2, rgb(0xC8A8FF))
+    for x, y in [(4, 7), (5, 5), (7, 3), (9, 3)]:
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+@icon
+def way_back(img):
+    import math
+    for i in range(30):
+        a = -0.4 + i * 0.17
+        put(img, [(round(7.5 + 5 * math.cos(a)), round(8 + 5 * math.sin(a)))], rgb(0x9B5CFF))
+    put(img, [(12, 3), (12, 4), (12, 5), (12, 6), (11, 6), (10, 6), (9, 6)], rgb(0xE0D0FF))
+    disc(img, 7.5, 8, 1.4, rgb(0xFFFFFF))
+
+
+@icon
+def fetching_bolt(img):
+    disc(img, 12, 4, 2, rgb(0xC8A8FF))
+    line(img, 9, 7, 3, 13, rgb(0x9B5CFF), 2)
+    put(img, [(2, 9), (2, 10), (2, 11), (2, 12), (2, 13), (3, 13), (4, 13), (5, 13), (6, 13)], rgb(0xFFFFFF))
+
+
+def glow_particle():
+    """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
+    img = canvas()
+    for r, a in ((7.6, 70), (6.2, 130), (4.6, 205), (3.0, 255)):
+        disc(img, 7.5, 7.5, r, (255, 255, 255, a))
+    return img
 def rays(img, angles, cx=8, cy=8, r=6, start=0):
     """A shot seen from above: one dot per projectile, at its angle from straight up."""
     import math
@@ -742,6 +1295,7 @@ def homing_caster(img):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    glow_particle().save(PARTICLES / "glow.png")
     custom = {p.stem: p for p in CUSTOM.glob("*.png")} if CUSTOM.is_dir() else {}
     for name, fn in ICONS.items():
         if name in custom:

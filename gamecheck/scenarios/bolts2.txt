@@ -1,0 +1,98 @@
+# The second batch: bombs, crystals, comets and large blasts, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 -5
+wait 20
+cmd staff set 1 blast_stick
+wait 5
+key use 1
+wait 10
+shot 01_blast_stick
+wait 30
+cmd staff set 1 glimmer_charge
+wait 5
+key use 1
+wait 29
+shot 02_glimmer_charge
+wait 20
+cmd staff set 1 pressure_crystal
+wait 5
+key use 1
+wait 50
+shot 03_pressure_crystal
+wait 10
+cmd staff set 1 sleeping_crystal
+wait 5
+key use 1
+wait 30
+shot 04_sleeping_crystal
+wait 5
+cmd staff set 1 wake_up_call
+wait 5
+key use 1
+wait 6
+shot 05_wake_up_call
+wait 20
+cmd staff set 1 comet_dart
+wait 5
+key use 1
+wait 16
+shot 06_comet_dart
+wait 20
+cmd staff set 1 great_comet
+wait 5
+key use 1
+wait 16
+shot 07_great_comet
+wait 30
+cmd staff set 1 great_fire_bolt
+wait 5
+key use 1
+wait 5
+shot 08_great_fire_bolt
+wait 30
+cmd staff set 1 ember_drop
+wait 5
+key use 1
+wait 8
+shot 09_ember_drop
+wait 30
+cmd staff set 1 rising_flame
+wait 5
+key use 1
+wait 8
+shot 10_rising_flame
+wait 20
+cmd staff set 1 ember_flask
+wait 5
+key use 1
+wait 6
+shot 11_ember_flask
+wait 20
+cmd staff set 1 falling_star
+wait 5
+key use 1
+wait 6
+shot 12_falling_star
+wait 30
+cmd staff set 1 hallowed_bomb
+wait 5
+key use 1
+wait 20
+shot 13_hallowed_bomb
+wait 50
+cmd staff set 1 cataclysm
+wait 5
+key use 1
+wait 8
+shot 14_cataclysm
+wait 30
+look 0 25
+wait 10
+shot 15_what_is_left
