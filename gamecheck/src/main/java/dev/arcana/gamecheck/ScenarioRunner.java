@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -27,6 +28,8 @@ public final class ScenarioRunner implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // Half volume: these games play by themselves, often while someone is in the room.
+        context.runOnClient(mc -> mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.5));
         List<String> failures = new ArrayList<>();
         for (Path file : scenarios()) {
             String name = file.getFileName().toString().replace(".txt", "");
