@@ -1,0 +1,83 @@
+# The perks about enemies and their shots, against real enemies.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd tp @s ~ ~ ~ 0 0
+look 0 0
+# Foe Sense: one ahead to the right, one behind
+cmd perk give foe_sense
+cmd summon arcana_bestiary:shambler ~4 ~ ~14 {NoAI:1b,Tags:["a"]}
+cmd summon arcana_bestiary:shambler ~-3 ~ ~-9 {NoAI:1b,Tags:["a"]}
+wait 25
+shot 01_foe_sense
+cmd kill @e[tag=a]
+cmd perk clear
+# A Scattergunner with no perk, then with a bubble
+cmd bestiary health 100
+cmd summon arcana_bestiary:scattergunner ~ ~ ~8 {Tags:["g"]}
+wait 50
+shot 02_plain
+cmd tellraw @s ["health without perks ",{"nbt":"Health","entity":"@s"}]
+cmd bestiary health 100
+cmd perk give arcane_bubble 3
+wait 12
+shot 03_bubble_a
+wait 6
+shot 04_bubble_b
+wait 32
+cmd tellraw @s ["health with three bubbles ",{"nbt":"Health","entity":"@s"}]
+cmd perk clear
+# Warding Aura and Gaze
+cmd bestiary health 100
+cmd perk give warding_aura 2
+cmd perk give warding_gaze 2
+wait 14
+shot 05_warding_a
+wait 5
+shot 06_warding_b
+wait 31
+cmd tellraw @s ["health with wards ",{"nbt":"Health","entity":"@s"}]
+cmd perk clear
+# Famished Spirit
+cmd perk give famished_spirit 2
+wait 40
+shot 07_famished
+cmd perk clear
+# Return to Sender and Lashing Grudge: it kills itself
+cmd bestiary health 100
+cmd perk give return_to_sender 2
+cmd perk give lashing_grudge
+wait 16
+shot 08_grudge_a
+wait 8
+shot 09_grudge_b
+wait 40
+cmd tellraw @s ["shooters left "]
+cmd execute if entity @e[tag=g] run tellraw @s "one shooter is still there"
+cmd kill @e[tag=g]
+cmd perk clear
+# Unseen: a shooter that looks at the player and does nothing
+cmd bestiary health 100
+cmd perk give unseen
+wait 70
+cmd summon arcana_bestiary:scattergunner ~ ~ ~8 {Tags:["g"]}
+wait 60
+shot 10_unseen
+cmd tellraw @s ["health while unseen ",{"nbt":"Health","entity":"@s"}]
+cmd kill @e[tag=g]
+cmd perk clear
+# Bursting Foes and Restless Dead: a row of three
+cmd perk give bursting_foes
+cmd perk give restless_dead
+cmd summon arcana_bestiary:shambler ~ ~ ~5 {NoAI:1b,Tags:["r"]}
+cmd summon arcana_bestiary:shambler ~1.5 ~ ~6 {NoAI:1b,Tags:["s"]}
+wait 10
+cmd execute as @s run damage @e[tag=r,limit=1] 500 minecraft:player_attack by @s
+wait 4
+shot 11_burst
+wait 30
+shot 12_ghost
+cmd kill @e[type=!player]
+cmd perk clear

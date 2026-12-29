@@ -65,6 +65,8 @@ public final class PerkSelfTest {
         shots();
         body();
         gold();
+        foes();
+        wards();
         staves();
         flight();
         System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
@@ -233,7 +235,7 @@ public final class PerkSelfTest {
     }
 
     private static Mods first(List<String> perks, String... ids) {
-        return fire(PerkShots.rules(perks, false, false), ids).emissions().getFirst().mods();
+        return fire(PerkShots.rules(perks, false, PerkShots.Moment.CALM), ids).emissions().getFirst().mods();
     }
 
     private static void shots() {
@@ -253,13 +255,13 @@ public final class PerkSelfTest {
         Mods mix = first(List.of(Perks.SWIFT_SPELLS.id(), Perks.SIGHTLINE.id(), Perks.STEADY_FOCUS.id()), "spark_bolt");
         check(near(mix.speedMult(), 1.75 * 1.4) && near(mix.spreadAddDeg(), -4.5) && near(mix.damageAdd(), 3.5),
                 "g6: Swift Spells, Sightline and Steady Focus together");
-        check(fire(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false, false), "spark_bolt", "spark_bolt").waitTicks()
+        check(fire(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false, PerkShots.Moment.CALM), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + 1, "g6: Steady Focus costs a tick");
         check(near(first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").homing(), PerkShots.HOMING)
                 && first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").paths().contains(Path.SEEK_CLOSE), "g7: Seeking Spells");
 
-        List<Emission> tails = fire(PerkShots.rules(List.of(echo, echo), false, false), "spark_bolt").emissions();
-        List<Emission> heads = fire(PerkShots.rules(List.of(echo, echo), true, false), "spark_bolt").emissions();
+        List<Emission> tails = fire(PerkShots.rules(List.of(echo, echo), false, PerkShots.Moment.CALM), "spark_bolt").emissions();
+        List<Emission> heads = fire(PerkShots.rules(List.of(echo, echo), true, PerkShots.Moment.CALM), "spark_bolt").emissions();
         check(tails.size() == 1 && heads.size() == 3, "g8: two Echoing Spells fire one or three");
         check(PerkBody.damageTaken(List.of(), true, true) == 1.0
                 && near(PerkBody.damageTaken(List.of(echo, echo), true, false), 1.5625)
@@ -267,18 +269,64 @@ public final class PerkSelfTest {
 
         String fury = Perks.BRITTLE_FURY.id();
         String edge = Perks.DESPERATE_POWER.id();
-        Mods rage = fire(PerkShots.rules(List.of(fury, edge), false, true), "double_spell", "spark_bolt", "spark_bolt")
+        Mods rage = fire(PerkShots.rules(List.of(fury, edge), false, new PerkShots.Moment(true, false, false)), "double_spell", "spark_bolt", "spark_bolt")
                 .emissions().getFirst().mods();
         check(rage.damageMult() == 15.0, "g9: 5x and 3x multiply, once per shot and not per projectile");
         check(first(List.of(fury, edge), "spark_bolt").damageMult() == 5.0, "g9: no 3x while you are healthy");
         check(first(List.of(fury, fury), "spark_bolt").damageMult() == 25.0, "g9: a second Brittle Fury multiplies too");
-        Mods payload = fire(PerkShots.rules(List.of(fury), false, false), "spark_bolt_trigger", "spark_bolt")
+        Mods payload = fire(PerkShots.rules(List.of(fury), false, PerkShots.Moment.CALM), "spark_bolt_trigger", "spark_bolt")
                 .emissions().getFirst().payload().getFirst().mods();
         check(payload.damageMult() == 5.0, "g9: a trigger's payload gets it as well");
         String ray = Perks.SEARING_RAY.id();
-        check(fire(PerkShots.rules(List.of(ray, ray), false, false), "spark_bolt", "spark_bolt").waitTicks()
+        check(fire(PerkShots.rules(List.of(ray, ray), false, PerkShots.Moment.CALM), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + PerkShots.RAY_DELAY,
                 "g10: Searing Ray slows the staff, once however many copies");
+    }
+
+    private static void foes() {
+        check(FoeRules.barbs(100, 100) == 8.0 && FoeRules.barbs(0, 100) == 30.0 && near(FoeRules.barbs(50, 100), 19.0),
+                "l1: Barbed Aura stings more the worse you are off");
+        check(FoeRules.mood(2, 0) == -2 && FoeRules.mood(1, 1) == 0, "l2: discord and love cancel out");
+        PerkRun run = new PerkRun(3);
+        run.take(ANN, Perks.BURSTING_FOES);
+        check(!run.canTake(ANN, Perks.BLASTPROOF) && run.canTake(UUID.randomUUID(), Perks.BLASTPROOF),
+                "l3: Bursting Foes makes Blastproof pointless, for that player");
+        PerkShots.Moment close = new PerkShots.Moment(false, true, false);
+        String bold = Perks.BOLD_STRIKES.id();
+        check(near(fire(PerkShots.rules(List.of(bold, bold), false, close), "spark_bolt").emissions().getFirst().mods().critChance(), 0.8)
+                && first(List.of(bold), "spark_bolt").critChance() == 0.0, "l4: Bold Strikes only with an enemy close");
+        check(near(fire(PerkShots.rules(List.of(), false, new PerkShots.Moment(false, false, true)), "spark_bolt").emissions()
+                .getFirst().mods().damageAdd(), PerkShots.FED_DAMAGE), "l5: a fed spirit makes shots stronger");
+        check(near(PerkBody.damageTaken(List.of(Perks.WARDING_AURA.id()), true, false), 1.25)
+                && near(PerkBody.damageTaken(List.of(Perks.SLIPSTREAM.id()), false, true), 1.33)
+                && near(PerkBody.damageTaken(List.of(Perks.LASHING_GRUDGE.id()), true, false), 0.75)
+                && near(PerkBody.damageTaken(List.of(Perks.RETURN_TO_SENDER.id()), false, true), 0.8)
+                && PerkBody.damageTaken(List.of(Perks.WARDING_AURA.id(), Perks.SLIPSTREAM.id()), false, false) == 1.0,
+                "l6: what they do to the damage you take");
+    }
+
+    private static void wards() {
+        check(near(WardRules.nearest(3, 1, 0, -4, 0, 0), 1.0) && near(WardRules.nearest(3, 0, 0, -1, 0, 0), 2.0)
+                && near(WardRules.nearest(3, 0, 0, 1, 0, 0), 3.0) && near(WardRules.nearest(0, 2, 0, 0, 0, 0), 2.0),
+                "m1: how near a shot comes within a tick");
+        check(WardRules.auraPush(5, 1) == 0.0 && WardRules.auraPush(1, 1) > WardRules.auraPush(4, 1)
+                && near(WardRules.auraPush(2, 3), 3 * WardRules.auraPush(2, 1)), "m2: Warding Aura pushes harder up close, and per copy");
+        check(WardRules.gazePush(2, 0.9, 1) == 0.0 && near(WardRules.gazePush(2, 1.0, 1), 2.5 * WardRules.auraPush(2, 1)),
+                "m3: Warding Gaze is stronger, and only straight ahead");
+        check(near(WardRules.slow(1), 0.88) && WardRules.slow(9) == 0.7, "m4: Thick Air has a limit");
+        check(WardRules.behind(-1.0) && !WardRules.behind(0.0) && !WardRules.behind(1.0), "m5: what is behind you");
+        check(near(WardRules.phaseChance(1), 0.875) && WardRules.phaseChance(2) > 0.98, "m6: Slipstream");
+        WardRules.Bubble bubble = new WardRules.Bubble();
+        check(bubble.stops(2.0, 7, 1) == -1 && bubble.stops(1.0, 7, 1) == 0 && bubble.stops(1.0, 7, 1) == 0
+                && bubble.stops(1.0, 7, 1) == 0 && bubble.stops(1.0, 7, 1) == -1, "m7: a bubble stops three pellets, not four");
+        check(bubble.stops(1.5, 7, 2) == 1, "m7: a second layer is wider and has its own charge");
+        for (int i = 0; i < 99; i++) {
+            bubble.tick();
+        }
+        check(bubble.stops(1.0, 7, 1) == -1, "m8: a broken bubble waits until it is full");
+        bubble.tick();
+        bubble.tick();
+        check(bubble.stops(1.0, 7, 1) == 0, "m8: and then works again");
     }
 
     private static void gold() {

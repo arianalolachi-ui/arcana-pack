@@ -27,6 +27,253 @@ COLOURS = {
 PLATES = {"shots": ("#23304f", "#5a78bb"), "you": ("#2c3b2c", "#6ea564"), "altars": ("#43294a", "#b077b8")}
 
 ICONS = {
+    "iron_hide": ("you", """
+............
+.ssssssssss.
+.swwssssdds.
+.swwssssdds.
+.sssssssdds.
+.sssssssdds.
+.sdssssddds.
+..sdsssdds..
+..ssddddss..
+...sssdss...
+....ssss....
+.....ss....."""),
+    "unseen": ("you", """
+............
+.r.........r
+..r..ww...r.
+...rwwwwwr..
+..wwrwwwrww.
+.wwwbrkrbwww
+.wwwbkrkbwww
+..wwrwwwrww.
+...rwwwwwr..
+..r..ww...r.
+.r.........r
+............"""),
+    "foe_sense": ("you", """
+.....r......
+.....r......
+............
+...ssssss...
+..swwwwwws..
+r.wkkwwkkw.r
+r.wkkwwkkw.r
+..swwkkwws..
+...wwwwww...
+...wkwkww...
+.....r......
+.....r......"""),
+    "bold_strikes": ("shots", """
+.y....y....y
+..y...y...y.
+...y.....y..
+.....ww.....
+....wyyw....
+yy.wyrryw.yy
+yy.wyrryw.yy
+....wyyw....
+.....ww.....
+...y.....y..
+..y...y...y.
+.y....y....y"""),
+    "barbed_aura": ("you", """
+.....r......
+.r...r...r..
+..r.sss.r...
+...sdddss...
+..sdddddds..
+rrsddwwddsrr
+..sddwwdds..
+..sdddddds..
+...sdddss...
+..r.sss.r...
+.r...r...r..
+.....r......"""),
+    "bursting_foes": ("you", """
+.o...o....o.
+..o..y...o..
+...yyyyyy...
+..ywwwwwwy..
+o.wkkwwkkw..
+.ywkkwwkkwyo
+..wwwkkwww..
+..ywwwwwwy..
+...wkwkww...
+..oyyyyyyo..
+.o...y....o.
+o....o......"""),
+    "restless_dead": ("you", """
+............
+....cccc....
+...cwwwwc...
+..cwkwwkwc..
+..cwkwwkwc..
+..cwwwwwwc..
+..cwwkkwwc..
+...cwwwwc...
+....cwwc....
+.....cwc....
+......cc....
+.......c...."""),
+    "sown_discord": ("altars", """
+............
+.rr......bb.
+rwrr....bbwb
+rrrr....bbbb
+.rr..yy..bb.
+.....yy.....
+rrr.yyy..bbb
+rrrr..yy.bbb
+rrr..yy..bbb
+.r...y....b.
+.r........b.
+............"""),
+    "common_cause": ("altars", """
+............
+..rr....rr..
+.rrrr..rrrr.
+.rwrrrrrrrr.
+.rrrrrrrrrr.
+..rrrrrrrr..
+...rrrrrr...
+....rrrr....
+.gg..rr..bb.
+gggg....bbbb
+gggg....bbbb
+.gg......bb."""),
+    "lashing_grudge": ("you", """
+.........pp.
+........pppp
+.........pwp
+...ppp....pp
+..pp.pp...p.
+..p...pp.pp.
+..pp...ppp..
+...pp.......
+....pp......
+.....pp.....
+...ppppp....
+..PPPPPPP..."""),
+    "return_to_sender": ("you", """
+............
+...cccc.....
+..cc..cc....
+.cc....cc...
+.c......c.oo
+........cooo
+.......cccoo
+.c......c...
+ccc.........
+.cc....cc...
+..cc..cc....
+...cccc....."""),
+    "arcane_bubble": ("you", """
+....cccc....
+..cc....cc..
+.c.ww.....c.
+.cww......c.
+c.w..tt....c
+c....tt....c
+c...tttt...c
+c....tt....c
+.c..t..t..c.
+.c........c.
+..cc....cc..
+....cccc...."""),
+    "warding_aura": ("you", """
+.....c......
+....ccc.....
+.....c......
+.c..www...c.
+cc.w...w..cc
+ccc..y..wccc
+cc.w...w..cc
+.c..www...c.
+............
+.....c......
+....ccc.....
+.....c......"""),
+    "warding_gaze": ("you", """
+............
+..........c.
+.......c..cc
+..www...c..c
+.wbbbw..c..c
+wbkkbbw..c.c
+wbkkbbw..c.c
+.wbbbw..c..c
+..www...c..c
+.......c..cc
+..........c.
+............"""),
+    "guarded_back": ("you", """
+...tttt.....
+...tttt.....
+....tt......
+..bbbbbb.p..
+..bbbbbb..p.
+..bbbbbb.p.p
+..bbbbbb..p.
+..bbbbbb.p..
+...bb.bb....
+...bb.bb....
+...bb.bb....
+..TTT.TTT..."""),
+    "thick_air": ("you", """
+............
+.ss..ss..ss.
+s..ss..ss..s
+............
+.....ooo....
+..rryoyoo...
+.....ooo....
+............
+.ss..ss..ss.
+s..ss..ss..s
+............
+............"""),
+    "slipstream": ("you", """
+....tt......
+....tt......
+............
+oo..bb...oo.
+.oo.bb.p..oo
+ooo.bbp..ooo
+.oo.bb.p..oo
+oo..bb...oo.
+............
+....bb......
+....bb......
+....TT......"""),
+    "famished_spirit": ("you", """
+....wwww....
+..wwwwwwww..
+..wrrwwrrw..
+.wwrrwwrrww.
+.wwwwwwwwww.
+.wkkkkkkkkw.
+.wkokkkkkkwo
+.wkkkkkkkko.
+.wwkkkkkkww.
+.wwwwwwwwww.
+.ww.www.www.
+..w..w...w.."""),
+    "sidestep": ("you", """
+.tt......pp.
+.tt......pp.
+............
+bbb.....ppp.
+bbb.yyy.ppp.
+bbb..yyyppp.
+bbb.yyy.ppp.
+............
+.b.b....p.p.
+.b.b....p.p.
+.b.b....p.p.
+TT.TT..PP.PP"""),
     "golden_touch": ("you", """
 ...wyy......
 ..yyyyy.....
@@ -660,13 +907,33 @@ SPIRIT = """
 ................"""
 
 
-def spirit():
+# The Famished Spirit: the same ghost in red, and all mouth.
+FAMISHED = """
+................
+.....oooooo.....
+...oowwwwwwoo...
+..owwwwwwwwwwo..
+..owRRwwwwRRwo..
+.owwkRwwwwRkwwo.
+.owwwwwwwwwwwwo.
+.owRRRRRRRRRRwo.
+.owRwRwRRwRwRwo.
+.owRRRRRRRRRRwo.
+.owRwRwRRwRwRwo.
+.owwRRRRRRRRwwo.
+.owwwwwwwwwwwwo.
+.owwowwwowwwowo.
+..oo.ooo.ooo.o..
+................"""
+
+
+def spirit(rows=SPIRIT, solid="Bk"):
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y, row in enumerate(SPIRIT.strip("\n").split("\n")):
+    for y, row in enumerate(rows.strip("\n").split("\n")):
         for x, ch in enumerate(row):
             if ch != ".":
                 # Fades toward the hem; the face stays solid.
-                alpha = 255 if ch in "Bk" else 220 - 9 * y
+                alpha = 255 if ch in solid else 220 - 9 * y
                 img.putpixel((x, y), rgba(COLOURS[ch], alpha))
     return img
 
@@ -792,6 +1059,7 @@ def main():
     ghost = ASSETS / "textures/entity"
     ghost.mkdir(parents=True, exist_ok=True)
     spirit().save(ghost / "copycat_spirit.png")
+    spirit(FAMISHED, "Rk").save(ghost / "famished_spirit.png")
     if opts.sheet:
         extra = [Image.open(p).convert("RGBA") for p in sorted((ASSETS / "textures").glob("[be]*/*.png"))]
         tiles = list(images.values()) + extra

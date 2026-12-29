@@ -98,6 +98,48 @@ public final class Perks {
     public static final Perk BLASTPROOF = reg(Perk.single("blastproof", "Blastproof",
             "Explosions don't hurt you."));
 
+    // ---- Enemies (FoeRules) ----
+    public static final Perk IRON_HIDE = reg(Perk.single("iron_hide", "Iron Hide",
+            "Blows and bites do nothing to you."));
+    public static final Perk UNSEEN = reg(Perk.single("unseen", "Unseen",
+            "Enemies overlook you until you cast, kick, get hurt or get wet."));
+    public static final Perk FOE_SENSE = reg(Perk.single("foe_sense", "Foe Sense",
+            "Red marks around the crosshair point to enemies nearby."));
+    public static final Perk BOLD_STRIKES = reg(Perk.rare("bold_strikes", "Bold Strikes",
+            "While an enemy is close, your spells are far more likely to hit critically.").upTo(3));
+    public static final Perk BARBED_AURA = reg(Perk.single("barbed_aura", "Barbed Aura",
+            "Enemies beside you are hurt, and the more so the worse you are off."));
+    public static final Perk BURSTING_FOES = reg(Perk.single("bursting_foes", "Bursting Foes",
+            "Enemies you kill blow up. Explosions don't hurt you."));
+    public static final Perk RESTLESS_DEAD = reg(Perk.rare("restless_dead", "Restless Dead",
+            "Enemies that die near you leave a ghost that hurts the others."));
+    public static final Perk SOWN_DISCORD = reg(Perk.stacking("sown_discord", "Sown Discord",
+            "Enemies of different kinds fight each other more.").forEveryone());
+    public static final Perk COMMON_CAUSE = reg(Perk.stacking("common_cause", "Common Cause",
+            "Enemies of different kinds leave each other in peace.").forEveryone());
+    public static final Perk LASHING_GRUDGE = reg(Perk.rare("lashing_grudge", "Lashing Grudge",
+            "Whoever hurts you from nearby is lashed. Shots hurt you a quarter less."));
+    public static final Perk RETURN_TO_SENDER = reg(Perk.rare("return_to_sender", "Return to Sender",
+            "A shot that hits you flies back twice as strong. Shots and explosions hurt you a fifth less."));
+
+    // ---- Shots in the air (WardRules) ----
+    public static final Perk ARCANE_BUBBLE = reg(Perk.stacking("arcane_bubble", "Arcane Bubble",
+            "A bubble around you stops a few shots, then has to recharge.").upTo(WardRules.Bubble.MOST));
+    public static final Perk WARDING_AURA = reg(Perk.rare("warding_aura", "Warding Aura",
+            "Shots near you are pushed away, your own included. One that still hits hurts a quarter more."));
+    public static final Perk WARDING_GAZE = reg(Perk.rare("warding_gaze", "Warding Gaze",
+            "Shots near you are pushed away hard, but only where you look."));
+    public static final Perk GUARDED_BACK = reg(Perk.single("guarded_back", "Guarded Back",
+            "Shots close behind your back vanish."));
+    public static final Perk THICK_AIR = reg(Perk.rare("thick_air", "Thick Air",
+            "Every shot near you is slower, your own included."));
+    public static final Perk SLIPSTREAM = reg(Perk.stacking("slipstream", "Slipstream",
+            "Shots tend to jump past you. Those that hit, and explosions, hurt a third more."));
+    public static final Perk FAMISHED_SPIRIT = reg(Perk.stacking("famished_spirit", "Famished Spirit",
+            "A spirit swallows an enemy shot every few seconds, and your spells hurt more for a while.").upTo(5));
+    public static final Perk SIDESTEP = reg(Perk.single("sidestep", "Sidestep",
+            "When a shot is about to hit you, you are suddenly somewhere else. Then it needs two seconds."));
+
     // ---- Gold (GoldTuning) ----
     public static final Perk GOLDEN_TOUCH = reg(Perk.stacking("golden_touch", "Golden Touch",
             "Gold you pick up is worth twice as much."));

@@ -641,6 +641,10 @@ public final class BestiarySelfTest {
         for (Herd a : Herd.values()) {
             check(!a.attacks(a), "herds: " + a + " leaves its own alone");
         }
+        check(!Herd.RAIDERS.attacks(Herd.DEAD, 1), "herds: one step of love makes peace");
+        check(Herd.DEAD.attacks(Herd.RAIDERS, -1) && !Herd.VERMIN.attacks(Herd.DEAD, -1) && Herd.VERMIN.attacks(Herd.DEAD, -2)
+                && !Herd.CASTERS.attacks(Herd.DEAD, -2) && Herd.CASTERS.attacks(Herd.DEAD, -3), "herds: hatred spreads step by step");
+        check(!Herd.DEAD.attacks(Herd.DEAD, -9), "herds: never within one");
         check(Herd.RAIDERS.attacks(Herd.DEAD) && !Herd.DEAD.attacks(Herd.RAIDERS), "herds: raiders hunt the dead, not the other way round");
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");

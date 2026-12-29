@@ -48,7 +48,12 @@ public final class PerkBody {
     public static double damageTaken(List<String> taken, boolean projectile, boolean explosion) {
         double share = taken.contains(Perks.STARTLED_BLINK.id()) ? 0.8 : 1.0;
         if (projectile) {
-            share *= Math.pow(1.25, PerkRun.count(taken, Perks.ECHOING_SPELLS));
+            share *= Math.pow(1.25, PerkRun.count(taken, Perks.ECHOING_SPELLS) + PerkRun.count(taken, Perks.WARDING_AURA));
+            share *= Math.pow(0.75, PerkRun.count(taken, Perks.LASHING_GRUDGE));
+        }
+        if (projectile || explosion) {
+            share *= Math.pow(1.33, PerkRun.count(taken, Perks.SLIPSTREAM));
+            share *= Math.pow(0.8, PerkRun.count(taken, Perks.RETURN_TO_SENDER));
         }
         if (explosion) {
             share *= Math.pow(0.75, PerkRun.count(taken, Perks.SHORT_FUSE));

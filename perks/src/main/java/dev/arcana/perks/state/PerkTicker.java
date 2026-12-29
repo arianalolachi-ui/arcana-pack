@@ -1,6 +1,7 @@
 package dev.arcana.perks.state;
 
 import dev.arcana.perks.spirit.CopycatSpirit;
+import dev.arcana.perks.spirit.FamishedSpirit;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
@@ -20,6 +21,8 @@ public final class PerkTicker {
             StingingWake.clear();
             FarGrasp.clear();
             PerkBlasts.clear();
+            Wards.clear();
+            FoePerks.clear();
         });
     }
 
@@ -30,14 +33,18 @@ public final class PerkTicker {
             SearingRay.tick(player, now);
             StingingWake.leave(player, now);
             GoldPerks.lure(player, now);
+            FoePerks.sting(player, now);
+            Wards.tick(player, now);
             if (now % REFRESH_TICKS == 0) {
                 // Something else may have changed the base health or cleared an effect.
                 PerkManager.refresh(player);
                 CopycatSpirit.keepCompany(player);
+                FamishedSpirit.keepCompany(player);
             }
         }
         StingingWake.tick(now);
         FarGrasp.tick(now);
         PerkBlasts.tick();
+        FoePerks.tickGhosts(now);
     }
 }
