@@ -554,6 +554,16 @@ place. This is what the engine and item now do (section 3).
   half price. A spell costs part of its own listed price plus an extra that grows with the square of the depth, rounded.
   A wand costs a base plus an amount that grows ever faster with depth, give or take a bit; its level follows the depth,
   and half of the wands never shuffle. Goods can be stolen. Ours: `engine/Stock`, `engine/Prices`, own numbers.
+- [x] **Staff, flight and kick perks** (2026-12-28, `perk_list.lua` and the scripts it names in `data/scripts/perks/`;
+  confirmed from the scripts unless noted). The high-mana and always-cast perks change only the wand in hand, and do
+  nothing if you hold none; the faster-wands and extra-slots perks change every wand you carry. All four are permanent.
+  An always-cast perk picks from six good modifiers half of the time, otherwise nearly always some modifier. The
+  no-shuffle and unlimited-spells perks belong to the world, not the player. Strong Levitation doubles the flight time
+  with every copy. Rage-fueled Levitation counts any death of an enemy that has been near you, whoever killed it.
+  Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
+  puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
+  what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
+- [ ] Shop rules.
 
 ## 10. Known gaps (Phase 1)
 
@@ -621,10 +631,9 @@ place. This is what the engine and item now do (section 3).
   - *Batch 4, done: chance, more of the next, power for a price.* Any spell, any projectile, any modifier; a random spell
     of the row once, three times, or three of them (for one use each). The next projectile 2 to 6 times over in a
     formation: only if it comes straight after, each extra one for its mana, and without a payload. A gamble on damage;
-    damage from the staff's mana or the caster's health; mana from health. Health is paid, not hit: no armour or perk
+    damage from the staff's mana, the caster's health or a twentieth of their gold; mana from health. Health is paid, not hit: no armour or perk
     protects from it, and it never takes the last point. Random spells and the gamble are left out of the aim line.
-  - *Waits for something else:* a copy of all standing spells (needs those marked as such), damage from gold (there is
-    no gold yet: `world/rest/Purse`).
+  - *Waits for something else:* a copy of all standing spells and a random one of them (there are none yet).
   - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
     copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,

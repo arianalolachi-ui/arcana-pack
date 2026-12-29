@@ -81,6 +81,7 @@ public final class Shot {
     private boolean wrapped;
     double mana;
     double health;
+    int gold;
     /** Decides how a shuffle staff's spells come back in a wrap; changes with each one. */
     private long wrapSeed;
 
@@ -135,6 +136,7 @@ public final class Shot {
         this.alternate = from.alternate();
         this.luck = situation.luck();
         this.health = situation.health();
+        this.gold = situation.gold();
         this.rowSpells = new RowSpells(this, situation);
         this.row = staff.row();
         this.mana = mana;
@@ -173,7 +175,7 @@ public final class Shot {
         Loadout staff = rules.unlimitedUses() ? loadout.unlimited() : loadout;
         WandState start = new WandState(0, 0, state.seed(), state.alternate(), List.of());
         if (!staff.canFire()) {
-            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of(), List.of(), 0.0);
+            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of(), List.of(), 0.0, 0);
         }
         StaffStats stats = staff.stats();
         // A saved position past the end of the row (the row was edited) starts the pass over.
@@ -207,7 +209,8 @@ public final class Shot {
         }
         return new ShotResult(root.emissions(), shot.fizzles, Math.max(0.0, mana) - shot.mana,
                 shot.mana, wait, reloaded, next,
-                List.copyOf(shot.played), List.copyOf(shot.usesSpent), situation.health() - shot.health);
+                List.copyOf(shot.played), List.copyOf(shot.usesSpent), situation.health() - shot.health,
+                situation.gold() - shot.gold);
     }
 
     /**

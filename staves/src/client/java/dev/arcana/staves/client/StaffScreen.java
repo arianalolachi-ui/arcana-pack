@@ -535,11 +535,11 @@ public final class StaffScreen extends Screen {
             lines.add(Component.literal(def.addedTrigger() != TriggerKind.NONE
                     ? "Changes the next projectile" : "Changes every projectile cast with it"));
         } else if (def.trigger() == TriggerKind.TIMER) {
-            lines.add(Component.literal("Casts the next spell a moment after it's cast"));
+            lines.add(Component.literal("Casts " + next(def) + " a moment after it's cast"));
         } else if (def.trigger() == TriggerKind.END) {
-            lines.add(Component.literal("Casts the next spell where it ends"));
+            lines.add(Component.literal("Casts " + next(def) + " where it ends"));
         } else if (def.trigger() != TriggerKind.NONE) {
-            lines.add(Component.literal("Casts the next spell where it hits"));
+            lines.add(Component.literal("Casts " + next(def) + " where it hits"));
         }
         if (!def.description().isEmpty()) {
             lines.add(Component.literal(def.description()).withColor(GREY));
@@ -551,6 +551,10 @@ public final class StaffScreen extends Screen {
             lines.add(Component.literal("Recharge: " + signed(def.rechargeDelta() / 20.0) + " s"));
         }
         return lines;
+    }
+
+    private static String next(SpellDef def) {
+        return def.draw() > 1 ? "the next " + def.draw() + " spells" : "the next spell";
     }
 
     private static String signed(double v) {

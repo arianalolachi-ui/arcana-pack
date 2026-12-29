@@ -35,7 +35,7 @@ public final class Surroundings {
                 asks(staff, RowEffect.IF_PROJECTILES) && !preview && projectiles(caster) >= MANY_PROJECTILES,
                 caster.getHealth() < WOUNDED * caster.getMaxHealth(),
                 asks(staff, RowEffect.COPY_BORROWED) ? otherSpells(caster, held) : List.of(),
-                caster.getHealth() / point(caster), preview ? 0L : caster.getRandom().nextLong() | 1L);
+                caster.getHealth() / point(caster), Purse.of(caster), preview ? 0L : caster.getRandom().nextLong() | 1L);
     }
 
     /** One of the pack's health points in the numbers the game keeps for this player. */

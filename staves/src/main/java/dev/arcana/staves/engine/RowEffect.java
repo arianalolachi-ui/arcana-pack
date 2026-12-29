@@ -46,6 +46,8 @@ public enum RowEffect {
     MANA_TO_DAMAGE,
     /** Turns part of the caster's health into damage. */
     HEALTH_TO_DAMAGE,
+    /** Turns part of the caster's gold into damage. */
+    GOLD_TO_DAMAGE,
     /** Pays with the caster's health for the mana it gives. */
     HEALTH_TO_MANA;
 
@@ -81,7 +83,8 @@ public enum RowEffect {
     boolean drawsOne() {
         return switch (this) {
             case IF_FOES, IF_PROJECTILES, IF_WOUNDED, IF_OTHER_TIME, ELSE, END_IF, COPY_SHOT, COPY_MODIFIERS,
-                 COPY_BORROWED, MORE_OF_NEXT, RANDOM_DAMAGE, MANA_TO_DAMAGE, HEALTH_TO_DAMAGE, HEALTH_TO_MANA -> true;
+                 COPY_BORROWED, MORE_OF_NEXT, RANDOM_DAMAGE, MANA_TO_DAMAGE, HEALTH_TO_DAMAGE, GOLD_TO_DAMAGE,
+                 HEALTH_TO_MANA -> true;
             default -> false;
         };
     }

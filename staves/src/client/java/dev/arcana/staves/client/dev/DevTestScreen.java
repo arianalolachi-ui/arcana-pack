@@ -90,6 +90,9 @@ public final class DevTestScreen extends Screen {
                 cmd("Always cast a spark", "Every shot also fires a free spark (up to 4 such spells).", true,
                         "staff always spark_bolt"));
         List<Action> tools = List.of(
+                cmd("Find a staff, level 1", "A random staff as found in the first layer.", false, "staff find 1"),
+                cmd("Find a staff, level 3", "A random staff as found in the third layer.", false, "staff find 3"),
+                cmd("Find a staff, level 6", "A random staff as found deep down.", false, "staff find 6"),
                 cmd("Staff info", "Tier stats, mana, each slot and which one is next (in chat).", true, "staff info"),
                 cmd("Refill staff", "Fills the held staff's mana and gives limited spells all their uses back.", true, "staff refill"),
                 cmd("Back to slot 1", "Sends the staff back to its first slot and clears any wait.", true, "staff reset"),

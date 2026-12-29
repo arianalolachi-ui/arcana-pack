@@ -23,6 +23,7 @@ public class ArcanaStavesClient implements ClientModInitializer {
         SparkArcs.init(); // spark bolts drawn as small lightning
         StaffStarParticle.init(); // stars falling off held staves
         AimParticle.init();
+        GlowParticle.init(); // the light most bolts are drawn with
         StaffControls.init(); // cast / aim mouse buttons (ControlOptions)
         KickControls.init(category); // F, or left click with an empty hand
         KickAnimation.init();

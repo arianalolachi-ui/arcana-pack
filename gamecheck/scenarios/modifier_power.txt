@@ -58,6 +58,15 @@ key use 1
 wait 3
 shot 08_mana_poured
 wait 10
+# Gold into damage: 1000 becomes 950
+cmd bestiary gold 1000
+cmd staff refill
+cmd staff set 1 gold_to_damage
+wait 5
+key use 1
+wait 3
+shot 08b_gold_spent
+wait 10
 cmd staff set 1 random_spell
 cmd staff set 2 copy_random_thrice
 cmd staff set 3 copy_three_random

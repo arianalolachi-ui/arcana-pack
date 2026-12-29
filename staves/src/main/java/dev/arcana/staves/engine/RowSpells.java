@@ -32,6 +32,9 @@ final class RowSpells {
     private static final double HEALTH_SHARE = 0.2;
     private static final double DAMAGE_PER_HEALTH = 0.13;
     private static final double HEALTH_PRICE = 4.0;
+    private static final int GOLD_LEAST = 10;
+    private static final int GOLD_MOST = 20_000;
+    private static final double GOLD_SHARE = 0.05;
 
     private final Shot shot;
     private final Situation situation;
@@ -123,12 +126,24 @@ final class RowSpells {
                     shot.health *= 1.0 - HEALTH_SHARE;
                 }
             }
+            case GOLD_TO_DAMAGE -> {
+                if (shot.gold >= GOLD_LEAST) {
+                    int price = Math.clamp((int) (shot.gold * GOLD_SHARE), GOLD_LEAST, GOLD_MOST);
+                    st.mods = st.mods.addDamage(goldDamage(price));
+                    shot.gold -= price;
+                }
+            }
             case HEALTH_TO_MANA -> shot.health = Math.min(shot.health, Math.max(1.0, shot.health - HEALTH_PRICE));
         }
         if (effect.drawsOne()) {
             shot.draw(1, true, st);
         }
         return 0;
+    }
+
+    /** The more gold at once, the less each piece does: 0.12 for the first 100, 0.09 up to 300, then 0.06. */
+    static double goldDamage(int gold) {
+        return 0.12 * Math.min(gold, 100) + 0.09 * Math.clamp(gold - 100, 0, 200) + 0.06 * Math.max(0, gold - 300);
     }
 
     private static boolean isModifier(SpellDef d) {

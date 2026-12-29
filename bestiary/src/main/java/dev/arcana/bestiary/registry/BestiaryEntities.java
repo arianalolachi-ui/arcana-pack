@@ -4,8 +4,10 @@ import dev.arcana.bestiary.ArcanaBestiary;
 import dev.arcana.bestiary.engine.DamageType;
 import dev.arcana.bestiary.engine.EnemyStats;
 import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.engine.GoldRules;
 import dev.arcana.bestiary.engine.PlayerRules;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.gold.GoldNugget;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -32,7 +34,28 @@ public final class BestiaryEntities {
     private static final ResourceKey<CreativeModeTab> EGG_TAB =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("spawn_eggs"));
 
+    private static final ResourceKey<EntityType<?>> GOLD_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, ArcanaBestiary.id("gold"));
+    /** Gold on the ground. */
+    public static final EntityType<GoldNugget> GOLD = Registry.register(BuiltInRegistries.ENTITY_TYPE, GOLD_KEY,
+            EntityType.Builder.<GoldNugget>of(GoldNugget::new, MobCategory.MISC).sized(0.25f, 0.25f).fireImmune()
+                    .noLootTable().clientTrackingRange(4).updateInterval(10).build(GOLD_KEY));
+    // Only pictures for the entity above: nobody gets these as items.
+    private static final Item GOLD_SMALL = goldItem("gold_nugget");
+    private static final Item GOLD_MEDIUM = goldItem("gold_lump");
+    private static final Item GOLD_LARGE = goldItem("gold_heap");
+
     private BestiaryEntities() {
+    }
+
+    /** What a nugget of this much looks like. */
+    public static Item goldItem(int amount) {
+        return amount >= 1000 ? GOLD_LARGE : amount > GoldRules.SMALLEST ? GOLD_MEDIUM : GOLD_SMALL;
+    }
+
+    private static Item goldItem(String path) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, ArcanaBestiary.id(path));
+        return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key)));
     }
 
     public static EntityType<ArcanaEnemy> of(EnemyType kind) {

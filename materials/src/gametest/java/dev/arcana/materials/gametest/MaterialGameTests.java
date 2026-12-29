@@ -84,7 +84,7 @@ public final class MaterialGameTests {
                 .thenExecuteAfter(20, () -> {
                     helper.assertBlockPresent(block("loose_sand"), 3, 2, 3);
                     helper.assertBlockPresent(Blocks.AIR, 3, 7, 3);
-                    helper.assertTrue(sim.sim().asleep(), "landed sand sleeps");
+                    helper.assertTrue(asleep(sim, area), "landed sand sleeps");
                     helper.setBlock(3, 1, 3, Blocks.AIR); // dig out the floor under it
                     helper.setBlock(3, 0, 3, Blocks.STONE);
                 })
@@ -153,7 +153,7 @@ public final class MaterialGameTests {
                 })
                 .thenIdle(60)
                 // Smoke from the powder may still be fading above.
-                .thenWaitUntil(() -> helper.assertTrue(sim.sim().asleep(), "a fallen tower sleeps"))
+                .thenWaitUntil(() -> helper.assertTrue(asleep(sim, area), "a fallen tower sleeps"))
                 .thenExecute(() -> {
                     BlockPos top = base.offset(3, 0, 3);
                     int says = level.getHeight(Heightmap.Types.MOTION_BLOCKING, top.getX(), top.getZ());
@@ -241,7 +241,7 @@ public final class MaterialGameTests {
                     "arcana sim radius 32", "arcana sim radius 48", "arcana sim pause", "arcana sim pause",
                     "arcana testbox", "arcana testbox 16", "arcana testbox 16 water", "arcana testbox 16 fire cube",
                     "arcana testbox 16 lava 8", "arcana testbox remove", "arcana blob oil", "arcana blob loose_sand 5",
-                    "arcana sim clear"}) {
+                    "arcana sim clear", "arcana stain oozy", "arcana stain oily 50", "arcana stain clean"}) {
                 int result = run(level, player, command);
                 helper.assertTrue(result > 0, "/" + command + " works, result " + result);
             }
@@ -255,6 +255,20 @@ public final class MaterialGameTests {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level)
                 .withEntity(player).withPosition(player.position()).withCallback((success, value) -> result[0] = value), command);
         return result[0];
+    }
+
+    /** Nothing moves in this area. Other tests run at the same time in the same grid. */
+    private static boolean asleep(LevelSim sim, BoundingBox area) {
+        for (int sy = area.minY() >> 4; sy <= area.maxY() >> 4; sy++) {
+            for (int sz = area.minZ() >> 4; sz <= area.maxZ() >> 4; sz++) {
+                for (int sx = area.minX() >> 4; sx <= area.maxX() >> 4; sx++) {
+                    if (sim.sim().isAwake(sx, sy, sz)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean isLoaded(ServerLevel level, BlockPos pos) {
