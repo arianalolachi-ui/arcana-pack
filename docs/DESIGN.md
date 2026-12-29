@@ -255,7 +255,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 | `core` (later) | shared helpers, config, networking | split out when a second mod needs it |
 | `staves` | staff and spell engine, 3D models, skins | Phase 1 done (uncompiled glue) |
 | `materials` | liquids, gases, fire, destructible terrain | falling-sand style, see 7 |
-| `world` | "Descent": the seeded, Noita-like dimension | first two layers, rest rooms and shops built, see 7 |
+| `world` | "Descent": the seeded, Noita-like dimension | all seven layers, rest rooms and shops built, see 7 |
 | `bestiary` | enemies and bosses | start with reskinned vanilla mobs, then custom |
 | `perks` | perks, shops, altars, progression per run | |
 
@@ -338,10 +338,25 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 
 ### The descent as built (2026-12-28, `world/`)
 
-- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, the
-  diggings, a rest room, the coal pits, a second rest room (nothing below it yet). Order and sizes never change; the
-  caves, what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, a layer is 80 high, so it
-  reads from the side. The rim can't be broken. All rooms of a layer hang together, so nobody has to dig.
+- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, then
+  seven layers, each followed by a rest room (nothing below the last one yet). Order and sizes never change; the caves,
+  what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, so it reads from the side. The
+  rim can't be broken. All rooms of a layer hang together, so nobody has to dig. The dimension is 1056 blocks high.
+- **The layers** (`engine/LayerStyle`, enemies in `engine/EnemyTable`), each 40 blocks high for every cell it has in Noita:
+
+  | Layer | In Noita | Height | Look and shape | Who is there |
+  |---|---|---|---|---|
+  | The Old Diggings | mines | 80 | brown earth, timber props | shamblers, some of everything |
+  | The Cinder Pits | coal pits | 80 | dark beds of rock, coal, embers | packs of vermin, more gunners and adepts |
+  | The Rime Caverns | snowy depths | 120 | snow and lit ice, tall caves, wide falls | vermin packs, gunners, few empty places |
+  | The Raiders' Hold | the base | 80 | plated square rooms close together | raiders in groups, nearly everywhere |
+  | The Rootwild | jungle | 120 | moss, trunks, glowing flowers; the most open | a third is empty, then swarms |
+  | The Brass Works | vault | 120 | brass rooms with glowing vats | big groups of shamblers, adepts, raiders |
+  | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | adepts and their vermin, no raiders |
+
+- **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
+- **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
+  their own. The heart of a rest room adds 8 and heals to full.
 - **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
   bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
   the world's own seed.
@@ -358,8 +373,9 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
 - **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
   are items, but the staff screen can't take them yet and still offers every spell for free.
-- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
-  dimension needs more height for them), and enemies dropping staffs.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
+  the caves, what lies below the seventh rest room, enemies dropping staffs, and enemies of their own for layers 3 to 7
+  (they use the five kinds there are, by role).
 - **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
   you had as far as Minecraft's rules keep it. In Noita the run is over.
 
@@ -456,6 +472,26 @@ place. This is what the engine and item now do (section 3).
   lava and the end at the bottom. Side areas sit off the
   shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
   plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
+- [x] **The five lower layers, hearts in the caves, area names (read 2026-12-28 with the `noita-reference` skill;
+  `data/scripts/biomes/snowcave.lua`, `snowcastle.lua`, `rainforest.lua`, `vault.lua`, `crypt.lua`, their files in
+  `data/biome/`, `data/scripts/biome_scripts.lua` `spawn_heart`, `data/scripts/items/heart.lua` and
+  `heart_fullhp_temple.lua`, `data/scripts/perks/adventurer.lua`; from the scripts).**
+  - Heights in map cells from the top: 2, 2, 3, 2, 3, 3, 4.
+  - Who lives where: in the snowy depths a third of the ordinary places are rats, the rest mostly gunmen and a few
+    lightning mages, and hardly a place is empty. The base belongs to gunmen in mixed squads with a leader or a healer,
+    almost without empty places. In the jungle nearly a third (big places: two fifths) stays empty; else flies, spiders,
+    poisonous plants and gunmen. The vault mixes big zombies, acid creatures, robots, mages and one large squad. The
+    temple has no gunmen: skulls, ghosts, tentacles and many kinds of mages.
+  - Enemies are not made tougher by depth. Deeper layers have worse kinds, and now and then a variant with more health.
+  - Staffs lying around: about level 1, 2, 2, 3, 4 to 5, 5, 6 from the first layer to the last, with a chance of a better
+    or an unshuffled one.
+  - Rock gets harder in the vault and the temple.
+  - A marked place in a layer holds a heart in roughly three of ten cases and a chest in four. Such a heart adds much more
+    maximum health than the one in a rest room (2.5 times), but doesn't heal.
+  - The perk for stronger hearts only counts for hearts in the caves, not in rest rooms. The first copy doubles them,
+    further ones add a quarter each up to four times.
+  - The perk that heals in new areas heals once for each area name, and only areas you are in while you have it are used up.
+    All rest rooms have the same name.
 - [x] **The kick (read 2026-12-27; `KickComponent` in `tools_modding/component_documentation.txt`, the reset values in
   `data/scripts/perks/perk_list.lua` under `STRONG_KICK`, `kick_pos` in `data/entities/player_base.xml`; the hit itself
   is in the compiled engine).** The kick has its own key and works with a wand in hand. It reaches only a few pixels

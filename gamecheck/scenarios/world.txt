@@ -43,18 +43,20 @@ wait 70
 release forward
 wait 10
 shot 05c_heart_and_font_taken
-hold forward
-wait 70
-release forward
-look 180 5
-wait 5
+# The shop: exact places, so that the crosshair is on the goods. First without the gold, then with it.
+cmd descent rest 1
+wait 20
+cmd tp @s ~30 ~ ~2 180 5
+wait 10
 shot 05d_shop
-hold forward
-wait 16
-release forward
-look 157 2
-wait 5
+cmd tp @s ~-8 ~ ~-6 180 -8
+wait 10
 shot 05e_aim_at_goods
+key use
+wait 5
+shot 05e2_too_expensive
+cmd bestiary gold 1000
+wait 5
 key use
 wait 10
 shot 05f_bought
@@ -63,25 +65,38 @@ key open_staff
 wait 10
 shot 05g_staff_screen
 escape
-look -90 0
-hold forward
-wait 78
-release forward
+cmd descent rest 1
+wait 10
+cmd tp @s ~47 ~ ~ -90 5
 wait 10
 shot 05h_altar
-look -110 0
-hold forward
-wait 25
-release forward
-look -90 0
-hold forward
-wait 40
-release forward
-wait 5
+cmd tp @s ~21 ~ ~ -90 0
+wait 10
 shot 05i_way_out
-cmd descent layer 2
-wait 60
-shot 06_second_layer
+# How each of the other layers looks: beside its first staff, and what waits there. Creative, so that nothing attacks.
+cmd gamemode creative
+for N in 2 3 4 5 6 7
+cmd descent layer {N}
+wait 25
+shot 06_layer_{N}_arrive
+cmd descent staff {N}
+wait 45
+look -90 5
+wait 5
+shot 06_layer_{N}_staff
+look 90 5
+wait 5
+shot 06_layer_{N}_back
+cmd descent enemy {N}
+wait 30
+look -90 5
+wait 5
+shot 06_layer_{N}_enemy
+end
+cmd descent heart 5
+wait 40
+look -90 10
+shot 06b_heart
 cmd descent portal 2
 wait 40
 look 90 5
@@ -96,9 +111,3 @@ shot 08_enemy
 cmd gamemode survival
 wait 60
 shot 08b_fight
-cmd gamemode creative
-cmd descent enemy 2
-wait 30
-look -90 5
-wait 5
-shot 09_enemy_second_layer

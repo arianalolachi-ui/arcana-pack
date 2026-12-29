@@ -154,17 +154,18 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 
 ### The descent
 
-`./gradlew :world:runClient` starts the dev client with all mods. Make a new world (one made before this mod has no
-descent) with commands allowed:
+`./gradlew :world:runClient` starts the dev client with all mods. Make a new world with commands allowed
+(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers):
 
 ```
 /descent new            start a run with everyone who is online; takes everything they carry
 /descent join           back to the current run, at the last rest room anyone reached
 /descent info           its seed and progress
-/descent layer 1, staff 1, portal 1, rest 1     for testing: to the top of a layer, a staff in it, its way down, its rest room
+/descent layer 1       for testing: to the top of a layer (1 to 7); also staff, heart, enemy, portal (its way down), rest
 ```
 Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
-Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is.
+Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
+(`/bestiary gold 500` for testing). Only a staff's spells are tied to rest rooms: staffs can be dropped and swapped anywhere.
 
 `./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
 top to bottom in a headless world.

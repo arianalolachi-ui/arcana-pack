@@ -260,7 +260,7 @@ Owner of the base: Noita World.
 | Extra Item In Holy Mountain (`EXTRA_SHOP_ITEM`) | one more item in every later shop | yes, max 5 | shops |
 | Peace with Gods (`PEACE_WITH_GODS`) | damaging a rest room no longer sends its guardian | no | rest rooms and their guardian |
 | Homunculus (`HOMUNCULUS`) | every rest room you walk out of adds a small helper; each copy raises how many you can have | yes, max 10 | rest rooms, an ally creature |
-| Healthy Exploration (`ADVENTURER`) | 60 health the first time you enter each area | no | **ready to build:** needs a list of visited layers in `world`, `run/RunState` |
-| Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | heart pickups give more max health | yes, max 9, rare | **ready to build:** `world`, `rest/Hearts` counts hearts, it would have to keep the amount |
+| Healthy Exploration (`ADVENTURER`) | 60 health the first time you enter each area | no | **ready to build:** the `world` side is done (`run/RunPerks`): it works as soon as there is a perk with the id `healthy_exploration` |
+| Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | heart pickups give more max health | yes, max 9, rare | **ready to build:** the `world` side is done (`run/RunPerks`): it works as soon as there is a perk with the id `stronger_hearts`. Only for hearts found in the caves, as in Noita |
 | Moon Radar (`MOON_RADAR`) | points to the moon | no, never offered at altars | a moon area; found in one special room |
 | Spatial Awareness (`MAP`) | stand still to see where you are on the world map | no, never offered at altars | the world layout; dropped by one boss |
