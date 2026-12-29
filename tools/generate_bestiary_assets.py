@@ -382,6 +382,26 @@ def egg(name, shell, spots, mark):
                "items", name + "_spawn_egg")
 
 
+def gold(name, lumps):
+    """Shiny lumps, given as (x, y, radius)."""
+    img = Image.new("RGBA", (16, 16))
+    for cx, cy, r in lumps:
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - cx, (y - cy) * 1.15)
+                if d > r:
+                    continue
+                light = 0.55 - ((x - cx) + (y - cy)) / (2.6 * r)
+                c = mix((168, 96, 22), (255, 226, 110), light)
+                if d > r - 0.9:
+                    c = mix(c, (92, 50, 12), 0.6)
+                img.putpixel((x, y), c + (255,))
+        img.putpixel((int(cx - r / 3), int(cy - r / 3)), (255, 252, 224, 255))
+    save(img, "item", name)
+    write_json({"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_bestiary:item/{name}"}}, "models", "item", name)
+    write_json({"model": {"type": "minecraft:model", "model": f"arcana_bestiary:item/{name}"}}, "items", name)
+
+
 def enemies():
     shambler()
     skitterling()
@@ -398,3 +418,6 @@ def enemies():
 if __name__ == "__main__":
     shots()
     enemies()
+    gold("gold_nugget", [(7.5, 11.5, 3.2)])
+    gold("gold_lump", [(5, 11, 3.6), (10.5, 11.5, 3.2), (8, 8, 3.4)])
+    gold("gold_heap", [(7.5, 4.5, 3.4), (4.5, 7.5, 3.8), (11, 8, 3.8), (3.5, 11.5, 3.4), (12, 11.8, 3.2), (7.8, 11, 4.2)])

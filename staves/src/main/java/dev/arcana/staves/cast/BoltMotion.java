@@ -13,6 +13,8 @@ public final class BoltMotion {
     private static final double MAX_BLAST = 7.0;
     /** Share of its speed a returning bolt keeps each tick, so that the pull can turn it round. */
     private static final double RETURN_DRAG = 0.94;
+    /** Speed a bolt keeps when it bounces. */
+    private static final double BOUNCE_KEEP = 0.85;
 
     private BoltMotion() {
     }
@@ -24,6 +26,27 @@ public final class BoltMotion {
 
     public static int lifetime(BoltParams p, Mods m) {
         return Math.max(1, (int) Math.round(p.lifetimeTicks() * m.lifetimeMult()) + m.lifetimeAdd());
+    }
+
+    /** One tick of ordinary flight: it falls, and slows down or speeds up. */
+    public static Vec3 advance(Vec3 vel, BoltParams p, Mods m) {
+        return accelerate(vel.add(0.0, -gravity(p, m), 0.0), p.flight().accel() * m.accel());
+    }
+
+    public static int bounces(BoltParams p, Mods m) {
+        return (m.noOwnBounces() ? 0 : p.bounces()) + m.bounces();
+    }
+
+    /** Off a surface that faces {@code normal}. */
+    public static Vec3 bounce(Vec3 vel, Vec3 normal) {
+        return vel.subtract(normal.scale(2.0 * vel.dot(normal))).scale(BOUNCE_KEEP);
+    }
+
+    /** A thing with weight ({@code Flight.rests}) hits a surface: a dull bounce and a slide; zero once it lies still. */
+    public static Vec3 tumble(Vec3 vel, Vec3 normal) {
+        Vec3 into = normal.scale(vel.dot(normal));
+        Vec3 v = vel.subtract(into).scale(0.7).subtract(into.scale(0.4));
+        return normal.y > 0.5 && v.length() < 0.15 ? Vec3.ZERO : v;
     }
 
     /** Blast radius before anything that multiplies it. */

@@ -35,8 +35,8 @@ public final class BoltPath {
     private static final double CLOSE_RANGE = 4.5;
     private static final double SEEK_RANGE = 12.0;
     private static final double AIM_RANGE = 16.0;
-    private static final double AIM_SHARE = 0.8;
-    private static final double AIM_SCATTER = 0.1;
+    private static final double AIM_SHARE = 0.95;
+    private static final double AIM_SCATTER = 0.03;
     private static final int BLINK_EVERY = 4;
     private static final double BLINK_LENGTH = 2.2;
     private static final double ORBIT_TURN = 0.4;                // radians a tick
