@@ -8,10 +8,20 @@ import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.perks.state.RunData;
+import dev.arcana.perks.state.SearingRay;
+import dev.arcana.perks.state.WhenHurt;
+import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
+import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.ShotRules;
+import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffTier;
+import dev.arcana.staves.registry.ModComponents;
+import dev.arcana.staves.registry.ModItems;
+import dev.arcana.staves.rules.Kick;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,7 +38,11 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -183,15 +197,16 @@ public class PerkGameTest {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
             DamageSources by = t.getLevel().damageSources();
-            t.assertValueEqual(hurt(ann, by.onFire(), 4), 4.0F, "burning hurts");
-            t.assertValueEqual(hurt(ann, by.explosion(null, null), 4), 4.0F, "explosions hurt");
+            // The game's own numbers count five times, and players take 40% of an explosion (bestiary, HitRules).
+            t.assertValueEqual(hurt(ann, by.onFire(), 4), 20.0F, "burning hurts");
+            t.assertValueEqual(hurt(ann, by.explosion(null, null), 5), 10.0F, "explosions hurt");
             PerkManager.take(ann, Perks.FIREPROOF);
             PerkManager.take(ann, Perks.BLASTPROOF);
             t.assertValueEqual(hurt(ann, by.onFire(), 4), 0.0F, "burning with Fireproof");
             t.assertValueEqual(hurt(ann, by.inFire(), 4), 0.0F, "standing in fire with Fireproof");
-            t.assertValueEqual(hurt(ann, by.lava(), 4), 4.0F, "lava with Fireproof");
+            t.assertValueEqual(hurt(ann, by.lava(), 4), 20.0F, "lava with Fireproof");
             t.assertValueEqual(hurt(ann, by.explosion(null, null), 4), 0.0F, "explosions with Blastproof");
-            t.assertValueEqual(hurt(ann, by.generic(), 4), 4.0F, "anything else");
+            t.assertValueEqual(hurt(ann, by.generic(), 4), 20.0F, "anything else");
             t.assertTrue(t.getLevel().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
                     .getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, ArcanaStaves.id("spell_blast")))
                     .is(DamageTypeTags.IS_EXPLOSION), "a spell's blast counts as an explosion");
@@ -203,10 +218,10 @@ public class PerkGameTest {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
             DamageSources by = t.getLevel().damageSources();
-            t.assertValueEqual(hurt(ann, by.mobProjectile(ann, null), 4), 4.0F, "an arrow");
+            t.assertValueEqual(hurt(ann, by.mobProjectile(ann, null), 4), 20.0F, "an arrow");
             PerkManager.take(ann, Perks.ECHOING_SPELLS);
-            t.assertValueEqual(hurt(ann, by.mobProjectile(ann, null), 4), 5.0F, "an arrow with Echoing Spells");
-            t.assertValueEqual(hurt(ann, by.generic(), 4), 4.0F, "other damage stays the same");
+            t.assertValueEqual(hurt(ann, by.mobProjectile(ann, null), 4), 25.0F, "an arrow with Echoing Spells");
+            t.assertValueEqual(hurt(ann, by.generic(), 4), 20.0F, "other damage stays the same");
         });
     }
 
@@ -246,6 +261,250 @@ public class PerkGameTest {
                 t.assertValueEqual(CasterRules.of(ann, true).repeats(), 0, "echoes in the aim preview");
             }
             t.assertTrue(echoes > 60 && echoes < 140, "about half of the shots echo: " + echoes + " of 200");
+        });
+    }
+
+    // ---- Health ----
+
+    private static void near(GameTestHelper t, double value, double expected, String what) {
+        t.assertTrue(Math.abs(value - expected) < 0.01, what + ": " + value + ", expected " + expected);
+    }
+
+    /** A hit in our points that nothing of the game's own changes. */
+    private static void hit(ServerPlayer player, float amount) {
+        player.damageCooldownTime = 0;
+        player.hurtServer(player.level(), player.damageSources().generic(), amount / 5);
+    }
+
+    private static Zombie enemy(GameTestHelper t, Vec3 at) {
+        Zombie enemy = TestEnemy.TYPE.create(t.getLevel(), EntitySpawnReason.NATURAL);
+        enemy.setNoAi(true);
+        enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        enemy.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        enemy.setHealth(200);
+        enemy.snapTo(at);
+        t.getLevel().addFreshEntity(enemy);
+        return enemy;
+    }
+
+    /** High above the other tests, where blasts and spells don't reach them. */
+    private static Vec3 aloft(GameTestHelper t, double up) {
+        return t.absoluteVec(new Vec3(3.5, up, 3.5));
+    }
+
+    private static ItemStack staff(String... spells) {
+        ItemStack staff = new ItemStack(ModItems.staff(StaffTier.APPRENTICE));
+        staff.set(ModComponents.STAFF_DATA, StaffData.EMPTY.withSpells(List.of(spells)));
+        return staff;
+    }
+
+    @GameTest
+    public void stoutHeartsAddHalfOfWhatYouHave(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            hit(ann, 40);
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            near(t, ann.getMaxHealth(), 150, "maximum with one");
+            near(t, ann.getHealth(), 110, "health grows by as much");
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            near(t, ann.getMaxHealth(), 225, "maximum with two");
+            t.assertTrue(ann.getAttribute(Attributes.MAX_HEALTH).getPermanentModifiers().size() == 1,
+                    "saved with the player, or logging in would cut their health to 100");
+            PerkManager.take(ann, Perks.BRITTLE_FURY);
+            near(t, ann.getMaxHealth(), 50, "maximum with Brittle Fury");
+            near(t, ann.getHealth(), 50, "health with Brittle Fury");
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            near(t, ann.getMaxHealth(), 50, "nothing raises it past that");
+            PerkManager.clear(ann);
+            near(t, ann.getMaxHealth(), 100, "maximum without perks");
+        });
+    }
+
+    @GameTest
+    public void lastThreadThenSecondWindThenDeath(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            PerkManager.take(ann, Perks.LAST_THREAD);
+            PerkManager.take(ann, Perks.SECOND_WIND);
+            hit(ann, 500);
+            near(t, ann.getHealth(), 1, "Last Thread leaves 1");
+            t.assertTrue(PerkManager.has(ann, Perks.SECOND_WIND), "Second Wind isn't used up yet");
+            hit(ann, 500);
+            near(t, ann.getHealth(), 100, "Second Wind gives 100");
+            t.assertFalse(PerkManager.has(ann, Perks.SECOND_WIND), "and is spent");
+            t.assertTrue(PerkManager.taken(ann).contains(PerkRun.SPENT_WIND), "but still shown");
+            hit(ann, 500);
+            near(t, ann.getHealth(), 1, "Last Thread again: it never wears out");
+            hit(ann, 500);
+            t.assertTrue(ann.isDeadOrDying(), "no more lives");
+        });
+    }
+
+    @GameTest
+    public void killCommandsAreNotCheated(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            PerkManager.take(ann, Perks.LAST_THREAD);
+            PerkManager.take(ann, Perks.SECOND_WIND);
+            ann.kill(ann.level());
+            t.assertTrue(ann.isDeadOrDying(), "/kill kills");
+        });
+    }
+
+    @GameTest
+    public void desperatePowerNeedsLowHealth(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            PerkManager.take(ann, Perks.DESPERATE_POWER);
+            near(t, CasterRules.of(ann, false).start().damageMult(), 1, "healthy");
+            hit(ann, 80);
+            near(t, CasterRules.of(ann, false).start().damageMult(), 3, "at 20 health");
+        });
+    }
+
+    @GameTest
+    public void startledBlinkMovesYou(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 60));
+            Vec3 from = ann.position();
+            PerkManager.take(ann, Perks.STARTLED_BLINK);
+            hit(ann, 50);
+            near(t, ann.getHealth(), 60, "a fifth less damage");
+            WhenHurt.tick(server);
+            double moved = ann.position().distanceTo(from);
+            t.assertTrue(moved > 7.9 && moved < 24.1, "somewhere else nearby: " + moved);
+            Vec3 there = ann.position();
+            hit(ann, 5);
+            WhenHurt.tick(server);
+            t.assertValueEqual(ann.position(), there, "not again within half a second");
+        });
+    }
+
+    @GameTest
+    public void shortFuseHurtsWhatIsAround(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.get(0);
+            ServerPlayer ben = players.get(1);
+            ann.snapTo(aloft(t, 60));
+            ben.snapTo(aloft(t, 60).add(0, 0, 2));
+            Zombie enemy = enemy(t, aloft(t, 60).add(2, 0, 0));
+            PerkManager.take(ann, Perks.SHORT_FUSE);
+            ann.damageCooldownTime = 0;
+            ann.hurtServer(ann.level(), ann.damageSources().indirectMagic(ann, ann), 10);
+            WhenHurt.tick(server);
+            near(t, enemy.getHealth(), 200, "hurting yourself sets nothing off");
+            hit(ann, 10);
+            WhenHurt.tick(server);
+            t.assertTrue(enemy.getHealth() < 190, "the blast hurts an enemy: " + enemy.getHealth());
+            near(t, ann.getHealth(), 80, "not its owner");
+            near(t, ben.getHealth(), 100, "nor the other player");
+            near(t, ben.getDeltaMovement().length(), 0, "who isn't pushed either");
+            enemy.discard();
+        });
+    }
+
+    // ---- Around you ----
+
+    @GameTest
+    public void heavyBootsKickHarder(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 45), 0, 20); // facing south
+            Zombie enemy = enemy(t, aloft(t, 45).add(0, 0, 1.3));
+            t.assertTrue(Kick.land(ann), "the kick lands");
+            near(t, enemy.getHealth(), 199, "a plain kick is a shove");
+            double plain = enemy.getDeltaMovement().z;
+            enemy.setDeltaMovement(Vec3.ZERO);
+            PerkManager.take(ann, Perks.HEAVY_BOOTS);
+            enemy.damageCooldownTime = 0;
+            Kick.land(ann);
+            near(t, enemy.getHealth(), 183, "15 more damage");
+            t.assertTrue(enemy.getDeltaMovement().z > plain * 1.2, "and a harder shove");
+            enemy.discard();
+        });
+    }
+
+    @GameTest
+    public void searingRayBurnsAndCuts(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 30), 0, 0);
+            BlockPos ahead = BlockPos.containing(ann.getEyePosition().add(0, 0, 4));
+            BlockPos.betweenClosed(ahead.offset(-1, -1, 0), ahead.offset(1, 1, 0))
+                    .forEach(p -> t.getLevel().setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+            Zombie enemy = enemy(t, aloft(t, 30).add(0, 0, 2));
+            PerkManager.take(ann, Perks.SEARING_RAY);
+            ann.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // new players start with one
+            SearingRay.tick(ann, 0);
+            near(t, enemy.getHealth(), 200, "nothing without a staff in hand");
+            ann.setItemInHand(InteractionHand.MAIN_HAND, staff("spark_bolt"));
+            SearingRay.tick(ann, 0);
+            near(t, enemy.getHealth(), 194, "it burns");
+            t.assertValueEqual(BlockPos.betweenClosedStream(ahead.offset(-1, -1, 0), ahead.offset(1, 1, 0))
+                    .filter(p -> t.getLevel().getBlockState(p).isAir()).count(), 1L, "and cuts one block at a time");
+            enemy.discard();
+        });
+    }
+
+    @GameTest
+    public void copycatSpiritRemembersSpells(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 30), 0, 0);
+            PerkManager.take(ann, Perks.COPYCAT_SPIRIT);
+            PerkManager.take(ann, Perks.COPYCAT_SPIRIT);
+            CopycatSpirit.keepCompany(ann);
+            t.assertValueEqual(CopycatSpirit.of(ann).size(), 2, "one spirit per copy");
+            CopycatSpirit spirit = CopycatSpirit.of(ann).getFirst();
+            t.assertValueEqual(spirit.memory(), Spells.SPARK_BOLT, "it starts with a Spark Bolt");
+            t.assertTrue(CastManager.tryFire(ann, staff("magic_arrow"), StaffTier.APPRENTICE), "the staff fires");
+            t.assertValueEqual(spirit.memory(), Spells.MAGIC_ARROW, "then it knows your spell");
+            PerkManager.clear(ann);
+            CopycatSpirit.keepCompany(ann);
+            t.assertTrue(spirit.isRemoved() && CopycatSpirit.of(ann).isEmpty(), "gone without the perk");
+        });
+    }
+
+    /**
+     * The plain spell a spirit fires really flies and hurts. Takes several ticks, so it has an environment of its own:
+     * tests in another one don't run at the same time, and their runs don't get this player as a member.
+     */
+    @GameTest(environment = "arcana_perks_gametest:alone")
+    public void aSpellFiredFromElsewhereHits(GameTestHelper t) {
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ann.snapTo(aloft(t, 30));
+        Vec3 from = aloft(t, 32);
+        Zombie enemy = enemy(t, aloft(t, 31).add(0, 0, 5));
+        enemy.setNoGravity(true);
+        CastManager.fireFrom(ann, from, new Vec3(0, 0, 1), Spells.SPARK_BOLT);
+        t.runAfterDelay(8, () -> {
+            near(t, enemy.getHealth(), 197, "a Spark Bolt's damage");
+            enemy.discard();
+            t.getLevel().getServer().getPlayerList().remove(ann);
+            t.succeed();
+        });
+    }
+
+    @GameTest
+    public void eyesAndLungs(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            t.assertFalse(ann.canBreatheUnderwater() || ann.hasEffect(MobEffects.NIGHT_VISION), "nothing to begin with");
+            PerkManager.take(ann, Perks.DEEP_BREATH);
+            PerkManager.take(ann, Perks.OWL_EYES);
+            t.assertTrue(ann.canBreatheUnderwater() && ann.hasEffect(MobEffects.NIGHT_VISION), "both work");
+            PerkManager.clear(ann);
+            t.assertFalse(ann.canBreatheUnderwater() || ann.hasEffect(MobEffects.NIGHT_VISION), "and end with the perks");
+        });
+    }
+
+    @GameTest
+    public void brittleFuryWidensBlasts(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            PerkManager.take(ann, Perks.BRITTLE_FURY);
+            near(t, CasterRules.of(ann, false).start().damageMult(), 5, "five times the damage");
         });
     }
 

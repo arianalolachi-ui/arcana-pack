@@ -2,14 +2,22 @@ package dev.arcana.perks.state;
 
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.engine.Perk;
+import dev.arcana.perks.engine.PerkBody;
 import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -19,12 +27,25 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
-/** What perks do to the player who has them. What they do to staff shots is in {@link PerkShots}. */
+/**
+ * What perks do to the player who has them: protections, health, attributes. What they do to staff shots is in
+ * {@link PerkShots}, what a hit sets off in {@link WhenHurt}.
+ *
+ * <p>Health is in the pack's points. A player has 100 of them, whatever number the game keeps: with the bestiary's
+ * health rules on that is 100 as well, without them it is Minecraft's 20 ({@link #point}).
+ */
 public final class PerkEffects {
 
     /** Fleet Feet: half the normal walking speed on top, per copy. */
     private static final double SPEED_PER_COPY = 0.5;
+    /** Deep Breath: how much of the water's drag goes away. */
+    private static final double SWIM_EASE = 0.8;
+
+    /** Each player's health just before the hit that is being dealt. */
+    private static final Map<Player, Float> HEALTH_BEFORE = new WeakHashMap<>();
 
     private PerkEffects() {
     }
@@ -32,6 +53,8 @@ public final class PerkEffects {
     public static void init() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof Player player) || !protects(player, source));
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayer player) || !cheatsDeath(player, source));
     }
 
     private static boolean protects(Player player, DamageSource source) {
@@ -42,35 +65,137 @@ public final class PerkEffects {
         return source.is(DamageTypeTags.IS_EXPLOSION) && PerkManager.has(player, Perks.BLASTPROOF);
     }
 
-    /** The damage a player takes, after their perks (called by the LivingEntity mixin). */
+    /** The damage a player takes, after their perks (called by the LivingEntity mixin, before every hit). */
     public static float damageTaken(LivingEntity entity, DamageSource source, float amount) {
-        if (entity instanceof Player player && source.is(DamageTypeTags.IS_PROJECTILE)) {
-            return (float) (amount * PerkShots.projectileDamageTaken(PerkManager.taken(player)));
+        if (!(entity instanceof Player player)) {
+            return amount;
         }
-        return amount;
+        HEALTH_BEFORE.put(player, player.getHealth());
+        return (float) (amount * PerkBody.damageTaken(PerkManager.taken(player), source.is(DamageTypeTags.IS_PROJECTILE),
+                source.is(DamageTypeTags.IS_EXPLOSION)));
     }
 
-    /** Sets the attribute changes that go with these perks, and takes away those that don't. */
-    static void applyAttributes(ServerPlayer player, List<String> taken) {
+    // ---- Health ----
+
+    /** One of the pack's points in the numbers the game keeps for this player. */
+    static double point(LivingEntity player) {
+        return player.getAttributeBaseValue(Attributes.MAX_HEALTH) / 100.0;
+    }
+
+    /** A player's maximum health after their perks (called by the LivingEntity mixin, on both sides). */
+    public static float maxHealth(LivingEntity entity, float max) {
+        if (!(entity instanceof Player player)) {
+            return max;
+        }
+        List<String> taken = PerkManager.taken(player);
+        double point = point(player);
+        return taken.isEmpty() ? max : (float) (PerkBody.maximum(max / point, taken) * point);
+    }
+
+    public static boolean nearlyDead(Player player) {
+        double point = point(player);
+        return PerkBody.nearlyDead(player.getHealth() / point, player.getMaxHealth() / point);
+    }
+
+    /**
+     * Last Thread, then Second Wind. Neither stands in the way of /kill or of falling out of the world.
+     *
+     * @return true if the player lives on; their health is set
+     */
+    private static boolean cheatsDeath(ServerPlayer player, DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        double point = point(player);
+        if (PerkBody.threadHolds(PerkManager.taken(player), HEALTH_BEFORE.getOrDefault(player, 0.0F) / point)) {
+            player.setHealth((float) (PerkBody.LAST_THREAD_HEALTH * point));
+            show(player, "Last Thread held!", SoundEvents.TRIDENT_RETURN, 12);
+            return true;
+        }
+        if (PerkManager.useSecondWind(player)) {
+            player.setHealth((float) (PerkBody.SECOND_WIND_HEALTH * point)); // never past the maximum
+            show(player, "Second Wind! Back on your feet.", SoundEvents.TOTEM_USE, 60);
+            return true;
+        }
+        return false;
+    }
+
+    private static void show(ServerPlayer player, String text, SoundEvent sound, int sparks) {
+        player.sendOverlayMessage(Component.literal(text));
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8F, 1.0F);
+        player.level().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY(0.5), player.getZ(),
+                sparks, 0.3, 0.6, 0.3, 0.3);
+    }
+
+    /** What a perk does once, at the moment it is taken. The player's attributes are already up to date. */
+    static void onTaken(ServerPlayer player, Perk perk) {
+        if (perk == Perks.STOUT_HEART) {
+            // Half of what they have now, and they feel that much better at once. With Brittle Fury there is nothing
+            // to gain.
+            float before = player.getMaxHealth();
+            if (!PerkManager.has(player, Perks.BRITTLE_FURY)) {
+                PerkManager.gainHealth(player, PerkBody.HEART_GAIN * before
+                        / player.getAttributeBaseValue(Attributes.MAX_HEALTH));
+                player.setHealth(player.getHealth() + player.getMaxHealth() - before);
+            }
+        } else if (perk == Perks.BRITTLE_FURY) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    // ---- Attributes ----
+
+    /** Sets the attribute changes that go with these perks, and takes away those that don't. Cheap to repeat. */
+    static void applyAttributes(ServerPlayer player, List<String> taken, double healthGained) {
+        // Saved with the player, unlike the others: the game cuts their health down to the maximum while loading them.
+        set(player, Attributes.MAX_HEALTH, Perks.STOUT_HEART,
+                healthGained * player.getAttributeBaseValue(Attributes.MAX_HEALTH),
+                AttributeModifier.Operation.ADD_VALUE, true);
         set(player, Attributes.MOVEMENT_SPEED, Perks.FLEET_FEET,
                 SPEED_PER_COPY * Collections.frequency(taken, Perks.FLEET_FEET.id()),
-                AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
         double steady = taken.contains(Perks.UNSHAKEN.id()) ? 1.0 : 0.0;
-        set(player, Attributes.KNOCKBACK_RESISTANCE, Perks.UNSHAKEN, steady, AttributeModifier.Operation.ADD_VALUE);
+        set(player, Attributes.KNOCKBACK_RESISTANCE, Perks.UNSHAKEN, steady, AttributeModifier.Operation.ADD_VALUE, false);
         set(player, Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, Perks.UNSHAKEN, steady,
-                AttributeModifier.Operation.ADD_VALUE);
+                AttributeModifier.Operation.ADD_VALUE, false);
+        set(player, Attributes.WATER_MOVEMENT_EFFICIENCY, Perks.DEEP_BREATH,
+                taken.contains(Perks.DEEP_BREATH.id()) ? SWIM_EASE : 0.0, AttributeModifier.Operation.ADD_VALUE, false);
+        nightEyes(player, taken.contains(Perks.OWL_EYES.id()));
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    /** Owl Eyes is the game's own night vision, without end, sparkles or icon. That also tells ours from a potion's. */
+    private static void nightEyes(ServerPlayer player, boolean on) {
+        MobEffectInstance now = player.getEffect(MobEffects.NIGHT_VISION);
+        boolean ours = now != null && now.isInfiniteDuration() && now.isAmbient() && !now.isVisible();
+        if (on && !ours) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0,
+                    true, false, false));
+        } else if (!on && ours) {
+            player.removeEffect(MobEffects.NIGHT_VISION);
+        }
     }
 
     private static void set(ServerPlayer player, Holder<Attribute> attribute, Perk perk, double amount,
-                            AttributeModifier.Operation operation) {
+                            AttributeModifier.Operation operation, boolean saved) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) {
             return;
         }
+        AttributeModifier now = instance.getModifier(ArcanaPerks.id(perk.id()));
         if (amount == 0.0) {
-            instance.removeModifier(ArcanaPerks.id(perk.id()));
-        } else {
-            instance.addOrUpdateTransientModifier(new AttributeModifier(ArcanaPerks.id(perk.id()), amount, operation));
+            if (now != null) {
+                instance.removeModifier(now.id());
+            }
+        } else if (now == null || now.amount() != amount) {
+            AttributeModifier wanted = new AttributeModifier(ArcanaPerks.id(perk.id()), amount, operation);
+            if (saved) {
+                instance.addOrReplacePermanentModifier(wanted);
+            } else {
+                instance.addOrUpdateTransientModifier(wanted);
+            }
         }
     }
 }

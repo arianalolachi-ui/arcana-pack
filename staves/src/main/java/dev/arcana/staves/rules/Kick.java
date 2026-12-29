@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.ToIntFunction;
 
 /**
  * The kick, in place of Minecraft's punch (docs/DESIGN.md section 9). As in Noita it is a shove, not a weapon: it
@@ -63,6 +64,14 @@ public final class Kick {
     /** A kicked item can't be picked straight back up by walking into it, in ticks. */
     private static final int ITEM_PICKUP_DELAY = 15;
 
+    /** What each step of extra strength adds to the damage, and multiplies the shove by; objects stay under a limit. */
+    private static final float DAMAGE_PER_STEP = 15.0f;
+    private static final double SHOVE_PER_STEP = 1.7;
+    private static final double MAX_SHOVE = 4.0;
+
+    /** Steps of extra strength in a player's kick. The perks mod sets this. */
+    private static ToIntFunction<ServerPlayer> strength = player -> 0;
+
     private record Pending(ServerPlayer player, int tick) {
     }
 
@@ -80,6 +89,11 @@ public final class Kick {
             PENDING.clear();
             LAST.clear();
         });
+    }
+
+    /** Sets where a player's extra strength comes from. Call it from a mod initializer. */
+    public static void setStrength(ToIntFunction<ServerPlayer> steps) {
+        strength = steps;
     }
 
     /** Starts a kick, unless the player is still finishing the last one. */
@@ -116,13 +130,15 @@ public final class Kick {
         ServerLevel level = player.level();
         Vec3 look = player.getLookAngle();
         Vec3 foot = player.position().add(0.0, player.getBbHeight() * HIP, 0.0).add(look.scale(REACH));
-        Vec3 push = new Vec3(look.x, Math.max(look.y, LIFT), look.z).normalize();
+        int steps = strength.applyAsInt(player);
+        Vec3 push = new Vec3(look.x, Math.max(look.y, LIFT), look.z).normalize()
+                .scale(Math.min(MAX_SHOVE, Math.pow(SHOVE_PER_STEP, steps)));
 
         boolean hit = false;
         AABB around = AABB.ofSize(foot, RADIUS * 2, RADIUS * 2, RADIUS * 2);
         for (Entity e : level.getEntities(player, around, e -> kickable(player, e))) {
             if (e.getBoundingBox().distanceToSqr(foot) <= RADIUS * RADIUS && player.hasLineOfSight(e)) {
-                shove(level, player, e, push);
+                shove(level, player, e, push, DAMAGE + DAMAGE_PER_STEP * steps);
                 hit = true;
             }
         }
@@ -148,9 +164,9 @@ public final class Kick {
                 || e instanceof VehicleEntity;
     }
 
-    private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push) {
+    private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push, float damage) {
         if (e instanceof LivingEntity living) {
-            living.hurtServer(level, level.damageSources().playerAttack(player), DAMAGE);
+            living.hurtServer(level, level.damageSources().playerAttack(player), damage);
             double grip = 1.0 - Math.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             living.push(push.scale(CREATURE_PUSH * grip));
             living.syncVelocity = true;
