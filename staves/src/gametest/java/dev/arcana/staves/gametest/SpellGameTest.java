@@ -172,6 +172,32 @@ public class SpellGameTest {
         });
     }
 
+    @GameTest(maxTicks = 60)
+    public void aBlastSetsOffACrate(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.0)), new Vec3(0.0, -1.0, 0.0), Spells.POWDER_CRATE);
+        t.runAfterDelay(25, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "crates");
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(4.5, 3.0, 5.0)), AHEAD, Spells.PLAIN_BURST);
+            t.runAfterDelay(12, () -> {
+                t.assertValueEqual(CastManager.countOf(player), 0, "crates after a blast");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aLanternsRayGoesWhereItWasAimed(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.BEAM_LANTERN);
+        t.runAfterDelay(12, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the ray reaches the husk ahead");
+            leave(t, player);
+        });
+    }
+
     /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */
     @GameTest
     public void modifiersAddToASpellsOwnFlight(GameTestHelper t) {

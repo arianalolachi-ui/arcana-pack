@@ -1079,6 +1079,111 @@ def patient_cast(img):
     put(img, [(7, 8), (7, 9), (7, 10), (6, 12), (7, 12), (8, 12), (7, 11), (8, 11), (6, 4), (7, 4), (8, 4), (7, 5)], rgb(0xFFE070))
 
 
+# Fifth batch: what was left of the earlier groups, and crates.
+
+@icon
+def festival_comet(img):
+    line(img, 2, 14, 7, 9, rgb(0xFF8A3A), 2)
+    for i, (x, y) in enumerate([(8, 1), (12, 2), (14, 6), (13, 10), (4, 3), (9, 12), (5, 6)]):
+        line(img, 9, 7, x, y, rgb((0xFF6A8A, 0xFFE070, 0x7CFF8C, 0x8CB8FF)[i % 4]))
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+@icon
+def great_hungry_void(img):
+    swirl(img, 0x8A5CFF, 0x1A0A3A)
+    disc(img, 7.5, 7.5, 4.6, rgb(0x0A0418))
+    ring(img, 7.5, 7.5, 5, 0xC8A8FF)
+
+
+@icon
+def great_overflowing_star(img):
+    swirl(img, 0xA8C8FF, 0xFFFFFF)
+    disc(img, 7.5, 7.5, 4.6, rgb(0xFFFFFF))
+    ring(img, 7.5, 7.5, 5.4, 0x8CB8FF)
+
+
+@icon
+def skittering_swarm(img):
+    for x, y in ((3, 4), (8, 2), (12, 6), (5, 10), (10, 12), (13, 12)):
+        disc(img, x, y, 1.2, rgb(0xC86A9A))
+        put(img, [(x - 2, y + 1), (x + 2, y - 1), (x - 1, y - 2)], rgb(0xFFB8DC))
+
+
+@icon
+def lashing_vine(img):
+    pts = [(1, 13), (4, 9), (8, 10), (10, 6), (14, 2)]
+    for a, b in zip(pts, pts[1:]):
+        line(img, *a, *b, rgb(0x2E8A3A), 2)
+        line(img, *a, *b, rgb(0x8AE87A))
+    put(img, [(5, 7), (9, 12), (12, 7), (8, 6)], rgb(0xFFFFFF))
+
+
+@icon
+def burrower(img):
+    for i, (x, y) in enumerate([(2, 12), (4, 9), (7, 8), (10, 9)]):
+        disc(img, x, y, 1.6 + i * 0.3, rgb(0x9A6A5A if i % 2 else 0xC88A74))
+    disc(img, 12, 6, 2.6, rgb(0xE0A890))
+    put(img, [(13, 5), (14, 7), (13, 7)], rgb(0xFFFFFF))
+    put(img, [(12, 5)], rgb(0x2A1410))
+
+
+def lantern(name, rays):
+    def draw(img):
+        for x, y in rays:
+            line(img, 7, 7, x, y, rgb(0xE83A5A), 2)
+            line(img, 7, 7, x, y, rgb(0xFFD0D8))
+        disc(img, 7.5, 7.5, 3, rgb(0xC82A4A))
+        disc(img, 7.5, 7.5, 1.6, rgb(0xFFFFFF))
+    ICONS[name] = draw
+
+
+lantern("beam_lantern", [(15, 7)])
+lantern("cross_lantern", [(15, 7), (0, 7), (7, 0), (7, 15)])
+
+
+@icon
+def cutting_lantern(img):
+    ICONS["beam_lantern"](img)
+    put(img, [(12, 3), (13, 4), (14, 2), (12, 11), (14, 12), (13, 10)], rgb(0xC89A68))
+
+
+@icon
+def seeking_comet(img):
+    ICONS["comet_dart"](img)
+    ring(img, 10.5, 5, 4.4, 0xFF5A5A, 16)
+
+
+def crate(img, x0, size, wood, edge):
+    for x in range(x0, x0 + size):
+        for y in range(15 - size, 15):
+            put(img, [(x, y)], rgb(wood))
+    a, b, t = x0, x0 + size - 1, 15 - size
+    for p in ((a, t, b, t), (a, 14, b, 14), (a, t, a, 14), (b, t, b, 14), (a, 14, b, t)):
+        line(img, *p, rgb(edge))
+
+
+@icon
+def powder_crate(img):
+    crate(img, 3, 9, 0xB07A40, 0x6E4420)
+    put(img, [(7, 9), (7, 10), (8, 9), (8, 10)], rgb(0xFF4A3A))
+
+
+@icon
+def great_powder_crate(img):
+    crate(img, 1, 13, 0xB07A40, 0x6E4420)
+    disc(img, 7, 8, 2, rgb(0xFF4A3A))
+
+
+@icon
+def fire_keg(img):
+    for y in range(3, 14):
+        w = 4 if 5 <= y <= 11 else 3
+        line(img, 7 - w, y, 7 + w, y, rgb(0xC83A2A if y not in (5, 11) else 0x8A98A8))
+    disc(img, 7, 8, 1.8, rgb(0xFFB03A))
+    put(img, [(7, 1), (7, 2), (8, 1)], rgb(0xFFE070))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
