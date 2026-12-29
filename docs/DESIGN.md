@@ -97,6 +97,26 @@ spells that no longer fit and returns them.
 
 `/staff stat <stat> <value>` changes one number of the staff in your hand, `/staff stat default` goes back to the tier's.
 
+### Staffs found in the world
+
+`engine/StaffGenerator` makes them from a seed and a depth level (1 to 7), Noita's way (section 9) with our own numbers.
+The same seed and level give the same staff. In the game: `StaffStack.found(seed, level, inOrder)`; to try one,
+`/staff find <level> [ordered | seed <number>]` or the K menu. Shops and cave pedestals of the descent use it.
+
+1. **Budget:** the level gives points, a little luck included. One staff in twenty is **rare**: far more points, a
+   purple name, and always a spell it casts with every shot. Others have such a spell now and then.
+2. **Spending:** recharge, cast delay and spread first, in a random order; then slots; then casting in order and several
+   spells per cast, again in a random order. A poor value gives points back, a good one costs them, and nothing is
+   bought that can't be paid. What is left goes into more slots. So staffs of one depth are good at different things.
+3. **Shuffle:** most staffs shuffle at the top, under half deep down. Casting in order costs more the more slots
+   there are, and big staffs can't buy it. Some come in order for free, more often deeper; a shop can ask for that.
+4. **Mana** isn't bought. It grows with the level; some staffs are slow chargers (big pool, slow), some fast ones.
+5. **Spells:** half to all of the slots but one. Half of the staffs are put together with a plan (perhaps a multicast,
+   mostly a modifier, then one kind of projectile), the others at random. The last spell is always a projectile the
+   staff has the mana for, so none comes useless; that guarantee is ours. Which spells turn up how deep:
+   `engine/SpellDepth`, from what a spell is worth, so new spells need no entry. Shop prices use the same worth.
+6. **Look:** the tier whose stats are closest. Noita picks its wand pictures by the stats too.
+
 ### Tiers (placeholders, not Noita values)
 
 | Tier | Slots | Mana | Regen/s | Cast delay | Recharge | Spread |
@@ -107,7 +127,7 @@ spells that no longer fit and returns them.
 | Archmage | 8 | 260 | 60 | 6 t | 16 t | 2° |
 | Celestial | 12 | 450 | 110 | 4 t | 10 t | 0° |
 
-Recipes are decided later; higher tiers need rarer materials.
+Staffs are never crafted: as in Noita they are found, bought or carried by enemies.
 
 ### Spells (placeholders)
 
@@ -278,7 +298,7 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 
 1. **Done:** engine, tiers, projectile/modifier/multicast/trigger spells, commands, models, skins.
 2. HUD (mana and cooldown bar via `HudElementRegistry`), spell-arranging GUI, spell items you find or buy.
-3. Area, utility and summon spells. Shuffle staves. Always-cast spells. Recipes.
+3. Area, utility and summon spells. Shuffle staves. Always-cast spells.
 
 ## 7. The Noita map in Minecraft: how hard, and the plan
 
@@ -303,7 +323,7 @@ players; the biggest box costs about 1 ms on average and never reached 3 ms, wit
 normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
 work for clients and only makes the biggest spills slower.
 
-In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials`, whole pack loaded, one
+In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials_boxes`, whole pack loaded, one
 player, two runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
 
 | Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
@@ -345,8 +365,47 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 4. All of step 1 again with a second player in the world, standing next to you.
 5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
 
-Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
-don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
+Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; nothing gives off
+light; blocks that aren't full cubes (slabs, plants) count as walls.
+
+### Materials and stains as built (2026-12-28, `materials/`)
+
+What Noita does is in section 9; this is ours. Fifteen materials, with the pairs that react in one table
+(`sim/Reaction`): each pair has a chance and what both sides become, as in Noita's material file.
+
+| Ours | In Noita | What it does here |
+|---|---|---|
+| Blood | blood | puts out fire, cools molten rock; stains |
+| Blight Sludge | toxic sludge | puts out fire; water slowly turns it into water; molten rock makes Blighted Rock and Blight Gas of it |
+| Acid | acid | eats full blocks of the world, sand, powder, rock and wet things, leaving Acid Fumes; not glass, containers, unbreakable blocks, oil or molten rock. A block of it eats a few blocks, then it's gone |
+| Acid Fumes | flammable gas | harmless, but burns |
+| Black Powder | gunpowder | always catches; goes off cell by cell, hurts and pushes who is within 2.5 blocks, cracks a little of the ground |
+| Ooze | slime | thick and slow; puts out fire and goes with it; water washes it away |
+
+**Touching materials** (`sim/Contact`, points a second for a body at least half in it; players have 100): acid 30, molten rock
+20 and it sets you alight, Blight Gas 6, Blighted Rock 5, sludge in your clothes 2.5. Damage types
+`arcana_materials:acid`, `molten_rock`, `blight`, `black_powder`; the last counts as an explosion.
+
+**Stains** (`sim/Stains`; `world/StainEffects` is what other mods use). Every creature has them, not only players. They
+count from 20% cover on, wash each other off, drop off in 15 s on the move and 45 s standing still, and fire dries them.
+
+| Stain | From | Effect |
+|---|---|---|
+| Soaked | water | can't burn |
+| Oily | oil | slides; once alight, burns until the oil is gone |
+| Bloodied | blood | can't burn; 5% more critical hits (**not connected yet**: `staves` has to add `BLOODIED_CRIT_CHANCE`) |
+| Oozy | ooze | can't burn; up to 35% slower on foot |
+| Blighted | sludge | can't burn; loses health |
+
+Whoever burns also lights the oil, powder or fumes they walk through. The icons are on the right (`client/StainHud`).
+`/arcana stain <stain> [percent]` and `/arcana stain clean` are for trying it.
+
+**For perks:** `StainEffects.of(creature).any()` (is anyone stained: Stainless Armour), attribute
+`arcana_materials:stain_drying` (Repelling Cape), damage type `arcana_materials:blight` (Toxic Immunity),
+`StainEffects.splash` and `clean`.
+
+**Not in yet:** creatures don't bleed blood, liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita
+has it besides sludge), liquid fill levels, and other mods' spells putting materials down.
 
 ### The descent as built (2026-12-28, `world/`)
 
@@ -368,8 +427,8 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
-- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
-  are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Staffs** come from the staves mod's generator (section 3) by depth.
+- **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
   dimension needs more height for them), and enemies dropping staffs.
 - **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
@@ -438,6 +497,27 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
   cast, shuffle flag, spread. Our staves have the same set.
 
+- **Materials and reactions** (2026-12-28, `data/materials.xml`; confirmed from the file).
+  - A reaction is a pair (sometimes three) of materials or tags, a chance, and what each side becomes. By weight, heaviest
+    first: powders, molten rock, slime, blood, water, toxic sludge, acid, oil. Ours keeps that order.
+  - **Acid** eats everything tagged as corrodible: earth, rock, wood, metal, ice, water, blood, slime, powders. Not
+    glass, oil or molten rock. The eaten side becomes a flammable gas, and acid in the open turns into that gas by itself.
+  - **Toxic sludge** becomes water where it touches water. With molten rock it makes a toxic rock and a toxic gas.
+  - **Slime** and fire use each other up; water washes it away; molten rock turns it into a solid slime (ours: rock).
+  - **Blood** cools molten rock like water does. **Molten rock** melts sand and is used up doing so, half for half.
+  - **Gunpowder** comes in kinds: one mostly burns, others explode cell by cell. Ours is one powder that does a bit of both.
+  - A pixel there is a whole block here, so our chances per look are far lower. That is by eye, not from the file.
+- **What materials do to the player** (2026-12-28, `materials_that_damage` in `data/entities/player_base.xml`; confirmed). Per
+  touched pixel acid is the worst, molten rock next, toxic gas and toxic rock a fifth of acid. Toxic sludge itself is
+  not in the list: only the stain hurts. Fewer than four pixels do nothing.
+- **Stains** (2026-12-28, `status_list.lua`, `data/entities/misc/effect_*.xml`, the stain settings in `materials.xml`,
+  the in-game descriptions). Wet, bloody, slimy and toxic clothes stop fire; oil makes you slippery and burn better
+  (the list marks oil as stopping fire as well, its description says the opposite; ours follows the description);
+  blood adds 5 points of critical chance; slime slows; sludge drains health and is washed off by liquids. Sludge and
+  oil count from 20% cover on. Stains drop off by moving, and catching fire shakes water off.
+  **Decided in the compiled engine, so our numbers are guesses and need an in-game look:** how much slower slime makes
+  you, how slippery oil is, how fast sludge drains health, and how fast stains drop.
+
 **Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
 place. This is what the engine and item now do (section 3).
 
@@ -457,7 +537,21 @@ place. This is what the engine and item now do (section 3).
   to a small range, and unshuffled wands pay a lot for each slot. **Check against our tiers:** our five fixed tiers
   improve every stat at once, which is fine for Phase 1 test staves; their mana-to-charge ratio (about 4 to 5 seconds
   to refill) is in the same range as Noita's. For staves found in the world (Phase 3), use the budget idea, with our
-  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants.
+  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants. **Done
+  2026-12-28:** section 3, "Staffs found in the world".
+- [x] **The rest of the wand generator (2026-12-28, `generate_gun`, `get_gun_data`, `apply_random_variable` and
+  `wand_add_random_cards` in `gun_procedural.lua`; confirmed from the scripts).** Recharge, cast delay, spread and speed
+  are settled first in a random order, then slots, then shuffle and spells per cast; each is limited by what the budget
+  still allows, and speed is free. Leftover points become slots, at twice the price if the wand doesn't shuffle. A wand
+  with a very long recharge gets more spells per cast. The chance to be unshuffled for free grows with the level. A few
+  are rare: much more budget, always a permanently attached spell, and a light in the world. Attached spells are mostly
+  modifiers. Half of the wands get a planned row (multicast, modifier, one projectile repeated), the rest a random mix
+  whose projectile changes more often deeper down. Which spells come at which level is listed spell by spell. A second
+  script (`gun_procedural_better.lua`) has tighter ranges for some places; we have no counterpart. Not built: the light
+  of rare ones (ours have the purple name).
+- [x] **Starting wands (2026-12-28, `starting_wand.lua`, `starting_bomb_wand.lua`; confirmed from the scripts).** A run
+  starts with two: a small unshuffled one with a few of one plain projectile and slightly random stats, and one with a
+  single slot holding a bomb. Not built yet: the descent starts with what you carry.
 - [ ] Exact starting and regeneration numbers for each wand level (we use placeholder tiers; see the budget note
   above for the approach).
 - [x] **Biome order (read from the game's biome map, 2026-12-10, `noita-reference` skill: `noita_query.py biomes`).**
@@ -650,15 +744,18 @@ place. This is what the engine and item now do (section 3).
     *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
     Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
     Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
-    *Batch 3, how Noita does it (`check_recursion`, `draw_action` in `gun.lua`):* a copied spell acts without costing
-    mana, and draws unless the copier switches draws off (all, by type, and the first copy of a divide do). Spells that
-    copy others may be nested only a few levels deep. A failed requirement sets aside the spells up to "otherwise" or
-    "end", or just the next one if neither follows before another requirement; a met one sets aside "otherwise" to "end".
-    Staff refresh puts everything back in the row, stops all draws and so skips the reload.
-  - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
-    copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
-    projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
-    damage.
+  - *Batch 3, done: spells that work on the row* (`RowEffect`, `RowSpells`, type "Other"). Requirements: many foes (8
+    within 12 blocks), many projectiles (12 within 10), below 30% health, every other time; otherwise, end. Copies:
+    first, last, next two, all, all modifiers, all projectiles, a random one from another staff, the whole cast again.
+    Splits in 2, 3, 4 and 10. Staff refresh. The rules are in the class comment of `RowSpells`; worth knowing:
+    - A requirement without an end skips just one spell. Its last draw may wrap to a spell it skipped.
+    - A copied modifier draws, and the next spell can be that modifier itself, which then counts twice.
+    - A refresh doesn't stop the draws of its shot (an earlier note here said so): they go on from the full row, but can
+      no longer wrap. Limited spells cast before it in the same shot keep their use.
+    - Ours: "every other time" is kept per staff (Noita has one for the whole world), and one shot casts at most 600
+      spells, copies included. The aim line doesn't know nearby bolts or random picks, so it leaves those out.
+  - *Next:* a copy of all standing spells (needs those marked as such), random spells and modifiers, a doubled projectile
+    in each formation, damage from mana, health or gold, health for mana, random damage.
   - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
     copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
@@ -692,7 +789,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Minecraft feature | Now | Code |
 |---|---|---|
 | Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
-| Digging by hand | An empty hand can't break blocks outside Creative. Held items still mine, for now | `rules/NoHandDigging` |
+| Digging by hand and with tools | Nobody breaks blocks by hand outside Creative, whatever they hold: only spells dig | `rules/NoHandDigging` |
 | Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
 | Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
 | Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
@@ -704,26 +801,29 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
-| Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
+| Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
+| Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
+| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
+| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
 
-The last four rows before that one have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
+From crafting to gear, and mining with tools, there is one switch: `/gamerule arcana_staves:minecraft_features true`
+brings them all back.
 
 ### What Minecraft still has: "Is this in Noita?"
 
-Gone through on 2026-12-28, against the game files. **Nothing here has been changed.** The first table needs a decision
+Gone through on 2026-12-28, against the game files. **Nothing here has been changed**; what was a plain
+"no" has moved to the table above. The first table needs a decision
 from you or belongs to a mod that isn't built yet; the second is in Noita as well and stays.
 
 | Still in survival | Is this in Noita? | Suggestion |
 |---|---|---|
-| Recipes for staff tiers (planned: section 3, section 6, `PHASE1_PLAN`) | No. Wands are found, bought or carried by enemies, never made | Drop the plan. Until staffs can be found, they come from `/give` and the test menu |
 | Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
-| Placing blocks | No. Only some spells put material into the world | Take it out in survival once `world` exists; until then it is handy for testing |
-| Mining with tools, and tools, swords, bows, shields and armour from chests | No. Wands are the only weapons and tools, and there is no armour | Take them out, so that only staffs dig and fight. Chests then need loot of ours |
 | 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
-| Fishing, farming, bone meal, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
-| Gliding with elytra | No | Take it out with the other gear |
+| Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
+| Buckets, boats, and what is left in Minecraft's chests: ore, food, seeds, building blocks | No, apart from flasks that pour liquids | Chests get loot of ours with `world` and `materials` |
+| Hitting with whatever you hold | No. Only a kick, and what staffs do | Left click kicks, whatever is in your hand |
 | Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
 | Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
 | Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |
@@ -736,5 +836,3 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
 | Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
 | TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
-| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
-| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |

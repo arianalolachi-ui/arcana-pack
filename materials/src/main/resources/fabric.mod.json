@@ -3,7 +3,7 @@
   "id": "arcana_materials",
   "version": "${version}",
   "name": "Arcana: Materials",
-  "description": "Falling-sand materials as blocks: loose sand, water, oil, molten rock, smoke, steam and flame, simulated around players under a fixed per-tick budget. Feasibility prototype (Phase 1, M5).",
+  "description": "Falling-sand materials as blocks (sand, water, oil, molten rock, acid, black powder and more), simulated around players under a fixed per-tick budget, and the stains they leave on creatures. Prototype.",
   "authors": [
     "Arcana contributors"
   ],

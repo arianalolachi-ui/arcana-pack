@@ -49,6 +49,11 @@ public final class MaterialGameTests {
         LevelSim sim = Simulations.of(level);
         BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1));
         BoundingBox area = BoundingBox.fromCorners(base.offset(-4, -4, -4), base.offset(12, 24, 12));
+        if (!MEASURE) {
+            // No clock here: on a busy PC the time limits slow the materials down, and the ticks below would be too few.
+            Simulations.settings().budgetMs = 1000.0;
+            Simulations.scale().setEnabled(false);
+        }
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
 
         int farX = (base.getX() >> 4) + FAR;
