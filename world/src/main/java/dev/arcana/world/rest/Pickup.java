@@ -4,6 +4,7 @@ import dev.arcana.bestiary.api.Gold;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.world.registry.WorldEntities;
+import dev.arcana.world.registry.WorldItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,6 +45,8 @@ public final class Pickup extends Entity {
     public enum Kind {
         /** Heals to full and raises the maximum a little. */
         HEART,
+        /** Lies in the caves: raises the maximum more, but doesn't heal. */
+        FOUND_HEART,
         /** Gives every spell with limited uses all of them back. */
         FONT,
         /** A staff or a spell, taken with the use key by whoever comes first; in a shop, for its price. */
@@ -71,6 +74,11 @@ public final class Pickup extends Entity {
         p.setPos(at.add(0, 0.25, 0));
         p.setCustomName(title(stack));
         return p;
+    }
+
+    /** A heart lying in the caves: one for each player, as in the rest rooms. */
+    public static Pickup heart(ServerLevel level, Vec3 at) {
+        return create(level, Kind.FOUND_HEART, new ItemStack(WorldItems.LIFE_HEART), at);
     }
 
     static Pickup forSale(ServerLevel level, ItemStack stack, int price, boolean sale, Vec3 at) {
@@ -127,9 +135,11 @@ public final class Pickup extends Entity {
     private void take(ServerPlayer player) {
         switch (kind) {
             case HEART -> {
-                Hearts.take(player);
+                Hearts.takeRest(player);
                 player.sendOverlayMessage(Component.literal("Healed, and you can take a little more from now on."));
             }
+            case FOUND_HEART -> player.sendOverlayMessage(Component.literal(
+                    "You can take " + Math.round(Hearts.takeFound(player)) + " more from now on."));
             case FONT -> {
                 refillSpells(player);
                 player.sendOverlayMessage(Component.literal("Your spells have all their uses again."));

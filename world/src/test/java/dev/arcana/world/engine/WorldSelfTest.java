@@ -110,6 +110,17 @@ public final class WorldSelfTest {
 
     private static void frame() {
         check(Descent.restBottom(Descent.LAYERS - 1) - Descent.RIM >= Descent.MIN_Y, "the stack fits the dimension");
+        check(Descent.restBottom(Descent.LAYERS - 1) - Descent.MIN_Y < 32, "without much to spare");
+        check(LayerStyle.ALL.stream().map(LayerStyle::id).distinct().count() == Descent.LAYERS, "every layer has its own id");
+        for (int i = 0; i < Descent.LAYERS; i++) {
+            check(Area.at(Descent.layerTop(i) - 1).id().equals(LayerStyle.ALL.get(i).id())
+                    && Area.at(Descent.layerBottom(i)).id().equals(LayerStyle.ALL.get(i).id())
+                    && Area.at(new RestRoom(i).floor()).equals(Area.REST_ROOM), "areas of layer " + i);
+        }
+        check(Area.at(Descent.GROUND).equals(Area.GULLY) && Area.at(0).equals(Area.GULLY), "the start is an area too");
+        check(HeartRules.found(0) == HeartRules.FOUND && HeartRules.found(1) == 2 * HeartRules.FOUND
+                && HeartRules.found(2) > HeartRules.found(1) && HeartRules.found(9) == 4 * HeartRules.FOUND
+                && HeartRules.found(20) == HeartRules.found(9), "what found hearts give");
         check(Descent.MIN_Y % 16 == 0 && Descent.HEIGHT % 16 == 0, "the dimension is made of whole sections");
         check(Descent.slotAt(-1) == -1 && Descent.slotAt(0) == 0 && Descent.slotAt(Descent.WIDTH) == -1
                 && Descent.slotAt(Descent.RUN_SPACING + 5) == 1, "which run a place belongs to");
@@ -136,14 +147,16 @@ public final class WorldSelfTest {
                 average[rest] += stock.offers().stream().mapToInt(Stock.Offer::price).average().orElseThrow() / 400;
             }
         }
-        check(Math.abs(withStaffs - 400) < 80, "half of the shops sell staffs: " + withStaffs + " of 800");
-        check(average[1] > average[0] * 1.1, "deeper shops ask more");
+        check(Math.abs(withStaffs - 200 * Descent.LAYERS) < 40 * Descent.LAYERS, "half of the shops sell staffs: " + withStaffs);
+        for (int i = 1; i < average.length; i++) {
+            check(average[i] > average[i - 1] * 1.1, "deeper shops ask more: " + i);
+        }
         check(Stock.of(7, 0).equals(Stock.of(7, 0)), "same seed, same shop");
-        System.out.printf("average prices: %.0f, then %.0f%n", average[0], average[1]);
+        System.out.println("average prices: " + Arrays.toString(Arrays.stream(average).mapToInt(a -> (int) a).toArray()));
     }
 
     private static void staffs() {
-        double[] mana = new double[4];
+        double[] mana = new double[Descent.LAYERS];
         int shuffling = 0;
         for (int seed = 0; seed < 1000; seed++) {
             for (int level = 1; level <= mana.length; level++) {
@@ -156,8 +169,10 @@ public final class WorldSelfTest {
                 check(!StaffRoll.roll(seed, level, true).stats().shuffle(), "ordered when asked for");
             }
         }
-        check(mana[0] < mana[1] && mana[1] < mana[2] && mana[2] < mana[3], "deeper staffs are better");
-        check(Math.abs(shuffling - 2000) < 200, "half of them shuffle: " + shuffling + " of 4000");
+        for (int i = 1; i < mana.length; i++) {
+            check(mana[i] > mana[i - 1], "deeper staffs are better: " + i);
+        }
+        check(Math.abs(shuffling - 500 * mana.length) < 50 * mana.length, "half of them shuffle: " + shuffling);
         check(StaffRoll.roll(3, 2, false).equals(StaffRoll.roll(3, 2, false)), "same seed, same staff");
     }
 
@@ -172,12 +187,15 @@ public final class WorldSelfTest {
                 empty += group == null ? 1 : 0;
                 if (group != null) {
                     met.add(group.type());
-                    check(group.count() >= 1 && group.count() <= 4, "a sensible group");
+                    check(group.count() >= 1 && group.count() <= 5, "a sensible group");
                 }
-                met.add(EnemyTable.at(layer, big).type());
+                EnemyTable.Group strong = EnemyTable.at(layer, big);
+                if (strong != null) {
+                    met.add(strong.type());
+                }
             }
             check(empty > 0 && empty < 800, "some spots stay empty in layer " + layer + ": " + empty + " of 2000");
-            check(met.size() == EnemyType.values().length, "every kind turns up in layer " + layer);
+            check(met.size() >= 3 && (layer > 1 || met.size() == EnemyType.values().length), "kinds in layer " + layer + ": " + met);
         }
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");
     }

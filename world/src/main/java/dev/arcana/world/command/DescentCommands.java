@@ -31,6 +31,7 @@ import net.minecraft.server.permissions.Permissions;
  * /descent rest &lt;n&gt;         into the rest room below a layer
  * /descent enemy &lt;n&gt;        four blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
+ * /descent heart &lt;n&gt;        beside the first heart lying in a layer
  * </pre>
  */
 public final class DescentCommands {
@@ -52,6 +53,7 @@ public final class DescentCommands {
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
                 .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
                 .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff))))
+                .then(Commands.literal("heart").then(number().executes(ctx -> go(ctx, DescentCommands::toHeart))))
                 .then(Commands.literal("enemy").then(number().executes(ctx -> go(ctx, DescentCommands::toEnemy)))));
     }
 
@@ -87,6 +89,13 @@ public final class DescentCommands {
         Runs.plan(player.level().getServer()).layer(index).spots().stream()
                 .filter(s -> s.kind() == Spot.Kind.STAFF).findFirst()
                 .ifPresent(s -> Runs.move(player, s.x() - 2, s.y() - 1, s.z()));
+    }
+
+    private static void toHeart(ServerPlayer player, int index) {
+        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+                .filter(s -> s.kind() == Spot.Kind.HEART).findFirst()
+                .ifPresentOrElse(s -> Runs.move(player, s.x() - 3, s.y(), s.z()),
+                        () -> player.sendSystemMessage(Component.literal("There is no heart in this layer.")));
     }
 
     private static void toEnemy(ServerPlayer player, int index) {

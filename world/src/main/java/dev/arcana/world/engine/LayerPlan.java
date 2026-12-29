@@ -14,8 +14,6 @@ import java.util.List;
  */
 public final class LayerPlan {
 
-    private static final int COLS = 6;
-    private static final int ROWS = 4;
     private static final int LANES = 2;
     private static final double EXTRA_LINKS = 0.25;
 
@@ -25,12 +23,25 @@ public final class LayerPlan {
     private static final double SMALL_BOTTOM = 1.0;
     private static final double BIG_BOTTOM = 0.55;
     private static final double STAFF_CHANCE = 0.14;
+    private static final double HEART_CHANCE = 0.03;
     private static final double LAMP_CHANCE = 0.75;
     private static final double TUNNEL_LAMP_CHANCE = 0.7;
     private static final double BEAM_CHANCE = 0.45;
 
-    /** Flat-bottomed ellipsoid: {@code floor} is its first free y. */
+    // The first layer's share of space for one room, which room sizes are given for.
+    private static final double ROOM_W = 25.0;
+    private static final double ROOM_H = 18.0;
+    /** How thick the walls of a built layer are lined. */
+    private static final double LINING = 2.0;
+
+    /** Flat-bottomed ellipsoid, or a box in a built layer: {@code floor} is its first free y. */
     public record Room(double x, double y, double z, double rx, double ry, double rz, int floor, int row) {
+
+        /** Whether a point is in the box, or no further than this from it. */
+        boolean inBox(double px, double py, double pz, double slack) {
+            return Math.abs(px - x) < rx + slack && Math.abs(pz - z) < rz + slack
+                    && py > floor - slack && py < y + 0.8 * ry + slack;
+        }
     }
 
     /** Joins two rooms (or the entrance and a room), bent in the middle. */
@@ -71,6 +82,7 @@ public final class LayerPlan {
     }
 
     public final int layer;
+    private final LayerStyle style;
     private final long seed;
     private final int top;
     private final int bottom;
@@ -84,6 +96,7 @@ public final class LayerPlan {
 
     LayerPlan(long runSeed, int layer) {
         this.layer = layer;
+        style = LayerStyle.ALL.get(layer);
         seed = Rand.mix(runSeed, 100 + layer);
         top = Descent.layerTop(layer);
         bottom = Descent.layerBottom(layer);
@@ -119,15 +132,15 @@ public final class LayerPlan {
     }
 
     private void placeRooms(Rand r) {
-        double w = (double) (Descent.WIDTH - 2 * Descent.RIM) / COLS;
-        double h = (double) (Descent.LAYER_HEIGHT - 2 * Descent.RIM) / ROWS;
+        double w = (double) (Descent.WIDTH - 2 * Descent.RIM) / style.cols();
+        double h = (double) (style.height() - 2 * Descent.RIM) / style.rows();
         double d = (double) (Descent.DEPTH - 2 * Descent.RIM) / LANES;
-        for (int row = 0; row < ROWS; row++) {
-            for (int col = 0; col < COLS; col++) {
+        for (int row = 0; row < style.rows(); row++) {
+            for (int col = 0; col < style.cols(); col++) {
                 for (int lane = 0; lane < LANES; lane++) {
-                    double rx = r.between(6.5, 11.5);
-                    double ry = r.between(4.5, 7.0);
-                    double rz = r.between(6.0, 10.0);
+                    double rx = r.between(6.5, 11.5) * style.open() * w / ROOM_W;
+                    double ry = r.between(4.5, 7.0) * style.open() * h / ROOM_H;
+                    double rz = r.between(6.0, 10.0) * style.open();
                     double x = Descent.RIM + (col + r.between(0.35, 0.65)) * w;
                     double y = bottom + Descent.RIM + (row + r.between(0.42, 0.58)) * h;
                     double z = Descent.RIM + (lane + r.between(0.4, 0.6)) * d;
@@ -138,8 +151,8 @@ public final class LayerPlan {
         }
     }
 
-    private static int index(int col, int row, int lane) {
-        return (row * COLS + col) * LANES + lane;
+    private int index(int col, int row, int lane) {
+        return (row * style.cols() + col) * LANES + lane;
     }
 
     private record Link(int a, int b, double order) {
@@ -147,17 +160,17 @@ public final class LayerPlan {
 
     private void joinRooms(Rand r) {
         List<Link> links = new ArrayList<>();
-        for (int row = 0; row < ROWS; row++) {
-            for (int col = 0; col < COLS; col++) {
+        for (int row = 0; row < style.rows(); row++) {
+            for (int col = 0; col < style.cols(); col++) {
                 for (int lane = 0; lane < LANES; lane++) {
                     int here = index(col, row, lane);
-                    if (col + 1 < COLS) {
+                    if (col + 1 < style.cols()) {
                         links.add(new Link(here, index(col + 1, row, lane), r.next()));
                     }
                     if (lane + 1 < LANES) {
                         links.add(new Link(here, index(col, row, lane + 1), r.next()));
                     }
-                    if (row + 1 < ROWS) {
+                    if (row + 1 < style.rows()) {
                         // Ways up and down are rarer, so a layer reads as floors.
                         links.add(new Link(here, index(col, row + 1, lane), 0.35 + r.next()));
                     }
@@ -195,14 +208,14 @@ public final class LayerPlan {
         for (int i = 0; i < 3; i++) {
             mid[i] = (from[i] + to[i]) / 2 + r.between(-3.5, 3.5);
         }
-        return new Tunnel(from, mid, to, r.between(2.4, 3.4));
+        return new Tunnel(from, mid, to, r.between(style.narrow(), style.wide()));
     }
 
     /** From the hole in the ceiling to the nearest room of the top row. */
     private Room openEntrance(Rand r) {
         double x = entranceX();
         double z = Descent.DEPTH / 2.0;
-        Room first = rooms.stream().filter(room -> room.row == ROWS - 1)
+        Room first = rooms.stream().filter(room -> room.row == style.rows() - 1)
                 .min(Comparator.comparingDouble(room -> Math.hypot(room.x - x, room.z - z))).orElseThrow();
         double[] from = {x, top + 1, z};
         double[] mid = {x, top - 7, z};
@@ -225,7 +238,7 @@ public final class LayerPlan {
 
     private void furnish(Rand r, Room first) {
         for (Room room : rooms) {
-            double depth = Math.clamp((top - room.y) / Descent.LAYER_HEIGHT, 0.0, 1.0);
+            double depth = Math.clamp((top - room.y) / style.height(), 0.0, 1.0);
             boolean safe = room == first;
             int tries = 1 + r.below(3);
             for (int i = 0; i < tries; i++) {
@@ -234,16 +247,17 @@ public final class LayerPlan {
             }
             addSpot(r, room, Spot.Kind.BIG, !safe && r.chance(BIG_BOTTOM * depth));
             addSpot(r, room, Spot.Kind.STAFF, r.chance(STAFF_CHANCE));
+            addSpot(r, room, Spot.Kind.HEART, r.chance(HEART_CHANCE));
             for (int i = 0; i < 2; i++) {
                 int[] at = safe || r.chance(LAMP_CHANCE) ? place(r, room) : null;
                 if (at != null) {
-                    deco.add(new Deco(at[0], at[1], at[2], Mat.LAMP));
+                    deco.add(new Deco(at[0], at[1], at[2], style.lamp()));
                 }
             }
-            if (r.chance(BEAM_CHANCE)) {
-                int[] at = place(r, room);
-                for (int y = room.floor; at != null && y < room.floor + 14 && open(at[0], y, at[2]); y++) {
-                    deco.add(new Deco(at[0], y, at[2], Mat.BEAM));
+            for (int i = 0; i < style.posts(); i++) {
+                int[] at = r.chance(BEAM_CHANCE) ? place(r, room) : null;
+                for (int y = room.floor; at != null && y < room.floor + 24 && open(at[0], y, at[2]); y++) {
+                    deco.add(new Deco(at[0], y, at[2], style.post()));
                 }
             }
         }
@@ -263,7 +277,7 @@ public final class LayerPlan {
             }
             if (open(x, y, z) && !open(x, y - 1, z) && notTaken(x, y, z)) {
                 taken.add(new int[]{x, y, z});
-                deco.add(new Deco(x, y, z, Mat.LAMP));
+                deco.add(new Deco(x, y, z, style.lamp()));
             }
         }
     }
@@ -352,6 +366,12 @@ public final class LayerPlan {
             if (y < room.floor || py > room.y + 1.2 * room.ry) {
                 continue;
             }
+            if (style.built()) {
+                if (room.inBox(px, py, pz, 0)) {
+                    return true;
+                }
+                continue;
+            }
             double dx = (px - room.x) / room.rx;
             double dy = (py - room.y) / room.ry;
             double dz = (pz - room.z) / room.rz;
@@ -386,17 +406,34 @@ public final class LayerPlan {
     }
 
     private double roughness(double x, double y, double z) {
-        return Noise.at(seed, x / 5.0, y / 4.0, z / 5.0);
+        return style.built() ? 0 : Noise.at(seed, x / 5.0, y / 4.0, z / 5.0);
     }
 
-    /** The rock where it isn't open: patches of a second kind, and thin seams of a third. */
-    Mat rock(int x, int y, int z) {
+    /** The rock where it isn't open: patches of a second kind, and thin seams of a third. Built layers have lined walls. */
+    Mat rock(int x, int y, int z, Nearby near) {
+        if (style.built()) {
+            return lining(x, y, z, near);
+        }
         double patch = Noise.at(seed + 1, x / 11.0, y / 6.0, z / 11.0);
         double seam = Noise.at(seed + 2, x / 9.0, y / 5.0, z / 9.0);
-        boolean inSeam = Math.abs(seam) < 0.035;
-        if (layer == 0) {
-            return inSeam ? Mat.DIG_SEAM : patch > 0.25 ? Mat.DIG_STONE : Mat.DIG_EARTH;
+        return Math.abs(seam) < 0.035 ? style.accent() : patch > 0.27 ? style.patch() : style.ground();
+    }
+
+    private Mat lining(int x, int y, int z, Nearby near) {
+        double px = x + 0.5;
+        double py = y + 0.5;
+        double pz = z + 0.5;
+        for (Room room : near.rooms) {
+            if (room.inBox(px, py, pz, LINING)) {
+                boolean panel = y == room.floor + 3 && Math.floorMod(x + z, style.panelEvery()) == 0;
+                return panel ? style.accent() : style.patch();
+            }
         }
-        return inSeam ? Mat.PIT_EMBER : patch > 0.3 ? Mat.PIT_COAL : Mat.PIT_STONE;
+        for (Tunnel t : near.tunnels) {
+            if (t.near(px, py, pz, LINING) && t.distance(px, py, pz) < t.radius + LINING) {
+                return style.patch();
+            }
+        }
+        return style.ground();
     }
 }

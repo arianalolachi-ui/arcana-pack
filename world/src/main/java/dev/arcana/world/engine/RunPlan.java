@@ -96,13 +96,13 @@ public final class RunPlan {
     private Mat inside(int x, int y, int z, int ground, List<LayerPlan.Nearby> near) {
         if (y >= 0) {
             double d = mouth.near(x + 0.5, y + 0.5, z + 0.5, 0) ? mouth.distance(x + 0.5, y + 0.5, z + 0.5) : 99;
-            return d < 3.6 ? Mat.AIR : y == ground - 1 ? Mat.TURF : y >= ground - 4 ? Mat.SOIL : layers.getFirst().rock(x, y, z);
+            return d < 3.6 ? Mat.AIR : y == ground - 1 ? Mat.TURF : y >= ground - 4 ? Mat.SOIL : layers.getFirst().rock(x, y, z, near.getFirst());
         }
         for (int i = 0; i < Descent.LAYERS; i++) {
             if (y >= Descent.layerBottom(i)) {
                 LayerPlan layer = layers.get(i);
                 return layer.open(x, y, z, near.get(i)) ? Mat.AIR : y < Descent.layerBottom(i) + Descent.RIM ? Mat.DENSE
-                        : layer.rock(x, y, z);
+                        : layer.rock(x, y, z, near.get(i));
             }
             if (y >= Descent.restBottom(i)) {
                 return rests.get(i).at(x, y, z);

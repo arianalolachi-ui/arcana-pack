@@ -7,6 +7,7 @@ import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.world.ArcanaWorld;
+import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
@@ -18,6 +19,10 @@ import dev.arcana.world.rest.Hearts;
 import dev.arcana.world.rest.RestRooms;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,8 +35,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The run everyone in this world plays: starting it, going down through portals, and closing rest rooms behind the
@@ -43,11 +51,15 @@ public final class Runs {
     private static final float FACING = -90.0F;
     private static final int CLOSE_CHECK_TICKS = 5;
 
+    /** The area each player was last seen in. Not worth saving. */
+    private static final Map<UUID, String> AREAS = new HashMap<>();
+
     private Runs() {
     }
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Runs::tick);
+        ServerPlayerEvents.LEAVE.register(player -> AREAS.remove(player.getUUID()));
         // Whoever dies in the descent comes back at the last rest room anyone reached. What death should mean in co-op
         // is still open (docs/DESIGN.md section 7).
         ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
@@ -174,7 +186,19 @@ public final class Runs {
             }
         }
         if (server.getTickCount() % CLOSE_CHECK_TICKS == 0) {
+            players(server).forEach(Runs::showArea);
             closeBehind(server, plan, players(server));
+        }
+    }
+
+    /** As in Noita the game says where you are when you get somewhere else. */
+    private static void showArea(ServerPlayer player) {
+        Area area = Area.at(player.getY());
+        RunPerks.enter(player, area);
+        if (!area.id().equals(AREAS.put(player.getUUID(), area.id()))) {
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 40, 20));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(area.name())));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
         }
     }
 

@@ -5,6 +5,7 @@ import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
+import dev.arcana.world.engine.LayerStyle;
 import dev.arcana.world.engine.Rand;
 import dev.arcana.world.engine.RunPlan;
 import dev.arcana.world.engine.Spot;
@@ -59,8 +60,12 @@ final class Spawner {
         if (spot.kind() == Spot.Kind.STAFF) {
             Rand r = new Rand(spot.seed());
             // Now and then a better one than its layer's.
-            int depth = 1 + layer + (r.chance(0.25) ? 1 : 0);
+            int depth = LayerStyle.ALL.get(layer).staffs() + (r.chance(0.25) ? 1 : 0);
             level.addFreshEntity(Pickup.found(level, Goods.staff(r.nextLong(), depth, r.chance(0.5)), at));
+            return;
+        }
+        if (spot.kind() == Spot.Kind.HEART) {
+            level.addFreshEntity(Pickup.heart(level, at));
             return;
         }
         EnemyTable.Group group = EnemyTable.at(layer, spot);

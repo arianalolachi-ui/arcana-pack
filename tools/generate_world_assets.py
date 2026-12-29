@@ -22,6 +22,11 @@ NAMES = {
     "dense": "Dense Rock", "turf": "Gully Turf", "soil": "Gully Soil",
     "dig_earth": "Diggings Earth", "dig_stone": "Diggings Stone", "dig_seam": "Glimmer Seam",
     "pit_stone": "Pit Stone", "pit_coal": "Pit Coal", "pit_ember": "Ember Seam",
+    "rime_rock": "Rime Rock", "rime_snow": "Packed Drift", "rime_ice": "Deep Ice",
+    "hold_rock": "Hold Rock", "hold_plate": "Riveted Plate", "hold_panel": "Hold Panel", "hold_lamp": "Hold Lamp",
+    "wild_soil": "Rootwild Soil", "wild_moss": "Thick Moss", "wild_bloom": "Glowbloom", "wild_trunk": "Rootwild Trunk",
+    "works_rock": "Works Rock", "works_brass": "Brass Plating", "works_vat": "Vat Glass",
+    "hall_stone": "Hall Stone", "hall_brick": "Hall Brick", "hall_gilt": "Gilded Band", "hall_lamp": "Hall Lamp",
     "beam": "Timber Prop", "lamp": "Digger's Lamp", "pedestal": "Staff Pedestal",
     "brick": "Rest Room Brick", "tile": "Rest Room Tile", "rest_lamp": "Rest Room Lamp", "portal": "Way Down",
 }
@@ -146,6 +151,67 @@ def pedestal_top(x, y):
     return ramp(["#6fe3d2", "#c9fff2"], rnd(x, y, 74)) if 4.2 < d < 5.6 else ramp(["#5a5f70", "#9097ab"], rnd(x, y, 75))
 
 
+def plate(seed, colours, rivet):
+    """A metal plate with a lit edge and a rivet in each corner."""
+    def fn(x, y):
+        if (x in (2, 13)) and (y in (2, 13)):
+            return rgb(rivet)
+        if x == 15 or y == 15:
+            return rgb(colours[0])
+        if x == 0 or y == 0:
+            return rgb(colours[-1])
+        return ramp(colours[1:-1], 0.6 * smooth(x, y, seed, 2) + 0.4 * rnd(x, y // 4, seed + 1))
+    return fn
+
+
+def panel(x, y):
+    """Three lit slits in a plate."""
+    if 3 <= x <= 12 and y in (4, 5, 8, 9, 12, 13):
+        return ramp(["#ff9d3c", "#ffd58a"], rnd(x, y, 104))
+    return plate(103, ["#1d2126", "#3a424b", "#4a545f", "#6d7986"], "#8b98a6")(x, y)
+
+
+def cage_lamp(frame, glow, seed):
+    def fn(x, y):
+        if x % 5 == 0 or y in (0, 15):
+            return ramp(frame, rnd(x, y, seed))
+        return ramp(glow, abs(y - 7.5) / 8 + 0.1 * rnd(x, y, seed + 1))
+    return fn
+
+
+def bloom(x, y):
+    """Four petalled flowers on moss."""
+    fx, fy = x % 8 - 3.5, y % 8 - 3.5
+    d = math.hypot(fx, fy)
+    if d < 1.2:
+        return rgb("#fff4b8")
+    if d < 1.6 + 1.7 * abs(math.cos(2 * math.atan2(fy, fx))):
+        return ramp(["#c94fd0", "#f39cf0"], rnd(x, y, 113))
+    return ramp(["#1f4a34", "#2f6b43"], rnd(x, y, 114))
+
+
+def trunk(x, y):
+    grain = abs(math.sin((x + 1.5 * math.sin(y * math.pi / 8)) * math.pi / 4))
+    return ramp(["#2b2119", "#4c3a29", "#6b523a", "#4f6b35"], 0.6 * grain + 0.4 * rnd(x, y // 2, 115))
+
+
+def vat(x, y):
+    """Glowing liquid behind a brass frame, with bubbles."""
+    if x in (0, 15) or y in (0, 15):
+        return ramp(["#6b4a1f", "#a97a35"], rnd(x, y, 121))
+    if rnd(x // 2, y // 2, 122) > 0.9:
+        return rgb("#f0ffc0")
+    return ramp(["#3f7d1e", "#7cc92f", "#b8f25a"], smooth(x, y, 123, 4))
+
+
+def gilt(x, y):
+    """A gold key pattern on dark stone."""
+    line = y in (2, 13) or (4 <= y <= 11 and x % 8 in (1, 6) and not (y > 9 and x % 8 == 6)) or (y in (4, 11) and 1 <= x % 8 <= 6)
+    if line:
+        return ramp(["#a87a2c", "#e8c264"], rnd(x, y, 131))
+    return ramp(["#231d2c", "#322a3e"], rnd(x, y, 132))
+
+
 def turf_side(soil):
     def fn(x, y):
         return ramp(["#3f5a2c", "#6d8c3e"], rnd(x, y, 81)) if y < 3 + 2 * rnd(x, 0, 82) else soil(x, y)
@@ -180,6 +246,24 @@ def textures():
         "pit_stone": paint(pit),
         "pit_coal": paint(coal),
         "pit_ember": paint(seam(9, coal, ["#7a2a18", "#e0602a", "#ffd27a"])),
+        "rime_rock": paint(layered(11, ["#4b5a6e", "#64768c", "#8496a8"])),
+        "rime_snow": paint(rock(12, ["#b9cbdc", "#d9e6f0", "#f6fbff"], 0.4)),
+        "rime_ice": paint(seam(13, rock(14, ["#5fa3cf", "#86c4e6", "#b4e2f5"], 0.15, 2), ["#cdeefb", "#ffffff"])),
+        "hold_rock": paint(rock(15, ["#2a2f36", "#3b424b", "#505963"], 0.4)),
+        "hold_plate": paint(plate(16, ["#23282e", "#48525c", "#5a6671", "#87949f"], "#a8b5c0")),
+        "hold_panel": paint(panel),
+        "hold_lamp": paint(cage_lamp(["#2a2e34", "#566069"], ["#ffffff", "#ffe3b0", "#ff9d3c"], 17)),
+        "wild_soil": paint(rock(18, ["#33281d", "#4a3a27", "#5d4b30", "#49562c"], 0.45)),
+        "wild_moss": paint(rock(19, ["#24502f", "#3a7a3d", "#62a04a"], 0.55)),
+        "wild_bloom": paint(bloom),
+        "wild_trunk": paint(trunk),
+        "works_rock": paint(rock(20, ["#2b2a22", "#3e3b2c", "#544e37"], 0.35)),
+        "works_brass": paint(plate(21, ["#4a3216", "#8a6430", "#a97d3e", "#d9ad62"], "#f0cc86")),
+        "works_vat": paint(vat),
+        "hall_stone": paint(rock(22, ["#1b1723", "#2a2434", "#3a3247"], 0.3, 2)),
+        "hall_brick": paint(bricks(23, ["#3a3148", "#4b405c", "#5f5273"], ["#17131f", "#221c2c"], 16, 8)),
+        "hall_gilt": paint(gilt),
+        "hall_lamp": paint(cage_lamp(["#7a5a22", "#d9ad50"], ["#fff6ff", "#d9b0ff", "#8a5fd0"], 24)),
         "beam": paint(beam), "beam_end": paint(beam_end),
         "lamp": paint(lamp),
         "pedestal_side": paint(pedestal_side), "pedestal_top": paint(pedestal_top),

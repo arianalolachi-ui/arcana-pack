@@ -14,6 +14,8 @@ public record Spot(Kind kind, int index, int x, int y, int z, long seed) {
         /** Rarer and stronger ones. */
         BIG,
         /** A staff on a pedestal. */
-        STAFF
+        STAFF,
+        /** A heart that raises the maximum health. */
+        HEART
     }
 }

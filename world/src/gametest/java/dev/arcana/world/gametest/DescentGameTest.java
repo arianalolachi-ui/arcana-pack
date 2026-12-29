@@ -7,8 +7,10 @@ import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
+import dev.arcana.world.engine.HeartRules;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.RunPlan;
@@ -16,10 +18,10 @@ import dev.arcana.world.engine.Spot;
 import dev.arcana.world.engine.Stock;
 import dev.arcana.world.registry.WorldBlocks;
 import dev.arcana.world.rest.Goods;
-import dev.arcana.world.rest.Hearts;
 import dev.arcana.world.rest.Pickup;
 import dev.arcana.world.rest.RestRooms;
 import dev.arcana.world.rest.StaffEditing;
+import dev.arcana.world.run.RunPerks;
 import dev.arcana.world.run.RunState;
 import dev.arcana.world.run.Runs;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -101,6 +103,17 @@ public class DescentGameTest {
                     t.assertTrue(ben.getInventory().getItem(2).isEmpty() && finds(server, level, find).isEmpty(), "and nobody else's");
                     enemiesFollowTheTable(t, server, level, plan, find);
                     dropAndPickUp(t, level, ann, ben);
+                    healingOncePerArea(t, ann, ben);
+                    level.addFreshEntity(Pickup.heart(level, ann.position()));
+                    ann.setHealth(50);
+                    ben.setHealth(50);
+                })
+                .thenWaitUntil(() -> t.assertValueEqual(ann.getMaxHealth(), 100.0F + HeartRules.FOUND, "maximum after a heart in the caves"))
+                .thenWaitUntil(() -> t.assertValueEqual(ben.getMaxHealth(), 100.0F + HeartRules.FOUND, "and Ben beside her has his own"))
+                .thenExecute(() -> {
+                    t.assertTrue(ann.getHealth() <= 50, "which doesn't heal");
+                    finds(server, level, find).forEach(Pickup::discard);
+                    ItemStack lying = ann.getInventory().getItem(2).copy();
                     // With full hands it changes places with the staff held.
                     for (int i = 0; i < ann.getInventory().getNonEquipmentItems().size(); i++) {
                         ann.getInventory().setItem(i, new ItemStack(Items.STICK));
@@ -133,7 +146,7 @@ public class DescentGameTest {
                     Runs.move(ann, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z);
                 })
                 .thenWaitUntil(() -> t.assertTrue(level.isPositionEntityTicking(ann.blockPosition()), "the rest room is awake"))
-                .thenWaitUntil(() -> t.assertValueEqual(ann.getHealth(), (float) (100 + Hearts.EXTRA_HEALTH), "health after the heart"))
+                .thenWaitUntil(() -> t.assertValueEqual(ann.getHealth(), (float) (100 + HeartRules.FOUND + HeartRules.REST), "health after the heart"))
                 .thenExecute(() -> Runs.move(ann, RestRoom.REFRESH_X, rest.floor(), RestRoom.MID_Z))
                 .thenWaitUntil(() -> t.assertValueEqual(bombs(ann), Spells.BOMB.maxUses(), "bombs after the font"))
                 .thenExecute(() -> {
@@ -196,6 +209,17 @@ public class DescentGameTest {
 
     private static void use(ServerPlayer player, Pickup thing) {
         thing.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+    }
+
+    private static void healingOncePerArea(GameTestHelper t, ServerPlayer ann, ServerPlayer ben) {
+        Area here = Area.at(ann.getY());
+        t.assertValueEqual(here.id(), "diggings", "the area Ann is in");
+        ann.setHealth(10);
+        ben.setHealth(70);
+        t.assertTrue(RunPerks.healOnce(ann, here) && RunPerks.healOnce(ben, here), "the first time");
+        t.assertValueEqual(ann.getHealth(), 10.0F + RunPerks.AREA_HEAL, "healed");
+        t.assertValueEqual(ben.getHealth(), 100.0F, "up to the maximum");
+        t.assertTrue(!RunPerks.healOnce(ann, here) && RunPerks.healOnce(ann, Area.REST_ROOM), "once for each area");
     }
 
     /** Only a staff's spells are tied to the rest rooms; the staff itself changes hands anywhere. */

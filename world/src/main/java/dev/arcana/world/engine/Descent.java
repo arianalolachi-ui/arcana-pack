@@ -13,13 +13,13 @@ public final class Descent {
     /** Thickness of the unbreakable rim. */
     public static final int RIM = 4;
 
-    public static final int MIN_Y = -256;
-    public static final int HEIGHT = 320;
+    /** Same as in {@code dimension_type/descent.json}. */
+    public static final int MIN_Y = -992;
+    public static final int HEIGHT = 1056;
     public static final int MAX_Y = MIN_Y + HEIGHT;
 
-    /** Layers so far. Noita has seven; add height to the dimension when adding more. */
-    public static final int LAYERS = 2;
-    public static final int LAYER_HEIGHT = 80;
+    /** As many as Noita has. */
+    public static final int LAYERS = LayerStyle.ALL.size();
     public static final int REST_HEIGHT = 32;
 
     /** Height of the ground in the starting area. */
@@ -27,16 +27,26 @@ public final class Descent {
     public static final int START_X = 24;
     public static final int START_Z = DEPTH / 2;
 
+    private static final int[] TOPS = tops();
+
     private Descent() {
+    }
+
+    private static int[] tops() {
+        int[] tops = new int[LAYERS + 1];
+        for (int i = 0; i < LAYERS; i++) {
+            tops[i + 1] = tops[i] - LayerStyle.ALL.get(i).height() - REST_HEIGHT;
+        }
+        return tops;
     }
 
     /** First y above the layer. */
     public static int layerTop(int layer) {
-        return -layer * (LAYER_HEIGHT + REST_HEIGHT);
+        return TOPS[layer];
     }
 
     public static int layerBottom(int layer) {
-        return layerTop(layer) - LAYER_HEIGHT;
+        return TOPS[layer] - LayerStyle.ALL.get(layer).height();
     }
 
     /** First y above the block of the rest room that follows the layer. */
