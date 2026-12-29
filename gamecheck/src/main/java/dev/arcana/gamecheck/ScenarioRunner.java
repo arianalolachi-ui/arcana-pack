@@ -1,0 +1,132 @@
+package dev.arcana.gamecheck;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Plays each scenario file in a fresh world. One step per line; see gamecheck/README.md for the list. A step that
+ * fails stops its scenario with the file name and line, and the next scenario still runs.
+ */
+public final class ScenarioRunner implements FabricClientGameTest {
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        List<String> failures = new ArrayList<>();
+        for (Path file : scenarios()) {
+            String name = file.getFileName().toString().replace(".txt", "");
+            System.out.println("[gamecheck] scenario " + name);
+            int line = 0;
+            String step = "";
+            try (TestSingleplayerContext world = context.worldBuilder().create()) {
+                Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
+                Files.createDirectories(shots);
+                context.waitTicks(40);
+                for (String raw : Files.readAllLines(file)) {
+                    line++;
+                    step = raw.strip();
+                    if (!step.isEmpty() && !step.startsWith("#")) {
+                        play(context, world, shots, step);
+                    }
+                }
+                System.out.println("[gamecheck] scenario " + name + " finished");
+            } catch (Exception | AssertionError e) {
+                failures.add(name + ".txt:" + line + " (" + step + "): " + e);
+                e.printStackTrace();
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new AssertionError("Scenarios failed:\n" + String.join("\n", failures));
+        }
+    }
+
+    private static List<Path> scenarios() {
+        Path dir = Path.of(System.getProperty("arcana.scenarioDir"));
+        String wanted = System.getProperty("arcana.scenarios", "");
+        try (Stream<Path> files = Files.list(dir)) {
+            List<Path> all = files.filter(f -> f.toString().endsWith(".txt")).sorted().toList();
+            if (wanted.isBlank()) {
+                return all;
+            }
+            List<Path> picked = new ArrayList<>();
+            for (String name : wanted.split(",")) {
+                Path file = dir.resolve(name.strip() + ".txt");
+                if (!Files.exists(file)) {
+                    throw new IllegalArgumentException("No scenario " + file);
+                }
+                picked.add(file);
+            }
+            return picked;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void play(ClientGameTestContext context, TestSingleplayerContext world, Path shots, String step) {
+        String[] part = step.split("\\s+", 2);
+        String rest = part.length > 1 ? part[1] : "";
+        String[] args = rest.isEmpty() ? new String[0] : rest.split("\\s+");
+        TestInput input = context.getInput();
+        switch (part[0]) {
+            // Typed by the player, as in chat: needs the player's own rights and shows its answer in the chat.
+            case "chat" -> context.runOnClient(mc -> mc.player.connection.sendCommand(rest));
+            // Run by the server for the player, at the player: always allowed.
+            case "cmd" -> world.getServer().runCommand("execute as @p at @s run " + rest);
+            case "wait" -> context.waitTicks(Integer.parseInt(args[0]));
+            case "key" -> {
+                KeyMapping key = key(context, args[0]);
+                if (args.length > 1) {
+                    input.holdKeyFor(key, Integer.parseInt(args[1]));
+                } else {
+                    input.pressKey(key);
+                }
+            }
+            case "hold" -> input.holdKey(key(context, args[0]));
+            case "release" -> input.releaseKey(key(context, args[0]));
+            case "escape" -> input.pressKey(InputConstants.KEY_ESCAPE);
+            case "look" -> {
+                float yaw = Float.parseFloat(args[0]);
+                float pitch = Float.parseFloat(args[1]);
+                input.lookAt(yaw, pitch);
+                context.waitTick();
+            }
+            case "cursor" -> input.setCursorPos(Double.parseDouble(args[0]), Double.parseDouble(args[1]));
+            case "click" -> input.pressMouse(args.length > 0 && args[0].equals("right") ? 3 : 1);
+            case "button" -> context.clickScreenButton(rest);
+            case "view" -> context.runOnClient(mc -> mc.options.setCameraType(switch (args[0]) {
+                case "third" -> CameraType.THIRD_PERSON_BACK;
+                case "front" -> CameraType.THIRD_PERSON_FRONT;
+                default -> CameraType.FIRST_PERSON;
+            }));
+            case "shot" -> {
+                Path file = context.takeScreenshot(TestScreenshotOptions.of(args[0]).withDestinationDir(shots)
+                        .disableCounterPrefix());
+                System.out.println("[gamecheck] picture " + file);
+            }
+            default -> throw new IllegalArgumentException("Unknown step '" + part[0] + "'");
+        }
+    }
+
+    /** A key by its binding name: "jump", "use", "attack", or the end of a mod's own, such as "kick". */
+    private static KeyMapping key(ClientGameTestContext context, String name) {
+        return context.computeOnClient((Minecraft mc) -> Arrays.stream(mc.options.keyMappings)
+                .filter(k -> k.getName().equals("key." + name) || k.getName().endsWith("." + name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No key binding ends in '" + name + "'")));
+    }
+}
