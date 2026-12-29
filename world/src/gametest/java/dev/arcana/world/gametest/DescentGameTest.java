@@ -3,6 +3,7 @@ package dev.arcana.world.gametest;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
@@ -122,6 +123,7 @@ public class DescentGameTest {
                     BlockPos altar = RestRooms.altar(server, rest);
                     t.assertTrue(level.getBlockState(altar).is(PerkBlocks.PERK_ALTAR), "the perk altar");
                     t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
+                    Gold.add(ann, 100); // the first reroll's price
                     t.assertValueEqual(PerkAltars.reroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
                             3, "perks the stone beside it rerolls");
                     t.assertTrue(StaffEditing.allowed(ann), "staffs can be changed here");
@@ -233,7 +235,12 @@ public class DescentGameTest {
         }
         Pickup bought = all.stream().filter(p -> p.price() > 0).findFirst().orElseThrow();
         ItemStack goods = bought.stack().copy();
+        Gold.add(buyer, bought.price() - 1);
         use(buyer, bought);
+        t.assertTrue(!bought.isRemoved() && Gold.get(buyer) == bought.price() - 1, "one gold short buys nothing");
+        Gold.add(buyer, 6);
+        use(buyer, bought);
+        t.assertValueEqual(Gold.get(buyer), 5, "gold left after paying");
         t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(2), goods), "bought");
     }
 
