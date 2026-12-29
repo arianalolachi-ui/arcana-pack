@@ -486,6 +486,12 @@ place. This is what the engine and item now do (section 3).
 - [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
   `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
   spell. Which spells they are varies a little.
+- [x] **Picking things up (read 2026-12-28; `ItemComponent` in `tools_modding/component_documentation.txt`, the items in
+  `data/entities/items/pickup/`, the messages `itempickup_*` in `data/translations/common.csv`).** Every item has a
+  switch for being taken by touch. Gold nuggets, hearts and the spell refresher have it on; everything else, wands
+  included, shows a line with the key to press, from about 14 px or 1.6 of our blocks away. If there is no room, the
+  line offers to swap with something you carry, or says to make space first. Ours takes from further away, 4.5 blocks,
+  because you aim at the item. Not checked: which item Noita swaps out when several could go.
 - [x] **Levitation (read 2026-12-28; `CharacterDataComponent` and `CharacterPlatformingComponent` in
   `data/entities/player_base.xml`, their notes in `tools_modding/component_documentation.txt`, the perks
   `HOVER_BOOST`, `FASTER_LEVITATION` and `ANGRY_LEVITATION` in `data/scripts/perks/`; the movement itself is in the
@@ -645,7 +651,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Digging by hand and with tools | Nobody breaks blocks by hand outside Creative, whatever they hold: only spells dig | `rules/NoHandDigging` |
 | Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
 | Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
-| Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). A staff on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
+| Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). An item on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
 | Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
 | Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
@@ -657,9 +663,9 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
 | Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
 | Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
-| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
+| Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now, meant for gold). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
 
-From crafting to gear, and mining with tools, there is one switch: `/gamerule arcana_staves:minecraft_features true`
+From crafting to gear, mining with tools and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
 brings them all back.
 
 ### What Minecraft still has: "Is this in Noita?"

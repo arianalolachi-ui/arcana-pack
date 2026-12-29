@@ -70,8 +70,9 @@ players see the same swing and trail.
 ### Terrain rules and the kick
 
 Minecraft features that Noita doesn't have are being taken out (`docs/DESIGN.md` section 11). So far: destroyed blocks
-drop nothing (containers still spill), an empty hand can't dig outside Creative, only containers show an outline, and a
-staff on the ground glows when you aim at it. Punching is replaced by a **kick**: press **F** with anything in hand, or
+drop nothing (containers still spill), nobody digs by hand outside Creative, and only containers show an outline. **Items on
+the ground** are taken with the use key (right click): the one you aim at glows. With a full inventory it changes places
+with what you hold. Punching is replaced by a **kick**: press **F** with anything in hand, or
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
@@ -253,6 +254,10 @@ a crafting table casts the staff in your hand; the bar, the crafting screen and 
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
 orbs, advancements, placing, mining, gear in loot and gliding, each off and most of them back with the rule, have in-world
 tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks nothing were seen too.
+
+**Picking up with the use key, seen the same day** (scenario `pick_up`): the glow and the line under the crosshair,
+walking over a staff without taking it, taking it with the key held and no shot fired, swapping with a full inventory,
+other items. 6 in-world tests check the server's side. Not tried: the swapped mouse buttons, two players at one item.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials

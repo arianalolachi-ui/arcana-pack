@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The staff on the ground you aim at glows, for you only (client/InteractHighlight). */
+/** The item on the ground you aim at glows, for you only (client/InteractHighlight). */
 @Mixin(Minecraft.class)
 public abstract class MinecraftGlowMixin {
 
