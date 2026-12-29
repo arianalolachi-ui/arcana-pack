@@ -7,8 +7,10 @@ import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.Brain;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.engine.GoldRules;
 import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.engine.PlayerRules;
+import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -401,6 +403,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     @Override
     public boolean shouldDropExperience() {
         return false;
+    }
+
+    /** Every kill pays, whoever made it. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+        GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth()));
     }
 
     /** Nothing here spawns by itself, so nothing may vanish by itself either. */

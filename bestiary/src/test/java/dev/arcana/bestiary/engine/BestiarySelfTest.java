@@ -138,6 +138,7 @@ public final class BestiarySelfTest {
         shots();
         herds();
         enemiesTakingHits();
+        gold();
 
         System.out.println("bestiary self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
@@ -586,6 +587,28 @@ public final class BestiarySelfTest {
             }
         }
         return x - distance;
+    }
+
+    private static void gold() {
+        for (EnemyType t : EnemyType.values()) {
+            check(GoldRules.worth(t.stats().maxHealth()) == (t == EnemyType.CINDER_ADEPT ? 30 : 10), "gold: what a " + t + " is worth");
+        }
+        check(GoldRules.worth(49.9) == 10 && GoldRules.worth(50) == 20, "gold: one more nugget every 25 health");
+        check(GoldRules.nuggets(30).equals(List.of(10, 10, 10)), "gold: 30 falls as three nuggets");
+        check(GoldRules.nuggets(330).equals(List.of(10, 10, 10, 10, 10, 200, 50, 10, 10, 10)), "gold: five small ones first, then big ones first");
+        for (int amount : new int[] {10, 60, 1234560, 999990}) {
+            check(GoldRules.nuggets(amount).stream().mapToInt(i -> i).sum() == amount, "gold: nuggets add up to " + amount);
+        }
+        check(GoldRules.nuggets(1_000_000).size() < 60, "gold: even a fortune is only a few nuggets");
+        check(GoldRules.add(Integer.MAX_VALUE - 5, 10) == Integer.MAX_VALUE, "gold: a purse never runs over");
+        check(GoldRules.canPay(50, 50) && !GoldRules.canPay(49, 50), "gold: you need the whole price");
+        boolean refused = false;
+        try {
+            GoldRules.canPay(50, -1);
+        } catch (IllegalArgumentException e) {
+            refused = true;
+        }
+        check(refused, "gold: no negative prices");
     }
 
     private static void enemiesTakingHits() {

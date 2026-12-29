@@ -1,5 +1,6 @@
 package dev.arcana.bestiary;
 
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.command.BestiaryCommands;
 import dev.arcana.bestiary.compat.StavesHooks;
@@ -26,6 +27,7 @@ public class ArcanaBestiary implements ModInitializer {
         BestiaryParticles.init();
         PlayerHealth.init();
         Shots.init();
+        Gold.init();
         BestiaryEntities.init();
         BestiaryCommands.init();
         if (FabricLoader.getInstance().isModLoaded("arcana_staves")) {
