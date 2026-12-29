@@ -1,0 +1,103 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = '0.1.0'
+group = 'dev.arcana'
+
+base {
+	archivesName = 'arcana-world'
+}
+
+// In-world tests (src/gametest), run by runLoadCheck below. Never part of the mod jar.
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"arcana_world" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+		"arcana_world_gametest" {
+			sourceSet sourceSets.gametest
+		}
+	}
+
+	runs {
+		// Optional: put the dev client's game folder (worlds, options, logs) somewhere else, e.g. on a faster drive.
+		// Set arcana.runDir in your personal ~/.gradle/gradle.properties (never in this repo). Default: world/run.
+		def customRunDir = project.findProperty('arcana.runDir')
+		if (customRunDir) {
+			client {
+				runDir customRunDir.toString()
+			}
+		}
+		// Headless load check: Fabric's game-test server creates a fresh world, loads the pack, runs the
+		// in-world tests of src/gametest and exits; it fails if anything throws or a test fails.
+		// ./gradlew :world:runLoadCheck   (no EULA needed: game-test mode does not run a real server)
+		loadCheck {
+			server()
+			source sourceSets.gametest
+			name "Load check (game-test server)"
+			vmArg "-Dfabric-api.gametest"
+			runDir "build/loadcheck"
+		}
+	}
+}
+
+dependencies {
+	// Versions live in the root gradle.properties.
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Staffs lie in the layers and are sold in the shops, altars stand in the rest rooms, enemies live in between.
+	implementation project(':staves')
+	implementation project(':perks')
+	implementation project(':bestiary')
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Runs the pure-Java layout checks (no Minecraft needed): ./gradlew :world:worldSelfTest
+tasks.register('worldSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'Runs the run layout self-test.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.world.engine.WorldSelfTest'
+}
+
+// `./gradlew build` runs `check`, so a broken layout fails the build (locally and in CI).
+tasks.named('check') {
+	dependsOn 'worldSelfTest'
+}
+
+// The self-test is a plain main (above), not JUnit, so the standard test task finds nothing to run.
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
+}
