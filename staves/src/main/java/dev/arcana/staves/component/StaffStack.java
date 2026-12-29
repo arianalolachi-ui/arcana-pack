@@ -94,13 +94,15 @@ public final class StaffStack {
         }
         List<String> out = new ArrayList<>(data.spells().subList(capacity, data.spells().size()));
         out.removeIf(String::isEmpty);
-        setData(staff, data.withSpells(data.spells().subList(0, capacity)));
+        setData(staff, data.cutTo(capacity));
         return out;
     }
 
     /** The staff as the spell engine sees it. */
     public static Loadout loadout(ItemStack staff) {
-        return new Loadout(stats(staff), Spells.deck(data(staff).spells()), Spells.deck(alwaysCast(staff)));
+        StaffData data = data(staff);
+        return new Loadout(stats(staff), Spells.deck(data.spells()), Spells.deck(alwaysCast(staff)),
+                data.filledSlots().stream().map(data::usesLeft).toList());
     }
 
     /** Ids of the spells the staff casts with every shot, outside its row. */
@@ -135,6 +137,11 @@ public final class StaffStack {
         Loadout loadout = loadout(staff);
         int next = loadout.stats().shuffle() ? -1 : loadout.next(data(staff).wandState());
         return next < 0 ? -1 : data(staff).filledSlots().get(next);
+    }
+
+    /** Gives every spell with limited uses all of them back (what Noita's spell refresher does). */
+    public static void refreshSpells(ItemStack staff) {
+        setData(staff, data(staff).withAllUses());
     }
 
     /** Shuffles a shuffle staff that has no order yet. Server only: the client is told the result. */

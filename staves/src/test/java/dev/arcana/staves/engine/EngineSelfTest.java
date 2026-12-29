@@ -278,6 +278,100 @@ public final class EngineSelfTest {
                 && p.emissions().get(0).mods().knockback() == 1.0, "always: perks apply, for the mana of the fire bolt");
     }
 
+    private static final SpellDef TWO_SHOTS = SpellDef.bolt("two_shots", "Two Shots", 5, Spells.SPARK_BOLT.bolt())
+            .uses(2);
+
+    private static Loadout withUses(List<SpellDef> row, Integer... uses) {
+        return new Loadout(BASE, row, List.of(), List.of(uses));
+    }
+
+    private static ShotResult fire(Loadout staff, WandState from) {
+        return Shot.fire(staff, from, 100, ShotRules.NONE);
+    }
+
+    /** Spells with limited uses (Noita: uses_remaining in draw_action and move_hand_to_discarded). */
+    private static void limitedUses() {
+        check(Spells.BOMB.maxUses() == 4 && Spells.all().stream().filter(SpellDef::limited).toList()
+                .equals(List.of(Spells.BOMB)), "uses: the bomb is the only limited spell so far, with 4");
+        SpellDef changed = Spells.BOMB.desc("x").delays(1, 1).changes(m -> m).resetCastDelay();
+        check(changed.maxUses() == 4 && Spells.BOMB.alwaysLimited().delays(1, 1).staysLimited(),
+                "uses: changing a spell's other numbers keeps its uses");
+        check(new Loadout(BASE, List.of(TWO_SHOTS, Spells.SPARK_BOLT)).uses().equals(List.of(2, -1)),
+                "uses: a staff without a count has them all");
+
+        // Each cast costs one use; a shot that doesn't cast it costs none.
+        List<SpellDef> row = List.of(TWO_SHOTS, Spells.SPARK_BOLT, Spells.FIRE_BOLT);
+        ShotResult s = fire(withUses(row, 2, -1, -1), WandState.START);
+        check(s.usesSpent().equals(List.of(0)), "uses: casting it costs one, got " + s.usesSpent());
+        check(fire(withUses(row, 1, -1, -1), s.next()).usesSpent().isEmpty(), "uses: the spark after it costs none");
+
+        // A spent spell is as good as an empty slot: passed over, never the reason for a shot without anything.
+        Loadout spent = withUses(row, 0, -1, -1);
+        check(spent.next(WandState.START) == 1, "uses: a spent spell is not next");
+        ShotResult t = fire(spent, WandState.START);
+        check(ids(t).equals(List.of("spark_bolt")) && t.next().pos() == 2 && t.fizzles() == 0,
+                "uses: a spent spell is passed over");
+        ShotResult last = fire(withUses(List.of(Spells.SPARK_BOLT, TWO_SHOTS), -1, 0), WandState.START);
+        check(last.reloaded(), "uses: with only spent spells left the staff recharges at once");
+        check(!withUses(List.of(TWO_SHOTS), 0).canFire() && withUses(List.of(TWO_SHOTS), 0).hasSpells(),
+                "uses: a staff with nothing but spent spells can't fire");
+        check(fire(withUses(List.of(TWO_SHOTS), 0), WandState.START).emissions().isEmpty(), "uses: and fires nothing");
+        // A wrap doesn't bring it back, and a modifier isn't wasted on it.
+        ShotResult wrap = fire(withUses(List.of(TWO_SHOTS, Spells.FIRE_BOLT, Spells.DAMAGE_PLUS), 0, -1, -1),
+                new WandState(2, 0));
+        check(ids(wrap).equals(List.of("fire_bolt")), "uses: a wrap passes a spent spell over too: " + ids(wrap));
+        // The order of a shuffle staff doesn't change when a spell runs out in the middle of a pass.
+        Loadout full = new Loadout(BASE.withShuffle(true), row, List.of(), List.of(1, -1, -1));
+        Loadout after = new Loadout(BASE.withShuffle(true), row, List.of(), List.of(0, -1, -1));
+        boolean ok = true;
+        for (long seed = 1; seed <= 60; seed++) {
+            List<Integer> cast = new ArrayList<>();
+            WandState at = new WandState(0, 0, seed);
+            for (int i = 0; i < 3; i++) {
+                ShotResult x = fire(cast.contains(0) ? after : full, at);
+                cast.addAll(x.castSlots());
+                at = x.next();
+                ok &= x.reloaded() == (i == 2);
+            }
+            ok &= cast.stream().sorted().toList().equals(List.of(0, 1, 2));
+        }
+        check(ok, "uses: running out mid-pass doesn't disturb a shuffled pass");
+
+        // Payload spells and multicasts cost their uses; a shot without a projectile costs none.
+        ShotResult pay = fire(withUses(List.of(Spells.SPARK_BOLT_TRIGGER, TWO_SHOTS), -1, 2), WandState.START);
+        check(pay.usesSpent().equals(List.of(1)), "uses: a payload costs one");
+        SpellDef boost = SpellDef.modifier("boost", "Boost", 0, m -> m.addDamage(1)).uses(3);
+        check(fire(withUses(List.of(boost), 3), WandState.START).usesSpent().isEmpty(),
+                "uses: a modifier with nothing to change keeps its use");
+        check(fire(withUses(List.of(boost, Spells.SPARK_BOLT), 3, -1), WandState.START).usesSpent()
+                .equals(List.of(0)), "uses: with a projectile it costs one");
+        // Add Trigger spends its projectile's use although it is never drawn; one it can't afford costs nothing.
+        ShotResult add = fire(withUses(List.of(Spells.ADD_TRIGGER, TWO_SHOTS, Spells.SPARK_BOLT), -1, 2, -1),
+                WandState.START);
+        check(add.usesSpent().equals(List.of(1)) && add.emissions().get(0).spell() == TWO_SHOTS,
+                "uses: an added trigger spends the projectile's use");
+        ShotResult skip = fire(withUses(List.of(Spells.ADD_TRIGGER, TWO_SHOTS, Spells.SPARK_BOLT, Spells.SPARK_BOLT),
+                -1, 0, -1, -1), WandState.START);
+        check(skip.emissions().get(0).spell() == Spells.SPARK_BOLT, "uses: Add Trigger looks past a spent projectile");
+        ShotResult poor = Shot.fire(withUses(List.of(TWO_SHOTS), 2), WandState.START, 1, ShotRules.NONE);
+        check(poor.usesSpent().isEmpty() && poor.fizzles() == 1, "uses: a spell skipped for mana keeps its use");
+        // The last use can go to an Add Trigger in the same shot that wraps back to the spell: it isn't cast twice.
+        ShotResult once = fire(withUses(List.of(Spells.ADD_TRIGGER, TWO_SHOTS, Spells.DOUBLE_SPELL, Spells.SPARK_BOLT),
+                -1, 1, -1, -1), WandState.START);
+        check(once.usesSpent().equals(List.of(1)) && once.emissions().get(0).payload().size() == 1,
+                "uses: the last use is only spent once");
+
+        // Always-cast spells never run out, and a caster can have unlimited uses.
+        ShotResult always = Shot.fire(new Loadout(BASE, deck("spark_bolt"), List.of(TWO_SHOTS)), WandState.START, 100,
+                ShotRules.NONE);
+        check(always.emissions().size() == 2 && always.usesSpent().isEmpty(), "uses: always-cast spells don't run out");
+        ShotRules endless = ShotRules.NONE.withUnlimitedUses(true);
+        ShotResult free = Shot.fire(withUses(List.of(TWO_SHOTS), 0), WandState.START, 100, endless);
+        check(free.emissions().size() == 1 && free.usesSpent().isEmpty(), "uses: unlimited for a caster with that perk");
+        ShotResult strict = Shot.fire(withUses(List.of(TWO_SHOTS.alwaysLimited()), 2), WandState.START, 100, endless);
+        check(strict.usesSpent().equals(List.of(0)), "uses: except for spells that stay limited");
+    }
+
     /** How strong a colour is: its largest channel minus its smallest. */
     private static int spread(int rgb) {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -878,6 +972,7 @@ public final class EngineSelfTest {
         staffStats();
         shuffle();
         alwaysCast();
+        limitedUses();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

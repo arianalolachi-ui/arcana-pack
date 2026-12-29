@@ -37,7 +37,7 @@ import java.util.List;
  * /staff set  &lt;slot&gt; &lt;spell&gt;   put a spell in a slot (1 = first cast)
  * /staff remove &lt;slot&gt;         empty a slot
  * /staff clear                 empty every slot
- * /staff refill                fill the staff's mana
+ * /staff refill                fill the staff's mana and give limited spells all their uses back
  * /staff reset                 go back to the first slot and clear any wait
  * /staff stat &lt;stat&gt; &lt;value&gt;  give this one staff another number (shuffle: 1 or 0); "/staff stat default" goes back
  *                              to its tier's
@@ -135,6 +135,7 @@ public final class StaffCommands {
         for (int i = 0; i < s.capacity(); i++) {
             SpellDef def = i < ids.size() ? Spells.get(ids.get(i)) : null;
             sb.append("\n  ").append(i + 1).append(": ").append(def == null ? "(empty)" : def.displayName())
+                    .append(d.usesLeft(i) < 0 ? "" : " (" + d.usesLeft(i) + " of " + def.maxUses() + " uses left)")
                     .append(i == nextSlot ? "   <- next" : "");
         }
         for (SpellDef def : StaffStack.loadout(h.stack()).alwaysCast()) {
@@ -221,7 +222,8 @@ public final class StaffCommands {
         StringBuilder sb = new StringBuilder("Spells (id - name - mana):");
         for (SpellDef def : Spells.all()) {
             sb.append("\n  ").append(def.id()).append(" - ").append(def.displayName())
-                    .append(" - ").append(def.manaCost());
+                    .append(" - ").append(def.manaCost())
+                    .append(def.limited() ? " - " + def.maxUses() + " uses" : "");
         }
         ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
         return 1;
@@ -321,7 +323,8 @@ public final class StaffCommands {
         }
         StaffData d = StaffStack.data(h.stack());
         StaffStack.setData(h.stack(), d.withMana(StaffData.FULL, 0L));
-        ctx.getSource().sendSuccess(() -> Component.literal("Mana refilled."), false);
+        StaffStack.refreshSpells(h.stack());
+        ctx.getSource().sendSuccess(() -> Component.literal("Mana and uses refilled."), false);
         return 1;
     }
 }

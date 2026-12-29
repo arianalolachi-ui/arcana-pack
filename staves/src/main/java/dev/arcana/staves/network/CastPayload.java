@@ -2,13 +2,10 @@ package dev.arcana.staves.network;
 
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.cast.CastManager;
-import dev.arcana.staves.component.StaffData;
-import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -44,20 +41,6 @@ public record CastPayload(boolean fresh) implements CustomPacketPayload {
         if (!(stack.getItem() instanceof StaffItem) || player.isSpectator()) {
             return;
         }
-        StaffData data = StaffStack.data(stack);
-        if (!StaffStack.loadout(stack).canFire()) {
-            if (fresh) {
-                player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
-            }
-            return;
-        }
-        String blocked = CastManager.blockedReason(data, player.level().getGameTime());
-        if (blocked != null) {
-            if (fresh) {
-                CastManager.refuse(player, blocked);
-            }
-            return;
-        }
-        CastManager.tryFire(player, stack);
+        CastManager.pull(player, stack, fresh);
     }
 }

@@ -5,8 +5,10 @@ import com.mojang.serialization.JsonOps;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.StaffTier;
+import dev.arcana.staves.network.SetStaffSpellsPayload;
 import dev.arcana.staves.registry.ModItems;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -18,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** What a staff's item stack remembers, in a real world: its own stats and spells, saving, and firing with them. */
 public class StaffGameTest {
@@ -98,7 +101,54 @@ public class StaffGameTest {
         t.succeed();
     }
 
+    @GameTest
+    public void aBombRunsOutAndStaysSpentAfterSaving(GameTestHelper t) {
+        ItemStack staff = staff(StaffTier.CELESTIAL, "", "bomb");
+        ServerPlayer player = player(t, staff);
+        for (int left = Spells.BOMB.maxUses(); left > 0; left--) {
+            t.assertValueEqual(StaffStack.data(staff).usesLeft(1), left, "bombs left");
+            StaffStack.setData(staff, StaffStack.data(staff).reset());
+            t.assertTrue(CastManager.tryFire(player, staff), "it throws a bomb with " + left + " left");
+        }
+        ItemStack loaded = saveAndLoad(t, staff);
+        t.assertValueEqual(StaffStack.data(loaded).usesLeft(1), 0, "bombs left after saving");
+        StaffStack.setData(loaded, StaffStack.data(loaded).reset());
+        t.assertFalse(CastManager.tryFire(player, loaded), "a spent staff doesn't fire");
+        StaffStack.refreshSpells(loaded);
+        t.assertValueEqual(StaffStack.data(loaded).usesLeft(1), Spells.BOMB.maxUses(), "bombs left after a refill");
+        t.assertTrue(CastManager.tryFire(player, loaded), "and it throws again");
+        t.succeed();
+    }
+
+    @GameTest
+    public void movingASpellKeepsItsUsesAndAFreshOneHasThemAll(GameTestHelper t) {
+        int all = Spells.BOMB.maxUses();
+        ItemStack staff = staff(StaffTier.MASTER, "bomb", "spark_bolt", "bomb");
+        StaffStack.setData(staff, StaffStack.data(staff).withSpells(StaffStack.data(staff).spells(), List.of(1, -1, 2)));
+        ServerPlayer player = player(t, staff);
+        // Slots 1 and 3 swap, and a fresh bomb goes into slot 4.
+        SetStaffSpellsPayload.apply(player, new SetStaffSpellsPayload(
+                List.of("bomb", "spark_bolt", "bomb", "bomb"), List.of(2, 1, 0, -1)));
+        t.assertValueEqual(uses(staff, 4), List.of(2, -1, 1, all), "uses after a swap");
+        // A client can't copy a spell, claim one that isn't there or make up a spell or a slot.
+        SetStaffSpellsPayload.apply(player, new SetStaffSpellsPayload(
+                List.of("bomb", "bomb", "no_such_spell", "", "", "", "bomb"), List.of(2, 2, 7, -1, -1, -1, 0)));
+        t.assertValueEqual(uses(staff, 7), List.of(1, all, -1, -1, -1, -1, -1), "uses after a wrong edit");
+        t.assertValueEqual(StaffStack.data(staff).spells(), List.of("bomb", "bomb"), "the row after a wrong edit");
+        // The command puts a fresh spell in and leaves the others alone; a shorter staff keeps what still fits.
+        StaffStack.setData(staff, StaffStack.data(staff).withSlot(1, "spark_bolt", 6));
+        t.assertValueEqual(uses(staff, 2), List.of(1, -1), "uses after /staff set");
+        StaffStack.setStats(staff, OWN.withCapacity(1));
+        t.assertValueEqual(uses(staff, 1), List.of(1), "uses after shrinking");
+        t.succeed();
+    }
+
     // --- Helpers ---
+
+    private static List<Integer> uses(ItemStack staff, int slots) {
+        return IntStream.range(0, slots).map(StaffStack.data(staff)::usesLeft).boxed().toList();
+    }
+
 
     static ItemStack staff(StaffTier tier, String... spells) {
         ItemStack staff = new ItemStack(ModItems.staff(tier));

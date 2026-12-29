@@ -1,6 +1,7 @@
 package dev.arcana.staves.client;
 
 import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
@@ -11,6 +12,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +22,7 @@ import java.util.List;
 /**
  * The held staff's bars, top right like a Noita wand: mana, then the wait (cast delay, or recharge after the last
  * spell), then the slot row: the spells of the shot in progress glow gold, the next spell to fire has a dotted
- * outline (not on a shuffle staff, where it is a surprise).
+ * outline (not on a shuffle staff, where it is a surprise). Spells with limited uses show how many are left.
  *
  * <p>Everything comes from the staff's synced item component. Mana is worked out on the client from
  * {@code (mana, mana_tick)} and the game clock (plus the frame's partial tick), so the bar fills smoothly with no
@@ -45,6 +47,8 @@ public final class StaffHud {
     private static final int GOLD = 0xFFFFC857;
     private static final int GOLD_GLOW = 0x70FFC857;
     private static final int NEXT_DOTS = 0xFFE8E8F0;
+    private static final int SPENT = 0xB0000000;
+    private static final int SPENT_TEXT = 0xFFFF6B6B;
     /** The casting highlight stays at least this long after a shot, even when the staff is ready sooner. */
     private static final int CAST_HIGHLIGHT_MIN_TICKS = 8;
 
@@ -100,6 +104,7 @@ public final class StaffHud {
         boolean casting = !data.castSlots().isEmpty()
                 && now < Math.max(data.readyTick(), data.swingTick() + CAST_HIGHLIGHT_MIN_TICKS);
         boolean[] cast = castingSlots(data, casting, st.capacity());
+        boolean unlimited = CasterRules.of(mc.player, true).unlimitedUses();
         int cols = Math.min(st.capacity(), BAR_W / (ICON + 1));
         int rowX = x + BAR_W - cols * (ICON + 1) + 1;
         for (int i = 0; i < st.capacity(); i++) {
@@ -109,6 +114,10 @@ public final class StaffHud {
             SpellDef def = i < spells.size() ? Spells.get(spells.get(i)) : null;
             if (def != null) {
                 g.blitSprite(GuiPipeline.TEXTURED, ArcanaStaves.id("spell/" + def.id()), sx + 1, sy + 1, ICON - 2, ICON - 2);
+                int uses = unlimited && !def.staysLimited() ? SpellDef.UNLIMITED : data.usesLeft(i);
+                if (uses >= 0) {
+                    uses(g, mc.font, uses, sx, sy);
+                }
             }
             if (cast[i]) {
                 g.outline(sx - 1, sy - 1, ICON + 2, ICON + 2, GOLD);
@@ -118,6 +127,19 @@ public final class StaffHud {
                 dotted(g, sx - o, sy - o, ICON + 2 * o, ICON + 2 * o, NEXT_DOTS);
             }
         }
+    }
+
+    /** Uses left, in half-size digits in the icon's corner; a spent spell is dark. */
+    private static void uses(GuiGraphicsExtractor g, Font font, int uses, int x, int y) {
+        if (uses == 0) {
+            g.fill(x, y, x + ICON, y + ICON, SPENT);
+        }
+        String left = Integer.toString(uses);
+        g.pose().pushMatrix();
+        g.pose().translate(x + ICON - font.width(left) * 0.5f, y + ICON - 4.0f);
+        g.pose().scale(0.5f, 0.5f);
+        g.text(font, left, 0, 0, uses == 0 ? SPENT_TEXT : TEXT, true);
+        g.pose().popMatrix();
     }
 
     private static void bar(GuiGraphicsExtractor g, int x, int y, double fraction, int colour) {

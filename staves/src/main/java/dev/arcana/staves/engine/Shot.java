@@ -46,6 +46,9 @@ import java.util.List;
  *       wraps), the staff reloads: the wait is the larger of the cast delay and the recharge time (base
  *       plus collected changes), and the staff is back at the start. The larger-wins rule is an
  *       assumption, see docs/DESIGN.md.</li>
+ *   <li><b>Limited uses.</b> A spell with limited uses ({@link SpellDef#maxUses}) loses one each time it is cast in a
+ *       shot that plays a projectile, in a payload or not; utility spells lose one either way. The projectile an Add
+ *       Trigger fires loses one too. A spell without uses left counts as an empty slot until it is refilled.</li>
  *   <li><b>Always cast.</b> A staff's always-cast spells ({@link Loadout#alwaysCast}) are played at the start of every
  *       shot and belong to it: a modifier among them changes the whole shot, a projectile is fired along with it, and
  *       their delays and recharge changes count. They cost no mana (one that gives mana does give it) and never run
@@ -101,13 +104,23 @@ public final class Shot {
         }
     }
 
+    /** Slots drawn and played in this shot, unlike {@link #played} without what an Add Trigger set aside. */
+    private final List<Integer> hand = new ArrayList<>();
+    private final List<Integer> usesSpent = new ArrayList<>();
+    private final int[] uses;
+    private boolean projectilePlayed;
+
     private Shot(Loadout staff, List<Integer> order, WandState from, double mana) {
         this.staff = staff;
         this.row = staff.row();
         this.mana = mana;
         this.wrapSeed = WandState.nextSeed(~from.seed());
-        used.addAll(order.subList(0, from.pos()));
-        drawPile.addAll(order.subList(from.pos(), order.size()));
+        this.uses = staff.uses().stream().mapToInt(Integer::intValue).toArray();
+        for (int i = 0; i < order.size(); i++) {
+            if (!staff.spent(order.get(i))) {
+                (i < from.pos() ? used : drawPile).add(order.get(i));
+            }
+        }
     }
 
     /** A shot by a caster without {@link ShotRules} of their own. */
@@ -127,10 +140,11 @@ public final class Shot {
     }
 
     /** @param rules what the caster changes about the shot, whatever staff they hold (their perks) */
-    public static ShotResult fire(Loadout staff, WandState state, double mana, ShotRules rules) {
+    public static ShotResult fire(Loadout loadout, WandState state, double mana, ShotRules rules) {
+        Loadout staff = rules.unlimitedUses() ? loadout.unlimited() : loadout;
         WandState start = new WandState(0, 0, state.seed());
         if (!staff.canFire()) {
-            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of());
+            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of(), List.of());
         }
         StaffStats stats = staff.stats();
         // A saved position past the end of the row (the row was edited) starts the pass over.
@@ -148,6 +162,7 @@ public final class Shot {
         shot.always = false;
         shot.draw(stats.spellsPerCast(), false, root);
 
+        shot.spendUses();
         int delay = Math.max(0, root.castDelay);
         boolean reloaded = shot.drawPile.isEmpty() || shot.wrapped;
         int wait;
@@ -161,7 +176,7 @@ public final class Shot {
         }
         return new ShotResult(root.emissions(), shot.fizzles, Math.max(0.0, mana) - shot.mana,
                 shot.mana, wait, reloaded, next,
-                List.copyOf(shot.played));
+                List.copyOf(shot.played), List.copyOf(shot.usesSpent));
     }
 
     /**
@@ -207,7 +222,11 @@ public final class Shot {
             used.add(slot);
             return false;
         }
+        if (uses[slot] == 0) {
+            return false; // its last use went to an Add Trigger earlier in this shot
+        }
         played.add(slot);
+        hand.add(slot);
         playCard(s, st);
         return true;
     }
@@ -220,6 +239,7 @@ public final class Shot {
 
     private void playCard(SpellDef s, State st) {
         last = s;
+        projectilePlayed |= castable(s) && s.kind() != SpellKind.UTILITY;
         play(s, st);
         if (s.bolt() != null) {
             applyRules(st);
@@ -279,6 +299,9 @@ public final class Shot {
         for (int slot : drawPile) {
             seen++;
             SpellDef s = row.get(slot);
+            if (uses[slot] == 0) {
+                continue; // spent earlier in this shot
+            }
             if (castable(s)) {
                 target = s;
                 effective.add(slot);
@@ -292,6 +315,7 @@ public final class Shot {
         if (target == null || target.bolt() == null) {
             return;
         }
+        spendUse(effective.getLast());
         for (int i = 0; i < seen; i++) {
             used.add(drawPile.pollFirst());
         }
@@ -301,6 +325,23 @@ public final class Shot {
         } else {
             affectShot(target, st);
             fire(target, target.trigger(), List.of(), st);
+        }
+    }
+
+    /** Takes a use off the limited spells this shot cast. A shot without any projectile only costs utility spells one. */
+    private void spendUses() {
+        for (int slot : hand) {
+            SpellDef s = row.get(slot);
+            if (projectilePlayed || s.kind() == SpellKind.UTILITY || s.addedTrigger() != TriggerKind.NONE) {
+                spendUse(slot);
+            }
+        }
+    }
+
+    private void spendUse(int slot) {
+        if (uses[slot] > 0) {
+            uses[slot]--;
+            usesSpent.add(slot);
         }
     }
 

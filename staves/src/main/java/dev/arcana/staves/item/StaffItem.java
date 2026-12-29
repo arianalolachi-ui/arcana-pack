@@ -1,11 +1,9 @@
 package dev.arcana.staves.item;
 
 import dev.arcana.staves.cast.CastManager;
-import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.StaffTier;
 import net.fabricmc.fabric.api.item.v1.FabricItem;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -41,24 +39,15 @@ public class StaffItem extends Item implements FabricItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        StaffData data = StaffStack.data(stack);
-        if (!StaffStack.loadout(stack).canFire()) {
-            if (!level.isClientSide()) {
-                player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
-            }
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            // Not ready, spent or empty: says why (red line + click). Holding on keeps trying, so it fires once ready.
+            CastManager.pull(serverPlayer, stack, true);
+        }
+        if (!StaffStack.loadout(stack).hasSpells()) {
             return InteractionResult.FAIL;
         }
         // Both sides start using the item, so the client keeps sending "still holding" to the server.
         player.startUsingItem(hand);
-        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            String blocked = CastManager.blockedReason(data, level.getGameTime());
-            if (blocked != null) {
-                // Still waiting: say why (red line + click). Holding on keeps trying, so it fires once ready.
-                CastManager.refuse(serverPlayer, blocked);
-            } else {
-                CastManager.tryFire(serverPlayer, stack);
-            }
-        }
         return InteractionResult.CONSUME;
     }
 
