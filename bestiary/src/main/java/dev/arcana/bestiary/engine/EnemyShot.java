@@ -18,7 +18,16 @@ public enum EnemyShot {
             new Flight(1.6, 0.0, 14, 7.0, 1, 25.0, 0.9, 0.95)),
     /** A small burn on contact, then a blast that leaves fire behind. */
     FIREBALL(new Hit(6.0, DamageType.FIRE, 0.3), new Blast(40.0, 1.7, 0.6, true, true),
-            new Flight(0.9, 0.03, 24, 2.0, 0, 0.0, 0.0, 0.0));
+            new Flight(0.9, 0.03, 24, 2.0, 0, 0.0, 0.0, 0.0)),
+    /** A slow blob of poison that splatters and leaves some behind. */
+    SLUDGE(new Hit(8.0, DamageType.PROJECTILE, 0.2), null,
+            new Flight(0.55, 0.004, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash("sludge", 1, 6.0, 1.2)),
+    /** As slow, but what it leaves eats the ground. */
+    ACID(new Hit(6.0, DamageType.PROJECTILE, 0.15), null,
+            new Flight(0.55, 0.004, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 3, 0.0, 0.0)),
+    /** A little flame that flies straight, goes out in water and sets alight what it hits. */
+    EMBER(new Hit(5.0, DamageType.FIRE, 0.1), null,
+            new Flight(0.6, 0.0, 23, 3.0, 0, 0.0, 0.0, 0.0), new Splash("fire", 1, 0.0, 0.0));
 
     /**
      * What touching it does.
@@ -39,6 +48,17 @@ public enum EnemyShot {
      * @param sparesSource it doesn't hurt whoever fired it
      */
     public record Blast(double damage, double radius, double digs, boolean leavesFire, boolean sparesSource) {
+    }
+
+    /**
+     * What it spills where it ends.
+     *
+     * @param material a material of the materials mod by name, or "fire"
+     * @param cells    how many blocks of it
+     * @param damage   to whoever stands close, at the centre; the one it hit is spared this
+     * @param radius   how far that reaches, in blocks
+     */
+    public record Splash(String material, int cells, double damage, double radius) {
     }
 
     /**
@@ -71,11 +91,17 @@ public enum EnemyShot {
     private final Hit hit;
     private final Blast blast;
     private final Flight flight;
+    private final Splash splash;
 
     EnemyShot(Hit hit, Blast blast, Flight flight) {
+        this(hit, blast, flight, null);
+    }
+
+    EnemyShot(Hit hit, Blast blast, Flight flight, Splash splash) {
         this.hit = hit;
         this.blast = blast;
         this.flight = flight;
+        this.splash = splash;
     }
 
     public Hit hit() {
@@ -89,6 +115,17 @@ public enum EnemyShot {
 
     public Flight flight() {
         return flight;
+    }
+
+    /** What it spills, or null if nothing. */
+    public Splash splash() {
+        return splash;
+    }
+
+    /** What its splash does to a body this far from where it ended: less with distance, nothing at the radius. */
+    public double splashDamage(double distance) {
+        return splash == null || distance >= splash.radius ? 0.0
+                : splash.damage * (1.0 - Math.max(0.0, distance) / splash.radius);
     }
 
     /**

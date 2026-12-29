@@ -67,7 +67,7 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
                 head.addOrReplaceChild("right_horn", horn, PartPose.offsetAndRotation(-3.5f, -7.5f, 0.0f, -0.25f, 0.0f, -0.35f));
                 head.addOrReplaceChild("left_horn", horn, PartPose.offsetAndRotation(3.5f, -7.5f, 0.0f, -0.25f, 0.0f, 0.35f));
             }
-            case SKITTERLING -> throw new IllegalArgumentException("a Skitterling has eight legs");
+            default -> throw new IllegalArgumentException(kind + " does not stand on two legs");
         }
         return LayerDefinition.create(mesh, 64, 64);
     }
@@ -84,7 +84,7 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             case SAPPER -> lob(s);
             case SCATTERGUNNER -> aim(s);
             case CINDER_ADEPT -> cast(s);
-            case SKITTERLING -> {
+            default -> {
             }
         }
         if (s.attack != null && s.attack.kind() == Attack.Kind.MELEE) {

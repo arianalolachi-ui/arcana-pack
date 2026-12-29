@@ -94,6 +94,10 @@ public final class BestiaryEntities {
             case SAPPER -> builder.sized(0.55f, 1.6f).eyeHeight(1.35f);
             case SCATTERGUNNER -> builder.sized(0.6f, 1.9f).eyeHeight(1.65f);
             case CINDER_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
+            case BLIGHT_BLOAT, CAUSTIC_BLOAT -> builder.sized(0.75f, 1.0f).eyeHeight(0.7f);
+            case GNAWER -> builder.sized(0.55f, 0.45f).eyeHeight(0.3f);
+            case DUSKWING -> builder.sized(0.6f, 0.7f).eyeHeight(0.45f);
+            case CINDERFLY -> builder.sized(0.6f, 0.55f).eyeHeight(0.35f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
             builder.fireImmune();
