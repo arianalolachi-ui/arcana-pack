@@ -541,4 +541,39 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
 | Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
 | Only jumping, and falling to your death | Hold jump to levitate (section 3c); no fall damage (section 3b) | `rules/Levitation`, `rules/Flight`, `client/FlightHud` |
+| Crafting, smelting, brewing, enchanting, repairing | Minecraft's recipes match nothing, and right-clicking a workbench, furnace, anvil, enchanting table, brewing stand or beacon does nothing, so the staff in your hand casts instead. Recipes and blocks of our own mods work | `rules/MinecraftFeatures`, block tag `arcana_staves:minecraft_only`, `mixin/MinecraftRecipesMixin`, `mixin/MinecraftBlocksMixin` |
+| Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
+| Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
+| Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
+
+The last four rows before that one have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
+
+### What Minecraft still has: "Is this in Noita?"
+
+Gone through on 2026-12-28, against the game files. **Nothing here has been changed.** The first table needs a decision
+from you or belongs to a mod that isn't built yet; the second is in Noita as well and stays.
+
+| Still in survival | Is this in Noita? | Suggestion |
+|---|---|---|
+| Recipes for staff tiers (planned: section 3, section 6, `PHASE1_PLAN`) | No. Wands are found, bought or carried by enemies, never made | Drop the plan. Until staffs can be found, they come from `/give` and the test menu |
+| Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
+| Placing blocks | No. Only some spells put material into the world | Take it out in survival once `world` exists; until then it is handy for testing |
+| Mining with tools, and tools, swords, bows, shields and armour from chests | No. Wands are the only weapons and tools, and there is no armour | Take them out, so that only staffs dig and fight. Chests then need loot of ours |
+| 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
+| The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
+| Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
+| Fishing, farming, bone meal, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
+| Gliding with elytra | No | Take it out with the other gear |
+| Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
+| Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
+| Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |
+| Statistics page | Yes, but about runs, kills, spells and perks | Later, as a page of our own |
+
+| Still in survival | Is this in Noita? |
+|---|---|
+| Rain, thunder, day and night | Yes: rain, fog, wind and lightning on the surface, and a day that passes |
+| Eating, without hunger | Yes: you can eat and drink materials, and eating too much hurts. Food still does what Minecraft says; its own rules come with `materials` |
+| Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
+| Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
+| TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |

@@ -72,6 +72,10 @@ staff on the ground glows when you aim at it. Punching is replaced by a **kick**
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
+Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. To
+have them back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
+in Noita, is listed in `docs/DESIGN.md` section 11.
+
 ### Levitation
 
 Hold **jump** to fly, as in Noita. The orange bar under your health is the charge: 3 seconds, refilled in half a second
@@ -194,17 +198,21 @@ after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a seco
 landing; the bar draining, empty and full again; sparks at the feet; no bar in Creative. The server's count has 6
 in-world tests (`:staves:runLoadCheck`). Not tried yet: two players on one server, and a slow connection.
 
+**Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
+a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
+an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
+orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
+
 Still unverified (needs a game run):
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
   back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
-- The client side of those rules (2026-12-27): no outline except on containers (`client/InteractHighlight`); the glow
-  around a staff on the ground, which `client/mesh/MeshStaffRenderer` now draws itself; F and empty-hand left click
-  both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
-  (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
-  the kick feels is untuned.
+- The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
+  swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
+  untuned.
+- Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
 - Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
   perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
   shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
