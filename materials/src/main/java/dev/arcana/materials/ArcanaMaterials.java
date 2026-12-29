@@ -5,6 +5,7 @@ import dev.arcana.materials.network.ClientFpsPayload;
 import dev.arcana.materials.network.SimHudPayload;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.world.Simulations;
+import dev.arcana.materials.world.StainEffects;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ public class ArcanaMaterials implements ModInitializer {
         SimHudPayload.init();
         ClientFpsPayload.init();
         Simulations.init();
+        StainEffects.init();
         ArcanaCommands.init();
         LOGGER.info("Arcana: Materials loaded");
     }

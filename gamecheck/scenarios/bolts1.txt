@@ -1,0 +1,79 @@
+# The first batch of extra projectiles, each in the air and where it hits, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+look 0 -5
+wait 20
+cmd staff set 1 hammer_bolt
+wait 5
+key use 1
+wait 3
+shot 01_hammer_bolt
+wait 14
+cmd staff set 1 crackle
+wait 5
+key use 1
+wait 3
+shot 02_crackle
+wait 14
+cmd staff set 1 wild_crackle
+wait 5
+key use 1
+wait 3
+shot 03_wild_crackle
+wait 14
+cmd staff set 1 drift_bubble
+wait 5
+key use 1
+wait 6
+shot 04_drift_bubble
+wait 14
+cmd staff set 1 skipping_orb
+wait 5
+key use 1
+wait 6
+shot 05_skipping_orb
+wait 20
+cmd staff set 1 splinter_volley
+wait 5
+key use 1
+wait 5
+shot 06_splinter_volley
+wait 14
+cmd staff set 1 gust
+wait 5
+key use 1
+wait 5
+shot 07_gust
+wait 14
+cmd staff set 1 quarrel
+wait 5
+key use 1
+wait 4
+shot 08_quarrel
+wait 14
+cmd staff set 1 sun_lance
+wait 5
+key use 1
+wait 8
+shot 09_sun_lance
+wait 14
+cmd staff set 1 drifting_seed
+wait 5
+key use 1
+wait 10
+shot 10_drifting_seed
+key open_staff
+wait 10
+shot 11_staff_screen
+escape
+cmd staff set 1 skipping_orb
+wait 5
+hold attack
+wait 10
+shot 12_aim_bounces
+release attack

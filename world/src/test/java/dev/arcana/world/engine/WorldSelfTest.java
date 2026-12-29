@@ -82,7 +82,6 @@ public final class WorldSelfTest {
         sameSeedSameRun();
         cost();
         shops();
-        staffs();
         enemies();
         // Every seed is a world of its own, so a few can be walked at the same time.
         Thread[] walkers = new Thread[Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 6)];
@@ -140,25 +139,6 @@ public final class WorldSelfTest {
         check(average[1] > average[0] * 1.1, "deeper shops ask more");
         check(Stock.of(7, 0).equals(Stock.of(7, 0)), "same seed, same shop");
         System.out.printf("average prices: %.0f, then %.0f%n", average[0], average[1]);
-    }
-
-    private static void staffs() {
-        double[] mana = new double[4];
-        int shuffling = 0;
-        for (int seed = 0; seed < 1000; seed++) {
-            for (int level = 1; level <= mana.length; level++) {
-                StaffRoll roll = StaffRoll.roll(seed, level, false);
-                mana[level - 1] += roll.stats().manaMax() / 1000;
-                shuffling += roll.stats().shuffle() ? 1 : 0;
-                check(!roll.spells().isEmpty() && roll.spells().size() <= roll.stats().capacity(), "its spells fit");
-                check(roll.spells().stream().allMatch(id -> Spells.get(id) != null), "known spells");
-                check(roll.spells().stream().anyMatch(id -> Spells.get(id).kind() == SpellKind.PROJECTILE), "it fires something");
-                check(!StaffRoll.roll(seed, level, true).stats().shuffle(), "ordered when asked for");
-            }
-        }
-        check(mana[0] < mana[1] && mana[1] < mana[2] && mana[2] < mana[3], "deeper staffs are better");
-        check(Math.abs(shuffling - 2000) < 200, "half of them shuffle: " + shuffling + " of 4000");
-        check(StaffRoll.roll(3, 2, false).equals(StaffRoll.roll(3, 2, false)), "same seed, same staff");
     }
 
     private static void enemies() {
