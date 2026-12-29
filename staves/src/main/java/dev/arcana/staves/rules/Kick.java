@@ -63,6 +63,15 @@ public final class Kick {
     /** A kicked item can't be picked straight back up by walking into it, in ticks. */
     private static final int ITEM_PICKUP_DELAY = 15;
 
+    /** Things of other mods that a kick sends flying too: true if there was one within reach of the foot. */
+    @FunctionalInterface
+    public interface Extra {
+        boolean kick(ServerLevel level, Vec3 foot, double radius, Vec3 velocity);
+    }
+
+    /** Add to it while the game starts. */
+    public static final List<Extra> EXTRAS = new ArrayList<>();
+
     private record Pending(ServerPlayer player, int tick) {
     }
 
@@ -127,6 +136,9 @@ public final class Kick {
             }
         }
         hit |= CastManager.kickBombs(level, foot, RADIUS, push.scale(OBJECT_SPEED));
+        for (Extra extra : EXTRAS) {
+            hit |= extra.kick(level, foot, RADIUS, push.scale(OBJECT_SPEED));
+        }
 
         level.playSound(null, foot.x, foot.y, foot.z,
                 hit ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_NODAMAGE,
