@@ -125,7 +125,7 @@ public class DescentGameTest {
                     t.assertTrue(level.getBlockState(altar).is(PerkBlocks.PERK_ALTAR), "the perk altar");
                     t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
                     Gold.add(ann, 100); // the first reroll's price
-                    t.assertValueEqual(PerkAltars.reroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
+                    t.assertValueEqual(PerkAltars.buyReroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
                             3, "perks the stone beside it rerolls");
                     t.assertTrue(StaffEditing.allowed(ann), "staffs can be changed here");
                     shopFollowsTheStock(t, server, level, plan, ann);
