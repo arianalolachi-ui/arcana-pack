@@ -1,0 +1,77 @@
+# Batch 4 of the modifiers: random spells, more of the next projectile, power for mana or health.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff refill
+cmd gamemode survival
+wait 25
+look 0 5
+# Three in a cross and six all around: both show in the aim line
+cmd staff set 1 triplet_cross
+cmd staff set 2 arcane_orb
+hold attack
+wait 10
+shot 01_cross_aim_line
+release attack
+key use 1
+wait 6
+shot 02_cross
+wait 40
+cmd staff set 1 sextuplet
+view third
+look 0 40
+key use 1
+wait 6
+shot 03_six_around
+wait 40
+view first
+look 0 5
+# Any projectile, twice
+cmd staff clear
+cmd staff set 1 random_projectile
+key use 1
+wait 4
+shot 04_random_one
+wait 60
+key use 1
+wait 4
+shot 05_random_two
+wait 60
+# A fifth of the health for damage
+cmd staff clear
+cmd staff set 1 health_to_damage
+cmd staff set 2 arcane_orb
+cmd effect give @s minecraft:instant_health 1 5 true
+wait 10
+shot 06_before_blood_price
+key use 1
+wait 5
+shot 07_after_blood_price
+wait 30
+# Mana into damage: the staff is left with 40 less the orb
+cmd staff refill
+cmd staff clear
+cmd staff set 1 mana_to_damage
+cmd staff set 2 spark_bolt
+wait 5
+key use 1
+wait 3
+shot 08_mana_poured
+wait 10
+# Gold into damage: 1000 becomes 950
+cmd bestiary gold 1000
+cmd staff refill
+cmd staff set 1 gold_to_damage
+wait 5
+key use 1
+wait 3
+shot 08b_gold_spent
+wait 10
+cmd staff set 1 random_spell
+cmd staff set 2 copy_random_thrice
+cmd staff set 3 copy_three_random
+cmd staff set 4 random_damage
+key open_staff
+wait 10
+shot 09_staff_screen
+escape

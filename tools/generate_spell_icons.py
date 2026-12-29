@@ -1576,6 +1576,144 @@ def refresh(img):
     arrow_down(img, 3, 4, 9, rgb(0xD8FFE0))
 
 
+def die(img, x, y, pips, col=0xFFFFFF):
+    """A die, 7 wide, with its top left corner at x, y: what every random spell has in common."""
+    for i in range(7):
+        line(img, x, y + i, x + 6, y + i, rgb(col))
+    put(img, [(x + 1 + 2 * px, y + 1 + 2 * py) for px, py in pips], rgb(0x2A2036))
+
+
+FIVE = ((0, 0), (2, 0), (1, 1), (0, 2), (2, 2))
+THREE = ((0, 0), (1, 1), (2, 2))
+
+
+@icon
+def random_spell(img):
+    die(img, 4, 4, FIVE)
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        put(img, [(x, y)], rgb(0xC79BFF))
+
+
+@icon
+def random_projectile(img):
+    die(img, 1, 5, FIVE)
+    arrow_right(img, 8, 9, 14, rgb(0xFF9A50), 3)
+
+
+@icon
+def random_modifier(img):
+    die(img, 1, 5, FIVE)
+    line(img, 12, 5, 12, 11, rgb(0x7FA0FF), 2)
+    line(img, 9, 8, 15, 8, rgb(0x7FA0FF), 2)
+
+
+@icon
+def copy_random(img):
+    die(img, 1, 1, THREE)
+    echo(img, 7, 12)
+
+
+@icon
+def copy_random_thrice(img):
+    die(img, 1, 1, THREE)
+    echo(img, 7, 12)
+    echo(img, 11, 7)
+    echo(img, 11, 3)
+
+
+@icon
+def copy_three_random(img):
+    die(img, 1, 1, THREE)
+    for x, y, col in ((11, 4, 0xC79BFF), (4, 12, 0x8FD8FF), (11, 12, 0xFFB050)):
+        disc(img, x, y, 2.2, rgb(col))
+
+
+def shots(img, angles, r=6):
+    """Projectiles leaving one point; 0 points right, where the caster aims."""
+    import math
+    for a in angles:
+        x, y = 7.5 + r * math.cos(math.radians(a)), 7.5 - r * math.sin(math.radians(a))
+        line(img, 7, 7, round(x), round(y), rgb(0xC89A30))
+        disc(img, round(x), round(y), 1.4, rgb(0xFFE070))
+    disc(img, 7, 7, 1.8, rgb(0xFF9A50))
+
+
+@icon
+def twin_back(img):
+    shots(img, (0, 180))
+
+
+@icon
+def twin_fork(img):
+    shots(img, (45, -45))
+
+
+@icon
+def triplet_cross(img):
+    shots(img, (0, 90, -90))
+
+
+@icon
+def triplet_fan(img):
+    shots(img, (0, 35, -35))
+
+
+@icon
+def quadruplet(img):
+    shots(img, (0, 90, 180, 270))
+
+
+@icon
+def quintuplet(img):
+    shots(img, range(0, 360, 72))
+
+
+@icon
+def sextuplet(img):
+    shots(img, range(0, 360, 60))
+
+
+def drop(img, x, y, col=0xE03A3A):
+    """A drop of blood, 5 wide."""
+    disc(img, x, y, 2.4, rgb(col))
+    put(img, [(x, y - 3), (x, y - 4)], rgb(col))
+    put(img, [(x - 1, y)], rgb(0xFFFFFF))
+
+
+@icon
+def random_damage(img):
+    die(img, 1, 7, THREE)
+    burst(img, 11, 4, 3)
+
+
+@icon
+def mana_to_damage(img):
+    disc(img, 4, 11, 3.0, rgb(0x4A8AFF))
+    put(img, [(3, 10)], rgb(0xFFFFFF))
+    burst(img, 11, 4, 3)
+
+
+@icon
+def health_to_damage(img):
+    drop(img, 4, 11)
+    burst(img, 11, 4, 3)
+
+
+@icon
+def gold_to_damage(img):
+    disc(img, 4, 11, 3.0, rgb(0xE0A020))
+    disc(img, 4, 11, 1.4, rgb(0xFFE88A))
+    burst(img, 11, 4, 3)
+
+
+@icon
+def health_to_mana(img):
+    drop(img, 4, 6)
+    line(img, 6, 9, 8, 10, rgb(0xFFFFFF))
+    disc(img, 11, 11, 3.0, rgb(0x4A8AFF))
+    put(img, [(10, 10)], rgb(0xFFFFFF))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")
