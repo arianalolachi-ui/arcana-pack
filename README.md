@@ -176,6 +176,14 @@ taking a perk and the others vanishing, two players picking from one altar, Luck
 Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
 coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
 
+**Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
+`pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
+mana bar, delay bar and slot row with the next spell outlined; the staff screen (I) with its stats and all spells; two
+spells of a row firing at the cast delay; the perk altar with its three floating icons, and the reroll stone; all five
+tiers in the hand with their crystals and colours, the celestial rings turning, the Vaelen skin with its flowers and
+tassels, also from outside; the aim line; the kick with the leg in first person. Pictures can't show how motion, sound or
+strength feel, so those stay on the list below.
+
 Still unverified (needs a game run):
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
