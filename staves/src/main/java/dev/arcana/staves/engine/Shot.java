@@ -79,7 +79,8 @@ public final class Shot {
     final ArrayDeque<Integer> drawPile = new ArrayDeque<>();
     final List<Integer> used = new ArrayList<>();
     private boolean wrapped;
-    private double mana;
+    double mana;
+    double health;
     /** Decides how a shuffle staff's spells come back in a wrap; changes with each one. */
     private long wrapSeed;
 
@@ -133,6 +134,7 @@ public final class Shot {
         this.seed = from.seed();
         this.alternate = from.alternate();
         this.luck = situation.luck();
+        this.health = situation.health();
         this.rowSpells = new RowSpells(this, situation);
         this.row = staff.row();
         this.mana = mana;
@@ -171,7 +173,7 @@ public final class Shot {
         Loadout staff = rules.unlimitedUses() ? loadout.unlimited() : loadout;
         WandState start = new WandState(0, 0, state.seed(), state.alternate(), List.of());
         if (!staff.canFire()) {
-            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of(), List.of());
+            return new ShotResult(List.of(), 0, 0.0, mana, 0, false, start, List.of(), List.of(), 0.0);
         }
         StaffStats stats = staff.stats();
         // A saved position past the end of the row (the row was edited) starts the pass over.
@@ -205,7 +207,7 @@ public final class Shot {
         }
         return new ShotResult(root.emissions(), shot.fizzles, Math.max(0.0, mana) - shot.mana,
                 shot.mana, wait, reloaded, next,
-                List.copyOf(shot.played), List.copyOf(shot.usesSpent));
+                List.copyOf(shot.played), List.copyOf(shot.usesSpent), situation.health() - shot.health);
     }
 
     /**
@@ -352,13 +354,19 @@ public final class Shot {
         used.clear();
     }
 
-    long nextLuck() {
+    /** Whether random things can be decided, see {@link Situation#luck}. */
+    boolean lucky() {
+        return luck != 0;
+    }
+
+    /** A random number from 0 up to but not including {@code n}. */
+    int roll(int n) {
         luck = WandState.nextSeed(luck);
-        return luck;
+        return (int) Long.remainderUnsigned(luck, n);
     }
 
     /** Adds a projectile to the shot; {@link State#emissions} gives it its modifiers once the shot is complete. */
-    private static void fire(SpellDef s, TriggerKind trigger, List<Emission> payload, State st) {
+    static void fire(SpellDef s, TriggerKind trigger, List<Emission> payload, State st) {
         st.fired.add(new Emission(s, Mods.NONE, trigger, payload));
     }
 
@@ -397,7 +405,9 @@ public final class Shot {
                 break;
             }
             if (s.kind() == SpellKind.MODIFIER && s.addedTrigger() == TriggerKind.NONE) {
-                affectShot(s, st);
+                noDraws = true;
+                act(s, st, 0, 1);
+                noDraws = false;
                 effective.add(slot);
             }
         }

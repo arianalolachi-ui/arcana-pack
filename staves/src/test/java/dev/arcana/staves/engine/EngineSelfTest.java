@@ -367,7 +367,7 @@ public final class EngineSelfTest {
 
     /** "If" spells (Noita: IF_ENEMY and so on). */
     private static void requirements() {
-        Situation foes = new Situation(true, false, false, List.of(), 0);
+        Situation foes = new Situation(true, false, false, List.of(), 100, 0);
         String[] full = {"if_foes", "fire_bolt", "if_else", "spark_bolt", "if_end", "arcane_orb"};
         ShotResult met = shot(foes, WandState.START, full);
         check(fired(met).equals(List.of("fire_bolt")) && met.next().pos() == 5, "if: met, the else part is skipped");
@@ -396,8 +396,8 @@ public final class EngineSelfTest {
                 "fire_bolt", "spark_bolt");
         check(fired(a).equals(List.of("fire_bolt")) && fired(b).equals(List.of("spark_bolt"))
                 && a.next().alternate() && !b.next().alternate(), "if: every other time");
-        check(fired(shot(new Situation(false, true, false, List.of(), 0), WandState.START, "if_projectiles", "fire_bolt",
-                "spark_bolt")).equals(List.of("fire_bolt")) && fired(shot(new Situation(false, false, true, List.of(), 0),
+        check(fired(shot(new Situation(false, true, false, List.of(), 100, 0), WandState.START, "if_projectiles", "fire_bolt",
+                "spark_bolt")).equals(List.of("fire_bolt")) && fired(shot(new Situation(false, false, true, List.of(), 100, 0),
                 WandState.START, "if_wounded", "fire_bolt", "spark_bolt")).equals(List.of("fire_bolt")),
                 "if: projectiles and wounds");
         check(fired(shot("add_trigger", "if_foes", "spark_bolt", "fire_bolt")).equals(List.of("spark_bolt")),
@@ -434,9 +434,9 @@ public final class EngineSelfTest {
         check(fired(encore).equals(List.of("fire_bolt", "spark_bolt", "arcane_orb", "fire_bolt", "arcane_orb")),
                 "encore: the copied double draws two, then the fire bolt again, then its own draw: " + fired(encore));
         List<SpellDef> other = deck("arcane_orb");
-        check(fired(shot(new Situation(false, false, false, other, 5), WandState.START, "copy_borrowed", "spark_bolt"))
+        check(fired(shot(new Situation(false, false, false, other, 100, 5), WandState.START, "copy_borrowed", "spark_bolt"))
                 .equals(List.of("arcane_orb", "spark_bolt"))
-                && fired(shot(new Situation(false, false, false, other, 0), WandState.START, "copy_borrowed",
+                && fired(shot(new Situation(false, false, false, other, 100, 0), WandState.START, "copy_borrowed",
                 "spark_bolt")).equals(List.of("spark_bolt")), "borrowed: from another staff, unknown in the preview");
         // Copies don't use up the spell they copy.
         check(shot("copy_last", "spark_bolt", "bomb").usesSpent().isEmpty(), "copy: takes no use of the bomb");
@@ -496,6 +496,85 @@ public final class EngineSelfTest {
             at = r.next();
         }
         check(seen.size() == 3, "refresh: a shuffle staff goes on through new orders, saw " + seen);
+    }
+
+    private static Situation luck(long seed, double health) {
+        return new Situation(false, false, false, List.of(), health, seed);
+    }
+
+    /** Random spells (Noita: RANDOM_SPELL, DRAW_RANDOM and so on). */
+    private static void randomSpells() {
+        java.util.Set<String> any = new java.util.HashSet<>();
+        java.util.Set<String> own = new java.util.HashSet<>();
+        boolean modified = false;
+        boolean same = true;
+        int mostActs = 0;
+        for (int seed = 1; seed <= 400; seed++) {
+            any.addAll(fired(shot(luck(seed, 100), WandState.START, "random_projectile")));
+            own.addAll(fired(shot(luck(seed, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt")));
+            ShotResult m = shot(luck(seed, 100), WandState.START, "random_modifier", "spark_bolt");
+            modified |= !m.emissions().isEmpty() && !m.emissions().get(0).mods().equals(Mods.NONE);
+            List<String> thrice = fired(shot(luck(seed, 100), WandState.START, "copy_random_thrice", "spark_bolt",
+                    "fire_bolt"));
+            same &= thrice.size() == 3 && java.util.Set.copyOf(thrice).size() == 1;
+            mostActs = Math.max(mostActs, shot(luck(seed, 100), WandState.START, "random_spell", "random_spell",
+                    "copy_three_random", "spark_bolt").emissions().size());
+        }
+        long projectiles = Spells.all().stream().filter(d -> d.kind() == SpellKind.PROJECTILE).count();
+        check(any.size() == projectiles, "random: every projectile comes up, " + any.size() + " of " + projectiles);
+        check(own.equals(java.util.Set.of("spark_bolt", "fire_bolt")), "random: from the row " + own);
+        check(modified && same && mostActs <= Shot.MAX_ACTS, "random: a modifier; one spell three times");
+        check(fired(shot(luck(9, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt")).equals(
+                fired(shot(luck(9, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt"))),
+                "random: the same luck, the same shot");
+        check(shot("random_spell").emissions().isEmpty() && shot("copy_random", "spark_bolt").emissions().isEmpty(),
+                "random: nothing in the preview");
+        check(shot(luck(3, 100), WandState.START, "copy_random_thrice", "bomb").usesSpent().equals(List.of(1)),
+                "random: three bombs for one use");
+    }
+
+    /** The next projectile several times (Noita: I_SHOT and so on). */
+    private static void moreOfNext() {
+        ShotResult six = shot("sextuplet", "fire_bolt", "spark_bolt");
+        check(fired(six).size() == 6 && java.util.Set.copyOf(fired(six)).equals(java.util.Set.of("fire_bolt"))
+                && near(six.manaSpent(), 125 + 6 * 12) && six.emissions().get(5).mods().patternDeg() == 180
+                && six.waitTicks() == 10 + 3, "more: six, each for its mana, one cast delay");
+        ShotResult poor = Shot.fire(BASE, deck("triplet_cross", "arcane_orb"), WandState.START, 55 + 70);
+        check(poor.emissions().size() == 2, "more: two extra orbs paid, none left for the spell itself");
+        ShotResult trigger = shot("twin_fork", "spark_bolt_trigger", "fire_bolt");
+        check(trigger.emissions().size() == 2 && trigger.emissions().get(0).payload().isEmpty()
+                && trigger.emissions().get(1).payload().size() == 1, "more: the extra one carries no payload");
+        check(shot("twin_back", "damage_plus", "fire_bolt").emissions().size() == 1, "more: only straight before it");
+        check(six.usesSpent().equals(List.of(0)), "more: takes one of its uses");
+    }
+
+    /** Power for mana or health. */
+    private static void prices() {
+        ShotResult pour = Shot.fire(BASE, deck("mana_to_damage", "spark_bolt"), WandState.START, 100);
+        check(near(pour.emissions().get(0).mods().damageAdd(), 9) && near(pour.manaLeft(), 35),
+                "price: 60 mana for 9 damage, 40 stay for the spark");
+        check(Shot.fire(BASE, deck("mana_to_damage", "spark_bolt"), WandState.START, 30).emissions().get(0).mods()
+                .damageAdd() == 0, "price: too little mana, no damage, still a shot");
+        ShotResult blood = shot(luck(0, 100), WandState.START, "health_to_damage", "spark_bolt");
+        check(near(blood.healthSpent(), 20) && near(blood.emissions().get(0).mods().damageAdd(), 13), "price: health");
+        check(shot(luck(0, 5), WandState.START, "health_to_damage", "spark_bolt").healthSpent() == 0,
+                "price: not from the nearly dead");
+        ShotResult drip = shot(luck(0, 100), WandState.START, "health_to_mana", "spark_bolt");
+        check(near(drip.healthSpent(), 4) && near(drip.manaSpent(), 5 - 90), "price: 90 mana for 4 health");
+        check(near(shot(luck(0, 2), WandState.START, "health_to_mana", "spark_bolt").healthSpent(), 1)
+                && shot(luck(0, 0.5), WandState.START, "health_to_mana", "spark_bolt").healthSpent() == 0,
+                "price: never the last point");
+        double low = 0;
+        double high = 0;
+        for (int seed = 1; seed <= 400; seed++) {
+            double d = shot(luck(seed, 100), WandState.START, "random_damage", "spark_bolt").emissions().get(0).mods()
+                    .damageAdd();
+            low = Math.min(low, d);
+            high = Math.max(high, d);
+        }
+        check(low == -15 && high == 20, "price: the gamble goes from " + low + " to " + high);
+        check(near(shot("add_trigger", "mana_to_damage", "spark_bolt", "fire_bolt").emissions().get(0).mods().damageAdd(),
+                0.15 * (1000 - 10 - 40)), "price: works behind an added trigger as well");
     }
 
     /** Paths, homing kinds and the expiry trigger. */
@@ -1211,6 +1290,9 @@ public final class EngineSelfTest {
         copies();
         splits();
         refresh();
+        randomSpells();
+        moreOfNext();
+        prices();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

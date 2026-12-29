@@ -618,8 +618,13 @@ place. This is what the engine and item now do (section 3).
       no longer wrap. Limited spells cast before it in the same shot keep their use.
     - Ours: "every other time" is kept per staff (Noita has one for the whole world), and one shot casts at most 600
       spells, copies included. The aim line doesn't know nearby bolts or random picks, so it leaves those out.
-  - *Next:* a copy of all standing spells (needs those marked as such), random spells and modifiers, a doubled projectile
-    in each formation, damage from mana, health or gold, health for mana, random damage.
+  - *Batch 4, done: chance, more of the next, power for a price.* Any spell, any projectile, any modifier; a random spell
+    of the row once, three times, or three of them (for one use each). The next projectile 2 to 6 times over in a
+    formation: only if it comes straight after, each extra one for its mana, and without a payload. A gamble on damage;
+    damage from the staff's mana or the caster's health; mana from health. Health is paid, not hit: no armour or perk
+    protects from it, and it never takes the last point. Random spells and the gamble are left out of the aim line.
+  - *Waits for something else:* a copy of all standing spells (needs those marked as such), damage from gold (there is
+    no gold yet: `world/rest/Purse`).
   - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
     copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,

@@ -24,6 +24,15 @@ final class RowSpells {
 
     private static final int MAX_DEPTH = 2;
 
+    // Ours, tunable. Damage in half-hearts, health in points of 100.
+    private static final double DAMAGE_STEP = 2.5;
+    private static final double MANA_KEPT = 40.0;
+    private static final double DAMAGE_PER_MANA = 0.15;
+    private static final double HEALTH_NEEDED = 10.0;
+    private static final double HEALTH_SHARE = 0.2;
+    private static final double DAMAGE_PER_HEALTH = 0.13;
+    private static final double HEALTH_PRICE = 4.0;
+
     private final Shot shot;
     private final Situation situation;
 
@@ -66,7 +75,7 @@ final class RowSpells {
                     depth);
             case COPY_MODIFIERS, COPY_PROJECTILES -> {
                 Predicate<SpellDef> kind = effect == RowEffect.COPY_MODIFIERS
-                        ? d -> d.kind() == SpellKind.MODIFIER && d.addedTrigger() == TriggerKind.NONE
+                        ? RowSpells::isModifier
                         : d -> d.kind() == SpellKind.PROJECTILE;
                 copyAll(kind, kind, st, depth);
                 st.castDelay = delay;
@@ -74,20 +83,95 @@ final class RowSpells {
             }
             case COPY_BORROWED -> {
                 List<SpellDef> from = situation.borrowed();
-                if (!from.isEmpty() && situation.luck() != 0) {
-                    copyWithoutDraws(from.get((int) Math.floorMod(shot.nextLuck(), (long) from.size())), st, depth);
+                if (!from.isEmpty() && shot.lucky()) {
+                    copyWithoutDraws(from.get(shot.roll(from.size())), st, depth);
                 }
             }
             case SPLIT_2, SPLIT_3, SPLIT_4, SPLIT_10 -> {
                 return split(s, st, depth, split);
             }
             case REFRESH -> shot.refresh();
+            case RANDOM_SPELL -> copyAny(d -> true, st, depth);
+            case RANDOM_PROJECTILE -> copyAny(d -> d.kind() == SpellKind.PROJECTILE, st, depth);
+            case RANDOM_MODIFIER -> copyAny(RowSpells::isModifier, st, depth);
+            case COPY_RANDOM -> copyFromRow(1, st, depth);
+            case COPY_RANDOM_THREE_TIMES -> copyFromRow(3, st, depth);
+            case COPY_THREE_RANDOM -> {
+                for (int i = 0; i < 3; i++) {
+                    copyFromRow(1, st, depth);
+                }
+            }
+            case MORE_OF_NEXT -> {
+                moreOfNext(s.draw() - 1, st);
+                Shot.changeMods(s, st);
+            }
+            case RANDOM_DAMAGE -> {
+                if (shot.lucky()) {
+                    // From -6 to 8 steps, and nothing at all more often than not.
+                    int steps = (shot.roll(8) - 3) * shot.roll(3);
+                    st.mods = st.mods.addDamage(steps * DAMAGE_STEP);
+                }
+            }
+            case MANA_TO_DAMAGE -> {
+                double given = Math.max(0.0, shot.mana - MANA_KEPT);
+                st.mods = st.mods.addDamage(given * DAMAGE_PER_MANA);
+                shot.mana -= given;
+            }
+            case HEALTH_TO_DAMAGE -> {
+                if (shot.health >= HEALTH_NEEDED) {
+                    st.mods = st.mods.addDamage(shot.health * DAMAGE_PER_HEALTH);
+                    shot.health *= 1.0 - HEALTH_SHARE;
+                }
+            }
+            case HEALTH_TO_MANA -> shot.health = Math.min(shot.health, Math.max(1.0, shot.health - HEALTH_PRICE));
         }
-        if (effect.isIf() || effect == RowEffect.ELSE || effect == RowEffect.END_IF || effect == RowEffect.COPY_SHOT
-                || effect == RowEffect.COPY_MODIFIERS || effect == RowEffect.COPY_BORROWED) {
+        if (effect.drawsOne()) {
             shot.draw(1, true, st);
         }
         return 0;
+    }
+
+    private static boolean isModifier(SpellDef d) {
+        return d.kind() == SpellKind.MODIFIER && d.addedTrigger() == TriggerKind.NONE;
+    }
+
+    /** Copies any spell there is, whether the caster has ever seen it or not. */
+    private void copyAny(Predicate<SpellDef> which, Shot.State st, int depth) {
+        List<SpellDef> all = Spells.all().stream().filter(which).filter(d -> deeper(d, depth) >= 0).toList();
+        if (shot.lucky() && !all.isEmpty()) {
+            copy(all.get(shot.roll(all.size())), st, depth);
+        }
+    }
+
+    /** Copies a random spell that is still to come or already used, {@code times} times for one of its uses. */
+    private void copyFromRow(int times, Shot.State st, int depth) {
+        List<Integer> slots = new ArrayList<>(shot.drawPile);
+        slots.addAll(shot.used);
+        slots.removeIf(slot -> shot.uses[slot] == 0 || deeper(shot.row.get(slot), depth) < 0);
+        if (!shot.lucky() || slots.isEmpty()) {
+            return;
+        }
+        int slot = slots.get(shot.roll(slots.size()));
+        for (int i = 0; i < times; i++) {
+            copy(shot.row.get(slot), st, depth);
+        }
+        shot.spendUse(slot);
+    }
+
+    /** The extra ones have no payload, even of a trigger spell. */
+    private void moreOfNext(int extra, Shot.State st) {
+        if (shot.drawPile.isEmpty()) {
+            return;
+        }
+        int slot = shot.drawPile.peekFirst();
+        SpellDef next = shot.row.get(slot);
+        if (next.bolt() == null || shot.uses[slot] == 0) {
+            return;
+        }
+        for (int i = 0; i < extra && shot.mana >= next.manaCost(); i++) {
+            Shot.fire(next, TriggerKind.NONE, List.of(), st);
+            shot.mana -= next.manaCost();
+        }
     }
 
     private void require(boolean met) {

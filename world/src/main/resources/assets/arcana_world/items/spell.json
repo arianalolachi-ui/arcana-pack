@@ -12,6 +12,13 @@
         }
       },
       {
+        "when": "add_expire_trigger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/add_expire_trigger"
+        }
+      },
+      {
         "when": "add_mana",
         "model": {
           "type": "minecraft:model",
@@ -33,10 +40,24 @@
         }
       },
       {
+        "when": "anti_gravity",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/anti_gravity"
+        }
+      },
+      {
         "when": "arcane_orb",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/arcane_orb"
+        }
+      },
+      {
+        "when": "bloodthirst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bloodthirst"
         }
       },
       {
@@ -61,10 +82,94 @@
         }
       },
       {
+        "when": "cast_all",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cast_all"
+        }
+      },
+      {
         "when": "chainsaw",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/chainsaw"
+        }
+      },
+      {
+        "when": "copy_all",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_all"
+        }
+      },
+      {
+        "when": "copy_borrowed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_borrowed"
+        }
+      },
+      {
+        "when": "copy_first",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_first"
+        }
+      },
+      {
+        "when": "copy_last",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_last"
+        }
+      },
+      {
+        "when": "copy_modifiers",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_modifiers"
+        }
+      },
+      {
+        "when": "copy_next_two",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_next_two"
+        }
+      },
+      {
+        "when": "copy_projectiles",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_projectiles"
+        }
+      },
+      {
+        "when": "copy_random",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_random"
+        }
+      },
+      {
+        "when": "copy_random_thrice",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_random_thrice"
+        }
+      },
+      {
+        "when": "copy_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_shot"
+        }
+      },
+      {
+        "when": "copy_three_random",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copy_three_random"
         }
       },
       {
@@ -79,6 +184,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/damage_plus"
+        }
+      },
+      {
+        "when": "dense_blast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/dense_blast"
         }
       },
       {
@@ -138,10 +250,87 @@
         }
       },
       {
+        "when": "formation_back",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/formation_back"
+        }
+      },
+      {
+        "when": "formation_cross",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/formation_cross"
+        }
+      },
+      {
+        "when": "formation_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/formation_fork"
+        }
+      },
+      {
+        "when": "formation_ring",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/formation_ring"
+        }
+      },
+      {
+        "when": "formation_star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/formation_star"
+        }
+      },
+      {
+        "when": "formation_trident",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/formation_trident"
+        }
+      },
+      {
+        "when": "gravity",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/gravity"
+        }
+      },
+      {
+        "when": "harmless_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/harmless_shot"
+        }
+      },
+      {
+        "when": "health_to_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/health_to_damage"
+        }
+      },
+      {
+        "when": "health_to_mana",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/health_to_mana"
+        }
+      },
+      {
         "when": "heavy_shot",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/heavy_shot"
+        }
+      },
+      {
+        "when": "heavy_spread",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/heavy_spread"
         }
       },
       {
@@ -152,10 +341,241 @@
         }
       },
       {
+        "when": "homing_aim",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing_aim"
+        }
+      },
+      {
+        "when": "homing_caster",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing_caster"
+        }
+      },
+      {
+        "when": "homing_close",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing_close"
+        }
+      },
+      {
+        "when": "homing_cursor",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing_cursor"
+        }
+      },
+      {
+        "when": "homing_flee",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing_flee"
+        }
+      },
+      {
+        "when": "homing_harder",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing_harder"
+        }
+      },
+      {
+        "when": "if_else",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/if_else"
+        }
+      },
+      {
+        "when": "if_end",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/if_end"
+        }
+      },
+      {
+        "when": "if_foes",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/if_foes"
+        }
+      },
+      {
+        "when": "if_other_time",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/if_other_time"
+        }
+      },
+      {
+        "when": "if_projectiles",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/if_projectiles"
+        }
+      },
+      {
+        "when": "if_wounded",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/if_wounded"
+        }
+      },
+      {
+        "when": "instant_end",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/instant_end"
+        }
+      },
+      {
+        "when": "knockback",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/knockback"
+        }
+      },
+      {
+        "when": "light_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/light_shot"
+        }
+      },
+      {
+        "when": "long_life",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/long_life"
+        }
+      },
+      {
         "when": "magic_arrow",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/magic_arrow"
+        }
+      },
+      {
+        "when": "mana_to_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/mana_to_damage"
+        }
+      },
+      {
+        "when": "no_blast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/no_blast"
+        }
+      },
+      {
+        "when": "no_bounce",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/no_bounce"
+        }
+      },
+      {
+        "when": "octuple_spell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/octuple_spell"
+        }
+      },
+      {
+        "when": "path_avoid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_avoid"
+        }
+      },
+      {
+        "when": "path_blink",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_blink"
+        }
+      },
+      {
+        "when": "path_circle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_circle"
+        }
+      },
+      {
+        "when": "path_climb",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_climb"
+        }
+      },
+      {
+        "when": "path_drop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_drop"
+        }
+      },
+      {
+        "when": "path_eighths",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_eighths"
+        }
+      },
+      {
+        "when": "path_hover",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_hover"
+        }
+      },
+      {
+        "when": "path_jitter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_jitter"
+        }
+      },
+      {
+        "when": "path_level",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_level"
+        }
+      },
+      {
+        "when": "path_orbit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_orbit"
+        }
+      },
+      {
+        "when": "path_ping_pong",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_ping_pong"
+        }
+      },
+      {
+        "when": "path_spiral",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_spiral"
+        }
+      },
+      {
+        "when": "path_weave",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/path_weave"
         }
       },
       {
@@ -166,6 +586,13 @@
         }
       },
       {
+        "when": "quadruple_scatter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quadruple_scatter"
+        }
+      },
+      {
         "when": "quadruple_spell",
         "model": {
           "type": "minecraft:model",
@@ -173,10 +600,94 @@
         }
       },
       {
+        "when": "quadruplet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quadruplet"
+        }
+      },
+      {
+        "when": "quick_recharge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quick_recharge"
+        }
+      },
+      {
+        "when": "quintuplet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quintuplet"
+        }
+      },
+      {
+        "when": "random_damage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_damage"
+        }
+      },
+      {
+        "when": "random_modifier",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_modifier"
+        }
+      },
+      {
+        "when": "random_projectile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_projectile"
+        }
+      },
+      {
+        "when": "random_spell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/random_spell"
+        }
+      },
+      {
+        "when": "recoil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/recoil"
+        }
+      },
+      {
         "when": "reduce_spread",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/reduce_spread"
+        }
+      },
+      {
+        "when": "refresh",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/refresh"
+        }
+      },
+      {
+        "when": "sextuplet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sextuplet"
+        }
+      },
+      {
+        "when": "short_life",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/short_life"
+        }
+      },
+      {
+        "when": "slowing_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/slowing_shot"
         }
       },
       {
@@ -208,6 +719,34 @@
         }
       },
       {
+        "when": "split_10",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/split_10"
+        }
+      },
+      {
+        "when": "split_2",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/split_2"
+        }
+      },
+      {
+        "when": "split_3",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/split_3"
+        }
+      },
+      {
+        "when": "split_4",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/split_4"
+        }
+      },
+      {
         "when": "teleport_bolt",
         "model": {
           "type": "minecraft:model",
@@ -226,6 +765,34 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/triple_spell"
+        }
+      },
+      {
+        "when": "triplet_cross",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/triplet_cross"
+        }
+      },
+      {
+        "when": "triplet_fan",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/triplet_fan"
+        }
+      },
+      {
+        "when": "twin_back",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/twin_back"
+        }
+      },
+      {
+        "when": "twin_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/twin_fork"
         }
       }
     ],
