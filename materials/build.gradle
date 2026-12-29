@@ -1,0 +1,116 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = '0.1.0'
+group = 'dev.arcana'
+
+base {
+	archivesName = 'arcana-materials'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"arcana_materials" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// In-world checks (src/gametest): a separate little mod, so none of it ends up in the jar players get.
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
+loom {
+	mods {
+		"arcana_materials_gametest" {
+			sourceSet sourceSets.gametest
+		}
+	}
+
+	runs {
+		// Optional: put the dev client's game folder somewhere else (see staves/build.gradle). Not the same folder as
+		// the staves client: this client runs without that mod, and opening a staves world in it would delete the staves.
+		def customRunDir = project.findProperty('arcana.runDir')
+		if (customRunDir) {
+			client {
+				runDir customRunDir.toString() + '-materials'
+			}
+		}
+		// Headless load check: Fabric's game-test server creates a fresh world, loads the mod, runs the checks in
+		// src/gametest on real chunks, and exits; it fails if anything throws or a check fails.
+		// ./gradlew :materials:runLoadCheck   (no EULA needed: game-test mode does not run a real server)
+		loadCheck {
+			server()
+			name "Load check (game-test server)"
+			source sourceSets.gametest
+			vmArg "-Dfabric-api.gametest"
+			// -Parcana.measure also runs the bigger test boxes and logs their server-side numbers.
+			if (project.hasProperty('arcana.measure')) {
+				vmArg "-Darcana.measure=true"
+			}
+			runDir "build/loadcheck"
+		}
+	}
+}
+
+dependencies {
+	// Versions live in the root gradle.properties.
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Runs the pure-Java simulation checks (no Minecraft needed): ./gradlew :materials:simSelfTest
+tasks.register('simSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'Runs the material simulation self-test.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.materials.sim.SimSelfTest'
+}
+
+// Times the pure-Java simulation on the test boxes (no Minecraft needed): ./gradlew :materials:simBench
+tasks.register('simBench', JavaExec) {
+	group = 'verification'
+	description = 'Times the material simulation on the test box layouts.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.arcana.materials.sim.SimBench'
+}
+
+// `./gradlew build` runs `check`, so a failing simulation rule fails the build (locally and in CI).
+tasks.named('check') {
+	dependsOn 'simSelfTest'
+}
+
+// The self-test is a plain main (above), not JUnit, so the standard test task finds nothing to run.
+// Gradle 9 treats that as an error; allow it until the first JUnit test is added.
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
+}

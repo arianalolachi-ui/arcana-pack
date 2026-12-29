@@ -1,0 +1,48 @@
+# What Minecraft features are gone, and that the game rule brings them back.
+cmd gamemode survival
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:apprentice_staff
+cmd staff set 1 spark_bolt
+cmd setblock ~ ~1 ~2 minecraft:crafting_table
+cmd xp add @s 30
+wait 25
+look 0 0
+wait 5
+# No experience bar, no outline on the crafting table; a right click casts instead of opening it
+shot 01_no_experience_bar
+key use 4
+wait 2
+shot 02_right_click_on_a_crafting_table
+wait 30
+# A log in the inventory's grid makes nothing
+cmd clear @s
+cmd give @s minecraft:oak_log 4
+wait 10
+key inventory
+wait 10
+shot 03_inventory
+escape
+wait 5
+# Only what you can open has an outline (both blocks are white, to see it); a staff on the ground glows when aimed at
+look 20 10
+cmd setblock ~ ~1 ~2 minecraft:air
+cmd setblock ~-1 ~1 ~2 minecraft:white_concrete
+wait 10
+shot 04_concrete_no_outline
+cmd setblock ~-1 ~1 ~2 minecraft:white_shulker_box
+wait 10
+shot 05_shulker_box_outline
+cmd setblock ~-1 ~1 ~2 minecraft:air
+look 0 0
+cmd summon minecraft:item ~ ~1.2 ~2 {Item:{id:"arcana_staves:adept_staff"},NoGravity:1b,PickupDelay:32767,Motion:[0.0,0.0,0.0]}
+wait 15
+shot 06_staff_glow
+cmd kill @e[type=minecraft:item]
+# All of it back
+cmd gamerule arcana_staves:minecraft_features true
+cmd setblock ~ ~1 ~2 minecraft:crafting_table
+wait 10
+shot 07_rule_on_experience_bar
+key use
+wait 10
+shot 08_rule_on_crafting_table

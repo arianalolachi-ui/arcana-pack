@@ -9,7 +9,8 @@
     "HandsItemUsedMixin",
     "HumanoidModelMixin",
     "MinecraftGlowMixin",
-    "MinecraftStaffControlsMixin"
+    "MinecraftStaffControlsMixin",
+    "NoExperienceBarMixin"
   ],
   "injectors": {
     "defaultRequire": 1

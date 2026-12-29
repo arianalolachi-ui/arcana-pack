@@ -135,6 +135,8 @@ public final class StaffHud {
             g.fill(x, y, x + ICON, y + ICON, SPENT);
         }
         String left = Integer.toString(uses);
+        // Dark behind the digits: the tile of a spell that has just fired is as bright as they are.
+        g.fill(x + ICON - (font.width(left) + 1) / 2 - 1, y + ICON - 5, x + ICON, y + ICON, SPENT);
         g.pose().pushMatrix();
         g.pose().translate(x + ICON - font.width(left) * 0.5f, y + ICON - 4.0f);
         g.pose().scale(0.5f, 0.5f);

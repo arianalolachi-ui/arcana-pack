@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockExperienceMixin",
+    "MinecraftAdvancementsMixin",
+    "MinecraftBlocksMixin",
+    "MinecraftRecipesMixin",
     "PlayerLevitationMixin"
   ],
   "injectors": {

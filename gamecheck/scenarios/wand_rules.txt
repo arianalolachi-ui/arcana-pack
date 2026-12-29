@@ -1,0 +1,52 @@
+# Stats of one staff, shuffle, always-cast spells and limited uses: in the staff screen, the HUD and when firing.
+cmd gamemode survival
+cmd clear @s
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:adept_staff
+cmd staff clear
+cmd staff set 1 bomb
+cmd staff set 2 spark_bolt
+cmd staff set 3 fire_bolt
+cmd staff set 4 bomb
+wait 25
+shot 01_hud_full_uses
+look 0 -25
+key use 2
+wait 5
+shot 02_bomb_thrown
+wait 60
+cmd staff stat cast_delay 0
+cmd staff stat recharge 0
+cmd staff stat mana_charge 1000
+key use 240
+wait 10
+shot 03_hud_bombs_spent
+key open_staff
+wait 10
+cursor 610 290
+wait 5
+shot 04_screen_spent
+escape
+cmd staff refill
+cmd staff stat capacity 26
+cmd staff stat shuffle 1
+cmd staff stat spells_per_cast 2
+cmd staff stat spread 12
+cmd staff set 20 arcane_orb
+cmd staff always spark_bolt
+cmd staff always damage_plus
+wait 60
+shot 05_hud_big_shuffle
+key open_staff
+wait 10
+shot 06_screen_big_shuffle_always
+escape
+look 0 0
+key use 2
+wait 2
+shot 07_shuffle_and_always_shot
+cmd staff clear
+wait 40
+key use 2
+wait 2
+shot 08_only_always_cast

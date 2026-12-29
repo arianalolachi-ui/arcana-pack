@@ -384,16 +384,19 @@ public final class StaffScreen extends Screen {
         stat(g, x, y += 11, "Spells/cast", Integer.toString(st.spellsPerCast()));
         stat(g, x, y += 11, "Shuffle", st.shuffle() ? "Yes" : "No");
 
-        g.text(font, "Spell row (casts left to right)", rowX, rowY - 12, GREY);
+        g.text(font, st.shuffle() ? "Spell row (casts in random order)" : "Spell row (casts left to right)", rowX, rowY - 12, GREY);
         int next = nextSlot();
         for (int i = 0; i < slots.size(); i++) {
             int sx = rowX + (i % rowCols) * PITCH;
             int sy = rowY + (i / rowCols) * PITCH;
             g.fill(sx, sy, sx + S, sy + S, SLOT_BG);
-            g.outline(sx, sy, S, S, i == next && held == null ? GOLD : SLOT_EDGE);
+            g.outline(sx, sy, S, S, SLOT_EDGE);
             SpellDef def = Spells.get(slots.get(i).id());
             if (def != null) {
                 tile(g, def, slots.get(i).uses(), sx, sy);
+            }
+            if (i == next && held == null) {
+                g.outline(sx, sy, S, S, GOLD); // over the spell's own border
             }
         }
 

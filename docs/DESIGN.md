@@ -127,6 +127,9 @@ Recipes are decided later; higher tiers need rarer materials.
 | double_spell | multicast | 2 | +2 delay, draws 2 |
 | triple_spell | multicast | 5 | +4 delay, draws 3 |
 
+The later spells are in `engine/Spells.java` only, each with its numbers and a line of text; section 10 says where they
+come from and what is still missing.
+
 Later kinds already in the engine's enum: area effects, utility, summoning.
 
 ## 3a. Engine and Minecraft glue
@@ -279,6 +282,59 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
   ticks per second with two players. If it holds, the rest of the plan stands.
 - Terrain should be generated as a 2.5D-friendly world (wide caves, limited depth) so the "side-on" Noita
   layout stays readable in 3D.
+
+### Materials prototype: measurement (M5)
+
+**Proposal: go** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5), with the limits as they are: 2 ms and
+4,096 block writes per tick, radius 48, rooms about 16 deep. The rule for "go" is a server tick under 25 ms with two
+players; the biggest box costs about 1 ms on average and never reached 3 ms, with one player. What two players and a
+normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
+work for clients and only makes the biggest spills slower.
+
+In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials`, whole pack loaded, one
+player, two runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
+
+| Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
+|---|---|---|---|---|---|---|---|
+| layers 24, run 1 | 5 | 0.82 / 1.17 / 1.99 | 0.12 / 0.42 / 0.50 | 0.07 / 0.19 / 0.87 | 381 / 2784 | 1.5 / 4 | 100% |
+| layers 24, run 2 | 4 | 1.07 / 1.87 / 2.76 | 0.16 / 0.48 / 0.72 | 0.09 / 0.25 / 1.59 | 420 / 2747 | 1.6 / 8 | 100% |
+| layers 48, run 1 | 9 | 0.92 / 1.79 / 2.53 | 0.31 / 1.05 / 1.62 | 0.07 / 0.17 / 0.27 | 1363 / 4112 | 5.1 / 20 | 93% |
+| layers 48, run 2 | 8 | 1.08 / 2.10 / 2.56 | 0.36 / 1.16 / 1.44 | 0.08 / 0.19 / 0.47 | 1526 / 4117 | 5.7 / 20 | 92% |
+| layers 64, run 1 | 14 | 0.94 / 1.84 / 2.56 | 0.39 / 1.18 / 1.97 | 0.07 / 0.16 / 0.21 | 2045 / 4124 | 7.5 / 23 | 75% |
+| layers 64, run 2 | 13 | 1.05 / 1.90 / 2.87 | 0.44 / 1.26 / 2.04 | 0.08 / 0.17 / 0.33 | 2157 / 4124 | 8.0 / 24 | 74% |
+
+The frame rate is left out: the scripted client runs its ticks in step with the test, so its number means nothing.
+
+Server side only, measured 2026-12-27 on the dev PC with the headless load check (`-Parcana.measure`): one fake player,
+nothing else going on, default limits (2 ms and 4,096 block writes per tick), rooms 16 deep. "Speed" is how much of full
+speed the materials kept; the limits slow them down, not the server.
+
+| Box | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Speed |
+|---|---|---|---|---|
+| layers 24 | 0.23 / 0.67 / 4.50 | 0.09 / 0.36 / 0.57 | 357 / 2801 | 100% |
+| layers 48 | 0.34 / 1.13 / 1.49 | 0.06 / 0.19 / 0.89 | 1496 / 4119 | 92% |
+| layers 64 | 0.40 / 1.24 / 2.01 | 0.06 / 0.16 / 0.29 | 2071 / 4127 | 75% |
+| water 64 | 0.41 / 1.27 / 2.44 | 0.02 / 0.05 / 0.67 | 454 / 4114 | 99% |
+| fire 64 | 0.18 / 1.26 / 1.97 | 0.03 / 0.14 / 0.94 | 664 / 4106 | 98% |
+| lava 64 | 0.43 / 1.44 / 2.01 | 0.03 / 0.09 / 0.45 | 529 / 4106 | 99% |
+| layers 64 cube | 0.63 / 2.00 / 2.45 | 0.12 / 0.18 / 4.51 | 3846 / 4127 | 16% |
+
+So the write cap, not the simulation, is what slows big scenes. Full cubes gave single slow ticks (up to 134 ms) in one
+run out of two; in the second run the only slow tick inside a run was a garbage collection pause (13 ms).
+
+**Still not answered:** what thousands of changed blocks per tick do to a client's frame rate in normal play, and what two
+real players cost.
+
+How to measure that by hand (new Creative superflat world, windowed, same render distance every time):
+
+1. `/arcana testbox 24`, then 48 and 64; stay close, keep looking at the box, wait for the result row.
+2. The same at 48 with `sand`, `water`, `fire` and `lava`, and `/arcana testbox 64 layers cube` as the stress test.
+3. If the frame rate drops, repeat the worst one with `/arcana sim writes 2048`; if it doesn't, with `8192`.
+4. All of step 1 again with a second player in the world, standing next to you.
+5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
+
+Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
+don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
 
 ## 8. Shaders
 
@@ -491,6 +547,26 @@ place. This is what the engine and item now do (section 3).
     still needs an in-game test.
   - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
     in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- **Modifiers and multicasts: the list (2026-12-28, `gun_actions.lua` and `scripts/projectiles/`; numbers and names are
+  ours).** Noita has 160 modifiers and 14 multicasts; many of the rest of the row spells below are typed "other".
+  - *Batch 1, done:* eight at once, the whole rest of the row (30 uses), a wide scatter of four; six formations; wild
+    spread, shorter recharge, longer, shorter and almost no lifetime, gravity down and up, slowing down, light and fast,
+    knockback, recoil, more damage that can hit its caster, no damage, no bounce, no blast, a small dense blast.
+    Formations: Noita sets the angle after drawing, so the outer of two decides; how the engine spreads the shots over
+    the angle is inferred from the spells' names and icons. Its shapes lie in the 2D plane; ours lie level, to your left
+    and right (`cast/Aim`).
+  - *Next, paths and homing:* weaving, jittering, back and forth, wall-avoiding, hovering, turning down or up, level,
+    locked to eighths, circling, spiralling, blinking through walls, orbiting the caster; homing kinds: away from foes,
+    short but strong, aim once at launch, speeding up, back to the caster, along your aim; trigger on expiry.
+  - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
+    copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
+    projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
+    damage.
+  - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
+    copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
+  - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
+    freeze, charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
+  - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
   - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
@@ -527,4 +603,39 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
 | Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
 | Only jumping, and falling to your death | Hold jump to levitate (section 3c); no fall damage (section 3b) | `rules/Levitation`, `rules/Flight`, `client/FlightHud` |
+| Crafting, smelting, brewing, enchanting, repairing | Minecraft's recipes match nothing, and right-clicking a workbench, furnace, anvil, enchanting table, brewing stand or beacon does nothing, so the staff in your hand casts instead. Recipes and blocks of our own mods work | `rules/MinecraftFeatures`, block tag `arcana_staves:minecraft_only`, `mixin/MinecraftRecipesMixin`, `mixin/MinecraftBlocksMixin` |
+| Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
+| Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
+| Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
+
+The last four rows before that one have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
+
+### What Minecraft still has: "Is this in Noita?"
+
+Gone through on 2026-12-28, against the game files. **Nothing here has been changed.** The first table needs a decision
+from you or belongs to a mod that isn't built yet; the second is in Noita as well and stays.
+
+| Still in survival | Is this in Noita? | Suggestion |
+|---|---|---|
+| Recipes for staff tiers (planned: section 3, section 6, `PHASE1_PLAN`) | No. Wands are found, bought or carried by enemies, never made | Drop the plan. Until staffs can be found, they come from `/give` and the test menu |
+| Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
+| Placing blocks | No. Only some spells put material into the world | Take it out in survival once `world` exists; until then it is handy for testing |
+| Mining with tools, and tools, swords, bows, shields and armour from chests | No. Wands are the only weapons and tools, and there is no armour | Take them out, so that only staffs dig and fight. Chests then need loot of ours |
+| 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
+| The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
+| Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
+| Fishing, farming, bone meal, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
+| Gliding with elytra | No | Take it out with the other gear |
+| Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
+| Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
+| Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |
+| Statistics page | Yes, but about runs, kills, spells and perks | Later, as a page of our own |
+
+| Still in survival | Is this in Noita? |
+|---|---|
+| Rain, thunder, day and night | Yes: rain, fog, wind and lightning on the surface, and a day that passes |
+| Eating, without hunger | Yes: you can eat and drink materials, and eating too much hurts. Food still does what Minecraft says; its own rules come with `materials` |
+| Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
+| Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
+| TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
