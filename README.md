@@ -118,7 +118,8 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
-perks (free until gold is in the game). Your perks show at the top left. If you swapped the staff's mouse buttons so
+perks (free until gold is in the game). Your perks show at the top left, and what you just got is spelled out for a few
+seconds. All 41 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -175,11 +176,11 @@ staff's own blast included; three staff hits in one tick all count, on a player 
 protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
 `/kill`; and the game rule that switches it all off and on.
 
-On 2026-12-27 the **perks mod** (`docs/PERKS.md`, step 1) was checked without a game window: `./gradlew build` passes, the
-perk rules self-test has 47 checks and the staff engine 151, 0 failures. `:perks:runLoadCheck` runs 11 in-world tests:
-taking a perk and the others vanishing, two players picking from one altar, Lucky Altars, rerolls, breaking an altar,
-Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
-coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
+The **perks mod** (41 perks on 2026-12-28, `docs/PERKS.md`) has 77 self-test checks (`:perks:perkSelfTest`) and 29
+in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
+Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
+all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
+Far Grasp with an item and with a bomb.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -194,6 +195,8 @@ after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a seco
 landing; the bar draining, empty and full again; sparks at the feet; no bar in Creative. The server's count has 6
 in-world tests (`:staves:runLoadCheck`). Not tried yet: two players on one server, and a slow connection.
 
+**Perks, seen in the running game on 2026-12-28** (scenarios `perks_altar`, `perks_body` and `perks_staves_flight`): being written.
+
 Still unverified (needs a game run):
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
@@ -205,9 +208,9 @@ Still unverified (needs a game run):
   both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
   (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
   the kick feels is untuned.
-- Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
-  perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
-  shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
+- How perks feel to play, and with two people on one server: all their numbers are first guesses. Not seen in flight in
+  the real client: Seeking, Returning and Forceful Spells, Ricochet, Swift Spells, Echoing Spells. Battle Lift, the
+  strength of Heavy Boots and what Stinging Wake does to an enemy have only been tested headless, on a stand-in enemy.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,

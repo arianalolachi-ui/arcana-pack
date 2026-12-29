@@ -445,6 +445,15 @@ place. This is what the engine and item now do (section 3).
   still needs a test in Noita: **`docs/PERKS.md`**. In short: one shuffled list per run, read from the front by altars
   and from the back by rerolls; three to choose from, the rest vanish; perks that change shots run once per projectile
   played, on values the whole shot shares.
+- [x] **Staff, flight and kick perks** (2026-12-28, `perk_list.lua` and the scripts it names in `data/scripts/perks/`;
+  confirmed from the scripts unless noted). The high-mana and always-cast perks change only the wand in hand, and do
+  nothing if you hold none; the faster-wands and extra-slots perks change every wand you carry. All four are permanent.
+  An always-cast perk picks from six good modifiers half of the time, otherwise nearly always some modifier. The
+  no-shuffle and unlimited-spells perks belong to the world, not the player. Strong Levitation doubles the flight time
+  with every copy. Rage-fueled Levitation counts any death of an enemy that has been near you, whoever killed it.
+  Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
+  puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
+  what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
 - [ ] Shop rules.
 
 ## 10. Known gaps (Phase 1)

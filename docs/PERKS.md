@@ -10,16 +10,22 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-| Step | What | State |
-|---|---|---|
-| 1 | Offer list, stacking, rerolls, a test altar, 16 perks | built and tested in a headless world; not yet looked at in the game |
-| 2 | 8 more perks that `staves` can carry (per-staff stats, always-cast, beam, radars) | not started |
-| 3 | Perks that need health and enemies (35) | waits for the bestiary |
-| 4 | Perks that need materials (19) | waits for `materials` |
-| 5 | Perks that need gold, levitation, the kick, rest rooms or shops (27, with B) | waits for their owners |
+**Where it stands (2026-12-28):** 41 of the 106 are in the `perks` mod. The other 65 wait for something the pack doesn't
+have yet:
 
-**Open questions:** who builds gold (rerolls are free until then) and levitation; what All-Seeing Eye should do in a
-game without fog of war; what happens to perks when a player dies (kept for now).
+| Perks | Wait for | Where |
+|---|---|---|
+| 41 | nothing: in the mod | table A |
+| 3 | recoil, bombs as items, staves found in the world | table B |
+| 28 | enemies, or a way to reach enemy shots | table C |
+| 18 | materials | table D |
+| 7 | gold (6) and one throwable stone | table E |
+| 9 | the descent world, rest rooms, shops | table F |
+
+**Next:** the enemy shots are in the game (`bestiary`, `combat/Shots`), so the perks that push, slow, eat or return them
+can start as soon as Noita Enemies offers a hook for it. Rerolls stay free until gold is in.
+
+**Open questions:** what happens to perks when a player dies (kept for now).
 
 ## How a run hands out perks (scripts)
 
@@ -85,13 +91,32 @@ spells, no shuffle.
 
 ## Needs a test in Noita (engine)
 
-How two copies combine for Faster Movement, Strong Levitation, Glass Cannon, Living on the Edge and Stainless Armour;
+How two copies combine for Faster Movement, Glass Cannon, Living on the Edge and Stainless Armour (Strong Levitation
+doubles each time: the kill script of Rage-fueled Levitation spells it out);
 the base critical multiplier; how strong the homing perk is; whether fire immunity covers lava (we assume not: lava
 hurts as a material, not as fire); how Invisibility ends and returns.
 
+## Our choices
+
+Where Noita's way doesn't carry over as it is, or its scripts leave something open (2026-12-28):
+
+- **Health numbers** are the pack's points: 100 without perks (docs/DESIGN.md section 3b).
+- **Second Wind** wakes you where you fell. `/kill` and falling out of the world are not cheated, by Last Thread neither.
+- **Copies of Brittle Fury and Desperate Power multiply** (5x, then 25x). A guess: Noita's compiled part decides it.
+- **Short Fuse** never goes off by your own doing, so a bomb of yours can't chain with it.
+- **Deep Well and Constant Spell** work on the staff in your hand, and are wasted on an empty one, as in Noita. Spells
+  that no longer fit are gone: there are no loose spells in the game yet that could drop.
+- **Orderly Staves and Endless Spells** change the whole world in Noita, so they hold for both players and one of each is
+  enough.
+- **Hasty Flight** makes you heavier, so your jump is made stronger to match: it still has to clear a block.
+- **Stinging Wake:** more copies make the sparks hurt more. Noita leaves more sparks, which would cost more every tick.
+- **Far Grasp** takes over the kick altogether, so it no longer shoves creatures. It holds items, lit TNT, falling blocks,
+  boats, carts and the bombs of staves; enemy bombs need a hook in `bestiary`. What you throw does no damage by itself,
+  like what you kick.
+
 ## All 106 perks
 
-### A1. Step 1: in the `perks` mod (16)
+### A. In the `perks` mod (41)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -111,44 +136,48 @@ hurts as a material, not as fire); how Invisibility ends and returns.
 | **Wider Choice** | Extra Perk (`EXTRA_PERK`) | +1 perk at later altars, 5 copies for the whole run | yes, max 5 |
 | **Lucky Altars** | Perk Lottery (`PERKS_LOTTERY`) | halves the chance that the others vanish, 6 copies for the whole run | yes, max 6, rare |
 | **Blind Bargain** | Gamble (`GAMBLE`) | the next two perks of the run's list | yes, one-off |
+| **Stout Heart** | Extra Health (`EXTRA_HP`) | +half of the maximum you have at that moment | yes, up to 3 listed, one-off |
+| **Last Thread** | Saving Grace (`SAVING_GRACE`) | a killing blow leaves you at 1 health if you had more | no |
+| **Second Wind** | Extra Life (`RESPAWN`) | you get up again where you fell, with 100 health; the icon stays, darkened | yes, rare, one-off |
+| **Brittle Fury** | Glass Cannon (`GLASS_CANNON`) | 5x damage, wider blasts, never more than 50 health | yes, max 2, rare |
+| **Desperate Power** | Living on the Edge (`LOW_HP_DAMAGE_BOOST`) | 3x damage below 25 health or a quarter of your maximum | yes, rare |
+| **Startled Blink** | Teleportitis (`TELEPORTITIS`) | 20% less damage; a hit moves you 8 to 24 blocks away, at most twice a second | no |
+| **Short Fuse** | Revenge Explosion (`REVENGE_EXPLOSION`) | hurt by anything but yourself, you blow up (4 blocks) and take nothing from it; 25% less explosion damage per copy | yes, rare |
+| **Deep Breath** | Breathless (`BREATH_UNDERWATER`) | no drowning, water hardly slows you. Our own liquids follow with the materials | yes, rare |
+| **Owl Eyes** | All-Seeing Eye (`REMOVE_FOG_OF_WAR`) | you see in the dark. Minecraft has no fog of war to lift | no |
+| **Staff Sense** | Wand Radar (`WAND_RADAR`) | blue marks around the crosshair point to staves within 55 blocks | no |
+| **Item Sense** | Item Radar (`ITEM_RADAR`) | yellow marks point to other items within 44 blocks | no |
+| **Copycat Spirit** | Angry ghost (`ANGRY_GHOST`) | a spirit beside you repeats a spell of your last shot, plain and for free, whenever you cast. Enemy shots it saw come later | yes |
+| **Searing Ray** | Personal Plasma Beam (`PERSONAL_LASER`) | a ray of 6 blocks out of the staff: 6 damage every 4 ticks, cuts blocks up to deepslate one at a time; +3 ticks cast delay | yes, max 5, rare |
+| **Deep Well** | High Mana, Low Capacity (`EXTRA_MANA`) | staff in hand: +100 to 500 mana, 2 to 3.5x mana charge (at most +250), half the slots | yes, one-off |
+| **Brisk Staves** | Faster Wands (`FASTER_WANDS`) | carried staves: cast delay and recharge -20% and 1 or 2 ticks more, +25 mana a second | yes, one-off |
+| **Roomy Staves** | Extra Wand Capacity (`EXTRA_SLOTS`) | carried staves: 1 to 3 more slots, up to 26 | yes, one-off |
+| **Constant Spell** | Always Cast (`ALWAYS_CAST`) | staff in hand: one more always-cast spell, up to 4. Half the time one of five good modifiers, else mostly any modifier | yes, one-off |
+| **Orderly Staves** | No More Shuffle (`NO_MORE_SHUFFLE`) | every staff anyone in the run carries stops shuffling, for good | no |
+| **Endless Spells** | Unlimited Spells (`UNLIMITED_SPELLS`) | limited spells don't run out, for everyone, except those marked as always limited | no |
+| **Long Flight** | Strong Levitation (`HOVER_BOOST`) | twice the flight time per copy: 3, 6, 12 seconds | yes |
+| **Hasty Flight** | Faster Levitation (`FASTER_LEVITATION`) | 1.6x rising speed and 1.4x gravity per copy (gravity at most 1.7x) | yes |
+| **Stinging Wake** | Levitation Trail (`LEVITATION_TRAIL`) | flying leaves a spark every 3 ticks that hangs for 4 seconds and does 4 damage per copy to the first creature in it | yes, rare |
+| **Battle Lift** | Rage-fueled Levitation (`ANGRY_LEVITATION`) | an enemy that dies within 27 blocks gives a second of flight back, whoever killed it | no |
+| **Heavy Boots** | Never Skip Leg Day (`STRONG_KICK`) | +15 kick damage and 1.7x shove per copy. Cracking ice waits for the materials | yes |
+| **Far Grasp** | Telekinetic Kick (`TELEKINESIS`) | the kick picks up the loose thing you look at, up to 12 blocks away, and holds it; the next kick throws it. Heavy Boots throw harder | no |
 
-### A2. Step 2: can be built on `staves` (8)
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| High Mana, Low Capacity (`EXTRA_MANA`) | held staff: far more mana and charge speed, half the slots; spells that no longer fit drop out | yes, one-off | needs stats stored per staff, not per tier |
-| Faster Wands (`FASTER_WANDS`) | carried staves: shorter cast delay and recharge, more mana charge | yes, one-off | per-staff stats |
-| Extra Wand Capacity (`EXTRA_SLOTS`) | carried staves: 1 to 3 more slots, cap 25 | yes, one-off | per-staff stats, and a staff screen that fits 25 |
-| Always Cast (`ALWAYS_CAST`) | held staff gets a random spell that fires with every shot, up to 4 | yes, one-off | needs always-cast in the engine |
-| Personal Plasma Beam (`PERSONAL_LASER`) | constant short beam from the staff that hurts and digs; slower firing | yes, max 5, rare | new beam code with a dig budget |
-| Angry ghost (`ANGRY_GHOST`) | a ghost follows you and, when you fire, fires the last projectile it saw nearby | yes | new companion, no enemies needed |
-| Wand Radar (`WAND_RADAR`) | shows the direction of staves lying nearby | no | HUD markers |
-| Item Radar (`ITEM_RADAR`) | shows the direction of items lying nearby | no | HUD markers |
-
-### B. Needs a staff feature that doesn't exist yet (5)
+### B. Needs a staff feature that doesn't exist yet (3)
 
 Owner: Staves / the two spell chats.
 
 | Noita perk | What it does | Stacks | Needs / notes |
 |---|---|---|---|
 | Low Recoil (`LOW_RECOIL`) | much less recoil, slightly slower shots | no | firing recoil on the player |
-| No More Shuffle (`NO_MORE_SHUFFLE`) | carried and future staves stop shuffling | no | shuffle staves |
-| Unlimited Spells (`UNLIMITED_SPELLS`) | most limited-use spells become unlimited | no | spells with limited uses |
 | Bombs Materialized (`ABILITY_ACTIONS_MATERIALIZED`) | bomb spells can be carried and thrown as items | no | limited-use bomb spells and an item slot for them |
 | Wand Experimenter (`WAND_EXPERIMENTER`) | the first 7 shots of a found staff you haven't edited heal you | yes, rare | staves found in the world, an edit counter, player health |
 
-### C. Needs player health and enemies (35)
+### C. Needs enemies (28)
 
 Owner of the base: Noita Enemies.
 
 | Noita perk | What it does | Stacks | Needs / notes |
 |---|---|---|---|
-| Extra Health (`EXTRA_HP`) | 50% more max health | yes, one-off | health |
-| Saving Grace (`SAVING_GRACE`) | a killing blow leaves you at 1 health if you had more | no | health |
-| Extra Life (`RESPAWN`) | an extra life with 100 health, used up on death | yes, rare, one-off | health |
-| Glass Cannon (`GLASS_CANNON`) | 5x damage, max health fixed at 50 | yes, max 2, rare | health (the damage half works now) |
-| Living on the Edge (`LOW_HP_DAMAGE_BOOST`) | 3x damage while nearly dead | yes, rare | health |
-| Teleportitis (`TELEPORTITIS`) | 20% less damage; every hit teleports you | no | health, damage |
 | Melee Immunity (`PROTECTION_MELEE`) | no close-range damage | no | enemy attacks |
 | Invisibility (`INVISIBILITY`) | enemies can't see you until you act, get hit or get stained | no | enemy sight |
 | Enemy Radar (`RADAR_ENEMY`) | shows the direction of nearby enemies | no | enemies; same HUD as the other radars |
@@ -164,7 +193,6 @@ Owner of the base: Noita Enemies.
 | Phasing (`ORBIT`) | a shot right next to you has a 1 in 2 chance each tick to jump to your other side; you take a third more projectile and explosion damage | yes | enemy shots |
 | Hungry Ghost (`HUNGRY_GHOST`) | a ghost that eats an enemy shot every few seconds and boosts your damage | yes, max 5 | enemy shots |
 | Teleportitis Dodge (`TELEPORTITIS_DODGE`) | short sideways teleport when an enemy shot is close, then a cooldown | no | enemy shots |
-| Revenge Explosion (`REVENGE_EXPLOSION`) | explosion when you're hurt; 25% less explosion damage | yes, rare | damage with a source |
 | Revenge Tentacle (`REVENGE_TENTACLE`) | a tentacle strikes whoever hurt you; 25% less projectile damage | yes, rare | damage with a source |
 | Revenge bullets (`REVENGE_BULLET`) | sends the shot that hit you back at double damage; 20% less projectile and explosion damage | yes, rare | enemy shots |
 | Revenge Rats (`REVENGE_RATS`) | being hurt may spawn friendly rats | no | a rat ally |
@@ -179,13 +207,12 @@ Owner of the base: Noita Enemies.
 | Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | yes, rare | worms |
 | Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee; worms and spiders stop digging tunnels | no | worms |
 
-### D. Needs materials (19)
+### D. Needs materials (18)
 
 Owner of the base: Noita Material Physics.
 
 | Noita perk | What it does | Stacks | Needs / notes |
 |---|---|---|---|
-| Breathless (`BREATH_UNDERWATER`) | no drowning, easy movement in liquids | yes, rare | our liquids (a vanilla-water version would work now) |
 | Repelling Cape (`REPELLING_CAPE`) | stains wear off faster | yes, max 8, rare | stains |
 | Stainless Armour (`STAINLESS_ARMOUR`) | half damage while unstained | yes, rare | stains, health |
 | More Blood (`GLOBAL_GORE`) | 5x blood | yes | blood as a material, enemies |
@@ -205,18 +232,12 @@ Owner of the base: Noita Material Physics.
 | Fungal Colony (`MOLD`) | slime near you turns into friendly fungus; comes with a flask of it | no | slime, fungus ally |
 | Kills to mana (`MANA_FROM_KILLS`) | enemies dying nearby make you give off a liquid that speeds up mana | no | that liquid, enemies |
 
-### E. Needs a basic Noita mechanic Arcana doesn't have (13)
+### E. Needs gold, or things to kick (7)
 
-Levitation and gold have no owner yet. The kick is with Removing Minecraft Features.
+Owner of the gold: Noita Enemies.
 
 | Noita perk | What it does | Stacks | Needs / notes |
 |---|---|---|---|
-| Strong Levitation (`HOVER_BOOST`) | fly twice as long | yes | levitation |
-| Faster Levitation (`FASTER_LEVITATION`) | fly faster, fall faster | yes | levitation |
-| Levitation Trail (`LEVITATION_TRAIL`) | flying leaves sparks that hurt | yes, rare | levitation, enemies |
-| Rage-fueled Levitation (`ANGRY_LEVITATION`) | kills refill some flight | no | levitation, enemies |
-| Never Skip Leg Day (`STRONG_KICK`) | harder kick, more push, cracks ice | yes | kick |
-| Telekinetic Kick (`TELEKINESIS`) | kick becomes grab-and-throw at a distance | no | kick, loose objects |
 | Summon beam stone (`MEGA_BEAM_STONE`) | gives a stone; kick it to call a huge beam from the sky | yes, one-off | kick, throwable items, bounded digging |
 | Greed (`EXTRA_MONEY`) | double gold per nugget, doubles again per copy | yes | gold |
 | Trick Greed (`EXTRA_MONEY_TRICK_KILL`) | the bonus for an indirect kill is twice as big (4x gold, normally 2x) | yes | gold, trick kills |
@@ -240,9 +261,3 @@ No owner yet (board card p03).
 | Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | heart pickups give more max health | yes, max 9, rare | heart pickups, health |
 | Moon Radar (`MOON_RADAR`) | points to the moon | no, never offered at altars | a moon area; found in one special room |
 | Spatial Awareness (`MAP`) | stand still to see where you are on the world map | no, never offered at altars | the world layout; dropped by one boss |
-
-### G. Doesn't fit as it is (1)
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| All-Seeing Eye (`REMOVE_FOG_OF_WAR`) | you see everything, explored or not | no | Minecraft has no fog of war. Proposal: see in the dark, no light needed |
