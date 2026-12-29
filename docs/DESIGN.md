@@ -311,7 +311,7 @@ players; the biggest box costs about 1 ms on average and never reached 3 ms, wit
 normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
 work for clients and only makes the biggest spills slower.
 
-In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials`, whole pack loaded, one
+In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials_boxes`, whole pack loaded, one
 player, two runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
 
 | Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
@@ -353,8 +353,47 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 4. All of step 1 again with a second player in the world, standing next to you.
 5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
 
-Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
-don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
+Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; nothing gives off
+light; blocks that aren't full cubes (slabs, plants) count as walls.
+
+### Materials and stains as built (2026-12-28, `materials/`)
+
+What Noita does is in section 9; this is ours. Fifteen materials, with the pairs that react in one table
+(`sim/Reaction`): each pair has a chance and what both sides become, as in Noita's material file.
+
+| Ours | In Noita | What it does here |
+|---|---|---|
+| Blood | blood | puts out fire, cools molten rock; stains |
+| Blight Sludge | toxic sludge | puts out fire; water slowly turns it into water; molten rock makes Blighted Rock and Blight Gas of it |
+| Acid | acid | eats full blocks of the world, sand, powder, rock and wet things, leaving Acid Fumes; not glass, containers, unbreakable blocks, oil or molten rock. A block of it eats a few blocks, then it's gone |
+| Acid Fumes | flammable gas | harmless, but burns |
+| Black Powder | gunpowder | always catches; goes off cell by cell, hurts and pushes who is within 2.5 blocks, cracks a little of the ground |
+| Ooze | slime | thick and slow; puts out fire and goes with it; water washes it away |
+
+**Touching materials** (`sim/Contact`, points a second for a body at least half in it; players have 100): acid 30, molten rock
+20 and it sets you alight, Blight Gas 6, Blighted Rock 5, sludge in your clothes 2.5. Damage types
+`arcana_materials:acid`, `molten_rock`, `blight`, `black_powder`; the last counts as an explosion.
+
+**Stains** (`sim/Stains`; `world/StainEffects` is what other mods use). Every creature has them, not only players. They
+count from 20% cover on, wash each other off, drop off in 15 s on the move and 45 s standing still, and fire dries them.
+
+| Stain | From | Effect |
+|---|---|---|
+| Soaked | water | can't burn |
+| Oily | oil | slides; once alight, burns until the oil is gone |
+| Bloodied | blood | can't burn; 5% more critical hits (**not connected yet**: `staves` has to add `BLOODIED_CRIT_CHANCE`) |
+| Oozy | ooze | can't burn; up to 35% slower on foot |
+| Blighted | sludge | can't burn; loses health |
+
+Whoever burns also lights the oil, powder or fumes they walk through. The icons are on the right (`client/StainHud`).
+`/arcana stain <stain> [percent]` and `/arcana stain clean` are for trying it.
+
+**For perks:** `StainEffects.of(creature).any()` (is anyone stained: Stainless Armour), attribute
+`arcana_materials:stain_drying` (Repelling Cape), damage type `arcana_materials:blight` (Toxic Immunity),
+`StainEffects.splash` and `clean`.
+
+**Not in yet:** creatures don't bleed blood, liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita
+has it besides sludge), liquid fill levels, and other mods' spells putting materials down.
 
 ### The descent as built (2026-12-28, `world/`)
 
@@ -445,6 +484,27 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   the deck runs out. The default extra per drawn spell is 0.
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
   cast, shuffle flag, spread. Our staves have the same set.
+
+- **Materials and reactions** (2026-12-28, `data/materials.xml`; confirmed from the file).
+  - A reaction is a pair (sometimes three) of materials or tags, a chance, and what each side becomes. By weight, heaviest
+    first: powders, molten rock, slime, blood, water, toxic sludge, acid, oil. Ours keeps that order.
+  - **Acid** eats everything tagged as corrodible: earth, rock, wood, metal, ice, water, blood, slime, powders. Not
+    glass, oil or molten rock. The eaten side becomes a flammable gas, and acid in the open turns into that gas by itself.
+  - **Toxic sludge** becomes water where it touches water. With molten rock it makes a toxic rock and a toxic gas.
+  - **Slime** and fire use each other up; water washes it away; molten rock turns it into a solid slime (ours: rock).
+  - **Blood** cools molten rock like water does. **Molten rock** melts sand and is used up doing so, half for half.
+  - **Gunpowder** comes in kinds: one mostly burns, others explode cell by cell. Ours is one powder that does a bit of both.
+  - A pixel there is a whole block here, so our chances per look are far lower. That is by eye, not from the file.
+- **What materials do to the player** (2026-12-28, `materials_that_damage` in `data/entities/player_base.xml`; confirmed). Per
+  touched pixel acid is the worst, molten rock next, toxic gas and toxic rock a fifth of acid. Toxic sludge itself is
+  not in the list: only the stain hurts. Fewer than four pixels do nothing.
+- **Stains** (2026-12-28, `status_list.lua`, `data/entities/misc/effect_*.xml`, the stain settings in `materials.xml`,
+  the in-game descriptions). Wet, bloody, slimy and toxic clothes stop fire; oil makes you slippery and burn better
+  (the list marks oil as stopping fire as well, its description says the opposite; ours follows the description);
+  blood adds 5 points of critical chance; slime slows; sludge drains health and is washed off by liquids. Sludge and
+  oil count from 20% cover on. Stains drop off by moving, and catching fire shakes water off.
+  **Decided in the compiled engine, so our numbers are guesses and need an in-game look:** how much slower slime makes
+  you, how slippery oil is, how fast sludge drains health, and how fast stains drop.
 
 **Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
 place. This is what the engine and item now do (section 3).
