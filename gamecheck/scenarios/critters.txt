@@ -1,0 +1,98 @@
+# The second five enemies: how each looks, then a fight with each in survival.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:blight_bloat ~-2.6 ~0.6 ~3 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:caustic_bloat ~-1.2 ~0.6 ~3 {NoAI:1b,Rotation:[160f,0f]}
+cmd summon arcana_bestiary:gnawer ~0 ~ ~2.6 {NoAI:1b,Rotation:[150f,0f]}
+cmd summon arcana_bestiary:duskwing ~1.3 ~0.8 ~3 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:cinderfly ~2.6 ~0.8 ~3 {NoAI:1b,Rotation:[210f,0f]}
+look 0 14
+wait 30
+shot 01_lineup
+cmd tp @s ~-1.9 ~ ~1
+look 0 14
+wait 10
+shot 02_bloats
+cmd tp @s ~2.5 ~ ~0
+look 0 22
+wait 10
+shot 03_gnawer_duskwing
+cmd tp @s ~1.6 ~ ~0.2
+look 0 18
+wait 10
+shot 04_cinderfly
+cmd time set midnight
+cmd tp @s ~-2.2 ~ ~-2.6
+look 0 8
+wait 20
+shot 05_in_the_dark
+cmd time set noon
+cmd bestiary clear
+wait 5
+
+cmd gamemode survival
+cmd bestiary spawn blight_bloat
+look 0 12
+wait 26
+shot 10_blight_spits
+wait 10
+shot 11_blob
+wait 30
+look 0 65
+wait 5
+shot 12_sludge_left
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 20
+wait 10
+cmd bestiary spawn caustic_bloat
+wait 30
+shot 20_acid
+wait 60
+shot 21_ground_eaten
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 20
+wait 10
+cmd bestiary spawn gnawer 4
+wait 22
+shot 30_gnawers_run
+wait 12
+look 0 40
+wait 9
+shot 31_gnawers_arrive
+wait 8
+shot 32_gnawers_bite
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 5
+wait 10
+cmd bestiary spawn duskwing 3
+wait 20
+shot 40_duskwings
+wait 14
+shot 41_swoop
+wait 4
+shot 42_swoop
+wait 5
+shot 43_bitten
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 12
+wait 10
+cmd bestiary spawn cinderfly 2
+wait 22
+shot 50_cinderflies
+wait 8
+shot 51_embers
+wait 24
+shot 52_burning
+cmd bestiary clear

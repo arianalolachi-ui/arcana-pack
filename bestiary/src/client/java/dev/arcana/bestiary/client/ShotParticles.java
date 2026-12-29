@@ -28,6 +28,8 @@ public final class ShotParticles {
     private static final int FULL_BRIGHT = 0xF000F0;
     /** A shot no packet mentions for this many ticks is gone, whatever happened to the last packet. */
     private static final int LOST_TICKS = 20;
+    private static final ParticleOptions SLUDGE_TRAIL = new DustParticleOptions(0x4FBF5A, 0.6f);
+    private static final ParticleOptions ACID_TRAIL = new DustParticleOptions(0xB8E03A, 0.6f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -83,6 +85,8 @@ public final class ShotParticles {
                 case BOMB -> 0.2f;
                 case PELLET -> 0.09f;
                 case FIREBALL -> 0.32f;
+                case SLUDGE, ACID -> 0.24f;
+                case EMBER -> 0.17f;
             };
         }
 
@@ -114,6 +118,9 @@ public final class ShotParticles {
                     along(from, target, 0.3, ParticleTypes.FLAME);
                     puff(ParticleTypes.SMOKE, from, 0.02);
                 }
+                case SLUDGE -> along(from, target, 0.3, SLUDGE_TRAIL);
+                case ACID -> along(from, target, 0.3, ACID_TRAIL);
+                case EMBER -> along(from, target, 0.3, ParticleTypes.SMALL_FLAME);
             }
         }
 

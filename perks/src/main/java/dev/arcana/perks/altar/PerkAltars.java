@@ -1,8 +1,10 @@
 package dev.arcana.perks.altar;
 
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkRun;
 import dev.arcana.perks.state.PerkManager;
+import dev.arcana.staves.cast.CastManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -82,6 +84,26 @@ public final class PerkAltars {
         }
     }
 
+    /** Rerolls for the price of the moment. Nothing happens, and nothing is paid, without perks to reroll or the gold. */
+    public static int buyReroll(ServerPlayer player, BlockPos stone) {
+        if (choice(player, stone) != null) {
+            int price = (int) Math.min(Integer.MAX_VALUE, PerkManager.run(player.level().getServer()).rerollPrice());
+            if (!Gold.spend(player, price)) {
+                CastManager.refuse(player, "A reroll costs " + price + " gold. You have " + Gold.get(player) + ".");
+                return 0;
+            }
+        }
+        return reroll(player, stone);
+    }
+
+    /** The nearest perk this player could still take, or null. */
+    private static PerkPickup choice(ServerPlayer player, BlockPos near) {
+        Vec3 from = Vec3.atCenterOf(near);
+        return player.level().getEntitiesOfClass(PerkPickup.class, new AABB(near).inflate(RANGE),
+                        p -> p.isAlive() && !p.isGoneFor(player)).stream()
+                .min(Comparator.comparingDouble(p -> p.altar().distToCenterSqr(from))).orElse(null);
+    }
+
     /**
      * Swaps the perks still lying at the altar nearest to {@code near} for others, in place. Only for a player who
      * still has a choice there: once their last perk is gone, that altar is finished for them (as in Noita, where the
@@ -91,17 +113,13 @@ public final class PerkAltars {
      */
     public static int reroll(ServerPlayer player, BlockPos near) {
         ServerLevel level = player.level();
-        Vec3 from = Vec3.atCenterOf(near);
-        PerkPickup nearest = level.getEntitiesOfClass(PerkPickup.class, new AABB(near).inflate(RANGE),
-                        p -> p.isAlive() && !p.isGoneFor(player)).stream()
-                .min(Comparator.comparingDouble(p -> p.altar().distToCenterSqr(from))).orElse(null);
+        PerkPickup nearest = choice(player, near);
         if (nearest == null) {
             player.sendOverlayMessage(Component.literal("There are no perks here to reroll."));
             return 0;
         }
         List<PerkPickup> row = perksAt(level, nearest.altar());
         PerkRun run = PerkManager.run(level.getServer());
-        long price = run.rerollPrice();
         List<Perk> fresh = run.reroll(row.size());
         PerkManager.changed(level.getServer());
         for (int i = 0; i < Math.min(row.size(), fresh.size()); i++) {
@@ -109,8 +127,7 @@ public final class PerkAltars {
             effect(level, row.get(i).position(), null);
         }
         level.playSound(null, near, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        player.sendOverlayMessage(Component.literal("Rerolled. Free for now; with gold in the game this would cost "
-                + price + "."));
+        player.sendOverlayMessage(Component.literal("Rerolled. The next one costs " + run.rerollPrice() + " gold."));
         return fresh.size();
     }
 

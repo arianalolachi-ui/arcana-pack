@@ -34,7 +34,10 @@ public enum Material {
     /** What acid leaves of the things it eats. Harmless, but it burns. */
     FUMES(Kind.GAS, 0, 4, 0, 90),
     /** Molten rock cooled by sludge. Poisonous to touch. */
-    TAINTED_ROCK(Kind.SOLID, 0, 1, 0, 0);
+    TAINTED_ROCK(Kind.SOLID, 0, 1, 0, 0),
+    /** What blasts and digging bolts leave of soft ground, and of stone. */
+    LOOSE_EARTH(Kind.POWDER, 40, 1, 0, 0),
+    RUBBLE(Kind.POWDER, 44, 1, 0, 0);
 
     public enum Kind { EMPTY, SOLID, POWDER, LIQUID, GAS, FIRE }
 

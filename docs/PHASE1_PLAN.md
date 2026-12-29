@@ -169,4 +169,4 @@ M5 needs only M1 (a working build), so it can run in parallel with M2–M4.
 ## Phase 2 preview (not in scope)
 
 Spell-arranging GUI and spell items you find or buy; first Descent dimension slice (biome stack, Holy Mountain
-rooms); materials module proper (if M5 says go); first enemies (reskinned vanilla mobs); recipes for staff tiers.
+rooms); materials module proper (if M5 says go); first enemies (reskinned vanilla mobs).

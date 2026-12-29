@@ -23,18 +23,26 @@ public final class EnemyTable {
                     new Row(42, EnemyType.SHAMBLER, 1, 1),
                     new Row(18, EnemyType.SKITTERLING, 2, 3),
                     new Row(18, EnemyType.SAPPER, 1, 1),
-                    new Row(10, EnemyType.SCATTERGUNNER, 1, 1)),
+                    new Row(10, EnemyType.SCATTERGUNNER, 1, 1),
+                    new Row(9, EnemyType.BLIGHT_BLOAT, 1, 1)),
             List.of(new Row(28, null, 0, 0),
                     new Row(14, EnemyType.SHAMBLER, 1, 2),
                     new Row(22, EnemyType.SKITTERLING, 2, 4),
                     new Row(18, EnemyType.SAPPER, 1, 1),
-                    new Row(18, EnemyType.SCATTERGUNNER, 1, 1)));
+                    new Row(18, EnemyType.SCATTERGUNNER, 1, 1),
+                    new Row(8, EnemyType.BLIGHT_BLOAT, 1, 1),
+                    new Row(14, EnemyType.GNAWER, 1, 4),
+                    new Row(14, EnemyType.DUSKWING, 2, 3),
+                    new Row(14, EnemyType.CINDERFLY, 1, 3)));
 
     private static final List<List<Row>> BIG = List.of(
             List.of(new Row(65, EnemyType.SCATTERGUNNER, 1, 2),
-                    new Row(35, EnemyType.CINDER_ADEPT, 1, 1)),
+                    new Row(35, EnemyType.CINDER_ADEPT, 1, 1),
+                    new Row(20, EnemyType.CAUSTIC_BLOAT, 1, 1)),
             List.of(new Row(45, EnemyType.SCATTERGUNNER, 2, 3),
-                    new Row(55, EnemyType.CINDER_ADEPT, 1, 1)));
+                    new Row(55, EnemyType.CINDER_ADEPT, 1, 1),
+                    new Row(25, EnemyType.CAUSTIC_BLOAT, 1, 2),
+                    new Row(20, EnemyType.CINDERFLY, 2, 4)));
 
     private EnemyTable() {
     }

@@ -401,6 +401,10 @@ final class Bolt {
         }
     }
 
+    boolean isNear(Level where, Vec3 at, double range) {
+        return where == level && pos.distanceToSqr(at) <= range * range;
+    }
+
     boolean castBy(Entity who) {
         return casterId.equals(who.getUUID());
     }

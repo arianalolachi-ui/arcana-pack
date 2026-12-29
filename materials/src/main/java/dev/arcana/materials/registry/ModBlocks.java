@@ -52,6 +52,8 @@ public final class ModBlocks {
         register("acid_fumes", Material.FUMES, fluid().mapColor(MapColor.COLOR_LIGHT_GREEN));
         register("blighted_rock", Material.TAINTED_ROCK,
                 base().strength(1.5F, 6.0F).sound(BlockSoundSets.STONE).mapColor(MapColor.TERRACOTTA_GREEN));
+        register("loose_earth", Material.LOOSE_EARTH, powder().mapColor(MapColor.DIRT));
+        register("rubble", Material.RUBBLE, powder().mapColor(MapColor.STONE));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }

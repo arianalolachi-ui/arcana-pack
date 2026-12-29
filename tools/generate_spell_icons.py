@@ -1561,6 +1561,292 @@ def homing_caster(img):
     curve(img, ((3, 12), (9, 13), (13, 9), (11, 4), (5, 3)), 0x6FE08A)
 
 
+def fork_mark(img, col=0x6FE08A):
+    """A road that splits: what every "if" has in common."""
+    line(img, 7, 14, 7, 9, rgb(col), 2)
+    line(img, 7, 9, 2, 4, rgb(col), 1)
+    line(img, 8, 9, 13, 4, rgb(0x6A7A8A), 1)
+
+
+def echo(img, x, y, col=0xC79BFF):
+    """A bright dot with two fading copies."""
+    disc(img, x + 5, y, 2.2, rgb(0x5A3A8C))
+    disc(img, x + 2, y, 2.2, rgb(0x8E4BD6))
+    disc(img, x - 1, y, 2.2, rgb(col))
+    put(img, [(x - 2, y - 1)], rgb(0xFFFFFF))
+
+
+@icon
+def if_foes(img):
+    fork_mark(img)
+    foe(img, 8, 3)
+
+
+@icon
+def if_projectiles(img):
+    fork_mark(img)
+    for x, y in ((6, 2), (9, 1), (8, 5)):
+        disc(img, x, y, 1.2, rgb(0xFFE070))
+
+
+@icon
+def if_wounded(img):
+    fork_mark(img)
+    disc(img, 6, 3, 1.6, rgb(0xE03A3A))
+    disc(img, 9, 3, 1.6, rgb(0xE03A3A))
+    put(img, [(6, 5), (7, 5), (8, 5), (9, 5), (7, 6), (8, 6)], rgb(0xE03A3A))
+
+
+@icon
+def if_other_time(img):
+    fork_mark(img)
+    disc(img, 6, 3, 1.6, rgb(0xFFFFFF))
+    disc(img, 10, 3, 1.6, rgb(0x5A6A7A))
+
+
+@icon
+def if_else(img):
+    line(img, 7, 14, 7, 9, rgb(0x6A7A8A), 2)
+    line(img, 7, 9, 2, 4, rgb(0x6A7A8A), 1)
+    line(img, 8, 9, 13, 4, rgb(0x6FE08A), 2)
+
+
+@icon
+def if_end(img):
+    line(img, 2, 12, 7, 7, rgb(0x6FE08A), 1)
+    line(img, 13, 12, 8, 7, rgb(0x6FE08A), 1)
+    line(img, 7, 7, 7, 2, rgb(0x6FE08A), 2)
+
+
+@icon
+def copy_first(img):
+    echo(img, 6, 6)
+    line(img, 2, 12, 2, 14, rgb(0xFFFFFF))
+    line(img, 4, 13, 13, 13, rgb(0x6A7A8A))
+
+
+@icon
+def copy_last(img):
+    echo(img, 6, 6)
+    line(img, 2, 13, 11, 13, rgb(0x6A7A8A))
+    line(img, 13, 12, 13, 14, rgb(0xFFFFFF))
+
+
+@icon
+def copy_next_two(img):
+    echo(img, 6, 4)
+    echo(img, 6, 11)
+
+
+@icon
+def copy_all(img):
+    for y in (3, 8, 13):
+        echo(img, 3, y)
+        disc(img, 13, y, 1.4, rgb(0xC79BFF))
+
+
+@icon
+def copy_modifiers(img):
+    echo(img, 6, 11, 0x7FA0FF)
+    line(img, 8, 1, 8, 7, rgb(0x7FA0FF), 2)
+    line(img, 5, 4, 12, 4, rgb(0x7FA0FF), 2)
+
+
+@icon
+def copy_projectiles(img):
+    echo(img, 6, 11, 0xFF9A50)
+    arrow_right(img, 4, 2, 13, rgb(0xFF9A50), 3)
+
+
+@icon
+def copy_borrowed(img):
+    line(img, 2, 14, 10, 6, rgb(0x8A6A3A), 2)
+    disc(img, 11, 4, 2.4, rgb(0xC79BFF))
+    put(img, [(3, 3), (3, 5), (5, 3), (5, 5), (4, 4)], rgb(0xFFFFFF))
+
+
+@icon
+def copy_shot(img):
+    curve(img, ring_points(7, 8, 5, 5, -50, 250), 0xC79BFF)
+    disc(img, 7, 8, 1.8, rgb(0xFFE070))
+
+
+def split(img, n):
+    for i in range(n):
+        y = round(8 + (i - (n - 1) / 2) * 11 / max(1, n - 1))
+        line(img, 5, 8, 12, y, rgb(0xC89A30))
+        disc(img, 13, y, 1.1, rgb(0xFFE070))
+    disc(img, 3, 8, 2.2, rgb(0xFFFFFF))
+
+
+@icon
+def split_2(img):
+    split(img, 2)
+
+
+@icon
+def split_3(img):
+    split(img, 3)
+
+
+@icon
+def split_4(img):
+    split(img, 4)
+
+
+@icon
+def split_10(img):
+    split(img, 7)
+
+
+@icon
+def refresh(img):
+    for x in (2, 7, 12):
+        for y in (12, 13):
+            line(img, x, y, x + 2, y, rgb(0xC79BFF))
+    line(img, 13, 9, 13, 4, rgb(0x6FE08A))
+    line(img, 13, 4, 3, 4, rgb(0x6FE08A))
+    arrow_down(img, 3, 4, 9, rgb(0xD8FFE0))
+
+
+def die(img, x, y, pips, col=0xFFFFFF):
+    """A die, 7 wide, with its top left corner at x, y: what every random spell has in common."""
+    for i in range(7):
+        line(img, x, y + i, x + 6, y + i, rgb(col))
+    put(img, [(x + 1 + 2 * px, y + 1 + 2 * py) for px, py in pips], rgb(0x2A2036))
+
+
+FIVE = ((0, 0), (2, 0), (1, 1), (0, 2), (2, 2))
+THREE = ((0, 0), (1, 1), (2, 2))
+
+
+@icon
+def random_spell(img):
+    die(img, 4, 4, FIVE)
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        put(img, [(x, y)], rgb(0xC79BFF))
+
+
+@icon
+def random_projectile(img):
+    die(img, 1, 5, FIVE)
+    arrow_right(img, 8, 9, 14, rgb(0xFF9A50), 3)
+
+
+@icon
+def random_modifier(img):
+    die(img, 1, 5, FIVE)
+    line(img, 12, 5, 12, 11, rgb(0x7FA0FF), 2)
+    line(img, 9, 8, 15, 8, rgb(0x7FA0FF), 2)
+
+
+@icon
+def copy_random(img):
+    die(img, 1, 1, THREE)
+    echo(img, 7, 12)
+
+
+@icon
+def copy_random_thrice(img):
+    die(img, 1, 1, THREE)
+    echo(img, 7, 12)
+    echo(img, 11, 7)
+    echo(img, 11, 3)
+
+
+@icon
+def copy_three_random(img):
+    die(img, 1, 1, THREE)
+    for x, y, col in ((11, 4, 0xC79BFF), (4, 12, 0x8FD8FF), (11, 12, 0xFFB050)):
+        disc(img, x, y, 2.2, rgb(col))
+
+
+def shots(img, angles, r=6):
+    """Projectiles leaving one point; 0 points right, where the caster aims."""
+    import math
+    for a in angles:
+        x, y = 7.5 + r * math.cos(math.radians(a)), 7.5 - r * math.sin(math.radians(a))
+        line(img, 7, 7, round(x), round(y), rgb(0xC89A30))
+        disc(img, round(x), round(y), 1.4, rgb(0xFFE070))
+    disc(img, 7, 7, 1.8, rgb(0xFF9A50))
+
+
+@icon
+def twin_back(img):
+    shots(img, (0, 180))
+
+
+@icon
+def twin_fork(img):
+    shots(img, (45, -45))
+
+
+@icon
+def triplet_cross(img):
+    shots(img, (0, 90, -90))
+
+
+@icon
+def triplet_fan(img):
+    shots(img, (0, 35, -35))
+
+
+@icon
+def quadruplet(img):
+    shots(img, (0, 90, 180, 270))
+
+
+@icon
+def quintuplet(img):
+    shots(img, range(0, 360, 72))
+
+
+@icon
+def sextuplet(img):
+    shots(img, range(0, 360, 60))
+
+
+def drop(img, x, y, col=0xE03A3A):
+    """A drop of blood, 5 wide."""
+    disc(img, x, y, 2.4, rgb(col))
+    put(img, [(x, y - 3), (x, y - 4)], rgb(col))
+    put(img, [(x - 1, y)], rgb(0xFFFFFF))
+
+
+@icon
+def random_damage(img):
+    die(img, 1, 7, THREE)
+    burst(img, 11, 4, 3)
+
+
+@icon
+def mana_to_damage(img):
+    disc(img, 4, 11, 3.0, rgb(0x4A8AFF))
+    put(img, [(3, 10)], rgb(0xFFFFFF))
+    burst(img, 11, 4, 3)
+
+
+@icon
+def health_to_damage(img):
+    drop(img, 4, 11)
+    burst(img, 11, 4, 3)
+
+
+@icon
+def gold_to_damage(img):
+    disc(img, 4, 11, 3.0, rgb(0xE0A020))
+    disc(img, 4, 11, 1.4, rgb(0xFFE88A))
+    burst(img, 11, 4, 3)
+
+
+@icon
+def health_to_mana(img):
+    drop(img, 4, 6)
+    line(img, 6, 9, 8, 10, rgb(0xFFFFFF))
+    disc(img, 11, 11, 3.0, rgb(0x4A8AFF))
+    put(img, [(10, 10)], rgb(0xFFFFFF))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")

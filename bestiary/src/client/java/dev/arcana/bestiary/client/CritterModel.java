@@ -1,0 +1,173 @@
+package dev.arcana.bestiary.client;
+
+import dev.arcana.bestiary.engine.Attack;
+import dev.arcana.bestiary.engine.EnemyType;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The enemies that don't stand on two legs: bloats, Gnawer, Duskwing and Cinderfly. All boxes are our own; their
+ * textures are laid out by tools/generate_bestiary_assets.py, which has the same ones.
+ */
+public final class CritterModel extends EntityModel<EnemyRenderState> {
+
+    private static final float DOWN = (float) Math.PI / 180.0f;
+    private static final int TENTACLES = 5;
+
+    private final ModelPart body;
+    /** Null for the bloats, who are all head. */
+    private final ModelPart head;
+    /** Whatever each has several of: tentacles, or legs. */
+    private final List<ModelPart> limbs = new ArrayList<>();
+    private final ModelPart rightWing;
+    private final ModelPart leftWing;
+
+    public CritterModel(ModelPart root) {
+        super(root);
+        body = root.getChild("body");
+        head = body.hasChild("head") ? body.getChild("head") : null;
+        for (int i = 0; body.hasChild("limb" + i); i++) {
+            limbs.add(body.getChild("limb" + i));
+        }
+        rightWing = body.hasChild("right_wing") ? body.getChild("right_wing") : null;
+        leftWing = body.hasChild("left_wing") ? body.getChild("left_wing") : null;
+    }
+
+    static LayerDefinition create(EnemyType kind) {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        switch (kind) {
+            case BLIGHT_BLOAT, CAUSTIC_BLOAT -> {
+                PartDefinition bell = root.addOrReplaceChild("body", box(0, 0, -5, -4, -5, 10, 8, 10)
+                        .texOffs(0, 18).addBox(-6, 2, -6, 12, 2, 12), PartPose.offset(0, 12, 0));
+                for (int i = 0; i < TENTACLES; i++) {
+                    double turn = i * Math.PI * 2 / TENTACLES + 0.3;
+                    bell.addOrReplaceChild("limb" + i, box(48, 0, -1, 0, -1, 2, 9, 2),
+                            PartPose.offset((float) Math.cos(turn) * 3.4f, 3.5f, (float) Math.sin(turn) * 3.4f));
+                }
+            }
+            case GNAWER -> {
+                PartDefinition body = root.addOrReplaceChild("body", box(0, 0, -2.5f, -3, -4, 5, 5, 9), PartPose.offset(0, 20, 0));
+                PartDefinition head = body.addOrReplaceChild("head", box(28, 0, -2, -2, -5, 4, 4, 5), PartPose.offset(0, -0.5f, -3.5f));
+                CubeListBuilder ear = box(46, 0, -1, -2, 0, 2, 2, 1);
+                head.addOrReplaceChild("right_ear", ear, PartPose.offsetAndRotation(-1.7f, -1.5f, -1.5f, 0, 0, -0.4f));
+                head.addOrReplaceChild("left_ear", ear, PartPose.offsetAndRotation(1.7f, -1.5f, -1.5f, 0, 0, 0.4f));
+                body.addOrReplaceChild("tail", box(0, 14, -0.5f, -0.5f, 0, 1, 1, 9), PartPose.offsetAndRotation(0, -1, 4.5f, -0.25f, 0, 0));
+                for (int i = 0; i < 4; i++) {
+                    body.addOrReplaceChild("limb" + i, box(46, 4, -1, 0, -1, 2, 3, 2),
+                            PartPose.offset(i % 2 == 0 ? -1.8f : 1.8f, 1, i < 2 ? -2.5f : 3.5f));
+                }
+            }
+            case DUSKWING -> {
+                PartDefinition body = root.addOrReplaceChild("body", box(0, 0, -2, -1, -2, 4, 6, 4), PartPose.offset(0, 17, 0));
+                PartDefinition head = body.addOrReplaceChild("head", box(16, 0, -2.5f, -4, -2.5f, 5, 4, 4), PartPose.offset(0, -0.5f, 0));
+                CubeListBuilder ear = box(34, 0, -1, -3, -0.5f, 2, 3, 1);
+                head.addOrReplaceChild("right_ear", ear, PartPose.offsetAndRotation(-1.8f, -3.5f, 0, 0, 0, -0.3f));
+                head.addOrReplaceChild("left_ear", ear, PartPose.offsetAndRotation(1.8f, -3.5f, 0, 0, 0, 0.3f));
+                body.addOrReplaceChild("right_wing", box(0, 12, -7, -1, 0, 7, 8, 0), PartPose.offset(-2, 0, 0.5f))
+                        .addOrReplaceChild("tip", box(16, 12, -7, -1, 0, 7, 8, 0), PartPose.offset(-7, 0, 0));
+                body.addOrReplaceChild("left_wing", mirrored(0, 12, 0, -1, 0, 7, 8, 0), PartPose.offset(2, 0, 0.5f))
+                        .addOrReplaceChild("tip", mirrored(16, 12, 0, -1, 0, 7, 8, 0), PartPose.offset(7, 0, 0));
+            }
+            case CINDERFLY -> {
+                PartDefinition body = root.addOrReplaceChild("body", box(24, 0, -2, -2, -2, 4, 4, 4), PartPose.offset(0, 18.5f, -1));
+                body.addOrReplaceChild("head", box(40, 0, -2, -1.5f, -3, 4, 3, 3), PartPose.offset(0, 0, -2));
+                body.addOrReplaceChild("abdomen", box(0, 0, -2.5f, -2, 0, 5, 5, 7), PartPose.offsetAndRotation(0, -0.5f, 1.5f, -0.35f, 0, 0));
+                body.addOrReplaceChild("right_wing", box(0, 12, -9, 0, -2, 9, 0, 5), PartPose.offset(-1, -2, 0));
+                body.addOrReplaceChild("left_wing", mirrored(0, 12, 0, 0, -2, 9, 0, 5), PartPose.offset(1, -2, 0));
+                for (int i = 0; i < 6; i++) {
+                    boolean right = i % 2 == 0;
+                    body.addOrReplaceChild("limb" + i, box(56, 0, -0.5f, 0, -0.5f, 1, 3, 1),
+                            PartPose.offsetAndRotation(right ? -1.5f : 1.5f, 1.8f, i / 2 * 1.3f - 1.3f, 0.3f, 0, right ? 0.4f : -0.4f));
+                }
+            }
+            default -> throw new IllegalArgumentException(kind + " is not one of these");
+        }
+        return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    private static CubeListBuilder box(int u, int v, float x, float y, float z, int w, int h, int d) {
+        return CubeListBuilder.create().texOffs(u, v).addBox(x, y, z, w, h, d);
+    }
+
+    private static CubeListBuilder mirrored(int u, int v, float x, float y, float z, int w, int h, int d) {
+        return CubeListBuilder.create().texOffs(u, v).mirror().addBox(x, y, z, w, h, d);
+    }
+
+    @Override
+    public void setupAnim(EnemyRenderState s) {
+        super.setupAnim(s);
+        switch (s.kind) {
+            case GNAWER -> run(s);
+            case DUSKWING -> flutter(s);
+            case CINDERFLY -> buzz(s);
+            default -> drift(s);
+        }
+    }
+
+    /** It breathes, its tentacles trail, and it squeezes itself flat to spit. */
+    private void drift(EnemyRenderState s) {
+        float squeeze = s.attack == null ? 0.0f : s.after() > 0.0f ? -0.25f * (1.0f - s.after()) : 0.28f * s.windup();
+        float breath = Mth.sin(s.ageInTicks * 0.12f) * 0.05f + squeeze;
+        body.yScale = 1.0f - breath;
+        body.xScale = body.zScale = 1.0f + breath * 0.7f;
+        body.xRot = 0.15f * s.walkAnimationSpeed;
+        for (int i = 0; i < limbs.size(); i++) {
+            ModelPart t = limbs.get(i);
+            t.xRot = 0.35f * s.walkAnimationSpeed + Mth.sin(s.ageInTicks * 0.11f + i * 1.7f) * 0.22f;
+            t.zRot = Mth.cos(s.ageInTicks * 0.09f + i * 2.3f) * 0.22f;
+        }
+    }
+
+    private void run(EnemyRenderState s) {
+        look(s);
+        for (int i = 0; i < limbs.size(); i++) {
+            float phase = i == 0 || i == 3 ? 0.0f : (float) Math.PI;
+            limbs.get(i).xRot = Mth.cos(s.walkAnimationPos * 1.3f + phase) * 1.2f * s.walkAnimationSpeed;
+        }
+        body.getChild("tail").yRot = Mth.sin(s.ageInTicks * 0.2f + s.walkAnimationPos) * 0.35f;
+        head.xRot += bite(s) * -0.7f;
+        head.z -= bite(s) * 1.5f;
+    }
+
+    private void flutter(EnemyRenderState s) {
+        look(s);
+        boolean dash = s.attack != null && s.attack.kind() == Attack.Kind.LUNGE && s.after() > 0.0f;
+        float beat = dash ? -0.9f : Mth.cos(s.ageInTicks * 1.1f) * 0.75f;
+        rightWing.yRot = beat;
+        leftWing.yRot = -beat;
+        rightWing.getChild("tip").yRot = beat * 0.7f;
+        leftWing.getChild("tip").yRot = -beat * 0.7f;
+        body.xRot = dash ? 1.2f : 0.35f + 0.3f * bite(s);
+        body.y += Mth.cos(s.ageInTicks * 1.1f) * 0.8f;
+        head.xRot -= body.xRot;
+    }
+
+    private void buzz(EnemyRenderState s) {
+        look(s);
+        float beat = Mth.sin(s.ageInTicks * 2.6f) * 0.7f;
+        rightWing.zRot = 0.25f + beat;
+        leftWing.zRot = -0.25f - beat;
+        body.getChild("abdomen").xRot = -0.35f - 0.7f * bite(s) + Mth.sin(s.ageInTicks * 0.2f) * 0.08f;
+        body.y += Mth.sin(s.ageInTicks * 0.2f) * 0.6f;
+    }
+
+    private void look(EnemyRenderState s) {
+        head.yRot = Math.clamp(s.yRot, -50.0f, 50.0f) * DOWN;
+        head.xRot = Math.clamp(s.xRot, -40.0f, 40.0f) * DOWN;
+    }
+
+    /** 0 to 1 as it winds up an attack, and back to 0 after it. */
+    private static float bite(EnemyRenderState s) {
+        return s.attack == null ? 0.0f : s.windup() * (1.0f - s.after());
+    }
+}

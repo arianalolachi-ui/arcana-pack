@@ -88,7 +88,25 @@ def fireball(frame, frames=4):
     return img
 
 
+def blob(dark, light, seed):
+    """A drop of something nasty with bubbles in it."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5) / (6.2 + 0.7 * math.sin(math.atan2(y - 7.5, x - 7.5) * 3))
+            if d <= 1.0:
+                c = mix(light, dark, d * 0.8 + (x + y - 15) * 0.03)
+                img.putpixel((x, y), c + (255 if d < 0.8 else 190,))
+    for _ in range(5):
+        img.putpixel((rnd.randint(4, 10), rnd.randint(4, 10)), mix(light, (255, 255, 255), 0.6) + (255,))
+    return img
+
+
 def shots():
+    save(blob((24, 92, 48), (112, 226, 122), 5), "particle", "shot_sludge")
+    save(blob((104, 128, 12), (222, 250, 96), 6), "particle", "shot_acid")
+    save(fireball(1).resize((8, 8), Image.NEAREST), "particle", "shot_ember")
     save(bomb(), "particle", "shot_bomb")
     save(pellet(), "particle", "shot_pellet")
     for i in range(4):
@@ -353,6 +371,109 @@ def cinder_adept():
     s.save()
 
 
+def bloat(name, seed, skin, vein, light, eye):
+    """A floating jelly: a veined bell that glows from inside, a frilled rim, trailing tentacles."""
+    s = Skin(name, 32, seed)
+    bell, rim, tentacle = (0, 0, 10, 8, 10), (0, 18, 12, 2, 12), (48, 0, 2, 9, 2)
+    s.box(bell, skin, 9, 0.25)
+    s.box(rim, mix(skin, vein, 0.6), 8)
+    s.box(tentacle, vein, 9, 0.4)
+    for name_ in ("front", "right", "back", "left"):
+        for _ in range(3):
+            x = s.rnd.randint(1, 8)
+            for y in range(s.rnd.randint(0, 2), 7):
+                s.dot(bell, name_, x, y, vein)
+                x += s.rnd.choice((-1, 0, 0, 1))
+    for _ in range(9):
+        s.dot(bell, s.rnd.choice(("top", "right", "back", "left")), s.rnd.randint(1, 8), s.rnd.randint(1, 6), light, True)
+    for x in range(0, 12, 3):
+        for face in ("front", "back", "left", "right"):
+            s.dot(rim, face, x, 1, light, True)
+    s.dot(bell, "front", 2, 3, (18, 20, 18), w=2, h=2)
+    s.dot(bell, "front", 6, 3, (18, 20, 18), w=2, h=2)
+    s.dot(bell, "front", 2, 3, eye, True)
+    s.dot(bell, "front", 7, 3, eye, True)
+    s.dot(bell, "front", 4, 6, (18, 20, 18), w=2)
+    s.rows(tentacle, 7, 9, light, 10, 1.0, True)
+    s.save()
+
+
+def gnawer():
+    """A mangy cave rat with a bald tail and red eyes."""
+    s = Skin("gnawer", 32, 71)
+    body, head, ear, tail, leg = (0, 0, 5, 5, 9), (28, 0, 4, 4, 5), (46, 0, 2, 2, 1), (0, 14, 1, 1, 9), (46, 4, 2, 3, 2)
+    fur, bald = (92, 78, 70), (190, 132, 126)
+    s.box(body, fur, 13, 0.2)
+    s.box(head, fur, 12, 0.1)
+    s.box(ear, bald, 7)
+    s.box(tail, bald, 9)
+    s.box(leg, bald, 8)
+    for x, y in ((1, 2), (2, 2), (2, 3), (3, 6), (1, 7)):
+        s.dot(body, "top", x, y, bald)
+    s.rows(body, 4, 5, (128, 112, 100), 8, 0.7)
+    s.dot(head, "front", 0, 1, (255, 70, 50), True)
+    s.dot(head, "front", 3, 1, (255, 70, 50), True)
+    s.dot(head, "front", 1, 2, bald, w=2)
+    s.dot(head, "front", 1, 3, (238, 226, 190), w=2)
+    s.save()
+
+
+def duskwing():
+    """A violet bat with ragged wings."""
+    s = Skin("duskwing", 32, 82)
+    body, head, ear, wing, tip = (0, 0, 4, 6, 4), (16, 0, 5, 4, 4), (34, 0, 2, 3, 1), (0, 12, 7, 8, 0), (16, 12, 7, 8, 0)
+    fur, skin, bone = (70, 52, 92), (128, 66, 118), (52, 36, 66)
+    s.box(body, fur, 11, 0.2)
+    s.box(head, fur, 10)
+    s.box(ear, skin, 7)
+    s.box(wing, skin, 7, 0.15)
+    s.box(tip, skin, 7, 0.15)
+    for part in (wing, tip):
+        for face in ("front", "back"):
+            s.dot(part, face, 0, 0, bone, w=7)
+            for y in range(1, 8):
+                s.dot(part, face, 0 if face == "front" else 6, y, bone)
+                s.dot(part, face, 3, y, bone)
+            # Holes at the same place on both sides, so that you can look through.
+            for x in range(7):
+                n = (0, 1, 2, 1, 3, 2, 1)[x] + (1 if part is tip else 0)
+                s.dot(part, face, x if face == "front" else 6 - x, 8 - n, None, h=n)
+    s.dot(head, "front", 0, 1, (255, 208, 84), True, h=2)
+    s.dot(head, "front", 4, 1, (255, 208, 84), True, h=2)
+    s.dot(head, "front", 2, 2, skin)
+    s.dot(head, "front", 1, 3, (238, 230, 214))
+    s.dot(head, "front", 3, 3, (238, 230, 214))
+    s.save()
+
+
+def cinderfly():
+    """A beetle-black insect whose back end is a coal, with thin smoky wings."""
+    s = Skin("cinderfly", 32, 93)
+    abdomen, thorax, head, wing, leg = (0, 0, 5, 5, 7), (24, 0, 4, 4, 4), (40, 0, 4, 3, 3), (0, 12, 9, 0, 5), (56, 0, 1, 3, 1)
+    shell, ember, flame = (44, 32, 34), (255, 104, 26), (255, 196, 84)
+    s.box(abdomen, shell, 7)
+    s.box(thorax, shell, 7)
+    s.box(head, (62, 40, 36), 7)
+    s.box(leg, (30, 22, 24), 4)
+    for y in range(7):
+        s.dot(abdomen, "top", 0, y, ember if y % 2 else shell, bool(y % 2), w=5)
+        s.dot(abdomen, "bottom", 0, y, ember if y % 2 else shell, bool(y % 2), w=5)
+        for face in ("left", "right"):
+            s.dot(abdomen, face, y, 0, ember if y % 2 else shell, bool(y % 2), h=5)
+    s.dot(abdomen, "back", 0, 0, ember, True, w=5, h=5)
+    s.dot(abdomen, "back", 1, 1, flame, True, w=3, h=3)
+    s.dot(head, "front", 0, 0, flame, True, w=1, h=2)
+    s.dot(head, "front", 3, 0, flame, True, w=1, h=2)
+    for face in ("top", "bottom"):
+        for y in range(5):
+            for x in range(9):
+                edge = y in (0, 4) or x == 0
+                vein = (x + y) % 4 == 0
+                gone = (x == 0 and y in (0, 4)) or not (edge or vein or (x * 3 + y) % 2)
+                s.dot(wing, face, x, y, None if gone else (150, 96, 70) if edge or vein else (206, 160, 122))
+    s.save()
+
+
 def egg(name, shell, spots, mark):
     """A spawn egg in the enemy's colours."""
     rnd = random.Random(name)
@@ -382,8 +503,13 @@ def egg(name, shell, spots, mark):
                "items", name + "_spawn_egg")
 
 
-def gold(name, lumps):
+GOLD = ((168, 96, 22), (255, 226, 110), (92, 50, 12))
+BLOOD = ((128, 14, 30), (255, 96, 92), (64, 6, 18))
+
+
+def gold(name, lumps, metal=GOLD):
     """Shiny lumps, given as (x, y, radius)."""
+    dark, bright, rim = metal
     img = Image.new("RGBA", (16, 16))
     for cx, cy, r in lumps:
         for y in range(16):
@@ -392,9 +518,9 @@ def gold(name, lumps):
                 if d > r:
                     continue
                 light = 0.55 - ((x - cx) + (y - cy)) / (2.6 * r)
-                c = mix((168, 96, 22), (255, 226, 110), light)
+                c = mix(dark, bright, light)
                 if d > r - 0.9:
-                    c = mix(c, (92, 50, 12), 0.6)
+                    c = mix(c, rim, 0.6)
                 img.putpixel((x, y), c + (255,))
         img.putpixel((int(cx - r / 3), int(cy - r / 3)), (255, 252, 224, 255))
     save(img, "item", name)
@@ -408,6 +534,16 @@ def enemies():
     sapper()
     scattergunner()
     cinder_adept()
+    bloat("blight_bloat", 61, (66, 132, 84), (34, 82, 62), (134, 240, 140), (236, 255, 190))
+    bloat("caustic_bloat", 62, (150, 158, 52), (92, 96, 24), (226, 250, 96), (255, 120, 60))
+    gnawer()
+    duskwing()
+    cinderfly()
+    egg("blight_bloat", (66, 132, 84), (34, 82, 62), (134, 240, 140))
+    egg("caustic_bloat", (150, 158, 52), (92, 96, 24), (226, 250, 96))
+    egg("gnawer", (92, 78, 70), (190, 132, 126), (255, 70, 50))
+    egg("duskwing", (70, 52, 92), (128, 66, 118), (255, 208, 84))
+    egg("cinderfly", (44, 32, 34), (150, 62, 24), (255, 160, 60))
     egg("shambler", (126, 134, 104), (98, 72, 58), (226, 236, 150))
     egg("skitterling", (62, 48, 74), (134, 88, 156), (255, 92, 150))
     egg("sapper", (134, 58, 44), (190, 146, 66), (255, 226, 140))
@@ -418,6 +554,8 @@ def enemies():
 if __name__ == "__main__":
     shots()
     enemies()
-    gold("gold_nugget", [(7.5, 11.5, 3.2)])
-    gold("gold_lump", [(5, 11, 3.6), (10.5, 11.5, 3.2), (8, 8, 3.4)])
-    gold("gold_heap", [(7.5, 4.5, 3.4), (4.5, 7.5, 3.8), (11, 8, 3.8), (3.5, 11.5, 3.4), (12, 11.8, 3.2), (7.8, 11, 4.2)])
+    sizes = {"nugget": [(7.5, 11.5, 3.2)], "lump": [(5, 11, 3.6), (10.5, 11.5, 3.2), (8, 8, 3.4)],
+             "heap": [(7.5, 4.5, 3.4), (4.5, 7.5, 3.8), (11, 8, 3.8), (3.5, 11.5, 3.4), (12, 11.8, 3.2), (7.8, 11, 4.2)]}
+    for size, lumps in sizes.items():
+        gold("gold_" + size, lumps)
+        gold("blood_" + size, lumps, BLOOD)

@@ -23,6 +23,19 @@ wait 10
 shot 03_inventory
 escape
 wait 5
+# In survival a log can't be placed and an axe breaks nothing
+look 0 60
+key use 3
+wait 5
+cmd tellraw @s ["logs left, of 4: ",{"nbt":"SelectedItem.count","entity":"@s"}]
+cmd item replace entity @s weapon.offhand with minecraft:diamond_axe
+cmd item replace entity @s hotbar.0 with minecraft:diamond_axe
+look 0 0
+key attack 30
+wait 5
+shot 03b_nothing_placed_or_mined
+cmd item replace entity @s weapon.offhand with minecraft:air
+cmd give @s minecraft:oak_log 4
 # Only what you can open has an outline (both blocks are white, to see it); a staff on the ground glows when aimed at
 look 20 10
 cmd setblock ~ ~1 ~2 minecraft:air

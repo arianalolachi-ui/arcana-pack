@@ -28,6 +28,10 @@ public final class PerkManager {
     private static final AttachmentType<List<String>> SHARED = AttachmentRegistry.create(ArcanaPerks.id("shared"),
             b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
 
+    /** What the next reroll costs. */
+    private static final AttachmentType<Long> REROLL_PRICE = AttachmentRegistry.create(ArcanaPerks.id("reroll_price"),
+            b -> b.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.targetOnly()));
+
     private PerkManager() {
     }
 
@@ -60,6 +64,11 @@ public final class PerkManager {
     /** Whether anyone in this player's run has a world-wide perk. Works on both sides. */
     public static boolean inRun(Player player, Perk perk) {
         return player.getAttachedOrElse(SHARED, List.of()).contains(perk.id());
+    }
+
+    /** What the next reroll costs, in gold. Works on both sides. */
+    public static long rerollPrice(Player player) {
+        return player.getAttachedOrElse(REROLL_PRICE, PerkRun.REROLL_BASE_PRICE);
     }
 
     public static PerkRun run(MinecraftServer server) {
@@ -131,6 +140,9 @@ public final class PerkManager {
         List<String> shared = run.shared();
         if (!shared.equals(player.getAttachedOrElse(SHARED, List.of()))) {
             player.setAttached(SHARED, shared);
+        }
+        if (run.rerollPrice() != rerollPrice(player)) {
+            player.setAttached(REROLL_PRICE, run.rerollPrice());
         }
         if (inRun(player, Perks.ORDERLY_STAVES)) {
             StaffUpgrades.keepOrder(player);

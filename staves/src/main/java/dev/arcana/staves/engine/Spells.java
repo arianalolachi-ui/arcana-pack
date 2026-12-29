@@ -481,7 +481,7 @@ public final class Spells {
     public static final SpellDef SLOWING_SHOT = reg(SpellDef.modifier("slowing_shot", "Slowing Shot", 10,
             m -> m.scaleSpeed(1.7).scaleAccel(0.86)).delays(-3, 0).desc("Starts fast and keeps slowing down"));
     public static final SpellDef LIGHT_SHOT = reg(SpellDef.modifier("light_shot", "Feather Shot", 5,
-            m -> m.addDamage(-2.0).addExplosion(-0.8).scaleSpeed(3.0).addSpread(-6.0)).delays(-1, 0)
+            m -> m.addDamage(-2.0).shrinkAddedBlast(0.8).scaleSpeed(3.0).addSpread(-6.0)).delays(-1, 0)
             .desc("Much faster and straighter, but weaker"));
     public static final SpellDef KNOCKBACK = reg(SpellDef.modifier("knockback", "Shoving Shot", 5,
             m -> m.addKnockback(1.2)).desc("Hits push much harder"));
@@ -563,6 +563,21 @@ public final class Spells {
     public static final SpellDef HOMING_CASTER = reg(SpellDef.modifier("homing_caster", "Homecoming", 10,
             m -> m.addReturning(0.1)).desc("Projectiles turn round and come back to you"));
 
+    // Power for a price (RowSpells).
+    public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,
+            RowEffect.RANDOM_DAMAGE).delays(2, 0).desc("From 15 damage less to 20 more"));
+    public static final SpellDef MANA_TO_DAMAGE = reg(SpellDef.row("mana_to_damage", "Pour It All In", SpellKind.MODIFIER,
+            0, RowEffect.MANA_TO_DAMAGE).delays(5, 4).uses(20)
+            .desc("Turns all but 40 of the staff's mana into damage"));
+    public static final SpellDef HEALTH_TO_DAMAGE = reg(SpellDef.row("health_to_damage", "Blood Price", SpellKind.UTILITY,
+            20, RowEffect.HEALTH_TO_DAMAGE).desc("Takes a fifth of your health; the more you have, the more damage"));
+    public static final SpellDef GOLD_TO_DAMAGE = reg(SpellDef.row("gold_to_damage", "Golden Argument",
+            SpellKind.UTILITY, 30, RowEffect.GOLD_TO_DAMAGE)
+            .desc("Spends a twentieth of your gold, at least 10; the more, the more damage"));
+    public static final SpellDef HEALTH_TO_MANA = reg(SpellDef.row("health_to_mana", "Bloodletting", SpellKind.UTILITY,
+            -90, RowEffect.HEALTH_TO_MANA).delays(-7, -7)
+            .desc("Gives 90 mana for 4 health; casts and recharges faster"));
+
     // ---- Multicast ----
     public static final SpellDef DOUBLE_SPELL = reg(SpellDef.multicast("double_spell", "Double Spell", 2, 2)
             .delays(2, 0));
@@ -594,6 +609,83 @@ public final class Spells {
             -12.0).desc("Casts 5 spells, evenly all around you"));
     public static final SpellDef FORMATION_RING = reg(formation("formation_ring", "Ring Cast", 6, 6, 180.0,
             -15.0).desc("Casts 6 spells, evenly all around you"));
+
+    // ---- The row itself (RowSpells) ----
+    public static final SpellDef IF_FOES = reg(SpellDef.row("if_foes", "If Surrounded", 0, RowEffect.IF_FOES)
+            .desc("Casts the next part only with 8 or more foes near"));
+    public static final SpellDef IF_PROJECTILES = reg(SpellDef.row("if_projectiles", "If Under Fire", 0, RowEffect.IF_PROJECTILES)
+            .desc("Casts the next part only with 12 or more projectiles near"));
+    public static final SpellDef IF_WOUNDED = reg(SpellDef.row("if_wounded", "If Wounded", 0, RowEffect.IF_WOUNDED)
+            .desc("Casts the next part only below 30% health"));
+    public static final SpellDef IF_OTHER_TIME = reg(SpellDef.row("if_other_time", "Take Turns", 0, RowEffect.IF_OTHER_TIME)
+            .desc("Casts the next part every other time"));
+    public static final SpellDef IF_ELSE = reg(SpellDef.row("if_else", "Or Else", 0, RowEffect.ELSE)
+            .desc("From here on: cast when the If before it is not met"));
+    public static final SpellDef IF_END = reg(SpellDef.row("if_end", "Either Way", 0, RowEffect.END_IF)
+            .desc("Ends the part of an If; spells after it are always cast"));
+    public static final SpellDef COPY_FIRST = reg(SpellDef.row("copy_first", "First Echo", 35, RowEffect.COPY_FIRST).delays(5, 0)
+            .desc("Casts the first spell of the row again"));
+    public static final SpellDef COPY_LAST = reg(SpellDef.row("copy_last", "Last Echo", 35, RowEffect.COPY_LAST).delays(5, 0)
+            .desc("Casts the last spell of the row as well"));
+    public static final SpellDef COPY_NEXT_TWO = reg(SpellDef.row("copy_next_two", "Twin Echo", 80, RowEffect.COPY_NEXT_TWO).delays(12, 0)
+            .desc("Casts copies of the next two spells, which stay in the row"));
+    public static final SpellDef COPY_ALL = reg(SpellDef.row("copy_all", "Grand Echo", 280, RowEffect.COPY_ALL).delays(17, 0)
+            .desc("Casts a copy of every spell on the staff"));
+    public static final SpellDef COPY_MODIFIERS = reg(SpellDef.row("copy_modifiers", "Echo of Change", 110, RowEffect.COPY_MODIFIERS).delays(17, 0)
+            .desc("Applies every modifier on the staff"));
+    public static final SpellDef COPY_PROJECTILES = reg(SpellDef.row("copy_projectiles", "Echo of Force", 110, RowEffect.COPY_PROJECTILES).delays(17, 0)
+            .desc("Casts a copy of every projectile on the staff"));
+    public static final SpellDef COPY_BORROWED = reg(SpellDef.row("copy_borrowed", "Borrowed Echo", 10, RowEffect.COPY_BORROWED)
+            .desc("Casts a random spell from another staff you carry"));
+    public static final SpellDef COPY_SHOT = reg(SpellDef.row("copy_shot", "Encore", 220, RowEffect.COPY_SHOT).delays(7, 7)
+            .desc("Casts everything before it in this cast again"));
+    public static final SpellDef SPLIT_2 = reg(SpellDef.row("split_2", "Split in Two", 35, RowEffect.SPLIT_2).delays(7, 0)
+            .changes(m -> m.addDamage(-1.5).shrinkAddedBlast(0.3).withPattern(5.0))
+            .desc("Casts the next spell 2 times, each weaker"));
+    public static final SpellDef SPLIT_3 = reg(SpellDef.row("split_3", "Split in Three", 50, RowEffect.SPLIT_3).delays(12, 0)
+            .changes(m -> m.addDamage(-3.0).shrinkAddedBlast(0.6).withPattern(5.0))
+            .desc("Casts the next spell 3 times, each weaker"));
+    public static final SpellDef SPLIT_4 = reg(SpellDef.row("split_4", "Split in Four", 70, RowEffect.SPLIT_4).delays(17, 0)
+            .changes(m -> m.addDamage(-4.5).shrinkAddedBlast(1.2).withPattern(5.0))
+            .desc("Casts the next spell 4 times, each weaker"));
+    public static final SpellDef SPLIT_10 = reg(SpellDef.row("split_10", "Split in Ten", 200, RowEffect.SPLIT_10).delays(27, 7)
+            .changes(m -> m.addDamage(-11.0).shrinkAddedBlast(2.4).withPattern(5.0)).uses(5)
+            .desc("Casts the next spell 10 times, each weaker"));
+    public static final SpellDef REFRESH = reg(SpellDef.row("refresh", "Turn the Page", 20, RowEffect.REFRESH).delays(0, -8)
+            .desc("Puts all spells back in the row: no recharge"));
+
+    public static final SpellDef RANDOM_SPELL = reg(SpellDef.row("random_spell", "Wild Card", 5, RowEffect.RANDOM_SPELL)
+            .desc("Casts any spell at all"));
+    public static final SpellDef RANDOM_PROJECTILE = reg(SpellDef.row("random_projectile", "Wild Shot", 20, RowEffect.RANDOM_PROJECTILE)
+            .desc("Casts any projectile"));
+    public static final SpellDef RANDOM_MODIFIER = reg(SpellDef.row("random_modifier", "Wild Change", 20, RowEffect.RANDOM_MODIFIER)
+            .desc("Applies any modifier to the next spell"));
+    public static final SpellDef COPY_RANDOM = reg(SpellDef.row("copy_random", "Stray Echo", 20, RowEffect.COPY_RANDOM)
+            .desc("Casts a copy of a random spell on the staff"));
+    public static final SpellDef COPY_RANDOM_THRICE = reg(SpellDef.row("copy_random_thrice", "Stubborn Echo", 45, RowEffect.COPY_RANDOM_THREE_TIMES)
+            .desc("Casts a copy of one random spell on the staff three times"));
+    public static final SpellDef COPY_THREE_RANDOM = reg(SpellDef.row("copy_three_random", "Three Stray Echoes", 40, RowEffect.COPY_THREE_RANDOM)
+            .desc("Casts copies of three random spells on the staff"));
+    // The next projectile several times over, each for its mana, in a formation.
+    public static final SpellDef TWIN_BACK = reg(moreOfNext("twin_back", "Mirror Shot", 35, 2, 180.0).uses(30)
+            .desc("2 of the next projectile: one ahead, one behind"));
+    public static final SpellDef TWIN_FORK = reg(moreOfNext("twin_fork", "Forked Shot", 35, 2, 45.0).uses(30)
+            .desc("2 of the next projectile: one to each side of your aim"));
+    public static final SpellDef TRIPLET_CROSS = reg(moreOfNext("triplet_cross", "Crossing Shot", 55, 3, 90.0).uses(25)
+            .desc("3 of the next projectile: ahead, left and right"));
+    public static final SpellDef TRIPLET_FAN = reg(moreOfNext("triplet_fan", "Fanned Shot", 65, 3, 20.0).uses(20)
+            .desc("3 of the next projectile in a narrow fan"));
+    public static final SpellDef QUADRUPLET = reg(moreOfNext("quadruplet", "Fourfold Shot", 85, 4, 180.0).uses(20)
+            .desc("4 of the next projectile, evenly all around you"));
+    public static final SpellDef QUINTUPLET = reg(moreOfNext("quintuplet", "Fivefold Shot", 105, 5, 180.0).uses(20)
+            .desc("5 of the next projectile, evenly all around you"));
+    public static final SpellDef SEXTUPLET = reg(moreOfNext("sextuplet", "Sixfold Shot", 125, 6, 180.0).uses(20)
+            .desc("6 of the next projectile, evenly all around you"));
+
+    private static SpellDef moreOfNext(String id, String name, int mana, int count, double pattern) {
+        return SpellDef.row(id, name, SpellKind.UTILITY, mana, RowEffect.MORE_OF_NEXT).count(count)
+                .changes(m -> m.withPattern(pattern));
+    }
 
     private static SpellDef formation(String id, String name, int mana, int draw, double pattern, double spread) {
         return SpellDef.multicast(id, name, mana, draw).changes(m -> m.withPattern(pattern).addSpread(spread));
