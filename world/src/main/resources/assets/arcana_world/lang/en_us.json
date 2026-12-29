@@ -1,0 +1,19 @@
+{
+  "block.arcana_world.dense": "Dense Rock",
+  "block.arcana_world.turf": "Gully Turf",
+  "block.arcana_world.soil": "Gully Soil",
+  "block.arcana_world.dig_earth": "Diggings Earth",
+  "block.arcana_world.dig_stone": "Diggings Stone",
+  "block.arcana_world.dig_seam": "Glimmer Seam",
+  "block.arcana_world.pit_stone": "Pit Stone",
+  "block.arcana_world.pit_coal": "Pit Coal",
+  "block.arcana_world.pit_ember": "Ember Seam",
+  "block.arcana_world.beam": "Timber Prop",
+  "block.arcana_world.lamp": "Digger's Lamp",
+  "block.arcana_world.pedestal": "Staff Pedestal",
+  "block.arcana_world.brick": "Rest Room Brick",
+  "block.arcana_world.tile": "Rest Room Tile",
+  "block.arcana_world.rest_lamp": "Rest Room Lamp",
+  "block.arcana_world.portal": "Way Down",
+  "biome.arcana_world.descent": "The Descent"
+}

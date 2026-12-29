@@ -1,0 +1,112 @@
+package dev.arcana.world.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.arcana.world.engine.Descent;
+import dev.arcana.world.engine.LayerPlan;
+import dev.arcana.world.engine.Spot;
+import dev.arcana.world.run.RunState;
+import dev.arcana.world.run.Runs;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+
+/**
+ * <pre>
+ * /descent new              start a new run with everyone online: new caves, new perks, empty pockets
+ * /descent join             go to the current run: its start, or the last rest room anyone reached
+ * /descent info             seed and progress of the run
+ * For testing:
+ * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
+ * /descent portal &lt;n&gt;       beside a layer's way down
+ * /descent rest &lt;n&gt;         into the rest room below a layer
+ * </pre>
+ */
+public final class DescentCommands {
+
+    private DescentCommands() {
+    }
+
+    public static void init() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+    }
+
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("descent")
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_MODERATOR)))
+                .then(Commands.literal("new").executes(DescentCommands::startNew))
+                .then(Commands.literal("join").executes(DescentCommands::join))
+                .then(Commands.literal("info").executes(DescentCommands::info))
+                .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
+                .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
+                .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest)))));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> number() {
+        return Commands.argument("number", IntegerArgument.integer(1, Descent.LAYERS));
+    }
+
+    private interface Trip {
+        void go(ServerPlayer player, int index);
+    }
+
+    private static int go(CommandContext<CommandSourceStack> ctx, Trip trip) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!Runs.active(ctx.getSource().getServer())) {
+            ctx.getSource().sendFailure(Component.literal("There is no run yet: /descent new"));
+            return 0;
+        }
+        trip.go(player, IntegerArgumentType.getInteger(ctx, "number") - 1);
+        return 1;
+    }
+
+    private static void toLayer(ServerPlayer player, int index) {
+        LayerPlan layer = Runs.plan(player.level().getServer()).layer(index);
+        Runs.move(player, layer.entranceX(), Descent.layerTop(index) - 3, Descent.DEPTH / 2);
+    }
+
+    private static void toPortal(ServerPlayer player, int index) {
+        Spot portal = Runs.plan(player.level().getServer()).layer(index).portals().getFirst();
+        Runs.move(player, portal.x() - 2, portal.y(), portal.z());
+    }
+
+    private static int startNew(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        if (Runs.level(server) == null) {
+            ctx.getSource().sendFailure(Component.literal("This world was made without the descent. Make a new world."));
+            return 0;
+        }
+        Runs.start(server);
+        return info(ctx);
+    }
+
+    private static int join(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!Runs.active(ctx.getSource().getServer())) {
+            ctx.getSource().sendFailure(Component.literal("There is no run yet: /descent new"));
+            return 0;
+        }
+        Runs.toLastStop(player);
+        return 1;
+    }
+
+    private static int info(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        if (!Runs.active(server)) {
+            ctx.getSource().sendFailure(Component.literal("There is no run yet: /descent new"));
+            return 0;
+        }
+        RunState state = Runs.state(server);
+        ctx.getSource().sendSuccess(() -> Component.literal("Run " + (state.slot() + 1) + ", seed "
+                + Runs.plan(server).seed() + ". Rest rooms reached: " + (state.deepest() + 1) + "."), false);
+        return 1;
+    }
+}

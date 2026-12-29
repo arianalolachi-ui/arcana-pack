@@ -45,6 +45,7 @@ dependencies {
 	runtimeOnly project(':staves')
 	runtimeOnly project(':bestiary')
 	runtimeOnly project(':perks')
+	runtimeOnly project(':world')
 }
 
 tasks.withType(JavaCompile).configureEach {

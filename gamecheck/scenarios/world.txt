@@ -1,0 +1,29 @@
+# The descent: start, both layers, the way down, a rest room.
+cmd gamemode survival
+cmd time set noon
+cmd descent new
+wait 80
+look -90 0
+shot 01_start
+cmd descent layer 1
+wait 60
+shot 02_first_layer
+look 90 10
+shot 03_first_layer_other_way
+cmd descent portal 1
+wait 40
+look -90 35
+shot 04_way_down
+hold forward
+wait 12
+release forward
+wait 40
+look -90 0
+shot 05_rest_room
+cmd descent layer 2
+wait 60
+shot 06_second_layer
+cmd descent portal 2
+wait 40
+look 90 5
+shot 07_second_layer_low

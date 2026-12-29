@@ -1,0 +1,90 @@
+package dev.arcana.world.registry;
+
+import dev.arcana.world.ArcanaWorld;
+import dev.arcana.world.engine.Mat;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * One block per {@link Mat}. How hard they are decides what a spell gets through (Digging Bolt breaks up to 3): the
+ * layers' own ground is soft, rest rooms shrug off everything we have, the rim is unbreakable.
+ */
+public final class WorldBlocks {
+
+    private static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+            Identifier.withDefaultNamespace("building_blocks"));
+    private static final float UNBREAKABLE = -1.0F;
+    private static final float NEVER = 3_600_000.0F;
+    private static final Map<Mat, BlockState> STATES = new EnumMap<>(Mat.class);
+
+    static {
+        STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
+        plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.TURF, 0.5F, 0.5F, 0, BlockSoundSets.GRASS);
+        plain(Mat.SOIL, 0.5F, 0.5F, 0, BlockSoundSets.GRAVEL);
+        plain(Mat.DIG_EARTH, 0.8F, 1.0F, 0, BlockSoundSets.PACKED_MUD);
+        plain(Mat.DIG_STONE, 1.6F, 4.0F, 0, BlockSoundSets.STONE);
+        plain(Mat.DIG_SEAM, 1.6F, 4.0F, 3, BlockSoundSets.STONE);
+        plain(Mat.PIT_STONE, 1.8F, 4.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.PIT_COAL, 1.2F, 2.0F, 0, BlockSoundSets.STONE);
+        plain(Mat.PIT_EMBER, 1.8F, 4.0F, 6, BlockSoundSets.DEEPSLATE);
+        plain(Mat.BEAM, 1.5F, 1.5F, 0, BlockSoundSets.WOOD);
+        plain(Mat.LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
+        plain(Mat.PEDESTAL, 2.0F, 6.0F, 7, BlockSoundSets.STONE);
+        plain(Mat.BRICK, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.TILE, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.REST_LAMP, 30.0F, 1200.0F, 15, BlockSoundSets.GLASS);
+        register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
+                .lightLevel(state -> 13).noCollision());
+    }
+
+    private WorldBlocks() {
+    }
+
+    private static void plain(Mat mat, float hardness, float blast, int light, ResourceKey<BlockSoundSet> sound) {
+        register(mat, Block::new, BlockBehaviour.Properties.of().strength(hardness, blast)
+                .lightLevel(state -> light).sound(sound));
+    }
+
+    private static void register(Mat mat, Function<BlockBehaviour.Properties, Block> factory,
+                                 BlockBehaviour.Properties properties) {
+        String name = mat.name().toLowerCase(Locale.ROOT);
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ArcanaWorld.id(name));
+        Block block = Registry.register(BuiltInRegistries.BLOCK, key,
+                factory.apply(properties.setId(key).noLootTable()));
+        ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, ArcanaWorld.id(name));
+        Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)
+                .useBlockDescriptionPrefix()));
+        STATES.put(mat, block.defaultBlockState());
+    }
+
+    public static BlockState state(Mat mat) {
+        return STATES.get(mat);
+    }
+
+    public static void init() {
+        CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
+            if (mat != Mat.AIR) {
+                output.accept(state.getBlock());
+            }
+        }));
+    }
+}

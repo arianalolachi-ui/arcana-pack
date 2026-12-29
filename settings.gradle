@@ -15,6 +15,7 @@ rootProject.name = 'arcana'
 include 'staves'
 include 'bestiary'
 include 'perks'
+include 'world'
 
 // Not a mod to play with: plays scripted scenarios in a real client and saves screenshots (runClientCheck).
 include 'gamecheck'
