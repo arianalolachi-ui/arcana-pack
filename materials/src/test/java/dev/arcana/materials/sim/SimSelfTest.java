@@ -82,6 +82,7 @@ public final class SimSelfTest {
         acid();
         blackPowder();
         sludgeBloodAndSlime();
+        stains();
         sleepingAndWaking();
         crossingSections();
         budgets();
@@ -432,6 +433,64 @@ public final class SimSelfTest {
         sim = start(w);
         settle(w, sim, 20000);
         check(w.count(SAND) == 0 && w.count(LAVA) == 32, "molten rock melts sand and doesn't grow, " + w.count(LAVA));
+    }
+
+    private static void stains() {
+        Stains s = new Stains();
+        check(!s.any() && !s.stopsFire() && s.pack() == 0, "clean to begin with");
+        for (int i = 0; i < 4; i++) {
+            s.soak(Stain.BLIGHTED, 0.5, 0.25);
+        }
+        check(s.has(Stain.BLIGHTED) && Math.abs(s.cover(Stain.BLIGHTED) - 0.75) < 1e-9,
+                "a second up to the hips covers three quarters, " + s.cover(Stain.BLIGHTED));
+        s.soak(Stain.BLIGHTED, 0.1, 5);
+        check(s.cover(Stain.BLIGHTED) == 0.75, "shallow sludge doesn't take any off");
+        check(Stains.unpack(s.pack()).pack() == s.pack()
+                && Math.abs(Stains.unpack(s.pack()).cover(Stain.BLIGHTED) - 0.75) < 0.001, "packing keeps it");
+        s.soak(Stain.SOAKED, 0.5, 1.0);
+        check(!s.has(Stain.BLIGHTED) && s.has(Stain.SOAKED), "water washes sludge off");
+
+        s.clear();
+        s.splash(Stain.OILY, 1.0);
+        check(!s.stopsFire() && s.any(), "oil doesn't stop fire");
+        s.heat(10);
+        check(s.cover(Stain.OILY) == 1.0, "fire doesn't dry oil");
+        s.burnOil(3);
+        check(Math.abs(s.cover(Stain.OILY) - 0.5) < 1e-9, "it burns off");
+
+        for (Stain wet : new Stain[]{Stain.SOAKED, Stain.BLOODIED, Stain.OOZY, Stain.BLIGHTED}) {
+            s.clear();
+            s.splash(wet, 0.1);
+            boolean tooThin = !s.stopsFire() && !s.any();
+            s.splash(wet, 0.9);
+            check(tooThin && s.stopsFire(), wet + " stops fire once there is enough of it");
+        }
+        s.heat(2);
+        check(s.stopsFire(), "for a while");
+        s.heat(1);
+        check(!s.any(), "until the fire has dried it off");
+
+        Stains still = Stains.unpack(-1L);
+        Stains moving = Stains.unpack(-1L);
+        Stains quick = Stains.unpack(-1L);
+        still.dry(10, false, 1);
+        moving.dry(10, true, 1);
+        quick.dry(10, true, 2);
+        check(still.cover(Stain.OOZY) > 0.7 && moving.cover(Stain.OOZY) < 0.4 && moving.any() && !quick.any(),
+                "stains drop off faster on the move, and faster still with a perk");
+        // Many small steps through the packed form, as the game does it, lose nothing noticeable.
+        Stains steps = Stains.unpack(-1L);
+        for (int i = 0; i < 40; i++) {
+            steps = Stains.unpack(steps.pack());
+            steps.dry(0.25, false, 1);
+        }
+        check(Math.abs(steps.cover(Stain.OOZY) - still.cover(Stain.OOZY)) < 0.01, "small steps add up, "
+                + steps.cover(Stain.OOZY) + " and " + still.cover(Stain.OOZY));
+
+        check(Contact.perSecond(ACID) > Contact.perSecond(LAVA) && Contact.perSecond(LAVA) > Contact.perSecond(Material.TOXIC_GAS)
+                && Contact.perSecond(WATER) == 0, "acid is worst, then molten rock, then gas");
+        check(Contact.perSecond(ACID, 0.01) == 0 && Contact.perSecond(ACID, 0.5) == Contact.perSecond(ACID, 1),
+                "a drop does nothing, half in is as bad as all in");
     }
 
     private static boolean meltsWith(Material wet, Material to) {
