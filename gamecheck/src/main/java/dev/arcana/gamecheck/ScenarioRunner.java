@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 
 /**
  * Plays each scenario file in a fresh world. One step per line; see gamecheck/README.md for the list. A step that
- * fails stops its scenario with the file name and line, and the next scenario still runs.
+ * fails, or a player who dies, stops its scenario with the file name and line, and the next scenario still runs.
  */
 public final class ScenarioRunner implements FabricClientGameTest {
 
@@ -45,6 +45,10 @@ public final class ScenarioRunner implements FabricClientGameTest {
                     line = next.line();
                     step = next.text();
                     play(context, world, shots, step);
+                    // The rest would only show the death screen.
+                    if (context.computeOnClient(mc -> mc.player != null && mc.player.isDeadOrDying())) {
+                        throw new AssertionError("the player died");
+                    }
                 }
                 System.out.println("[gamecheck] scenario " + name + " finished");
             } catch (Exception | AssertionError e) {

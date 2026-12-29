@@ -31,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Server-side driver: turns trigger pulls into bolts and advances every live bolt once per server tick.
@@ -127,6 +128,11 @@ public final class CastManager {
         return true;
     }
 
+    /** Live bolts this player has cast. */
+    public static int countOf(ServerPlayer caster) {
+        return (int) BOLTS.stream().filter(b -> b.castBy(caster)).count();
+    }
+
     /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
     public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell) {
         List<Bolt> fresh = new ArrayList<>();
@@ -207,6 +213,22 @@ public final class CastManager {
         return any;
     }
 
+    /** Sets off everything lying in wait within {@code radius} of {@code at}; {@code onlyOf} limits it to one caster's. */
+    static void setOff(ServerLevel level, Vec3 at, double radius, UUID onlyOf) {
+        for (Bolt bolt : BOLTS) {
+            bolt.setOff(level, at, radius, onlyOf);
+        }
+    }
+
+    /** Bends the way of every other bolt within {@code radius} ({@link Areas#pull}). */
+    static void drag(ServerLevel level, Bolt self, Vec3 at, double radius, double strength) {
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self) {
+                bolt.drag(level, at, radius, strength);
+            }
+        }
+    }
+
     /** Where this world's bombs are: what {@link #kickBombs} can move. */
     public static List<Vec3> bombs(ServerLevel level) {
         return BOLTS.stream().filter(b -> b.isBombIn(level)).map(Bolt::pos).toList();
@@ -224,6 +246,4 @@ public final class CastManager {
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }
-
-    /** Sparkles around a held high-tier staff. Every 6 ticks, a handful of particles per player. */
 }

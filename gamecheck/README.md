@@ -9,7 +9,7 @@ screen is off, and several worktrees can start it: only one plays at a time, the
 ```
 
 About 25 seconds for one scenario. The pictures are in `gamecheck/build/shots/<scenario>/`; **look at them**: a run
-that passes only means that no step failed. The game's log is in the task's output; its own lines start with
+that passes only means that no step failed and the player never died. The game's log is in the task's output; its own lines start with
 `[gamecheck]`.
 
 ## Writing a scenario

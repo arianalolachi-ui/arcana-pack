@@ -11,11 +11,13 @@ release forward
 shot 01b_cave_mouth
 cmd descent layer 1
 wait 60
+cmd bestiary clear
 shot 02_first_layer
 look 90 10
 shot 03_first_layer_other_way
 cmd descent staff 1
 wait 40
+cmd bestiary clear
 look -90 2
 wait 5
 shot 03b_staff_on_pedestal
@@ -27,6 +29,8 @@ wait 5
 shot 03d_no_editing_here
 cmd descent portal 1
 wait 40
+# Everything near has appeared by now, and it would follow the player to the pool.
+cmd bestiary clear
 look -90 35
 shot 04_way_down
 hold forward
@@ -109,5 +113,5 @@ look -90 5
 wait 5
 shot 08_enemy
 cmd gamemode survival
-wait 60
+wait 25
 shot 08b_fight

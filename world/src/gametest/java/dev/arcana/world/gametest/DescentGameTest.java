@@ -3,7 +3,9 @@ package dev.arcana.world.gametest;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
@@ -33,6 +35,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -75,6 +78,7 @@ public class DescentGameTest {
         RunPlan plan = Runs.plan(server);
         RunState state = Runs.state(server);
         RestRoom rest = plan.rest(0);
+        List<ArcanaEnemy> intruders = new ArrayList<>();
         Spot find = plan.layer(0).spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).findFirst().orElseThrow();
         t.startSequence()
                 .thenExecute(() -> {
@@ -160,14 +164,28 @@ public class DescentGameTest {
                             "Ben's are still there");
                     // Ann goes on alone; Ben is still up in the first layer.
                     Runs.move(ann, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
+                    // One of each kind in the way down, and one in the shaft below the room.
+                    Spot pool = plan.layer(0).portals().get(1);
+                    keepAwake(level, Runs.block(server, pool.x(), pool.y(), pool.z()));
+                    keepAwake(level, Runs.block(server, RestRoom.SHAFT_X0, rest.floor(), RestRoom.MID_Z));
+                    for (EnemyType kind : EnemyType.values()) {
+                        intruders.add(enemy(level, kind, Runs.at(server, pool.x(), pool.y() - 1, pool.z())));
+                        intruders.add(enemy(level, kind, Runs.at(server, RestRoom.SHAFT_X0 + 2, rest.leftBelow() - 4, RestRoom.MID_Z)));
+                    }
                 })
                 .thenIdle(12)
                 .thenExecute(() -> {
                     t.assertTrue(!state.isClosed(0) && open(server, level, rest), "it stays open for Ben");
                     Runs.toRest(ben, 0);
                 })
-                .thenIdle(12)
+                .thenIdle(60)
                 .thenExecute(() -> {
+                    t.assertTrue(intruders.stream().anyMatch(e -> e.tickCount > 40), "the enemies were awake");
+                    t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(
+                            Runs.at(server, RestRoom.X0, rest.floor() - 1, RestRoom.Z0),
+                            Runs.at(server, RestRoom.SHAFT_X1, rest.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1))).isEmpty(),
+                            "no enemy gets into a rest room, by the pool or from below");
+                    intruders.forEach(ArcanaEnemy::discard);
                     t.assertTrue(!state.isClosed(0), "and while he is in it");
                     Runs.move(ben, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
                 })
@@ -205,6 +223,13 @@ public class DescentGameTest {
                 level.setChunkForced((pos.getX() >> 4) + cx, (pos.getZ() >> 4) + cz, true);
             }
         }
+    }
+
+    private static ArcanaEnemy enemy(ServerLevel level, EnemyType kind, Vec3 at) {
+        ArcanaEnemy enemy = BestiaryEntities.of(kind).create(level, EntitySpawnReason.STRUCTURE);
+        enemy.snapTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(enemy);
+        return enemy;
     }
 
     private static void use(ServerPlayer player, Pickup thing) {

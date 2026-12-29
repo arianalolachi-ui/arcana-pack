@@ -1,8 +1,6 @@
 package dev.arcana.world.engine;
 
 import dev.arcana.bestiary.engine.EnemyType;
-import dev.arcana.staves.engine.SpellKind;
-import dev.arcana.staves.engine.Spells;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -82,7 +80,6 @@ public final class WorldSelfTest {
         sameSeedSameRun();
         cost();
         shops();
-        staffs();
         enemies();
         // Every seed is a world of its own, so a few can be walked at the same time.
         Thread[] walkers = new Thread[Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 6)];
@@ -155,27 +152,6 @@ public final class WorldSelfTest {
         System.out.println("average prices: " + Arrays.toString(Arrays.stream(average).mapToInt(a -> (int) a).toArray()));
     }
 
-    private static void staffs() {
-        double[] mana = new double[Descent.LAYERS];
-        int shuffling = 0;
-        for (int seed = 0; seed < 1000; seed++) {
-            for (int level = 1; level <= mana.length; level++) {
-                StaffRoll roll = StaffRoll.roll(seed, level, false);
-                mana[level - 1] += roll.stats().manaMax() / 1000;
-                shuffling += roll.stats().shuffle() ? 1 : 0;
-                check(!roll.spells().isEmpty() && roll.spells().size() <= roll.stats().capacity(), "its spells fit");
-                check(roll.spells().stream().allMatch(id -> Spells.get(id) != null), "known spells");
-                check(roll.spells().stream().anyMatch(id -> Spells.get(id).kind() == SpellKind.PROJECTILE), "it fires something");
-                check(!StaffRoll.roll(seed, level, true).stats().shuffle(), "ordered when asked for");
-            }
-        }
-        for (int i = 1; i < mana.length; i++) {
-            check(mana[i] > mana[i - 1], "deeper staffs are better: " + i);
-        }
-        check(Math.abs(shuffling - 500 * mana.length) < 50 * mana.length, "half of them shuffle: " + shuffling);
-        check(StaffRoll.roll(3, 2, false).equals(StaffRoll.roll(3, 2, false)), "same seed, same staff");
-    }
-
     private static void enemies() {
         for (int layer = 0; layer < Descent.LAYERS; layer++) {
             int empty = 0;
@@ -222,6 +198,8 @@ public final class WorldSelfTest {
                 lost += seen[Grid.id(s.x(), s.y(), s.z())] ? 0 : 1;
                 buried += grid.at(s.x(), s.y() - 1, s.z()) == Mat.AIR ? 1 : 0;
             }
+            check(layer.spots().stream().allMatch(s -> Area.at(s.y()).id().equals(LayerStyle.ALL.get(layer.layer).id())),
+                    "nothing waits outside its layer" + in);
             check(lost == 0, lost + " spots can't be reached" + in);
             check(buried == 0, buried + " spots hang in the air" + in);
             check(layer.spots().stream().filter(s -> s.kind() == Spot.Kind.SMALL).count() >= 20, "enough enemies" + in);

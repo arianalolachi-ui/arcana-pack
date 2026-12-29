@@ -73,27 +73,32 @@ public final class AimPreview {
             }
             Mods m = e.mods();
             double speed = BoltMotion.speed(p, m);
+            if (speed < 0.01) {
+                continue; // it stays where it is cast
+            }
             int life = BoltMotion.lifetime(p, m);
             Vec3 way = Aim.of(aim, shot.emissions(), i);
-            double gravity = BoltMotion.gravity(p, m);
-            String key = speed + "/" + life + "/" + gravity + "/" + m.returning() + "/" + m.accel() + "/" + m.paths() + way;
+            String key = speed + "/" + life + "/" + BoltMotion.gravity(p, m) + "/" + m.returning() + "/"
+                    + p.flight().accel() * m.accel() + "/" + BoltMotion.bounces(p, m) + "/" + p.flight().rests()
+                    + p.flight().ghost() + "/" + m.paths() + way;
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
             drawn.add(key);
             int rgb = McUtil.releaseColour(p.particle());
-            path(level, player, origin, way.scale(speed), life, gravity, m, alpha << 24 | rgb, dots);
+            path(level, player, origin, way.scale(speed), life, p, m, alpha << 24 | rgb, dots);
             if (drawn.size() >= MAX_PATHS) {
                 break;
             }
         }
     }
 
-    private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, double gravity,
+    private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, BoltParams p,
                              Mods m, int argb, int[] dots) {
         ColorParticleOption dot = ColorParticleOption.create(ModParticles.AIM_DOT, argb);
         Vec3 pos = origin;
         double untilNext = FIRST_DOT;
+        int bounces = BoltMotion.bounces(p, m);
         BoltPath bends = new BoltPath(m.paths(), origin, null);
         for (int t = 0; t < life && dots[0] < MAX_DOTS; t++) {
             pos = bends.skip(pos, vel, t + 1);
@@ -101,7 +106,7 @@ public final class AimPreview {
             Vec3 to = pos.add(vel);
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player));
-            boolean blocked = hit.getType() != HitResult.Type.MISS && !bends.throughBlocks();
+            boolean blocked = hit.getType() != HitResult.Type.MISS && !p.flight().ghost() && !bends.throughBlocks();
             Vec3 end = blocked ? hit.getLocation() : to;
             Vec3 seg = end.subtract(pos);
             double len = seg.length();
@@ -116,6 +121,24 @@ public final class AimPreview {
                 }
                 untilNext = along - len;
             }
+            if (blocked && p.flight().rests()) {
+                Vec3 n = hit.getDirection().getUnitVec3();
+                vel = BoltMotion.tumble(vel, n);
+                pos = end.add(n.scale(0.1));
+                if (vel != Vec3.ZERO) {
+                    continue;
+                }
+                level.addAlwaysVisibleParticle(ColorParticleOption.create(ModParticles.AIM_MARK, argb),
+                        pos.x, pos.y, pos.z, 0, 0, 0);
+                return;
+            }
+            if (blocked && bounces > 0) {
+                Vec3 n = hit.getDirection().getUnitVec3();
+                vel = BoltMotion.bounce(vel, n);
+                pos = end.add(n.scale(0.05));
+                bounces--;
+                continue;
+            }
             if (blocked) {
                 Vec3 mark = end.subtract(vel.normalize().scale(0.05));
                 level.addAlwaysVisibleParticle(ColorParticleOption.create(ModParticles.AIM_MARK, argb),
@@ -123,8 +146,7 @@ public final class AimPreview {
                 return;
             }
             pos = end;
-            vel = vel.add(0.0, -gravity, 0.0);
-            vel = BoltMotion.accelerate(vel, m.accel());
+            vel = BoltMotion.advance(vel, p, m);
             if (m.returning() > 0) {
                 vel = BoltMotion.pullBack(vel, pos, player.getBoundingBox().getCenter(), m.returning());
             }
