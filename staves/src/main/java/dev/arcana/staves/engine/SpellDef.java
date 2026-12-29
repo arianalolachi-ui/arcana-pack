@@ -17,7 +17,8 @@ import java.util.function.UnaryOperator;
  * @param addedTrigger     the trigger an Add Trigger / Add Timer gives the next projectile; NONE for other spells
  * @param maxUses          how often it can be cast until its uses are refilled; {@link #UNLIMITED} for most spells
  * @param staysLimited     a perk that makes limited spells unlimited leaves this one alone (the strongest ones)
- * @param row              what a spell of kind OTHER does to the staff's row; null for all others
+ * @param row              what a spell of kind OTHER does to the staff's row; null for all others. A few
+ *                         modifiers and utility spells have one too
  */
 public record SpellDef(String id, String displayName, SpellKind kind, int manaCost,
                        int castDelayDelta, int rechargeDelta, int draw,
@@ -89,7 +90,12 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
 
     /** Works on the staff's row, see {@link RowSpells}. */
     public static SpellDef row(String id, String name, int mana, RowEffect effect) {
-        return new SpellDef(id, name, SpellKind.OTHER, mana, 0, 0, 0, null, TriggerKind.NONE, null, false, "",
+        return row(id, name, SpellKind.OTHER, mana, effect);
+    }
+
+    /** The same for a spell that counts as another kind. */
+    public static SpellDef row(String id, String name, SpellKind kind, int mana, RowEffect effect) {
+        return new SpellDef(id, name, kind, mana, 0, 0, 0, null, TriggerKind.NONE, null, false, "",
                 TriggerKind.NONE, UNLIMITED, false, effect);
     }
 
@@ -107,6 +113,12 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
     public SpellDef resetCastDelay() {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
                 modifier, trigger, bolt, true, description, addedTrigger, maxUses, staysLimited, row);
+    }
+
+    /** Several projectiles of the next spell, for {@link RowEffect#MORE_OF_NEXT}. */
+    SpellDef count(int n) {
+        return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, n,
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited, row);
     }
 
     public SpellDef desc(String text) {

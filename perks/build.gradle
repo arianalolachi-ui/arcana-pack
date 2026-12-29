@@ -61,11 +61,13 @@ dependencies {
 	// Most perks change staff shots, so this mod needs the staves mod: its spell engine and CasterRules.
 	implementation project(':staves')
 
-	// The in-world tests run with the bestiary's health rules, as in the pack. Not transitive: its dev runs load this mod
-	// too, and one copy of it is enough here.
-	gametestRuntimeOnly(project(':bestiary')) {
-		transitive = false
+	// And the bestiary, for gold and enemies. By its jar rather than as a project: its dev runs load this mod, and two
+	// projects that need each other can't be set up. For the same reason it is not handed on to whoever uses this one.
+	def bestiaryJar = files(rootProject.file('bestiary/build/libs/arcana-bestiary-0.1.0.jar')) {
+		builtBy ':bestiary:jar'
 	}
+	compileOnly bestiaryJar
+	localRuntime bestiaryJar
 }
 
 processResources {

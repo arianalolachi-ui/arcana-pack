@@ -205,7 +205,7 @@ final class Bolt {
                 default -> Areas.act(level, this, caster, pos, params.area(), mods.harmless() ? 0.0 : mods.damageMult());
             }
         }
-        if (params.area().radius() <= DRAWN_RADIUS && !params.area().waits() && age % 2 == 0) {
+        if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
             shell(pos, params.area().radius(), 14);
         } else if (params.area().eats() >= 1.0 && params.flight().ghost()) {
             shell(pos, params.area().eats(), 8);
@@ -213,7 +213,7 @@ final class Bolt {
         if (resting) {
             if (age % REST_CHECK == 0) {
                 resting = supported();
-                trail(pos, pos);
+                lie();
             }
             return --ticksLeft <= 0 && expire(caster, spawned);
         }
@@ -531,12 +531,15 @@ final class Bolt {
         }
     }
 
-    /** Sends its shards out sideways, evenly round, each turn a little further round than the last. */
+    /** Sends its shards out evenly round, from where it was aimed; each turn a little further round, if it turns. */
     private void emit(List<Bolt> spawned) {
         int n = params.shards().count();
         for (int i = 0; i < n; i++) {
             double turn = Math.toRadians(params.area().power() * age / params.area().every() + 360.0 * i / n);
-            shard(pos, new Vec3(Math.cos(turn), 0.0, Math.sin(turn)), spawned);
+            Vec3 way = heading.normalize();
+            way = new Vec3(way.x * Math.cos(turn) - way.z * Math.sin(turn), params.area().power() == 0.0 ? way.y : 0.0,
+                    way.x * Math.sin(turn) + way.z * Math.cos(turn));
+            shard(pos, way.lengthSqr() < 1.0e-6 ? new Vec3(Math.cos(turn), 0.0, Math.sin(turn)) : way.normalize(), spawned);
         }
     }
 
@@ -789,6 +792,17 @@ final class Bolt {
             if (accent != null && i % 2 == 0) {
                 level.sendParticles(accent, McUtil.x(pt), McUtil.y(pt), McUtil.z(pt), 1, 0.08, 0.08, 0.08, 0.06);
             }
+        }
+    }
+
+    /** A thing at rest: a small upright heap of its light, so that it can be seen on the ground. */
+    private void lie() {
+        for (int i = 0; i < 4; i++) {
+            level.sendParticles(look.trail(), pos.x, pos.y + 0.05 + i * 0.13, pos.z, 1, 0.05 * (3 - i), 0.02, 0.05 * (3 - i),
+                    0.0);
+        }
+        if (look.accent() != null && age % (REST_CHECK * 3) == 0) {
+            level.sendParticles(look.accent(), pos.x, pos.y + 0.5, pos.z, 2, 0.15, 0.1, 0.15, 0.01);
         }
     }
 

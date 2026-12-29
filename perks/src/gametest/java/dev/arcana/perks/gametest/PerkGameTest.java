@@ -1,5 +1,13 @@
 package dev.arcana.perks.gametest;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import dev.arcana.perks.state.PerkBlasts;
+import dev.arcana.perks.state.GoldPerks;
+import dev.arcana.bestiary.gold.GoldNugget;
+import dev.arcana.bestiary.api.GoldHooks;
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.altar.PerkPickup;
 import dev.arcana.perks.engine.Perk;
@@ -166,11 +174,7 @@ public class PerkGameTest {
             List<PerkPickup> row = altar(t);
             List<Vec3> places = row.stream().map(PerkPickup::position).toList();
             List<Perk> offers = PerkManager.run(server).offers();
-            PerkAltars.payWith((player, price) -> price < 100);
-            t.assertValueEqual(PerkAltars.reroll(ann, at), 0, "no gold, no reroll");
-            PerkAltars.payWith((player, price) -> price == 100);
             t.assertValueEqual(PerkAltars.reroll(ann, at), 3, "perks swapped");
-            PerkAltars.payWith(null);
             t.assertValueEqual(row.stream().map(PerkPickup::perk).toList(), offers.reversed().subList(0, 3),
                     "taken from the back of the list");
             t.assertValueEqual(row.stream().map(PerkPickup::position).toList(), places, "in the same places");
@@ -637,8 +641,10 @@ public class PerkGameTest {
     public void farGraspHoldsAndThrows(GameTestHelper t) {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
-            ann.snapTo(aloft(t, 90), 0, 0); // looking south
-            Zombie enemy = enemy(t, aloft(t, 90).add(0, 0, 1.3));
+            // All of it within the test's own chunk: a neighbour may not be loaded yet, and then nothing is found there.
+            ChunkPos chunk = new ChunkPos(BlockPos.containing(aloft(t, 90)).getX() >> 4, BlockPos.containing(aloft(t, 90)).getZ() >> 4);
+            ann.snapTo(new Vec3(chunk.getMinBlockX() + 8, aloft(t, 90).y, chunk.getMinBlockZ() + 4), 0, 0); // looking south
+            Zombie enemy = enemy(t, ann.position().add(0, 0, 1.3));
             ItemEntity apple = new ItemEntity(t.getLevel(), ann.getX(), ann.getEyeY(), ann.getZ() + 8,
                     new ItemStack(Items.APPLE), 0, 0, 0);
             t.getLevel().addFreshEntity(apple);
@@ -665,6 +671,124 @@ public class PerkGameTest {
             FarGrasp.tick(2);
             t.assertFalse(FarGrasp.holds(ann), "it slips away without the perk");
             CastManager.kickBombs(t.getLevel(), ann.position(), 5, new Vec3(0, 3, 0)); // off it goes, away from the tests
+        });
+    }
+
+    /** Seeking Spells: shots that pass 2.3 blocks beside an enemy 14 blocks away. */
+    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 140)
+    public void seekingSpellsFindTheirWay(GameTestHelper t) {
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        Vec3 from = aloft(t, 120);
+        for (int z = 0; z <= 16; z += 16) {
+            BlockPos at = BlockPos.containing(from.add(0, 0, z));
+            t.getLevel().setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        }
+        t.runAfterDelay(20, () -> {
+            List<Zombie> targets = new ArrayList<>();
+            int i = 0;
+            for (String spell : List.of("arcane_orb", "spark_bolt", "magic_arrow")) {
+                for (List<Perk> perks : List.of(List.<Perk>of(), List.of(Perks.SEEKING_SPELLS))) {
+                    ann.snapTo(from.add(0, 15 * i++, 0), 0, 0);
+                    ann.setYHeadRot(0);
+                    targets.add(enemy(t, ann.position().add(2.3, 0, 14)));
+                    PerkManager.clear(ann);
+                    perks.forEach(p -> PerkManager.take(ann, p));
+                    CastManager.tryFire(ann, staff(spell));
+                }
+            }
+            PerkManager.clear(ann);
+            t.runAfterDelay(80, () -> {
+                List<Boolean> hit = targets.stream().map(e -> e.getHealth() < 200).toList();
+                targets.forEach(Entity::discard);
+                t.getLevel().getServer().getPlayerList().remove(ann);
+                t.assertValueEqual(hit, List.of(false, true, false, true, false, true),
+                        "orb, spark and arrow, each without the perk and with it");
+                t.succeed();
+            });
+        });
+    }
+
+    @GameTest
+    public void rerollsCostGold(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            BlockPos at = t.absolutePos(ALTAR);
+            Gold.add(ann, 250);
+            t.assertValueEqual(PerkAltars.buyReroll(ann, at), 0, "without an altar nothing happens");
+            t.assertValueEqual(Gold.get(ann), 250, "and nothing is paid");
+            altar(t);
+            t.assertValueEqual(PerkAltars.buyReroll(ann, at), 3, "perks swapped");
+            t.assertValueEqual(Gold.get(ann), 150, "gold after the first");
+            t.assertValueEqual(PerkManager.rerollPrice(ann), 200L, "what the player is told");
+            t.assertValueEqual(PerkAltars.buyReroll(ann, at), 0, "the second one is too dear");
+            t.assertValueEqual(Gold.get(ann), 150, "so it takes nothing");
+            PerkAltars.clear(t.getLevel(), at);
+        });
+    }
+
+    /** Who picks up what: Golden Touch doubles it, and red gold heals. */
+    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 60)
+    public void goldPerksPayAndHeal(GameTestHelper t) {
+        MinecraftServer server = t.getLevel().getServer();
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ann.snapTo(t.absoluteVec(new Vec3(3.5, 2, 3.5)), 0, 0);
+        PerkManager.take(ann, Perks.GOLDEN_TOUCH);
+        PerkManager.take(ann, Perks.GOLDEN_TOUCH);
+        ann.setHealth(50);
+        t.assertValueEqual(new GoldPerks().value(ann, 10), 40, "two Golden Touches");
+        PerkManager.clear(ann);
+        GoldNugget.drop(t.getLevel(), ann.position(), 10, true);
+        t.runAfterDelay(30, () -> {
+            float health = ann.getHealth();
+            int gold = Gold.get(ann);
+            server.getPlayerList().remove(ann);
+            t.assertValueEqual(gold, 10, "red gold is gold");
+            t.assertTrue(health > 51.9F && health < 52.1F, "and heals 2: " + health);
+            t.succeed();
+        });
+    }
+
+    @GameTest
+    public void trickKillsAndLastingGold(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            GoldPerks rules = new GoldPerks();
+            t.assertTrue(!rules.lasts(level) && !rules.bloodMoney(level, true), "nothing without the perks");
+            t.assertTrue(rules.killFactor(level, true) == 2 && rules.killFactor(level, false) == 1, "a trick kill pays double");
+            PerkManager.take(ann, Perks.SLY_PROFIT);
+            PerkManager.take(ann, Perks.LASTING_GOLD);
+            PerkManager.take(ann, Perks.BLOOD_PRICE);
+            t.assertTrue(rules.killFactor(level, true) == 4 && rules.killFactor(level, false) == 1, "Sly Profit: four times");
+            t.assertTrue(rules.lasts(level), "Lasting Gold");
+            t.assertTrue(rules.bloodMoney(level, true) && !rules.bloodMoney(level, false), "Blood Price only for trick kills");
+            t.assertTrue(GoldHooks.isTrick(level.damageSources().onFire()) && GoldHooks.isTrick(level.damageSources().drown())
+                    && !GoldHooks.isTrick(level.damageSources().playerAttack(ann)), "what a trick kill is");
+        });
+    }
+
+    /** Volatile Gold under an enemy's feet, and Gold Lure from six blocks away. */
+    @GameTest(maxTicks = 80)
+    public void goldBurstsAndComesCloser(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            Zombie enemy = enemy(t, aloft(t, 60));
+            ann.snapTo(aloft(t, 60).add(0, 0, 1), 0, 0);
+            PerkManager.take(ann, Perks.VOLATILE_GOLD);
+            PerkManager.take(ann, Perks.GOLD_LURE);
+            GoldNugget.drop(level, enemy.position(), 10);
+            GoldNugget nugget = level.getEntitiesOfClass(GoldNugget.class, enemy.getBoundingBox().inflate(1)).getFirst();
+            nugget.setDeltaMovement(Vec3.ZERO);
+            GoldPerks.lure(ann, 2);
+            t.assertTrue(nugget.getDeltaMovement().z > 0.1, "Gold Lure pulls it to the player");
+            float before = ann.getHealth();
+            new GoldPerks().lying(level, nugget);
+            t.assertTrue(nugget.isRemoved(), "Volatile Gold is used up");
+            PerkBlasts.tick();
+            t.assertTrue(enemy.getHealth() < 195, "the enemy is hurt: " + enemy.getHealth());
+            t.assertValueEqual(ann.getHealth(), before, "the player is not");
+            enemy.discard();
         });
     }
 

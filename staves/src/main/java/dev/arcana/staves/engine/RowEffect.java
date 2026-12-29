@@ -1,6 +1,6 @@
 package dev.arcana.staves.engine;
 
-/** What a spell of kind OTHER does to the staff's row. {@link RowSpells} carries it out. */
+/** What some spells do besides changing numbers or firing something. {@link RowSpells} carries it out. */
 public enum RowEffect {
     /** The spells up to the next ELSE or END_IF only count while many foes are near. */
     IF_FOES,
@@ -30,7 +30,26 @@ public enum RowEffect {
     SPLIT_4(4, 4),
     SPLIT_10(10, 3),
     /** Puts every spell back in the row. */
-    REFRESH;
+    REFRESH,
+    /** Casts any spell there is. */
+    RANDOM_SPELL,
+    RANDOM_PROJECTILE,
+    RANDOM_MODIFIER,
+    /** Casts a random spell of the staff's row, taking one of its uses. */
+    COPY_RANDOM,
+    COPY_RANDOM_THREE_TIMES,
+    COPY_THREE_RANDOM,
+    /** Fires more of the next projectile along with it, each for its mana, in the spell's formation. */
+    MORE_OF_NEXT,
+    RANDOM_DAMAGE,
+    /** Turns most of the staff's mana into damage. */
+    MANA_TO_DAMAGE,
+    /** Turns part of the caster's health into damage. */
+    HEALTH_TO_DAMAGE,
+    /** Turns part of the caster's gold into damage. */
+    GOLD_TO_DAMAGE,
+    /** Pays with the caster's health for the mana it gives. */
+    HEALTH_TO_MANA;
 
     /** How often a split casts its spell; 0 for everything else. */
     final int times;
@@ -52,6 +71,21 @@ public enum RowEffect {
 
     /** Whether it can only be copied by another copying spell a few levels deep. Splits are bounded by the row. */
     boolean copies() {
-        return this == REFRESH || ordinal() >= COPY_FIRST.ordinal() && times == 0;
+        return switch (this) {
+            case COPY_FIRST, COPY_LAST, COPY_NEXT_TWO, COPY_ALL, COPY_MODIFIERS, COPY_PROJECTILES, COPY_BORROWED,
+                 COPY_SHOT, REFRESH, RANDOM_SPELL, RANDOM_PROJECTILE, RANDOM_MODIFIER, COPY_RANDOM,
+                 COPY_RANDOM_THREE_TIMES, COPY_THREE_RANDOM -> true;
+            default -> false;
+        };
+    }
+
+    /** Whether it draws a spell once it is done, like a modifier. */
+    boolean drawsOne() {
+        return switch (this) {
+            case IF_FOES, IF_PROJECTILES, IF_WOUNDED, IF_OTHER_TIME, ELSE, END_IF, COPY_SHOT, COPY_MODIFIERS,
+                 COPY_BORROWED, MORE_OF_NEXT, RANDOM_DAMAGE, MANA_TO_DAMAGE, HEALTH_TO_DAMAGE, GOLD_TO_DAMAGE,
+                 HEALTH_TO_MANA -> true;
+            default -> false;
+        };
     }
 }

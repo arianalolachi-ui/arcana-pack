@@ -83,6 +83,7 @@ public final class SimSelfTest {
         blackPowder();
         sludgeBloodAndSlime();
         stains();
+        pools();
         sleepingAndWaking();
         crossingSections();
         budgets();
@@ -433,6 +434,38 @@ public final class SimSelfTest {
         sim = start(w);
         settle(w, sim, 20000);
         check(w.count(SAND) == 0 && w.count(LAVA) == 32, "molten rock melts sand and doesn't grow, " + w.count(LAVA));
+    }
+
+    /** A map from text: one string a layer row, from the bottom up; '#' is solid, '?' is away, all else is free. */
+    private static Basin.Space map(String[]... layers) {
+        return (x, y, z) -> {
+            if (y < 0) {
+                return Basin.Cell.SOLID;
+            }
+            if (y >= layers.length || z < 0 || z >= layers[y].length || x < 0 || x >= layers[y][z].length()) {
+                return Basin.Cell.FREE;
+            }
+            char c = layers[y][z].charAt(x);
+            return c == '#' ? Basin.Cell.SOLID : c == '?' ? Basin.Cell.AWAY : Basin.Cell.FREE;
+        };
+    }
+
+    private static void pools() {
+        String[] small = {"######", "#..###", "######", "######"};
+        String[] wide = {"######", "#....#", "#....#", "######"};
+        Basin.Space hollow = map(small, wide, wide);
+        check(Basin.fill(hollow, 4, 6, 2, 100, 14).size() == 2 + 8 + 8,
+                "poured out next to the deepest spot, it runs there and fills up to the rim");
+        check(Basin.fill(hollow, 1, 2, 1, 11, 14).size() == 10, "only full layers");
+        check(Basin.fill(hollow, 1, 2, 1, 1, 14).isEmpty(), "too little for one layer is nothing");
+        int[] first = Basin.fill(hollow, 4, 6, 2, 100, 14).get(0);
+        check(first[1] == 0, "from the bottom up");
+        check(Basin.fill(map(wide), 2, 5, 2, 100, 14).size() == 8, "it doesn't stand above the rim");
+        check(Basin.fill(map(), 0, 3, 0, 1000, 5).isEmpty(), "nothing stays on open ground");
+        check(Basin.fill(map(new String[]{"####", "#..?", "####"}), 1, 0, 1, 100, 14).isEmpty(),
+                "a hollow that goes on where we can't write is left alone");
+        check(Basin.fill(hollow, 0, 0, 0, 100, 14).isEmpty(), "nothing in solid rock");
+        check(Basin.fill((x, y, z) -> Basin.Cell.FREE, 0, 0, 0, 100, 14).isEmpty(), "nor over a bottomless pit");
     }
 
     private static void stains() {
