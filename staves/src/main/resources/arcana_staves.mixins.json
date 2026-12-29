@@ -6,7 +6,9 @@
   "mixins": [
     "BlockExperienceMixin",
     "MinecraftAdvancementsMixin",
+    "MinecraftBlockPlaceMixin",
     "MinecraftBlocksMixin",
+    "MinecraftItemUseMixin",
     "MinecraftRecipesMixin",
     "PlayerLevitationMixin"
   ],
