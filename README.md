@@ -246,6 +246,11 @@ strength feel, so those stay on the list below. The same day the scenario `mater
 and molten rock, oil burning away with smoke, water turning molten rock to blackstone and steam, the readout, and test
 boxes of 24, 48 and 64 sorting themselves into sand, water and oil in 5 to 14 seconds.
 
+**Stains, bleeding, blasts and pools, seen the same day** (scenarios `stains` and `matter`): the icons under the staff's
+bars, water washing sludge off, an oily player burning and losing health, a soaked one unhurt in flames; pools lying flat
+in their hollows, TNT splashing water without destroying it; a Shambler's blood and a Cinder Adept's molten rock on the
+floor. `:materials:runLoadCheck` has 9 in-world tests for these and the simulation, the self-test 137 checks.
+
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
 wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
@@ -271,7 +276,8 @@ an outline on a shulker box and none on concrete; the glow around a staff on the
 orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
 
 Still unverified (needs a game run):
-- Materials: the frame rate in normal play with many changing sections, two players, walking through materials
+- Materials: the frame rate in normal play with many changing sections, two players, walking through materials; how
+  slippery oil and how slow ooze feels, and whether bleeding and rubble are too much in a real fight
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
   back when the game rule is off. It builds, but the client has not been started with it.

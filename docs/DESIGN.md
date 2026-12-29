@@ -287,21 +287,27 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 
 **Proposal: go** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5), with the limits as they are: 2 ms and
 4,096 block writes per tick, radius 48, rooms about 16 deep. The rule for "go" is a server tick under 25 ms with two
-players; the biggest box costs about 1 ms on average and never reached 3 ms, with one player. What two players and a
+players; the biggest box costs about 1 ms on average and stayed under 3 ms, with one player (the worst tick of any box was 5 ms). What two players and a
 normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
 work for clients and only makes the biggest spills slower.
 
 In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials_boxes`, whole pack loaded, one
-player, two runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
+player, three runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
 
 | Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
 |---|---|---|---|---|---|---|---|
 | layers 24, run 1 | 5 | 0.82 / 1.17 / 1.99 | 0.12 / 0.42 / 0.50 | 0.07 / 0.19 / 0.87 | 381 / 2784 | 1.5 / 4 | 100% |
 | layers 24, run 2 | 4 | 1.07 / 1.87 / 2.76 | 0.16 / 0.48 / 0.72 | 0.09 / 0.25 / 1.59 | 420 / 2747 | 1.6 / 8 | 100% |
+| layers 24, run 3 | 5 | 1.23 / 2.23 / 4.97 | 0.18 / 0.78 / 1.53 | 0.13 / 0.51 / 2.23 | 368 / 2807 | 1.4 / 4 | 100% |
 | layers 48, run 1 | 9 | 0.92 / 1.79 / 2.53 | 0.31 / 1.05 / 1.62 | 0.07 / 0.17 / 0.27 | 1363 / 4112 | 5.1 / 20 | 93% |
 | layers 48, run 2 | 8 | 1.08 / 2.10 / 2.56 | 0.36 / 1.16 / 1.44 | 0.08 / 0.19 / 0.47 | 1526 / 4117 | 5.7 / 20 | 92% |
+| layers 48, run 3 | 8 | 1.57 / 2.73 / 3.91 | 0.40 / 1.31 / 1.59 | 0.12 / 0.28 / 0.67 | 1552 / 4120 | 5.7 / 20 | 91% |
 | layers 64, run 1 | 14 | 0.94 / 1.84 / 2.56 | 0.39 / 1.18 / 1.97 | 0.07 / 0.16 / 0.21 | 2045 / 4124 | 7.5 / 23 | 75% |
 | layers 64, run 2 | 13 | 1.05 / 1.90 / 2.87 | 0.44 / 1.26 / 2.04 | 0.08 / 0.17 / 0.33 | 2157 / 4124 | 8.0 / 24 | 74% |
+| layers 64, run 3 | 13 | 1.15 / 2.11 / 2.90 | 0.42 / 1.29 / 2.04 | 0.10 / 0.23 / 0.70 | 2090 / 4124 | 7.7 / 27 | 74% |
+
+Run 3 is from later the same day, with stains, bleeding and loose ground in, and with the enemies, the descent and more
+spells in the pack: the materials cost the same as before, the rest of the tick a little more.
 
 The frame rate is left out: the scripted client runs its ticks in step with the test, so its number means nothing.
 
