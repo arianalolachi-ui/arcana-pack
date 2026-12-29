@@ -26,11 +26,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Server-side driver: turns trigger pulls into bolts and advances every live bolt once per server tick.
@@ -56,6 +58,11 @@ public final class CastManager {
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(CastManager::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BOLTS.clear());
+    }
+
+    /** How many bolts are in the air around a point. */
+    static int boltsNear(Level level, Vec3 at, double range) {
+        return (int) BOLTS.stream().filter(b -> b.isNear(level, at, range)).count();
     }
 
     static boolean hasRoom(int pending) {
@@ -84,8 +91,16 @@ public final class CastManager {
             return false;
         }
         StaffStats stats = staff.stats();
-        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), rules);
+        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(stats, now), rules,
+                Surroundings.of(player, stack, staff, false));
         StaffStack.setData(stack, data.afterShot(result, now));
+        Surroundings.pay(player, result.healthSpent());
+        Purse.spend(player, result.goldSpent());
+        List<SpellDef> row = staff.row();
+        if (result.emissions().isEmpty() && result.castSlots().stream().anyMatch(i -> row.get(i).row() != null)) {
+            player.sendOverlayMessage(Component.literal(status(staff, result))); // a refresh, say: it did its work
+            return true;
+        }
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana (or there was nothing for a modifier to
             // change): the staff moved on but nothing flew.
@@ -125,6 +140,11 @@ public final class CastManager {
 
         player.sendOverlayMessage(Component.literal(status(staff, result)));
         return true;
+    }
+
+    /** Live bolts this player has cast. */
+    public static int countOf(ServerPlayer caster) {
+        return (int) BOLTS.stream().filter(b -> b.castBy(caster)).count();
     }
 
     /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
@@ -207,6 +227,31 @@ public final class CastManager {
         return any;
     }
 
+    /** Sets off everything lying in wait within {@code radius} of {@code at}; {@code onlyOf} limits it to one caster's. */
+    static void setOff(ServerLevel level, Vec3 at, double radius, UUID onlyOf) {
+        for (Bolt bolt : BOLTS) {
+            bolt.setOff(level, at, radius, onlyOf);
+        }
+    }
+
+    /** Puts every other bolt within {@code radius} at {@code at}. */
+    static void gather(ServerLevel level, Bolt self, Vec3 at, double radius) {
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self) {
+                bolt.gather(level, at, radius);
+            }
+        }
+    }
+
+    /** Bends the way of every other bolt within {@code radius} ({@link Areas#pull}). */
+    static void drag(ServerLevel level, Bolt self, Vec3 at, double radius, double strength) {
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self) {
+                bolt.drag(level, at, radius, strength);
+            }
+        }
+    }
+
     /** Where this world's bombs are: what {@link #kickBombs} can move. */
     public static List<Vec3> bombs(ServerLevel level) {
         return BOLTS.stream().filter(b -> b.isBombIn(level)).map(Bolt::pos).toList();
@@ -224,6 +269,4 @@ public final class CastManager {
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }
-
-    /** Sparkles around a held high-tier staff. Every 6 ticks, a handful of particles per player. */
 }

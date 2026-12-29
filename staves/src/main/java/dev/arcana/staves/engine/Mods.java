@@ -265,6 +265,11 @@ public final class Mods {
         return with(m -> m.explosionAdd += r);
     }
 
+    /** Takes this off the radius other modifiers added, never off the projectile's own. */
+    public Mods shrinkAddedBlast(double r) {
+        return with(m -> m.explosionAdd = Math.max(0.0, explosionAdd - r));
+    }
+
     public Mods addCrit(double c) {
         return with(m -> m.critChance += c);
     }

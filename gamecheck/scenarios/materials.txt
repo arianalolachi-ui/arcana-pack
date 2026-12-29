@@ -1,5 +1,4 @@
-# Falling-sand materials: every material next to each other, then the measuring boxes of DESIGN section 7.
-# The rows with the timings are in the task's output ("Test box done") and in build/run/arcana-materials-results.md.
+# Falling-sand materials next to each other, and what they do to one another. Timings: materials_boxes.txt.
 cmd time set noon
 cmd gamerule advance_time false
 look 0 10
@@ -33,36 +32,34 @@ cmd fill ~-14 ~-8 ~8 ~14 ~-5 ~16 air
 cmd fill ~-1 ~-1 ~-2 ~1 ~-1 ~ air
 wait 20
 
-# The measuring boxes. Each starts after 2 s and stops when all is at rest (5, 9 and 14 s on the dev PC).
+# The second batch, from the left: ooze, black powder, acid, sludge, blood (with sand for scale in the last pen).
 look 0 0
-cmd arcana testbox 24
-cmd tp @s ~ ~ ~-14
-look 0 -20
-wait 30
-shot 10_layers24_built
-wait 30
-shot 11_layers24_running
-wait 90
-shot 12_layers24_end
-cmd arcana testbox remove
-wait 10
-look 0 0
-cmd arcana testbox 48
-cmd tp @s ~ ~ ~-24
-look 0 -25
-wait 70
-shot 13_layers48_running
-wait 190
-shot 14_layers48_end
-cmd arcana testbox remove
-wait 10
-look 0 0
-cmd arcana testbox 64
-cmd tp @s ~ ~ ~-34
-look 0 -25
-wait 70
-shot 15_layers64_running
-wait 290
-shot 16_layers64_end
-cmd arcana testbox remove
-wait 10
+cmd fill ~-15 ~ ~8 ~15 ~3 ~16 glass
+cmd fill ~-15 ~ ~9 ~15 ~ ~15 stone
+cmd fill ~-14 ~1 ~9 ~-10 ~3 ~15 air
+cmd fill ~-8 ~1 ~9 ~-4 ~3 ~15 air
+cmd fill ~-2 ~1 ~9 ~2 ~3 ~15 air
+cmd fill ~4 ~1 ~9 ~8 ~3 ~15 air
+cmd fill ~10 ~1 ~9 ~14 ~3 ~15 air
+cmd fill ~-14 ~1 ~10 ~-10 ~1 ~14 arcana_materials:blood
+cmd fill ~-8 ~1 ~10 ~-4 ~1 ~14 arcana_materials:blight_sludge
+cmd fill ~-2 ~1 ~10 ~2 ~1 ~14 arcana_materials:acid
+cmd fill ~4 ~1 ~10 ~8 ~2 ~14 arcana_materials:black_powder
+cmd fill ~10 ~1 ~10 ~14 ~1 ~14 arcana_materials:ooze
+cmd fill ~-1 ~7 ~-2 ~1 ~7 ~ glass
+cmd tp @s ~ ~8 ~
+look 0 32
+wait 20
+shot 05_second_batch
+cmd fill ~6 ~-5 ~12 ~6 ~-5 ~12 arcana_materials:flame
+wait 5
+shot 06_powder_goes_off
+cmd fill ~-8 ~-6 ~10 ~-4 ~-6 ~11 arcana_materials:molten_rock
+wait 25
+shot 07_sludge_meets_molten_rock
+wait 200
+shot 08_acid_ate_the_floor
+cmd arcana sim clear
+cmd fill ~-15 ~-8 ~8 ~15 ~-5 ~16 air
+cmd fill ~-1 ~-1 ~-2 ~1 ~-1 ~ air
+wait 20

@@ -1,0 +1,80 @@
+# Projectile spells: Noita's list and ours
+
+Every projectile, static projectile and utility spell in Noita (`data/scripts/gun/gun_actions.lua`, version `9dbd52ce`,
+read 2026-12-28), and what stands for it here. Noita's ids are only for finding the original again: names, texts, numbers,
+icons and sounds are ours. Modifiers and multicasts are not in this list. Commented-out spells are left out.
+
+Ours follow the shape of the original (what is fast, slow, dear, limited, dangerous to yourself), not its numbers. Speeds are
+in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
+
+## Done
+
+| Noita | Ours | Since |
+|---|---|---|
+| LIGHT_BULLET, _TRIGGER, _TIMER, _TRIGGER_2 | Spark Bolt, with Trigger, with Timer, with Twin Trigger | batch 1 (twin) |
+| BULLET, _TRIGGER, _TIMER | Magic Arrow and its versions | batch 1 (versions) |
+| SLOW_BULLET, _TRIGGER, _TIMER | Arcane Orb and its versions | batch 1 (versions) |
+| GRENADE, _TRIGGER | Fire Bolt, with Trigger | Phase 1 |
+| RUBBER_BALL, BOMB, CHAINSAW, DIGGER, TELEPORT_PROJECTILE | Bouncing Burst, Bomb, Chainsaw, Digging Bolt, Teleport Bolt | Phase 1 |
+| HEAVY_BULLET, _TRIGGER, _TIMER | Hammer Bolt and its versions | batch 1 |
+| SPITTER, _TIER_2, _TIER_3 and their _TIMER | Crackle, Big Crackle, Wild Crackle, each with Timer | batch 1 |
+| BUBBLESHOT, _TRIGGER | Drift Bubble, with Trigger | batch 1 |
+| BOUNCY_ORB, _TIMER | Skipping Orb, with Timer | batch 1 |
+| BUCKSHOT | Splinter Volley | batch 1 |
+| AIR_BULLET | Gust | batch 1 |
+| ARROW | Quarrel | batch 1 |
+| LANCE | Sun Lance | batch 1 |
+| POLLEN | Drifting Seed | batch 1 |
+| DYNAMITE, GLITTER_BOMB | Blast Stick, Glimmer Charge | batch 2 |
+| MINE, PIPE_BOMB and their _DEATH_TRIGGER | Pressure Crystal, Sleeping Crystal, each with End Trigger | batch 2 |
+| BOMB_DETONATOR | Wake-up Call | batch 2 |
+| ROCKET, _TIER_2, _TIER_3 | Comet Dart, Comet, Great Comet | batch 2 |
+| GRENADE_TIER_2, _TIER_3, GRENADE_LARGE, GRENADE_ANTI, FIREBOMB | Great Fire Bolt, Vast Fire Bolt, Ember Drop, Rising Flame, Ember Flask | batch 2 |
+| METEOR, NUKE, BOMB_HOLY | Falling Star, Cataclysm, Hallowed Bomb | batch 2 |
+| BLACK_HOLE, _DEATH_TRIGGER, WHITE_HOLE | Hungry Void, with End Trigger, Overflowing Star | batch 3 |
+| DISC_BULLET, _BIG, _BIGGER | Saw Disc, Great Saw Disc, Vast Saw Disc | batch 3 |
+| EXPANDING_ORB, CURSED_ORB, SPIRAL_SHOT, GLOWING_BOLT, LANCE_HOLY, SPORE_POD | Swelling Orb, Hexed Orb, Whirling Orb, Held Light, Dawn Lance, Burr Pod | batch 3 |
+| FIREBALL, ICEBALL, THUNDERBALL | Blazing Ball, Rime Ball, Storm Ball | batch 3 |
+| LIGHTNING, BALL_LIGHTNING, LASER, MEGALASER | Thunder Strike, Loose Lightning, Light Ray, Great Light Ray | batch 3 |
+| LUMINOUS_DRILL, LASER_LUMINOUS_DRILL, POWERDIGGER | Light Chisel, with Timer, Rock Breaker | batch 3 |
+| CHAIN_BOLT, DEATH_CROSS, _BIG, FREEZING_GAZE | Leaping Bolt, Grave Mark, Great Grave Mark, Rime Gaze | batch 3 |
+| HEAL_BULLET, ANTIHEAL, HOOK, SWAPPER_PROJECTILE | Mending Bolt, Bitter Mending, Grapple Bolt, Trading Bolt | batch 3 |
+| TELEPORT_PROJECTILE_SHORT, _STATIC, _CLOSER | Short Hop, Way Back, Fetching Bolt | batch 3 |
+| FREEZE_, REGENERATION_, ELECTROCUTION_, LEVITATION_, TELEPORTATION_FIELD | Rime Field, Mending Field, Storm Field, Lifting Field, Stray Field | batch 4 |
+| VACUUM_ENTITIES, PURPLE_EXPLOSION_FIELD, CLOUD_THUNDER, METEOR_RAIN | Gathering, Violet Barrage, Thunderhead, Falling Sky | batch 4 |
+| EXPLOSION, EXPLOSION_LIGHT, FIRE_BLAST, THUNDER_BLAST | Plain Burst, Pale Burst, Flame Burst, Thunder Burst | batch 4 |
+| CRUMBLING_EARTH | Loose Earth | batch 4 |
+| LONG_DISTANCE_CAST, SUPER_TELEPORT_CAST, TELEPORT_CAST, DELAYED_SPELL | Far Cast, Farther Cast, Foe Cast, Patient Cast | batch 4 |
+| FIREWORK, MISSILE | Festival Comet, Seeking Comet | batch 5 |
+| BLACK_HOLE_BIG, WHITE_HOLE_BIG | Great Hungry Void, Great Overflowing Star | batch 5 |
+| INFESTATION, TENTACLE, WORM_SHOT | Skittering Swarm, Lashing Vine, Burrower | batch 5 |
+| LASER_EMITTER, _FOUR, _CUTTER | Beam Lantern, Cross Lantern, Cutting Lantern | batch 5 |
+| TNTBOX, TNTBOX_BIG, PROPANE_TANK | Powder Crate, Great Powder Crate, Fire Keg | batch 5 |
+
+## To do, by what they need
+
+- **Too large for now:** BLACK_HOLE_GIGA, WHITE_HOLE_GIGA, NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to spread a blast over
+  several ticks: ours stop at a radius of 7 blocks. DARKFLAME waits for the materials mod.
+- **Fields that need more:** SHIELD_FIELD, MAGIC_SHIELD (and big), PROJECTILE_THUNDER_FIELD and PROJECTILE_GRAVITY_FIELD act on
+  enemy shots, so they need a hook in the bestiary's `Shots`. BERSERK_FIELD needs a way for a creature to deal more damage
+  with staves too.
+- **Walls:** WALL_HORIZONTAL, _VERTICAL, _SQUARE, TEMPORARY_WALL, TEMPORARY_PLATFORM need blocks that go away by themselves.
+- **Others:** DESTRUCTION, CASTER_CAST.
+- **Summoned things that move or stay by themselves:** SUMMON_ROCK, BOMB_CART, SUMMON_EGG (and hollow), PEBBLE,
+  EXPLODING_DEER, EXPLODING_DUCKS, FISH.
+
+## Waiting for something else
+
+- **The materials mod:** SLIMEBALL, ACIDSHOT, GLUE_SHOT, FLAMETHROWER, all MIST_ and CLOUD_ spells of a liquid, POISON_BLAST,
+  ALCOHOL_BLAST, VACUUM_POWDER, VACUUM_LIQUID, ALL_ACID and other spells that make a material.
+- **Enemies of ours as friends:** SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY, SUMMON_WANDGHOST, TENTACLE_PORTAL, WORM_RAIN.
+- **Changing creatures:** POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH, PROJECTILE_TRANSMUTATION_FIELD.
+- **The staff engine** (the modifier chat's files): I_SHOT to HEXA_SHOT, BLOOD_MAGIC, MONEY_MAGIC, BLOOD_TO_POWER, RESET,
+  RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE, the ALL_ spells. X_RAY needs a map to reveal.
+
+## How a spell is made
+
+`engine/Spells.java` holds the numbers. `BoltParams` is what most bolts have; `Flight` is how one flies (air drag, volleys,
+piercing, push, homing). `Area` is what one does to everything around it, `Shards` what it bursts into. `cast/BoltLook` is its look by particle key, `ModSounds.cast` and `impact` its sound,
+`CrystalColour.typeOf` its colour on the staff's crystal, `tools/generate_spell_icons.py` its icon. Trigger versions come from
+`SpellDef.with`. A new spell that hurts its caster goes on the list in `SpellListSelfTest`.

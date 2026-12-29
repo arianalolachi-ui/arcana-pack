@@ -9,6 +9,8 @@ public enum SpellKind {
     PROJECTILE,
     MODIFIER,
     MULTICAST,
+    /** Works on the staff's row itself, see {@link RowEffect}. */
+    OTHER,
     UTILITY,
     AREA,
     SUMMON

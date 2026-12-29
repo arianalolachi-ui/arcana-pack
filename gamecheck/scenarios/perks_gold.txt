@@ -1,0 +1,75 @@
+# The gold perks, a paid reroll, and Seeking Spells on a fast bolt.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd tp @s ~ ~ ~ 0 25
+# Gold Lure: nuggets dropped three blocks ahead come by themselves; Golden Touch doubles them
+cmd bestiary drop 330
+wait 25
+shot 01_gold_lies
+cmd perk give golden_touch
+cmd perk give gold_lure
+wait 8
+shot 02_gold_comes
+wait 40
+shot 03_purse_doubled
+cmd perk clear
+# Blood Price: a trick kill (fire) leaves red gold, which heals
+cmd perk give blood_price
+cmd damage @s 40 minecraft:generic
+cmd summon arcana_bestiary:shambler ~ ~ ~3 {NoAI:1b}
+wait 15
+cmd damage @e[type=arcana_bestiary:shambler,limit=1] 500 minecraft:on_fire
+wait 25
+shot 04_blood_money
+hold forward
+wait 16
+release forward
+wait 3
+shot 05_healed
+cmd perk clear
+# Volatile Gold: it blows up when taken
+cmd perk give volatile_gold 2
+cmd tp @s ~20 -60 ~ 0 25
+cmd bestiary drop 60
+cmd summon arcana_bestiary:shambler ~ ~ ~5 {NoAI:1b,Tags:["v"]}
+wait 25
+hold forward
+wait 9
+shot 06_volatile
+release forward
+wait 10
+shot 07_craters
+cmd kill @e[tag=v]
+cmd perk clear
+# Seeking Spells with sparks, first without the perk
+cmd tp @s ~20 -60 ~ 0 0
+look 0 0
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff set 1 spark_bolt
+cmd summon minecraft:husk ~2.3 ~ ~14 {NoAI:1b,PersistenceRequired:1b,Tags:["m"]}
+wait 25
+key use
+wait 25
+cmd tellraw @s ["husk after a plain spark ",{"nbt":"Health","entity":"@e[tag=m,limit=1]"}]
+cmd perk give seeking_spells
+wait 5
+key use
+wait 8
+shot 08_seeking
+wait 17
+cmd tellraw @s ["husk with Seeking Spells ",{"nbt":"Health","entity":"@e[tag=m,limit=1]"}]
+cmd kill @e[tag=m]
+cmd perk clear
+# The reroll stone and its price
+cmd perk newrun
+cmd tp @s ~20 -60 ~ 0 0
+cmd setblock ~ ~1 ~3 arcana_perks:reroll_stone
+cmd perk altar
+wait 10
+shot 09_stone_price
+key use
+wait 5
+shot 10_rerolled

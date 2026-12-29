@@ -36,12 +36,42 @@ MATERIALS = {
     "blight_gas": ("Blight Gas", (104, 176, 56), 14, 255, 0.60),
     "acid_fumes": ("Acid Fumes", (206, 224, 134), 10, 255, 0.70),
     "blighted_rock": ("Blighted Rock", (70, 80, 64), 14, 255, 0.0),
+    "loose_earth": ("Loose Earth", (118, 86, 58), 18, 255, 0.0),
+    "rubble": ("Rubble", (112, 110, 108), 24, 255, 0.0),
 }
 
 # What dying of each damage type says.
 DEATHS = {
     "black_powder": "%1$s stood too close to black powder",
+    "acid": "%1$s was eaten away by acid",
+    "molten_rock": "%1$s sank into molten rock",
+    "blight": "%1$s withered from blight",
 }
+
+# Stains: name in the readout, drop colour.
+STAINS = {
+    "soaked": ("Soaked", (72, 140, 232)),
+    "oily": ("Oily", (92, 74, 60)),
+    "bloodied": ("Bloodied", (186, 24, 30)),
+    "oozy": ("Oozy", (168, 118, 200)),
+    "blighted": ("Blighted", (108, 200, 58)),
+}
+DROP = ("....#....", "....#....", "...###...", "...###...", "..#####..", ".#######.", ".#######.", ".#######.", "..#####..")
+
+
+def stain_icon(base):
+    """A drop with a dark rim and a glint."""
+    img = Image.new("RGBA", (9, 9))
+    for y, row in enumerate(DROP):
+        for x, c in enumerate(row):
+            if c != "#":
+                continue
+            rim = any(not (0 <= x + dx < 9 and 0 <= y + dy < 9) or DROP[y + dy][x + dx] != "#"
+                      for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            shade = 0.55 if rim else 1.0
+            glint = 80 if (x, y) in ((3, 5), (3, 6)) else 0
+            img.putpixel((x, y), tuple(clamp(v * shade + glint) for v in base) + (255,))
+    return img
 
 
 def clamp(v):
@@ -118,6 +148,12 @@ def main():
         write_json(os.path.join(ASSETS, "items", name + ".json"),
                    {"model": {"type": "minecraft:model", "model": model}})
         lang[f"block.{MOD}.{name}"] = title
+    sprites = os.path.join(ASSETS, "textures", "gui", "sprites", "stain")
+    os.makedirs(sprites, exist_ok=True)
+    for name, (title, base) in STAINS.items():
+        stain_icon(base).save(os.path.join(sprites, name + ".png"))
+        lang[f"stain.{MOD}.{name}"] = title + " %s%%"
+    lang[f"attribute.name.{MOD}.stain_drying"] = "Stain Drying"
     for name, text in DEATHS.items():
         lang[f"death.attack.{MOD}.{name}"] = text
         lang[f"death.attack.{MOD}.{name}.player"] = text

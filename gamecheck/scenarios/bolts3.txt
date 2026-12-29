@@ -1,0 +1,142 @@
+# The third batch: pulls, discs, lightning, rays and helpful bolts, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 -5
+wait 20
+cmd staff set 1 hungry_void
+wait 5
+key use 1
+wait 24
+shot 01_hungry_void
+wait 30
+cmd staff set 1 overflowing_star
+wait 5
+key use 1
+wait 24
+shot 02_overflowing_star
+wait 30
+cmd staff set 1 saw_disc
+wait 5
+key use 1
+wait 7
+shot 03_saw_disc
+wait 20
+cmd staff set 1 vast_saw_disc
+wait 5
+key use 1
+wait 18
+shot 04_vast_saw_disc
+wait 20
+cmd staff set 1 swelling_orb
+wait 5
+key use 1
+wait 45
+shot 05_swelling_orb
+wait 20
+cmd staff set 1 hexed_orb
+wait 5
+key use 1
+wait 16
+shot 06_hexed_orb
+wait 20
+cmd staff set 1 whirling_orb
+wait 5
+key use 1
+wait 22
+shot 07_whirling_orb
+wait 20
+cmd staff set 1 held_light
+wait 5
+key use 1
+wait 14
+shot 08_held_light
+wait 30
+cmd staff set 1 dawn_lance
+wait 5
+key use 1
+wait 12
+shot 09_dawn_lance
+wait 20
+cmd staff set 1 blazing_ball
+wait 5
+key use 1
+wait 16
+shot 10_blazing_ball
+wait 30
+cmd staff set 1 rime_ball
+wait 5
+key use 1
+wait 16
+shot 11_rime_ball
+wait 30
+cmd staff set 1 storm_ball
+wait 5
+key use 1
+wait 20
+shot 12_storm_ball
+wait 30
+cmd staff set 1 thunder_strike
+wait 5
+key use 1
+wait 3
+shot 13_thunder_strike
+wait 20
+cmd staff set 1 loose_lightning
+wait 5
+key use 1
+wait 4
+shot 14_loose_lightning
+wait 20
+cmd staff set 1 light_ray
+wait 5
+key use 1
+wait 3
+shot 15_light_ray
+wait 20
+cmd staff set 1 great_light_ray
+wait 5
+key use 1
+wait 3
+shot 16_great_light_ray
+wait 20
+cmd staff set 1 leaping_bolt
+wait 5
+key use 1
+wait 5
+shot 17_leaping_bolt
+wait 20
+cmd tp @s ~ ~ ~ 0 0
+cmd staff set 1 grave_mark
+wait 5
+key use 1
+wait 12
+shot 18_grave_mark
+wait 30
+cmd staff set 1 rime_gaze
+wait 5
+key use 1
+wait 6
+shot 19_rime_gaze
+wait 20
+cmd staff set 1 mending_bolt
+wait 5
+key use 1
+wait 5
+shot 20_mending_bolt
+wait 20
+cmd staff set 1 grapple_bolt
+wait 5
+key use 1
+wait 4
+shot 21_grapple_bolt
+wait 20
+key open_staff
+wait 10
+shot 22_spell_list
+escape

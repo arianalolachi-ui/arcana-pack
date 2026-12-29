@@ -97,6 +97,26 @@ spells that no longer fit and returns them.
 
 `/staff stat <stat> <value>` changes one number of the staff in your hand, `/staff stat default` goes back to the tier's.
 
+### Staffs found in the world
+
+`engine/StaffGenerator` makes them from a seed and a depth level (1 to 7), Noita's way (section 9) with our own numbers.
+The same seed and level give the same staff. In the game: `StaffStack.found(seed, level, inOrder)`; to try one,
+`/staff find <level> [ordered | seed <number>]` or the K menu. Shops and cave pedestals of the descent use it.
+
+1. **Budget:** the level gives points, a little luck included. One staff in twenty is **rare**: far more points, a
+   purple name, and always a spell it casts with every shot. Others have such a spell now and then.
+2. **Spending:** recharge, cast delay and spread first, in a random order; then slots; then casting in order and several
+   spells per cast, again in a random order. A poor value gives points back, a good one costs them, and nothing is
+   bought that can't be paid. What is left goes into more slots. So staffs of one depth are good at different things.
+3. **Shuffle:** most staffs shuffle at the top, under half deep down. Casting in order costs more the more slots
+   there are, and big staffs can't buy it. Some come in order for free, more often deeper; a shop can ask for that.
+4. **Mana** isn't bought. It grows with the level; some staffs are slow chargers (big pool, slow), some fast ones.
+5. **Spells:** half to all of the slots but one. Half of the staffs are put together with a plan (perhaps a multicast,
+   mostly a modifier, then one kind of projectile), the others at random. The last spell is always a projectile the
+   staff has the mana for, so none comes useless; that guarantee is ours. Which spells turn up how deep:
+   `engine/SpellDepth`, from what a spell is worth, so new spells need no entry. Shop prices use the same worth.
+6. **Look:** the tier whose stats are closest. Noita picks its wand pictures by the stats too.
+
 ### Tiers (placeholders, not Noita values)
 
 | Tier | Slots | Mana | Regen/s | Cast delay | Recharge | Spread |
@@ -147,9 +167,9 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
   does not slow or stop sprinting, and it turns off the re-equip dip that would otherwise play on every shot.
 - `/staff` commands stand in for the spell-arranging screen until Phase 2 (a GUI).
 
-## 3b. Enemy and health rules (player health is in the game, enemies are not yet)
+## 3b. Enemies, player health and gold (in the game)
 
-`bestiary/` has its own pure-Java `engine/` with a self-test (198 checks, `./gradlew :bestiary:engineSelfTest`). The
+`bestiary/` has its own pure-Java `engine/` with a self-test (`./gradlew :bestiary:engineSelfTest`). The
 shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 
 - **One health scale** (`Health`, `Resistances`): a player has 100, and staff damage is already on the same scale (a
@@ -185,7 +205,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 - **Enemy shots** (`combat/`, rules in `EnemyShot`), built like a staff's bolts: simulated on the server, not entities,
   at most 200 in the air, one block ray and one entity search each per tick. One small packet per player per tick
   lists the shots within 64 blocks, and the client draws them moving smoothly (`client/ShotParticles`).
-  - A bomb is lobbed, bounces, rolls and goes off after 1.2 s; until then it touches nobody. Pellets fly straight and
+  - A bomb is lobbed at the ground just short of your feet, bounces, rolls a little and goes off after 1.2 s; until then it touches nobody. Pellets fly straight and
     glance off a surface once if they come in at 25 degrees or less. A fireball is lobbed and bursts on anything, water
     included, or when its time is up. All three follow the settings in Noita's shot files.
   - They pass members of the shooter's own **herd** (`Herd`) and hit everyone else; explosions hurt everyone, except
@@ -201,7 +221,19 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   ours are somewhat faster, since a player in 3D gets away more easily.
 - **Also a guess:** blast damage falls off evenly from the centre to nothing at the edge, measured to the nearest point
   of the body.
-- **Not in yet:** eating corpses.
+- **One entity class for all** (`entity/ArcanaEnemy`): the brain decides, the class walks, hits and shoots. None of
+  Minecraft's goals, loot or experience. Water, resistances and head hits (the top quarter of the body) follow the stat
+  block. Four kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
+  Spawn eggs and `/bestiary spawn` make them; in the descent its own table does (`world/engine/EnemyTable`).
+- **The second five** come from Noita's first two biomes (section 9). Bloats spit slow blobs: poison that splashes and
+  leaves sludge, or acid that leaves acid (blocks of the materials mod, put there by name; without it nothing is left).
+  A Cinderfly's ember leaves a flame. All of that needs `/gamerule mob_griefing`.
+- **Gold** (`gold/`, rules in `GoldRules`): every kill drops its worth, whoever made it; nuggets lie for 15 s and blink
+  for the last 3; whoever touches one has it. Each player has a purse of their own, as Noita has a wallet per player.
+  Other mods use `api/Gold` (`get`, `add`, `spend`); shops and perk rerolls do. **Ours, for co-op:** the purse outlives
+  death, because Noita has no respawn to copy.
+- **Not in yet:** eating corpses, corpses that stay, double pay for indirect kills, and emptying the
+  purse when a new run starts (it is kept for now).
 
 ## 3c. Levitation (in the game)
 
@@ -291,7 +323,7 @@ players; the biggest box costs about 1 ms on average and never reached 3 ms, wit
 normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
 work for clients and only makes the biggest spills slower.
 
-In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials`, whole pack loaded, one
+In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials_boxes`, whole pack loaded, one
 player, two runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
 
 | Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
@@ -333,8 +365,47 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 4. All of step 1 again with a second player in the world, standing next to you.
 5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
 
-Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
-don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
+Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; nothing gives off
+light; blocks that aren't full cubes (slabs, plants) count as walls.
+
+### Materials and stains as built (2026-12-28, `materials/`)
+
+What Noita does is in section 9; this is ours. Fifteen materials, with the pairs that react in one table
+(`sim/Reaction`): each pair has a chance and what both sides become, as in Noita's material file.
+
+| Ours | In Noita | What it does here |
+|---|---|---|
+| Blood | blood | puts out fire, cools molten rock; stains |
+| Blight Sludge | toxic sludge | puts out fire; water slowly turns it into water; molten rock makes Blighted Rock and Blight Gas of it |
+| Acid | acid | eats full blocks of the world, sand, powder, rock and wet things, leaving Acid Fumes; not glass, containers, unbreakable blocks, oil or molten rock. A block of it eats a few blocks, then it's gone |
+| Acid Fumes | flammable gas | harmless, but burns |
+| Black Powder | gunpowder | always catches; goes off cell by cell, hurts and pushes who is within 2.5 blocks, cracks a little of the ground |
+| Ooze | slime | thick and slow; puts out fire and goes with it; water washes it away |
+
+**Touching materials** (`sim/Contact`, points a second for a body at least half in it; players have 100): acid 30, molten rock
+20 and it sets you alight, Blight Gas 6, Blighted Rock 5, sludge in your clothes 2.5. Damage types
+`arcana_materials:acid`, `molten_rock`, `blight`, `black_powder`; the last counts as an explosion.
+
+**Stains** (`sim/Stains`; `world/StainEffects` is what other mods use). Every creature has them, not only players. They
+count from 20% cover on, wash each other off, drop off in 15 s on the move and 45 s standing still, and fire dries them.
+
+| Stain | From | Effect |
+|---|---|---|
+| Soaked | water | can't burn |
+| Oily | oil | slides; once alight, burns until the oil is gone |
+| Bloodied | blood | can't burn; 5% more critical hits (**not connected yet**: `staves` has to add `BLOODIED_CRIT_CHANCE`) |
+| Oozy | ooze | can't burn; up to 35% slower on foot |
+| Blighted | sludge | can't burn; loses health |
+
+Whoever burns also lights the oil, powder or fumes they walk through. The icons are on the right (`client/StainHud`).
+`/arcana stain <stain> [percent]` and `/arcana stain clean` are for trying it.
+
+**For perks:** `StainEffects.of(creature).any()` (is anyone stained: Stainless Armour), attribute
+`arcana_materials:stain_drying` (Repelling Cape), damage type `arcana_materials:blight` (Toxic Immunity),
+`StainEffects.splash` and `clean`.
+
+**Not in yet:** creatures don't bleed blood, liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita
+has it besides sludge), liquid fill levels, and other mods' spells putting materials down.
 
 ### The descent as built (2026-12-28, `world/`)
 
@@ -352,12 +423,12 @@ don't hurt or light anything; blocks that aren't full cubes (slabs, plants) coun
 - **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
   test, anywhere.
 - **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
-  seed, same shop. Free until gold exists (`rest/Purse`).
+  seed, same shop. Paid with the gold enemies drop (`rest/Purse`), and so are perk rerolls.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
-- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
-  are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Staffs** come from the staves mod's generator (section 3) by depth.
+- **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
   dimension needs more height for them), and enemies dropping staffs.
 - **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
@@ -426,6 +497,27 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
   cast, shuffle flag, spread. Our staves have the same set.
 
+- **Materials and reactions** (2026-12-28, `data/materials.xml`; confirmed from the file).
+  - A reaction is a pair (sometimes three) of materials or tags, a chance, and what each side becomes. By weight, heaviest
+    first: powders, molten rock, slime, blood, water, toxic sludge, acid, oil. Ours keeps that order.
+  - **Acid** eats everything tagged as corrodible: earth, rock, wood, metal, ice, water, blood, slime, powders. Not
+    glass, oil or molten rock. The eaten side becomes a flammable gas, and acid in the open turns into that gas by itself.
+  - **Toxic sludge** becomes water where it touches water. With molten rock it makes a toxic rock and a toxic gas.
+  - **Slime** and fire use each other up; water washes it away; molten rock turns it into a solid slime (ours: rock).
+  - **Blood** cools molten rock like water does. **Molten rock** melts sand and is used up doing so, half for half.
+  - **Gunpowder** comes in kinds: one mostly burns, others explode cell by cell. Ours is one powder that does a bit of both.
+  - A pixel there is a whole block here, so our chances per look are far lower. That is by eye, not from the file.
+- **What materials do to the player** (2026-12-28, `materials_that_damage` in `data/entities/player_base.xml`; confirmed). Per
+  touched pixel acid is the worst, molten rock next, toxic gas and toxic rock a fifth of acid. Toxic sludge itself is
+  not in the list: only the stain hurts. Fewer than four pixels do nothing.
+- **Stains** (2026-12-28, `status_list.lua`, `data/entities/misc/effect_*.xml`, the stain settings in `materials.xml`,
+  the in-game descriptions). Wet, bloody, slimy and toxic clothes stop fire; oil makes you slippery and burn better
+  (the list marks oil as stopping fire as well, its description says the opposite; ours follows the description);
+  blood adds 5 points of critical chance; slime slows; sludge drains health and is washed off by liquids. Sludge and
+  oil count from 20% cover on. Stains drop off by moving, and catching fire shakes water off.
+  **Decided in the compiled engine, so our numbers are guesses and need an in-game look:** how much slower slime makes
+  you, how slippery oil is, how fast sludge drains health, and how fast stains drop.
+
 **Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
 place. This is what the engine and item now do (section 3).
 
@@ -445,7 +537,21 @@ place. This is what the engine and item now do (section 3).
   to a small range, and unshuffled wands pay a lot for each slot. **Check against our tiers:** our five fixed tiers
   improve every stat at once, which is fine for Phase 1 test staves; their mana-to-charge ratio (about 4 to 5 seconds
   to refill) is in the same range as Noita's. For staves found in the world (Phase 3), use the budget idea, with our
-  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants.
+  own numbers: a level-based budget spent on stats in a random order, plus the slow/fast charger variants. **Done
+  2026-12-28:** section 3, "Staffs found in the world".
+- [x] **The rest of the wand generator (2026-12-28, `generate_gun`, `get_gun_data`, `apply_random_variable` and
+  `wand_add_random_cards` in `gun_procedural.lua`; confirmed from the scripts).** Recharge, cast delay, spread and speed
+  are settled first in a random order, then slots, then shuffle and spells per cast; each is limited by what the budget
+  still allows, and speed is free. Leftover points become slots, at twice the price if the wand doesn't shuffle. A wand
+  with a very long recharge gets more spells per cast. The chance to be unshuffled for free grows with the level. A few
+  are rare: much more budget, always a permanently attached spell, and a light in the world. Attached spells are mostly
+  modifiers. Half of the wands get a planned row (multicast, modifier, one projectile repeated), the rest a random mix
+  whose projectile changes more often deeper down. Which spells come at which level is listed spell by spell. A second
+  script (`gun_procedural_better.lua`) has tighter ranges for some places; we have no counterpart. Not built: the light
+  of rare ones (ours have the purple name).
+- [x] **Starting wands (2026-12-28, `starting_wand.lua`, `starting_bomb_wand.lua`; confirmed from the scripts).** A run
+  starts with two: a small unshuffled one with a few of one plain projectile and slightly random stats, and one with a
+  single slot holding a bomb. Not built yet: the descent starts with what you carry.
 - [ ] Exact starting and regeneration numbers for each wand level (we use placeholder tiers; see the budget note
   above for the approach).
 - [x] **Biome order (read from the game's biome map, 2026-12-10, `noita-reference` skill: `noita_query.py biomes`).**
@@ -547,6 +653,26 @@ place. This is what the engine and item now do (section 3).
     only 35% of explosion damage, so TNT and fireball blasts (50 on paper) do at most about 18. How damage falls off
     with distance is in the engine: needs an in-game test.
   - Every kill drops gold: 10, or more for enemies above 25 health (30 for the fire mage).
+- [x] **Gold** (2026-12-28, `data/scripts/items/drop_money.lua`, `gold_pickup.lua`,
+  `data/entities/items/pickup/goldnugget*.xml`; confirmed from the scripts). A kill is worth 10 for every full 25 points
+  of the creature's most health, and at least 10. Up to five nuggets of 10 fall first, the rest in the biggest sizes that
+  fit (up to 200000). They vanish after 15 s and are taken by touching them. A tag can keep a creature from dropping any.
+  Perks can make gold last, double it, or pay in healing blood money for indirect kills: not built.
+- [x] **More enemies of the first two biomes** (2026-12-28, `coalmine.lua`, `excavationsite.lua`,
+  `data/entities/animals/*.xml`, `base_enemy_flying.xml`, `genome_relations.csv`; from the files unless marked).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Blight Bloat (`slimeshooter_weak`) | 7.5 | slow poison blob, about 6 and a splash of 7.5, little more than half a second apart | flies; first biome, rarer in the second |
+  | Caustic Bloat (`acidshooter_weak`) | 10 | slow acid blob, 6, leaves acid; stays in the attack for over a second | flies; in the "big" lists |
+  | Gnawer (`rat`) | 5 | bite 5 to 10 | fast; ones to fours in the second biome |
+  | Duskwing (`bat`) | 12.5 | dash 6, bite | flies; twos to fives in the second biome |
+  | Cinderfly (`firebug`) | 5 | small fire shot 5, dash 6 | flies; fire-coloured blood, hurt by water; ones to fours in the second biome |
+
+  A dash comes at most every 2 s. Slimes and bats get on, `orcs` go for rats, and rats go for bats and flies. **Needs an
+  in-game test:** the bite of the four flyers (their files leave it to the engine's default, 10 to 15), how fast they
+  fly, and whether shooters that fly keep a distance. Ours come right up to you. Still without a version of ours: the
+  big spitter, burning skull, worm, shaman, frogs, and the two miners with other bombs.
 - [ ] Enemy rosters of the other biomes, bosses and where they sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
 - [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;
@@ -554,6 +680,15 @@ place. This is what the engine and item now do (section 3).
   still needs a test in Noita: **`docs/PERKS.md`**. In short: one shuffled list per run, read from the front by altars
   and from the back by rerolls; three to choose from, the rest vanish; perks that change shots run once per projectile
   played, on values the whole shot shares.
+- [x] **Staff, flight and kick perks** (2026-12-28, `perk_list.lua` and the scripts it names in `data/scripts/perks/`;
+  confirmed from the scripts unless noted). The high-mana and always-cast perks change only the wand in hand, and do
+  nothing if you hold none; the faster-wands and extra-slots perks change every wand you carry. All four are permanent.
+  An always-cast perk picks from six good modifiers half of the time, otherwise nearly always some modifier. The
+  no-shuffle and unlimited-spells perks belong to the world, not the player. Strong Levitation doubles the flight time
+  with every copy. Rage-fueled Levitation counts any death of an enemy that has been near you, whoever killed it.
+  Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
+  puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
+  what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
@@ -611,10 +746,25 @@ place. This is what the engine and item now do (section 3).
     orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
     level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
     "Rotate towards foes" is what our plain Homing already does.
-  - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
-    copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
-    projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
-    damage.
+    *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
+    Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
+    Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
+  - *Batch 3, done: spells that work on the row* (`RowEffect`, `RowSpells`, type "Other"). Requirements: many foes (8
+    within 12 blocks), many projectiles (12 within 10), below 30% health, every other time; otherwise, end. Copies:
+    first, last, next two, all, all modifiers, all projectiles, a random one from another staff, the whole cast again.
+    Splits in 2, 3, 4 and 10. Staff refresh. The rules are in the class comment of `RowSpells`; worth knowing:
+    - A requirement without an end skips just one spell. Its last draw may wrap to a spell it skipped.
+    - A copied modifier draws, and the next spell can be that modifier itself, which then counts twice.
+    - A refresh doesn't stop the draws of its shot (an earlier note here said so): they go on from the full row, but can
+      no longer wrap. Limited spells cast before it in the same shot keep their use.
+    - Ours: "every other time" is kept per staff (Noita has one for the whole world), and one shot casts at most 600
+      spells, copies included. The aim line doesn't know nearby bolts or random picks, so it leaves those out.
+  - *Batch 4, done: chance, more of the next, power for a price.* Any spell, any projectile, any modifier; a random spell
+    of the row once, three times, or three of them (for one use each). The next projectile 2 to 6 times over in a
+    formation: only if it comes straight after, each extra one for its mana, and without a payload. A gamble on damage;
+    damage from the staff's mana, the caster's health or a twentieth of their gold; mana from health. Health is paid, not hit: no armour or perk
+    protects from it, and it never takes the last point. Random spells and the gamble are left out of the aim line.
+  - *Waits for something else:* a copy of all standing spells and a random one of them (there are none yet).
   - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
     copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
@@ -663,7 +813,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
 | Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
 | Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
-| Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now, meant for gold). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
+| Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now; gold nuggets and hearts are not items here and always come by touch). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
 
 From crafting to gear, mining with tools and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
 brings them all back.

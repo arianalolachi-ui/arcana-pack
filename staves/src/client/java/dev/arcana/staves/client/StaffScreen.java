@@ -505,14 +505,15 @@ public final class StaffScreen extends Screen {
     }
 
     private static String kindName(SpellDef def) {
-        if (def.trigger() == TriggerKind.TIMER) {
+        if (def.kind() == SpellKind.PROJECTILE && def.trigger() == TriggerKind.TIMER) {
             return "Projectile with timer";
         }
-        if (def.trigger() != TriggerKind.NONE) {
+        if (def.kind() == SpellKind.PROJECTILE && def.trigger() != TriggerKind.NONE) {
             return "Projectile with trigger";
         }
         return switch (def.kind()) {
             case PROJECTILE -> "Projectile";
+            case AREA -> "Static projectile";
             case MODIFIER -> "Modifier";
             case MULTICAST -> "Multicast";
             default -> def.kind().name().charAt(0) + def.kind().name().substring(1).toLowerCase(Locale.ROOT);
@@ -535,11 +536,11 @@ public final class StaffScreen extends Screen {
             lines.add(Component.literal(def.addedTrigger() != TriggerKind.NONE
                     ? "Changes the next projectile" : "Changes every projectile cast with it"));
         } else if (def.trigger() == TriggerKind.TIMER) {
-            lines.add(Component.literal("Casts the next spell a moment after it's cast"));
+            lines.add(Component.literal("Casts " + next(def) + " a moment after it's cast"));
         } else if (def.trigger() == TriggerKind.EXPIRE) {
-            lines.add(Component.literal("Casts the next spell where it ends"));
+            lines.add(Component.literal("Casts " + next(def) + " where it ends"));
         } else if (def.trigger() != TriggerKind.NONE) {
-            lines.add(Component.literal("Casts the next spell where it hits"));
+            lines.add(Component.literal("Casts " + next(def) + " where it hits"));
         }
         if (!def.description().isEmpty()) {
             lines.add(Component.literal(def.description()).withColor(GREY));
@@ -551,6 +552,10 @@ public final class StaffScreen extends Screen {
             lines.add(Component.literal("Recharge: " + signed(def.rechargeDelta() / 20.0) + " s"));
         }
         return lines;
+    }
+
+    private static String next(SpellDef def) {
+        return def.draw() > 1 ? "the next " + def.draw() + " spells" : "the next spell";
     }
 
     private static String signed(double v) {

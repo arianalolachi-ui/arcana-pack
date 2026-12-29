@@ -49,6 +49,11 @@ public final class MaterialGameTests {
         LevelSim sim = Simulations.of(level);
         BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1));
         BoundingBox area = BoundingBox.fromCorners(base.offset(-4, -4, -4), base.offset(12, 24, 12));
+        if (!MEASURE) {
+            // No clock here: on a busy PC the time limits slow the materials down, and the ticks below would be too few.
+            Simulations.settings().budgetMs = 1000.0;
+            Simulations.scale().setEnabled(false);
+        }
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
 
         int farX = (base.getX() >> 4) + FAR;
@@ -67,7 +72,7 @@ public final class MaterialGameTests {
 
         GameTestSequence sequence = helper.startSequence()
                 .thenExecute(() -> {
-                    sim.keepActive(area);
+                    sim.keepActive("check", area);
                     // A 5x5 stone basin, one block high, with a stone lid later used as a trapdoor.
                     for (int x = 0; x < 7; x++) {
                         for (int z = 0; z < 7; z++) {
@@ -81,10 +86,11 @@ public final class MaterialGameTests {
                     // Placed the ordinary way, as a player or /setblock would.
                     helper.setBlock(3, 7, 3, block("loose_sand"));
                 })
-                .thenExecuteAfter(20, () -> {
+                .thenIdle(10)
+                .thenWaitUntil(() -> helper.assertTrue(asleep(sim, area), "landed sand sleeps"))
+                .thenExecute(() -> {
                     helper.assertBlockPresent(block("loose_sand"), 3, 2, 3);
                     helper.assertBlockPresent(Blocks.AIR, 3, 7, 3);
-                    helper.assertTrue(sim.sim().asleep(), "landed sand sleeps");
                     helper.setBlock(3, 1, 3, Blocks.AIR); // dig out the floor under it
                     helper.setBlock(3, 0, 3, Blocks.STONE);
                 })
@@ -153,14 +159,14 @@ public final class MaterialGameTests {
                 })
                 .thenIdle(60)
                 // Smoke from the powder may still be fading above.
-                .thenWaitUntil(() -> helper.assertTrue(sim.sim().asleep(), "a fallen tower sleeps"))
+                .thenWaitUntil(() -> helper.assertTrue(asleep(sim, area), "a fallen tower sleeps"))
                 .thenExecute(() -> {
                     BlockPos top = base.offset(3, 0, 3);
                     int says = level.getHeight(Heightmap.Types.MOTION_BLOCKING, top.getX(), top.getZ());
                     int is = trueHeight(level, top.getX(), top.getZ());
                     helper.assertTrue(says == is, "the heightmap is right after things settle: " + says + ", is " + is);
                     sim.clear(area);
-                    sim.keepActive(null);
+                    sim.keepActive("check", null);
                     level.setChunkForced(farX, farZ, true);
                 })
                 // Sand in mid-air, in a chunk that drops out of reach for a moment and comes straight back. Minecraft
@@ -187,14 +193,14 @@ public final class MaterialGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(isLoaded(level, far), "the far chunk comes back"))
                 .thenExecute(() -> {
                     ArcanaMaterials.LOGGER.info("The far chunk came back after {} unloads", farUnloads);
-                    sim.keepActive(BoundingBox.fromCorners(far, far.above(9)));
+                    sim.keepActive("check", BoundingBox.fromCorners(far, far.above(9)));
                 })
                 .thenExecuteAfter(40, () -> {
                     helper.assertTrue(level.getBlockState(far.above(1)).is(block("loose_sand")),
                             "sand in a chunk that came back falls once a player is near");
                     // ... and again with the chunk surely saved, unloaded and read back.
                     farUnloads = 0;
-                    sim.keepActive(null);
+                    sim.keepActive("check", null);
                     level.setBlock(far.above(9), block("loose_sand").defaultBlockState(), Block.UPDATE_ALL);
                     level.setChunkForced(farX, farZ, false);
                 })
@@ -203,13 +209,13 @@ public final class MaterialGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(isLoaded(level, far), "the far chunk loads again"))
                 .thenExecute(() -> {
                     helper.assertTrue(level.getBlockState(far.above(9)).is(block("loose_sand")), "sand is saved");
-                    sim.keepActive(BoundingBox.fromCorners(far, far.above(9)));
+                    sim.keepActive("check", BoundingBox.fromCorners(far, far.above(9)));
                 })
                 .thenExecuteAfter(40, () -> {
                     helper.assertTrue(level.getBlockState(far.above(9)).isAir(),
                             "sand from a loaded chunk falls once a player is near");
                     level.setChunkForced(farX, farZ, false);
-                    sim.keepActive(null);
+                    sim.keepActive("check", null);
                 });
 
         BlockPos corner = helper.absolutePos(new BlockPos(0, 40, 0));
@@ -241,7 +247,7 @@ public final class MaterialGameTests {
                     "arcana sim radius 32", "arcana sim radius 48", "arcana sim pause", "arcana sim pause",
                     "arcana testbox", "arcana testbox 16", "arcana testbox 16 water", "arcana testbox 16 fire cube",
                     "arcana testbox 16 lava 8", "arcana testbox remove", "arcana blob oil", "arcana blob loose_sand 5",
-                    "arcana sim clear"}) {
+                    "arcana sim clear", "arcana stain oozy", "arcana stain oily 50", "arcana stain clean"}) {
                 int result = run(level, player, command);
                 helper.assertTrue(result > 0, "/" + command + " works, result " + result);
             }
@@ -255,6 +261,20 @@ public final class MaterialGameTests {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level)
                 .withEntity(player).withPosition(player.position()).withCallback((success, value) -> result[0] = value), command);
         return result[0];
+    }
+
+    /** Nothing moves in this area. Other tests run at the same time in the same grid. */
+    private static boolean asleep(LevelSim sim, BoundingBox area) {
+        for (int sy = area.minY() >> 4; sy <= area.maxY() >> 4; sy++) {
+            for (int sz = area.minZ() >> 4; sz <= area.maxZ() >> 4; sz++) {
+                for (int sx = area.minX() >> 4; sx <= area.maxX() >> 4; sx++) {
+                    if (sim.sim().isAwake(sx, sy, sz)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean isLoaded(ServerLevel level, BlockPos pos) {

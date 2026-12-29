@@ -1,0 +1,251 @@
+package dev.arcana.staves.gametest;
+
+import dev.arcana.staves.cast.BoltMotion;
+import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.engine.Spells;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** What the projectile spells do in a real world: hit, push, bounce, heal, pull... (engine numbers: SpellListSelfTest). */
+public class SpellGameTest {
+
+    private static final Vec3 FROM = new Vec3(3.5, 3.0, 1.5);
+    private static final Vec3 AHEAD = new Vec3(0.0, 0.0, 1.0);
+
+    @GameTest(maxTicks = 60)
+    public void aVolleyIsThreeBoltsAndTheyEnd(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        t.setBlock(3, 3, 6, Blocks.STONE);
+        cast(t, player, Spells.SPLINTER_VOLLEY);
+        t.assertValueEqual(CastManager.countOf(player), 3, "splinters");
+        t.runAfterDelay(50, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 0, "splinters left");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aHammerBoltHurtsMoreThanASparkBolt(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.HAMMER_BOLT);
+        t.runAfterDelay(8, () -> {
+            float lost = husk.getMaxHealth() - husk.getHealth();
+            t.assertTrue(lost > 9.0f && lost <= 13.0f, "a husk in no armour of note loses about 13: " + lost);
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aGustThrowsACreatureBack(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        double z = husk.getZ();
+        cast(t, player, Spells.GUST);
+        t.runAfterDelay(14, () -> {
+            t.assertTrue(husk.getZ() - z > 1.5, "thrown " + (husk.getZ() - z) + " blocks");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 80)
+    public void aPressureCrystalWaitsForAVisitor(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.0)), new Vec3(0.0, -1.0, 0.0),
+                Spells.PRESSURE_CRYSTAL);
+        t.runAfterDelay(50, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "crystals lying in wait");
+            Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 5.0));
+            t.runAfterDelay(12, () -> {
+                t.assertValueEqual(CastManager.countOf(player), 0, "crystals after a visit");
+                t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the visitor is hurt");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aSleepingCrystalWakesOnlyWhenCalled(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.5)), new Vec3(0.0, -1.0, 0.0),
+                Spells.SLEEPING_CRYSTAL);
+        t.runAfterDelay(30, () -> {
+            t.assertValueEqual(husk.getHealth(), husk.getMaxHealth(), "health next to a sleeping crystal");
+            cast(t, player, Spells.WAKE_UP_CALL);
+            t.runAfterDelay(12, () -> {
+                t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it went off");
+                t.assertValueEqual(CastManager.countOf(player), 0, "bolts left");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aHungryVoidDragsCreaturesIn(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        double z = husk.getZ();
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 0.5)), new Vec3(0.0, 1.0, 0.0), Spells.HUNGRY_VOID);
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(z - husk.getZ() > 0.5, "dragged " + (z - husk.getZ()) + " blocks");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 20)
+    public void aLightRayHitsAtOnce(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.LIGHT_RAY);
+        t.runAfterDelay(2, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it is hurt");
+            t.assertValueEqual(CastManager.countOf(player), 0, "rays left");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 30)
+    public void aMendingBoltHealsAndATradingBoltSwaps(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        husk.setHealth(5.0f);
+        cast(t, player, Spells.MENDING_BOLT);
+        t.runAfterDelay(6, () -> {
+            t.assertTrue(husk.getHealth() > 12.0f, "health after mending: " + husk.getHealth());
+            Vec3 there = husk.position();
+            cast(t, player, Spells.TRADING_BOLT);
+            t.runAfterDelay(6, () -> {
+                t.assertTrue(player.position().distanceTo(there) < 1.0, "the caster stands where the husk was");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void fieldsHealLiftAndShockWhoeverIsInside(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        husk.setHealth(4.0f);
+        CastManager.fireFrom(player, husk.position(), AHEAD, Spells.MENDING_FIELD);
+        t.runAfterDelay(14, () -> {
+            float healed = husk.getHealth();
+            t.assertTrue(healed > 7.0f, "health in a mending field: " + healed);
+            CastManager.fireFrom(player, husk.position(), AHEAD, Spells.LIFTING_FIELD);
+            t.runAfterDelay(10, () -> {
+                t.assertTrue(husk.getDeltaMovement().y > 0.05 || husk.getY() > t.absoluteVec(FROM).y - 0.9, "it rises");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 30)
+    public void aFarCastReleasesItsSpellFurtherOn(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        t.setBlock(3, 3, 6, Blocks.STONE);
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, Spells.FAR_CAST);
+        t.runAfterDelay(3, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 0, "it is over at once, wall or not");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void looseEarthFalls(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        t.setBlock(3, 5, 4, Blocks.STONE);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.2, 4.5)), new Vec3(0.0, 1.0, 0.0), Spells.LOOSE_EARTH);
+        t.runAfterDelay(12, () -> {
+            t.assertBlockPresent(Blocks.AIR, 3, 5, 4);
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aBlastSetsOffACrate(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 5.0)), new Vec3(0.0, -1.0, 0.0), Spells.POWDER_CRATE);
+        t.runAfterDelay(25, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "crates");
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(4.5, 3.0, 5.0)), AHEAD, Spells.PLAIN_BURST);
+            t.runAfterDelay(12, () -> {
+                t.assertValueEqual(CastManager.countOf(player), 0, "crates after a blast");
+                leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aLanternsRayGoesWhereItWasAimed(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.BEAM_LANTERN);
+        t.runAfterDelay(12, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the ray reaches the husk ahead");
+            leave(t, player);
+        });
+    }
+
+    /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */
+    @GameTest
+    public void modifiersAddToASpellsOwnFlight(GameTestHelper t) {
+        BoltParams skip = Spells.SKIPPING_ORB.bolt();
+        Mods heavier = Mods.NONE.addGravity(0.03).addBounces(2);
+        t.assertValueEqual(BoltMotion.bounces(skip, heavier), skip.bounces() + 2, "bounces");
+        Vec3 fast = BoltMotion.advance(new Vec3(1.0, 0.0, 0.0), Spells.GUST.bolt(), heavier);
+        double drag = Spells.GUST.bolt().flight().accel();
+        t.assertTrue(drag < 1.0 && Math.abs(fast.x - drag) < 1.0e-9, "its own air drag stays: " + fast);
+        t.assertTrue(Math.abs(fast.y + (Spells.GUST.bolt().gravity() + 0.03) * drag) < 1.0e-9, "and it falls: " + fast);
+        Vec3 up = new Vec3(0.0, 1.0, 0.0);
+        t.assertTrue(BoltMotion.tumble(new Vec3(0.05, -0.1, 0.0), up) == Vec3.ZERO, "a slow bomb comes to rest");
+        t.assertTrue(BoltMotion.tumble(new Vec3(0.0, -1.0, 0.0), up).y > 0.3, "a fast one bounces");
+        t.succeed();
+    }
+
+    // --- Helpers ---
+
+    /** A real player in survival, who casts from the test area: a bolt ends when its caster isn't in the world. */
+    static ServerPlayer join(GameTestHelper t) {
+        ServerPlayer player = t.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 at = t.absoluteVec(new Vec3(3.5, 2.0, 0.5));
+        player.snapTo(at.x, at.y, at.z, 0.0f, 0.0f);
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        return player;
+    }
+
+    static void leave(GameTestHelper t, ServerPlayer player) {
+        t.getLevel().getServer().getPlayerList().remove(player);
+        t.succeed();
+    }
+
+    static void cast(GameTestHelper t, ServerPlayer player, SpellDef spell) {
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, spell);
+    }
+
+    /** A husk that stands still 3 blocks ahead, on a floor. */
+    static Husk target(GameTestHelper t) {
+        floor(t);
+        return t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
+    }
+
+    static void floor(GameTestHelper t) {
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                t.setBlock(x, 1, z, Blocks.STONE);
+            }
+        }
+    }
+}

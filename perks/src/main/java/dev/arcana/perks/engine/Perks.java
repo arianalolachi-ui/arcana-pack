@@ -19,7 +19,7 @@ public final class Perks {
     public static final Perk KEEN_STRIKES = reg(Perk.stacking("keen_strikes", "Keen Strikes",
             "Your spells land critical hits more often."));
     public static final Perk SEEKING_SPELLS = reg(Perk.single("seeking_spells", "Seeking Spells",
-            "Your spells bend a little toward enemies."));
+            "Your spells turn toward enemies they would only just miss."));
     public static final Perk RETURNING_SPELLS = reg(Perk.single("returning_spells", "Returning Spells",
             "Your spells curve back to you. They are quicker and hit harder too."));
     public static final Perk FORCEFUL_SPELLS = reg(Perk.rare("forceful_spells", "Forceful Spells",
@@ -97,6 +97,21 @@ public final class Perks {
             "Fire doesn't hurt you. Lava still does."));
     public static final Perk BLASTPROOF = reg(Perk.single("blastproof", "Blastproof",
             "Explosions don't hurt you."));
+
+    // ---- Gold (GoldTuning) ----
+    public static final Perk GOLDEN_TOUCH = reg(Perk.stacking("golden_touch", "Golden Touch",
+            "Gold you pick up is worth twice as much."));
+    public static final Perk SLY_PROFIT = reg(Perk.stacking("sly_profit", "Sly Profit",
+            "Enemies that fire, water, a trap or each other kill for you pay twice as much again."));
+    public static final Perk LASTING_GOLD = reg(Perk.single("lasting_gold", "Lasting Gold",
+            "Gold on the ground no longer vanishes.").forEveryone());
+    public static final Perk BLOOD_PRICE = reg(Perk.single("blood_price", "Blood Price",
+            "Enemies you don't finish off yourself leave red gold, which also heals.").forEveryone());
+    public static final Perk VOLATILE_GOLD = reg(Perk.rare("volatile_gold", "Volatile Gold",
+            "Gold blows up when it is taken, touched by an enemy or left too long. It never hurts you.")
+            .upTo(6).forEveryone());
+    public static final Perk GOLD_LURE = reg(Perk.stacking("gold_lure", "Gold Lure",
+            "Gold nearby comes to you.").upTo(6).listed(1));
 
     // ---- The altars (PerkRun) ----
     public static final Perk WIDER_CHOICE = reg(Perk.stacking("wider_choice", "Wider Choice",

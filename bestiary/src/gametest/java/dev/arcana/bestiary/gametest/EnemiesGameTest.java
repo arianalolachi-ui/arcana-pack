@@ -1,13 +1,16 @@
 package dev.arcana.bestiary.gametest;
 
 import dev.arcana.bestiary.combat.EnemyDamage;
+import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.Brain;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.health.HitRules;
 import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.staves.rules.Kick;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +39,7 @@ public class EnemiesGameTest {
                 ArcanaEnemy enemy = BestiaryEntities.of(kind).spawn(t.getLevel(), t.absolutePos(new BlockPos(3, 2, 3)), reason);
                 t.assertTrue(enemy != null && !enemy.isRemoved(), kind + " by " + reason);
                 ShotsGameTest.near(t, enemy.getHealth(), kind.stats().maxHealth(), kind + "'s health");
-                t.assertTrue(enemy.fireImmune() == (kind == EnemyType.CINDER_ADEPT), kind + " and fire");
+                t.assertTrue(enemy.fireImmune() == (kind == EnemyType.CINDER_ADEPT || kind == EnemyType.CINDERFLY), kind + " and fire");
                 enemy.discard();
             }
         }
@@ -68,6 +71,49 @@ public class EnemiesGameTest {
         hunt(t, EnemyType.CINDER_ADEPT, 40);
     }
 
+    @GameTest(maxTicks = 200)
+    public void aBlightBloatSpits(GameTestHelper t) {
+        hunt(t, EnemyType.BLIGHT_BLOAT, 12.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aCausticBloatSpits(GameTestHelper t) {
+        hunt(t, EnemyType.CAUSTIC_BLOAT, 12.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aGnawerComesAndBites(GameTestHelper t) {
+        hunt(t, EnemyType.GNAWER, 9.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aDuskwingSwoops(GameTestHelper t) {
+        hunt(t, EnemyType.DUSKWING, 15.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aCinderflyBurns(GameTestHelper t) {
+        hunt(t, EnemyType.CINDERFLY, 15.01);
+    }
+
+    /** Flyers hang in the air by themselves, and drop when they die. */
+    @GameTest(maxTicks = 100)
+    public void flyersFlyUntilTheyDie(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy bloat = put(t, EnemyType.BLIGHT_BLOAT, new Vec3(3.5, 3.6, 3.5));
+        double floor = t.absoluteVec(new Vec3(0, 2, 0)).y;
+        t.runAfterDelay(40, () -> {
+            t.assertTrue(bloat.getY() > floor + 0.2, "it hangs " + (bloat.getY() - floor) + " above the floor");
+            bloat.setDeltaMovement(Vec3.ZERO);
+            bloat.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
+            double from = bloat.getY();
+            t.runAfterDelay(12, () -> {
+                t.assertTrue(bloat.getY() < from - 0.15, "it fell from " + from + " to " + bloat.getY());
+                t.succeed();
+            });
+        });
+    }
+
     /** It notices the player across the room and hurts them, and one blow or volley takes no more than it should. */
     private static void hunt(GameTestHelper t, EnemyType kind, double mostAtOnce) {
         ShotsGameTest.room(t, Blocks.BEDROCK);
@@ -92,6 +138,25 @@ public class EnemiesGameTest {
         ArcanaEnemy enemy = put(t, EnemyType.SCATTERGUNNER, HERE);
         t.runAfterDelay(60, () -> ShotsGameTest.end(t, player,
                 () -> t.assertTrue(enemy.mindState() == Brain.State.IDLE, "it is " + enemy.mindState())));
+    }
+
+    /** A kick sends a bomb at your feet far enough away to do nothing (compat/StavesHooks). */
+    @GameTest(maxTicks = 80)
+    public void aKickSavesYouFromABomb(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        ArcanaEnemy sapper = still(t, EnemyType.SAPPER);
+        sapper.setPos(t.absoluteVec(new Vec3(3.0, 2, 1.6)));
+        Vec3 spot = player.position().add(1.0, 0.1, 0);
+        Shots.fire(sapper, EnemyShot.BOMB, spot.add(0, 0.3, 0), spot);
+        t.runAfterDelay(8, () -> {
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition().add(1, -0.3, 0));
+            boolean kicked = Kick.land(player);
+            t.runAfterDelay(25, () -> ShotsGameTest.end(t, player, () -> {
+                t.assertTrue(kicked, "the kick touched something");
+                ShotsGameTest.near(t, player.getHealth(), 100, "health after the bomb went off");
+            }));
+        });
     }
 
     /** Raiders go for the dead on sight, and the dead hit back. */

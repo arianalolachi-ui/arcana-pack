@@ -7,12 +7,15 @@ import dev.arcana.perks.engine.PerkRun;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.state.PerkManager;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import dev.arcana.perks.registry.PerkBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -72,15 +75,23 @@ final class PerkHud {
 
     private static void aimedAt(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.gui.screen() != null || !(mc.crosshairPickEntity instanceof PerkPickup pickup)
-                || pickup.perk() == null) {
+        if (mc.player == null || mc.level == null || mc.gui.screen() != null) {
             return;
         }
-        Font font = mc.font;
-        Perk perk = pickup.perk();
-        List<FormattedCharSequence> lines = font.split(Component.literal(perk.description()), TEXT_WIDTH);
-        Component how = Component.empty().append(mc.options.keyUse.getTranslatedKeyMessage()).append(" to take it");
-        int width = Math.max(font.width(perk.name()), font.width(how));
+        Component use = mc.options.keyUse.getTranslatedKeyMessage();
+        if (mc.crosshairPickEntity instanceof PerkPickup pickup && pickup.perk() != null) {
+            box(g, mc.font, pickup.perk().name(), pickup.perk().description(),
+                    Component.empty().append(use).append(" to take it"));
+        } else if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && mc.level.getBlockState(hit.getBlockPos()).is(PerkBlocks.REROLL_STONE)) {
+            box(g, mc.font, "Reroll Stone", "Swaps the perks that still lie here for others.",
+                    Component.empty().append(use).append(" for " + PerkManager.rerollPrice(mc.player) + " gold"));
+        }
+    }
+
+    private static void box(GuiGraphicsExtractor g, Font font, String name, String description, Component how) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(description), TEXT_WIDTH);
+        int width = Math.max(font.width(name), font.width(how));
         for (FormattedCharSequence line : lines) {
             width = Math.max(width, font.width(line));
         }
@@ -88,7 +99,7 @@ final class PerkHud {
         int y = g.guiHeight() / 2 + BELOW_CROSSHAIR;
         int height = (lines.size() + 2) * (font.lineHeight + 1);
         g.fill(centre - width / 2 - PAD, y - PAD, centre + (width + 1) / 2 + PAD, y + height + PAD - 1, BACK);
-        g.centeredText(font, perk.name(), centre, y, GOLD);
+        g.centeredText(font, name, centre, y, GOLD);
         y += font.lineHeight + 1;
         for (FormattedCharSequence line : lines) {
             g.centeredText(font, line, centre, y, WHITE);

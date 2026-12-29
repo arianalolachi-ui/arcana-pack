@@ -25,6 +25,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.lighting.LightEngine;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -58,8 +59,8 @@ public final class LevelSim implements MaterialSim.Source {
 
     private double[] playerPositions = new double[0];
     private double radius;
-    /** Always simulated, players near or not: the current test box. */
-    private BoundingBox keepActive;
+    /** Always simulated, players near or not, by whoever asked: the current test box, or a check. */
+    private final Map<String, BoundingBox> keepActive = new HashMap<>();
     private long holdUntil;
 
     // What the last tick did, for the stats.
@@ -120,9 +121,13 @@ public final class LevelSim implements MaterialSim.Source {
         }
     }
 
-    /** Keeps an area simulated without players nearby; null for none. */
-    public void keepActive(BoundingBox box) {
-        this.keepActive = box;
+    /** Keeps an area simulated without players nearby; null for none any more. One area for each {@code who}. */
+    public void keepActive(String who, BoundingBox box) {
+        if (box == null) {
+            keepActive.remove(who);
+        } else {
+            keepActive.put(who, box);
+        }
     }
 
     /** Nothing moves for this many ticks from now. */
@@ -187,14 +192,21 @@ public final class LevelSim implements MaterialSim.Source {
         }
     }
 
+    /** Sets one cell alight from outside the grid. Only between {@link #readWorld} and {@link #writeWorld}. */
+    void light(BlockPos pos) {
+        sim.place(pos.getX(), pos.getY(), pos.getZ(), Material.FLAME.id());
+    }
+
     // ------------------------------------------------------------------ reading
 
     private boolean isActive(int sx, int sy, int sz) {
         int x = sx << 4;
         int y = sy << 4;
         int z = sz << 4;
-        if (keepActive != null && keepActive.intersects(x, y, z, x + 15, y + 15, z + 15)) {
-            return true;
+        for (BoundingBox box : keepActive.values()) {
+            if (box.intersects(x, y, z, x + 15, y + 15, z + 15)) {
+                return true;
+            }
         }
         for (int i = 0; i < playerPositions.length; i += 3) {
             double dx = outside(playerPositions[i], x);

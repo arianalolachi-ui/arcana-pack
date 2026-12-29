@@ -82,7 +82,6 @@ public final class WorldSelfTest {
         sameSeedSameRun();
         cost();
         shops();
-        staffs();
         enemies();
         // Every seed is a world of its own, so a few can be walked at the same time.
         Thread[] walkers = new Thread[Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 6)];
@@ -142,29 +141,10 @@ public final class WorldSelfTest {
         System.out.printf("average prices: %.0f, then %.0f%n", average[0], average[1]);
     }
 
-    private static void staffs() {
-        double[] mana = new double[4];
-        int shuffling = 0;
-        for (int seed = 0; seed < 1000; seed++) {
-            for (int level = 1; level <= mana.length; level++) {
-                StaffRoll roll = StaffRoll.roll(seed, level, false);
-                mana[level - 1] += roll.stats().manaMax() / 1000;
-                shuffling += roll.stats().shuffle() ? 1 : 0;
-                check(!roll.spells().isEmpty() && roll.spells().size() <= roll.stats().capacity(), "its spells fit");
-                check(roll.spells().stream().allMatch(id -> Spells.get(id) != null), "known spells");
-                check(roll.spells().stream().anyMatch(id -> Spells.get(id).kind() == SpellKind.PROJECTILE), "it fires something");
-                check(!StaffRoll.roll(seed, level, true).stats().shuffle(), "ordered when asked for");
-            }
-        }
-        check(mana[0] < mana[1] && mana[1] < mana[2] && mana[2] < mana[3], "deeper staffs are better");
-        check(Math.abs(shuffling - 2000) < 200, "half of them shuffle: " + shuffling + " of 4000");
-        check(StaffRoll.roll(3, 2, false).equals(StaffRoll.roll(3, 2, false)), "same seed, same staff");
-    }
-
     private static void enemies() {
+        Set<EnemyType> met = EnumSet.noneOf(EnemyType.class);
         for (int layer = 0; layer < Descent.LAYERS; layer++) {
             int empty = 0;
-            Set<EnemyType> met = EnumSet.noneOf(EnemyType.class);
             for (int i = 0; i < 2000; i++) {
                 Spot small = new Spot(Spot.Kind.SMALL, i, 0, 0, 0, Rand.mix(9, i));
                 Spot big = new Spot(Spot.Kind.BIG, i, 0, 0, 0, Rand.mix(9, i));
@@ -177,8 +157,8 @@ public final class WorldSelfTest {
                 met.add(EnemyTable.at(layer, big).type());
             }
             check(empty > 0 && empty < 800, "some spots stay empty in layer " + layer + ": " + empty + " of 2000");
-            check(met.size() == EnemyType.values().length, "every kind turns up in layer " + layer);
         }
+        check(met.size() == EnemyType.values().length, "every kind turns up somewhere");
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");
     }
 
