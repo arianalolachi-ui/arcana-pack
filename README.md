@@ -205,7 +205,9 @@ mana bar, delay bar and slot row with the next spell outlined; the staff screen 
 spells of a row firing at the cast delay; the perk altar with its three floating icons, and the reroll stone; all five
 tiers in the hand with their crystals and colours, the celestial rings turning, the Vaelen skin with its flowers and
 tassels, also from outside; the aim line; the kick with the leg in first person. Pictures can't show how motion, sound or
-strength feel, so those stay on the list below.
+strength feel, so those stay on the list below. The same day the scenario `materials`: sand in a heap, pools of water, oil
+and molten rock, oil burning away with smoke, water turning molten rock to blackstone and steam, the readout, and test
+boxes of 24, 48 and 64 sorting themselves into sand, water and oil in 5 to 14 seconds.
 
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
@@ -214,8 +216,7 @@ heightmaps are right after things settle, no sand is lost, grid and world agree,
 player gets the section packets, for all five test boxes. Every `/arcana` command runs without errors.
 
 Still unverified (needs a game run):
-- Everything about the materials mod on a client: how the blocks look, frame rate with many changing sections, the
-  readout, where a test box lands in front of you, walking through materials, two players
+- Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
   back when the game rule is off. It builds, but the client has not been started with it.

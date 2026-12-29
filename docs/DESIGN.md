@@ -206,7 +206,25 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 
 ### Materials prototype: measurement (M5)
 
-**Decision: open** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5). It waits for the in-game numbers.
+**Proposal: go** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5), with the limits as they are: 2 ms and
+4,096 block writes per tick, radius 48, rooms about 16 deep. The rule for "go" is a server tick under 25 ms with two
+players; the biggest box costs about 1 ms on average and never reached 3 ms, with one player. What two players and a
+normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
+work for clients and only makes the biggest spills slower.
+
+In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials`, whole pack loaded, one
+player, two runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
+
+| Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
+|---|---|---|---|---|---|---|---|
+| layers 24, run 1 | 5 | 0.82 / 1.17 / 1.99 | 0.12 / 0.42 / 0.50 | 0.07 / 0.19 / 0.87 | 381 / 2784 | 1.5 / 4 | 100% |
+| layers 24, run 2 | 4 | 1.07 / 1.87 / 2.76 | 0.16 / 0.48 / 0.72 | 0.09 / 0.25 / 1.59 | 420 / 2747 | 1.6 / 8 | 100% |
+| layers 48, run 1 | 9 | 0.92 / 1.79 / 2.53 | 0.31 / 1.05 / 1.62 | 0.07 / 0.17 / 0.27 | 1363 / 4112 | 5.1 / 20 | 93% |
+| layers 48, run 2 | 8 | 1.08 / 2.10 / 2.56 | 0.36 / 1.16 / 1.44 | 0.08 / 0.19 / 0.47 | 1526 / 4117 | 5.7 / 20 | 92% |
+| layers 64, run 1 | 14 | 0.94 / 1.84 / 2.56 | 0.39 / 1.18 / 1.97 | 0.07 / 0.16 / 0.21 | 2045 / 4124 | 7.5 / 23 | 75% |
+| layers 64, run 2 | 13 | 1.05 / 1.90 / 2.87 | 0.44 / 1.26 / 2.04 | 0.08 / 0.17 / 0.33 | 2157 / 4124 | 8.0 / 24 | 74% |
+
+The frame rate is left out: the scripted client runs its ticks in step with the test, so its number means nothing.
 
 Server side only, measured 2026-12-27 on the dev PC with the headless load check (`-Parcana.measure`): one fake player,
 nothing else going on, default limits (2 ms and 4,096 block writes per tick), rooms 16 deep. "Speed" is how much of full
@@ -225,18 +243,16 @@ speed the materials kept; the limits slow them down, not the server.
 So the write cap, not the simulation, is what slows big scenes. Full cubes gave single slow ticks (up to 134 ms) in one
 run out of two; in the second run the only slow tick inside a run was a garbage collection pause (13 ms).
 
-**Not answered by this, and the reason to measure in game:** what thousands of changed blocks per tick do to a
-client's frame rate, and what two real players cost.
+**Still not answered:** what thousands of changed blocks per tick do to a client's frame rate in normal play, and what two
+real players cost.
 
-How to measure (new Creative superflat world, windowed, same render distance every time):
+How to measure that by hand (new Creative superflat world, windowed, same render distance every time):
 
 1. `/arcana testbox 24`, then 48 and 64; stay close, keep looking at the box, wait for the result row.
 2. The same at 48 with `sand`, `water`, `fire` and `lava`, and `/arcana testbox 64 layers cube` as the stress test.
 3. If the frame rate drops, repeat the worst one with `/arcana sim writes 2048`; if it doesn't, with `8192`.
 4. All of step 1 again with a second player in the world, standing next to you.
-5. Copy the rows from `arcana-materials-results.md` in the game folder to the table below.
-
-(rows go here)
+5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
 
 Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
 don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
