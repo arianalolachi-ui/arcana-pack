@@ -94,6 +94,8 @@ public final class StainGameTests {
                 })
                 .thenExecuteAfter(40, () -> {
                     helper.assertTrue(oily.isOnFire(), "an oily pig goes on burning");
+                    helper.assertTrue(oily.getMaxHealth() - oily.getHealth() >= 2, "and is hurt every second, "
+                            + oily.getHealth());
                     helper.assertTrue(!oozy.isOnFire(), "one that isn't stops after its second");
                 }).thenSucceed();
     }

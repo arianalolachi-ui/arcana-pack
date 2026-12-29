@@ -14,6 +14,8 @@
   "block.arcana_materials.blight_gas": "Blight Gas",
   "block.arcana_materials.acid_fumes": "Acid Fumes",
   "block.arcana_materials.blighted_rock": "Blighted Rock",
+  "block.arcana_materials.loose_earth": "Loose Earth",
+  "block.arcana_materials.rubble": "Rubble",
   "stain.arcana_materials.soaked": "Soaked %s%%",
   "stain.arcana_materials.oily": "Oily %s%%",
   "stain.arcana_materials.bloodied": "Bloodied %s%%",

@@ -4,11 +4,13 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.SimStats;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.sim.TestBox;
 import dev.arcana.materials.world.LevelSim;
 import dev.arcana.materials.world.SimSettings;
+import dev.arcana.materials.world.Pools;
 import dev.arcana.materials.world.Simulations;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.materials.world.TestBoxes;
@@ -40,6 +42,7 @@ import java.util.UUID;
  * /arcana blob &lt;material&gt; [radius]                                     a ball of material where you look
  * /arcana stain &lt;stain&gt; [percent]    splash yourself
  * /arcana stain clean
+ * /arcana pool &lt;liquid&gt; [blocks]      pour some out where you look
  * /arcana sim hud                    show or hide the readout
  * /arcana sim stats [reset]          the numbers so far, and the limits in force
  * /arcana sim budget &lt;ms&gt;            time per tick
@@ -55,6 +58,7 @@ public final class ArcanaCommands {
     private static final int BOX_DISTANCE = 4;
     private static final double BLOB_REACH = 48.0;
     private static final int BLOB_RADIUS = 3;
+    private static final int POOL_BLOCKS = 100;
 
     private ArcanaCommands() {
     }
@@ -66,6 +70,7 @@ public final class ArcanaCommands {
                         .then(testBox())
                         .then(blob())
                         .then(stain())
+                        .then(pool())
                         .then(sim())));
     }
 
@@ -151,6 +156,32 @@ public final class ArcanaCommands {
 
     private static BoundingBox around(BlockPos centre, int radius) {
         return BoundingBox.fromCorners(centre.offset(-radius, -radius, -radius), centre.offset(radius, radius, radius));
+    }
+
+    // ------------------------------------------------------------------ pool
+
+    private static ArgumentBuilder<CommandSourceStack, ?> pool() {
+        var pool = Commands.literal("pool");
+        ModBlocks.all().forEach((name, block) -> {
+            if (block.material().kind() == Material.Kind.LIQUID) {
+                pool.then(Commands.literal(name)
+                        .executes(ctx -> pool(ctx, name, POOL_BLOCKS))
+                        .then(Commands.argument("blocks", IntegerArgument.integer(1, 2000))
+                                .executes(ctx -> pool(ctx, name, IntegerArgument.getInteger(ctx, "blocks")))));
+            }
+        });
+        return pool;
+    }
+
+    private static int pool(CommandContext<CommandSourceStack> ctx, String name, int blocks)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        HitResult hit = player.pick(BLOB_REACH, 1.0F, false);
+        // A little back toward the player: the free block in front of what they look at.
+        BlockPos at = BlockPos.containing(hit.getLocation().subtract(player.getLookAngle().scale(0.05)));
+        int poured = Pools.pour(player.level(), at, ModBlocks.all().get(name).material(), blocks);
+        say(ctx, poured == 0 ? "It would run off here: look into a hollow." : poured + " blocks of " + name + ".");
+        return poured;
     }
 
     // ------------------------------------------------------------------ stain

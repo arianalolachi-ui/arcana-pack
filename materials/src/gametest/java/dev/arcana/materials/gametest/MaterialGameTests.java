@@ -72,7 +72,7 @@ public final class MaterialGameTests {
 
         GameTestSequence sequence = helper.startSequence()
                 .thenExecute(() -> {
-                    sim.keepActive(area);
+                    sim.keepActive("check", area);
                     // A 5x5 stone basin, one block high, with a stone lid later used as a trapdoor.
                     for (int x = 0; x < 7; x++) {
                         for (int z = 0; z < 7; z++) {
@@ -86,10 +86,11 @@ public final class MaterialGameTests {
                     // Placed the ordinary way, as a player or /setblock would.
                     helper.setBlock(3, 7, 3, block("loose_sand"));
                 })
-                .thenExecuteAfter(20, () -> {
+                .thenIdle(10)
+                .thenWaitUntil(() -> helper.assertTrue(asleep(sim, area), "landed sand sleeps"))
+                .thenExecute(() -> {
                     helper.assertBlockPresent(block("loose_sand"), 3, 2, 3);
                     helper.assertBlockPresent(Blocks.AIR, 3, 7, 3);
-                    helper.assertTrue(asleep(sim, area), "landed sand sleeps");
                     helper.setBlock(3, 1, 3, Blocks.AIR); // dig out the floor under it
                     helper.setBlock(3, 0, 3, Blocks.STONE);
                 })
@@ -165,7 +166,7 @@ public final class MaterialGameTests {
                     int is = trueHeight(level, top.getX(), top.getZ());
                     helper.assertTrue(says == is, "the heightmap is right after things settle: " + says + ", is " + is);
                     sim.clear(area);
-                    sim.keepActive(null);
+                    sim.keepActive("check", null);
                     level.setChunkForced(farX, farZ, true);
                 })
                 // Sand in mid-air, in a chunk that drops out of reach for a moment and comes straight back. Minecraft
@@ -192,14 +193,14 @@ public final class MaterialGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(isLoaded(level, far), "the far chunk comes back"))
                 .thenExecute(() -> {
                     ArcanaMaterials.LOGGER.info("The far chunk came back after {} unloads", farUnloads);
-                    sim.keepActive(BoundingBox.fromCorners(far, far.above(9)));
+                    sim.keepActive("check", BoundingBox.fromCorners(far, far.above(9)));
                 })
                 .thenExecuteAfter(40, () -> {
                     helper.assertTrue(level.getBlockState(far.above(1)).is(block("loose_sand")),
                             "sand in a chunk that came back falls once a player is near");
                     // ... and again with the chunk surely saved, unloaded and read back.
                     farUnloads = 0;
-                    sim.keepActive(null);
+                    sim.keepActive("check", null);
                     level.setBlock(far.above(9), block("loose_sand").defaultBlockState(), Block.UPDATE_ALL);
                     level.setChunkForced(farX, farZ, false);
                 })
@@ -208,13 +209,13 @@ public final class MaterialGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(isLoaded(level, far), "the far chunk loads again"))
                 .thenExecute(() -> {
                     helper.assertTrue(level.getBlockState(far.above(9)).is(block("loose_sand")), "sand is saved");
-                    sim.keepActive(BoundingBox.fromCorners(far, far.above(9)));
+                    sim.keepActive("check", BoundingBox.fromCorners(far, far.above(9)));
                 })
                 .thenExecuteAfter(40, () -> {
                     helper.assertTrue(level.getBlockState(far.above(9)).isAir(),
                             "sand from a loaded chunk falls once a player is near");
                     level.setChunkForced(farX, farZ, false);
-                    sim.keepActive(null);
+                    sim.keepActive("check", null);
                 });
 
         BlockPos corner = helper.absolutePos(new BlockPos(0, 40, 0));
