@@ -420,6 +420,17 @@ public final class Spells {
                     .shards(12, new BoltParams(0.8, 24, 6.0, 0.03, 6, "flame"))).delays(33, 0).uses(10)
             .desc("A crate that spits fire everywhere when it goes"));
 
+    // ---- Sixth batch: barriers of light ----
+    public static final SpellDef GLOWING_FLOOR = reg(SpellDef.bolt("glowing_floor", "Glowing Floor", 70,
+            new BoltParams(0.0, 133, 0.0, 0.0, 0, "barrier").area(Area.Kind.FLOOR, 5.0, 2, 20.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(2, 0).desc("A level sheet of light that burns whoever crosses it"));
+    public static final SpellDef GLOWING_WALL = reg(SpellDef.bolt("glowing_wall", "Glowing Wall", 70,
+            new BoltParams(0.0, 133, 0.0, 0.0, 0, "barrier").area(Area.Kind.WALL, 5.0, 2, 20.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(2, 0).desc("An upright sheet of light that burns whoever crosses it"));
+    public static final SpellDef GLOWING_CAGE = reg(SpellDef.bolt("glowing_cage", "Glowing Cage", 70,
+            new BoltParams(0.0, 133, 0.0, 0.0, 0, "barrier").area(Area.Kind.CAGE, 4.4, 2, 20.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(7, 0).uses(20).desc("Six sheets of light around where it's cast"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));

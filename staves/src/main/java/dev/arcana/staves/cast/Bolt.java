@@ -71,6 +71,9 @@ final class Bolt {
     private static final int ARMING = 40;
     /** Widest area whose edge is shown. */
     private static final double DRAWN_RADIUS = 6.0;
+    /** How long a barrier leaves alone whoever it has just hurt, in ticks. */
+    private static final int BARRIER_REST = 10;
+    private static final int BARRIER_DOTS = 36;
     private static final int CRUMBLE_MAX = 48;
     /** How long a bolt that can hit its own caster still spares them, so that it can get away from the staff. */
     private static final int CASTER_SAFE_TICKS = 6;
@@ -202,10 +205,15 @@ final class Bolt {
                 case EMIT -> emit(spawned);
                 case BLASTS -> barrage(caster, spawned);
                 case RAIN -> rain(caster, spawned);
+                case FLOOR, WALL, CAGE -> barrier(caster);
                 default -> Areas.act(level, this, caster, pos, params.area(), mods.harmless() ? 0.0 : mods.damageMult());
             }
         }
-        if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
+        if (params.area().barrier()) {
+            if (age % 2 == 0) {
+                sheet();
+            }
+        } else if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
             shell(pos, params.area().radius(), 14);
         } else if (params.area().eats() >= 1.0 && params.flight().ghost()) {
             shell(pos, params.area().eats(), 8);
@@ -449,7 +457,7 @@ final class Bolt {
             return false;
         }
         Integer hitAt = alreadyHit.get(e.getUUID());
-        if (hitAt != null && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
+        if (hitAt != null && !params.area().barrier() && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
             return false;
         }
         // Players among the creatures it may touch: anyone for a kind effect, else only its own caster (hitsCaster).
@@ -810,6 +818,63 @@ final class Bolt {
         for (int i = 0; i < dots; i++) {
             Vec3 p = at.add(withSpread(new Vec3(0.0, 1.0, 0.0), 360.0).scale(radius));
             level.sendParticles(look.trail(), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /** The level direction a barrier faces: the way it was cast. */
+    private Vec3 facing() {
+        Vec3 level = new Vec3(heading.x, 0.0, heading.z);
+        return level.lengthSqr() < 1.0e-6 ? new Vec3(1.0, 0.0, 0.0) : level.normalize();
+    }
+
+    /** Hurts whoever touches the barrier, but not its caster, and no one again before {@link #BARRIER_REST} ticks. */
+    private void barrier(Entity caster) {
+        Area area = params.area();
+        double dmg = mods.harmless() ? 0.0 : area.power() * mods.damageMult();
+        if (dmg <= 0.0) {
+            return;
+        }
+        Vec3 n = facing();
+        double reach = area.radius() * 1.5 + 1.0; // a wall cast at an angle reaches into the corners
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(pos, reach * 2, reach * 2, reach * 2),
+                e -> e != caster && !(e instanceof ArmorStand) && canHit(e))) {
+            Integer hitAt = alreadyHit.get(e.getUUID());
+            AABB box = e.getBoundingBox();
+            Vec3 c = box.getCenter().subtract(pos);
+            if ((hitAt == null || age - hitAt >= BARRIER_REST) && area.touches(c.x, c.y, c.z, box.getXsize() / 2,
+                    box.getYsize() / 2, box.getZsize() / 2, n.x, n.z)) {
+                alreadyHit.put(e.getUUID(), age);
+                e.hurtServer(level, level.damageSources().indirectMagic(caster, caster), (float) dmg);
+                impact(box.getCenter());
+            }
+        }
+    }
+
+    /** Dots of light all over a barrier, half of them on its edges. */
+    private void sheet() {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double size = params.area().radius();
+        Vec3 n = facing();
+        Vec3 side = new Vec3(-n.z, 0.0, n.x);
+        Vec3 up = new Vec3(0.0, 1.0, 0.0);
+        for (int i = 0; i < BARRIER_DOTS; i++) {
+            double a = r.nextDouble(-size, size);
+            double b = i % 2 == 0 ? r.nextDouble(-size, size) : r.nextBoolean() ? size : -size;
+            if (r.nextBoolean()) {
+                double swap = a;
+                a = b;
+                b = swap;
+            }
+            Vec3 p = switch (params.area().kind()) {
+                case FLOOR -> new Vec3(a, 0.0, b);
+                case WALL -> side.scale(a).add(up.scale(b));
+                default -> {
+                    double face = r.nextBoolean() ? size : -size;
+                    int axis = r.nextInt(3);
+                    yield axis == 0 ? new Vec3(face, a, b) : axis == 1 ? new Vec3(a, face, b) : new Vec3(a, b, face);
+                }
+            };
+            level.sendParticles(look.trail(), pos.x + p.x, pos.y + p.y, pos.z + p.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 
