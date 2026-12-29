@@ -11,8 +11,9 @@ pluginManagement {
 
 rootProject.name = 'arcana'
 
-// One folder per mod. Add new mods here as they are created (e.g. include 'core', include 'materials').
+// One folder per mod. Add new mods here as they are created (e.g. include 'core').
 include 'staves'
+include 'materials'
 include 'bestiary'
 include 'perks'
 include 'world'

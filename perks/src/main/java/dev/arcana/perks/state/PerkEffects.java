@@ -5,10 +5,12 @@ import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkBody;
 import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
+import dev.arcana.staves.rules.Levitation;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Collections;
@@ -43,6 +46,8 @@ public final class PerkEffects {
     private static final double SPEED_PER_COPY = 0.5;
     /** Deep Breath: how much of the water's drag goes away. */
     private static final double SWIM_EASE = 0.8;
+    /** Battle Lift: how near, in blocks. */
+    private static final double LIFT_RANGE = 27.0;
 
     /** Each player's health just before the hit that is being dealt. */
     private static final Map<Player, Float> HEALTH_BEFORE = new WeakHashMap<>();
@@ -55,6 +60,20 @@ public final class PerkEffects {
                 !(entity instanceof Player player) || !protects(player, source));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayer player) || !cheatsDeath(player, source));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof Enemy && entity.level() instanceof ServerLevel level) {
+                enemyDied(level, entity);
+            }
+        });
+    }
+
+    /** Battle Lift: it only has to die near you, whoever or whatever killed it (as in Noita). */
+    private static void enemyDied(ServerLevel level, LivingEntity enemy) {
+        for (ServerPlayer player : level.players()) {
+            if (PerkManager.has(player, Perks.BATTLE_LIFT) && player.distanceToSqr(enemy) <= LIFT_RANGE * LIFT_RANGE) {
+                Levitation.refill(player, PerkBody.LIFT_SECONDS);
+            }
+        }
     }
 
     private static boolean protects(Player player, DamageSource source) {
@@ -140,6 +159,8 @@ public final class PerkEffects {
             }
         } else if (perk == Perks.BRITTLE_FURY) {
             player.setHealth(player.getMaxHealth());
+        } else {
+            StaffUpgrades.onTaken(player, perk);
         }
     }
 
@@ -160,6 +181,16 @@ public final class PerkEffects {
                 AttributeModifier.Operation.ADD_VALUE, false);
         set(player, Attributes.WATER_MOVEMENT_EFFICIENCY, Perks.DEEP_BREATH,
                 taken.contains(Perks.DEEP_BREATH.id()) ? SWIM_EASE : 0.0, AttributeModifier.Operation.ADD_VALUE, false);
+        set(player, Levitation.TIME, Perks.LONG_FLIGHT, PerkBody.flightTime(taken) - 1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        set(player, Levitation.SPEED, Perks.HASTY_FLIGHT, PerkBody.flightSpeed(taken) - 1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        double gravity = PerkBody.gravity(taken);
+        set(player, Attributes.GRAVITY, Perks.HASTY_FLIGHT, gravity - 1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        // Heavier, but a jump still has to clear a block.
+        set(player, Attributes.JUMP_STRENGTH, Perks.HASTY_FLIGHT, Math.sqrt(gravity) - 1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
         nightEyes(player, taken.contains(Perks.OWL_EYES.id()));
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());

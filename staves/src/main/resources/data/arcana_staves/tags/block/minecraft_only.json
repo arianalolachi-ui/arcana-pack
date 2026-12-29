@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:crafting_table",
+    "minecraft:crafter",
+    "minecraft:furnace",
+    "minecraft:blast_furnace",
+    "minecraft:smoker",
+    "minecraft:stonecutter",
+    "minecraft:smithing_table",
+    "minecraft:grindstone",
+    "#minecraft:anvil",
+    "minecraft:loom",
+    "minecraft:cartography_table",
+    "minecraft:enchanting_table",
+    "minecraft:brewing_stand",
+    "minecraft:beacon",
+    "#minecraft:beds",
+    "minecraft:straw_bed",
+    "minecraft:respawn_anchor"
+  ]
+}

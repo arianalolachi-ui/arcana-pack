@@ -61,6 +61,8 @@ final class Bolt {
     /** Hardest block (destroy time) a digging bolt breaks: deepslate is 3, obsidian 50. */
     private static final float DIG_HARDNESS = 3.0f;
     private static final int DIG_MAX = 27;
+    /** How long a bolt that can hit its own caster still spares them, so that it can get away from the staff. */
+    private static final int CASTER_SAFE_TICKS = 6;
 
     private final ServerLevel level;
     private final UUID casterId;
@@ -77,6 +79,8 @@ final class Bolt {
     private final boolean fireTrail;
     private final double knockback;
     private final double returning;
+    private final double gravity;
+    private final boolean hitsCaster;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -98,13 +102,15 @@ final class Bolt {
         this.trigger = trigger;
         this.payload = payload;
         this.pierceLeft = m.pierce();
-        this.bouncesLeft = params.bounces() + m.bounces();
+        this.bouncesLeft = (m.noOwnBounces() ? 0 : params.bounces()) + m.bounces();
+        this.gravity = BoltMotion.gravity(params, m);
+        this.hitsCaster = m.hitsCaster();
         this.homing = m.homing();
         this.accel = m.accel();
         this.explosion = BoltMotion.blastRadius(params, m);
         // The game's blast damage grows with the radius, so a wider blast already has part of the multiplier.
-        double plain = params.explosion() + m.explosionAdd();
-        this.blastMult = plain > 0 ? m.damageMult() * plain / explosion : 1.0;
+        this.blastMult = m.harmless() || explosion <= 0 ? 0.0
+                : m.damageMult() * m.blastDamage() * BoltMotion.plainBlast(params, m) / explosion;
         this.critChance = m.critChance();
         this.fireTrail = m.fireTrail();
         this.knockback = m.knockback();
@@ -126,7 +132,7 @@ final class Bolt {
         Vec3 d = withSpread(dir, spread);
         double speed = BoltMotion.speed(p, m);
         int life = BoltMotion.lifetime(p, m);
-        double dmg = Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
+        double dmg = m.harmless() ? 0.0 : Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
         out.add(new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(), e.payload(), m));
     }
 
@@ -170,7 +176,8 @@ final class Bolt {
         Vec3 targetPoint = null;
         double best = Double.MAX_VALUE;
         AABB sweep = new AABB(from, end).inflate(0.5);
-        for (Entity e : level.getEntities(caster, sweep, this::canHit)) {
+        Entity spared = hitsCaster && age > CASTER_SAFE_TICKS ? null : caster;
+        for (Entity e : level.getEntities(spared, sweep, this::canHit)) {
             Optional<Vec3> p = e.getBoundingBox().inflate(0.3).clip(from, end);
             if (p.isPresent()) {
                 double d = from.distanceToSqr(p.get());
@@ -208,13 +215,8 @@ final class Bolt {
         }
 
         pos = end;
-        vel = vel.add(0.0, -params.gravity(), 0.0);
-        if (accel != 1.0) {
-            vel = vel.scale(accel);
-            if (vel.length() > BoltMotion.MAX_SPEED) {
-                vel = vel.normalize().scale(BoltMotion.MAX_SPEED);
-            }
-        }
+        vel = vel.add(0.0, -gravity, 0.0);
+        vel = BoltMotion.accelerate(vel, accel);
         if (returning > 0) {
             vel = BoltMotion.pullBack(vel, pos, caster.getBoundingBox().getCenter(), returning);
         }
@@ -267,11 +269,19 @@ final class Bolt {
 
     /** Kicked away: only a bomb on a fuse is solid enough. Its fuse keeps burning. */
     boolean kick(ServerLevel where, Vec3 foot, double radius, Vec3 velocity) {
-        if (where != level || !params.explodeOnExpire() || pos.distanceToSqr(foot) > radius * radius) {
+        if (!isBombIn(where) || pos.distanceToSqr(foot) > radius * radius) {
             return false;
         }
         vel = velocity;
         return true;
+    }
+
+    boolean isBombIn(ServerLevel where) {
+        return where == level && params.explodeOnExpire();
+    }
+
+    Vec3 pos() {
+        return pos;
     }
 
     /** Turns toward the nearest foe in front of the bolt, keeping its speed. */
@@ -307,7 +317,7 @@ final class Bolt {
         if (!(e instanceof LivingEntity) || !e.isAlive() || e.isSpectator() || alreadyHit.contains(e.getUUID())) {
             return false;
         }
-        return CastManager.FRIENDLY_FIRE || !(e instanceof Player);
+        return CastManager.FRIENDLY_FIRE || !(e instanceof Player) || e.getUUID().equals(casterId);
     }
 
     private void hurt(Entity caster, Entity target, Vec3 at) {
@@ -436,8 +446,9 @@ final class Bolt {
         }
         payloadFired = true;
         Vec3 dir = vel.lengthSqr() > 1.0e-8 ? vel.normalize() : new Vec3(0, 0, 1);
-        for (Emission e : payload) {
-            spawn(level, caster, at, dir, e, 0.0, spawned);
+        for (int i = 0; i < payload.size(); i++) {
+            Emission e = payload.get(i);
+            spawn(level, caster, at, Aim.of(dir, payload, i), e, 0.0, spawned);
             releaseEffect(at, e);
         }
     }
