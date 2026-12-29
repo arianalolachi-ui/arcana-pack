@@ -8,9 +8,9 @@ public record RestRoom(int layer) {
 
     public static final int X0 = 40;
     public static final int X1 = 120;
-    public static final int Z0 = 18;
-    public static final int Z1 = 46;
-    public static final int HALL_HEIGHT = 12;
+    public static final int Z0 = 21;
+    public static final int Z1 = 43;
+    public static final int HALL_HEIGHT = 9;
     /** The corridor out runs from X1 to the shaft; it is what closes behind you. */
     public static final int SHAFT_X0 = 128;
     public static final int SHAFT_X1 = 134;
@@ -26,7 +26,8 @@ public record RestRoom(int layer) {
     public static final int SHOP_X1 = 84;
     public static final int SHOP_Z = Z0 + 4;
     public static final int ALTAR_X = 97;
-    public static final int REROLL_X = 104;
+    /** The reroll stone stands beside the altar's row of perks. */
+    public static final int REROLL_Z = MID_Z + 5;
 
     private static final int WALL = 3;
 
@@ -58,12 +59,12 @@ public record RestRoom(int layer) {
         int floor = floor();
         boolean lastOne = layer == Descent.LAYERS - 1;
         if (inHall(x, y, z) && y >= floor) {
-            // Two rows of pillars, a lamp on every pillar and above the middle.
-            boolean pillar = x % 16 == 0 && (z == Z0 + 1 || z == Z1 - 2);
+            // Two rows of pillars with lamps, and lamps in the ceiling between them.
+            boolean pillar = x % 8 == 0 && (z == Z0 + 1 || z == Z1 - 2);
             if (pillar) {
                 return y == floor + 3 ? Mat.REST_LAMP : Mat.BRICK;
             }
-            return y == floor + HALL_HEIGHT - 1 && x % 16 == 8 && z == MID_Z ? Mat.REST_LAMP : Mat.AIR;
+            return y == floor + HALL_HEIGHT - 1 && x % 8 == 4 && (z == MID_Z - 5 || z == MID_Z + 4) ? Mat.REST_LAMP : Mat.AIR;
         }
         // Below the last layer that exists there is nowhere to go yet.
         if (!lastOne && (inWay(x, y, z) || inShaft(x, y, z))) {

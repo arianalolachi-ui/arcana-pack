@@ -25,7 +25,7 @@ public final class LayerPlan {
     private static final double SMALL_BOTTOM = 1.0;
     private static final double BIG_BOTTOM = 0.55;
     private static final double STAFF_CHANCE = 0.14;
-    private static final double LAMP_CHANCE = 0.7;
+    private static final double LAMP_CHANCE = 0.75;
     private static final double BEAM_CHANCE = 0.45;
 
     /** Flat-bottomed ellipsoid: {@code floor} is its first free y. */
@@ -232,8 +232,8 @@ public final class LayerPlan {
             }
             addSpot(r, room, Spot.Kind.BIG, !safe && r.chance(BIG_BOTTOM * depth));
             addSpot(r, room, Spot.Kind.STAFF, r.chance(STAFF_CHANCE));
-            if (r.chance(LAMP_CHANCE)) {
-                int[] at = place(r, room);
+            for (int i = 0; i < 2; i++) {
+                int[] at = r.chance(LAMP_CHANCE) ? place(r, room) : null;
                 if (at != null) {
                     deco.add(new Deco(at[0], at[1], at[2], Mat.LAMP));
                 }

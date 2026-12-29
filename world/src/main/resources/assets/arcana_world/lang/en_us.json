@@ -15,5 +15,8 @@
   "block.arcana_world.tile": "Rest Room Tile",
   "block.arcana_world.rest_lamp": "Rest Room Lamp",
   "block.arcana_world.portal": "Way Down",
+  "item.arcana_world.life_heart": "Heart of the Room",
+  "item.arcana_world.spell_font": "Spell Font",
+  "entity.arcana_world.pickup": "Find",
   "biome.arcana_world.descent": "The Descent"
 }

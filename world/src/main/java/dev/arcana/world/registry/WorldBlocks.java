@@ -42,10 +42,10 @@ public final class WorldBlocks {
         plain(Mat.SOIL, 0.5F, 0.5F, 0, BlockSoundSets.GRAVEL);
         plain(Mat.DIG_EARTH, 0.8F, 1.0F, 0, BlockSoundSets.PACKED_MUD);
         plain(Mat.DIG_STONE, 1.6F, 4.0F, 0, BlockSoundSets.STONE);
-        plain(Mat.DIG_SEAM, 1.6F, 4.0F, 3, BlockSoundSets.STONE);
+        plain(Mat.DIG_SEAM, 1.6F, 4.0F, 5, BlockSoundSets.STONE);
         plain(Mat.PIT_STONE, 1.8F, 4.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.PIT_COAL, 1.2F, 2.0F, 0, BlockSoundSets.STONE);
-        plain(Mat.PIT_EMBER, 1.8F, 4.0F, 6, BlockSoundSets.DEEPSLATE);
+        plain(Mat.PIT_EMBER, 1.8F, 4.0F, 7, BlockSoundSets.DEEPSLATE);
         plain(Mat.BEAM, 1.5F, 1.5F, 0, BlockSoundSets.WOOD);
         plain(Mat.LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
         plain(Mat.PEDESTAL, 2.0F, 6.0F, 7, BlockSoundSets.STONE);

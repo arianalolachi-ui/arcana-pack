@@ -5,6 +5,10 @@ cmd descent new
 wait 80
 look -90 0
 shot 01_start
+hold forward
+wait 110
+release forward
+shot 01b_cave_mouth
 cmd descent layer 1
 wait 60
 shot 02_first_layer
@@ -20,6 +24,19 @@ release forward
 wait 40
 look -90 0
 shot 05_rest_room
+cmd damage @s 60
+wait 15
+shot 05b_hurt
+hold forward
+wait 46
+release forward
+wait 10
+shot 05c_heart_and_font_taken
+hold forward
+wait 125
+release forward
+wait 10
+shot 05d_altar
 cmd descent layer 2
 wait 60
 shot 06_second_layer

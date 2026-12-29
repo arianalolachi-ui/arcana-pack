@@ -190,6 +190,56 @@ def textures():
     }
 
 
+ITEMS = {
+    # Our own shapes: a faceted heart in a gold band, and a tilted drop with a spark in it.
+    "life_heart": """
+................
+................
+...kkk....kkk...
+..krrrk..krrRk..
+.krwrrrkkrrrrRk.
+.krwrrrrrrrrrRk.
+.krrrrrrrrrrRRk.
+.kyyyyyyyyyyyyk.
+..kYYYYYYYYYYk..
+...krrrrrrRRk...
+....krrrrRRk....
+.....krrRRk.....
+......kRRk......
+.......kk.......
+................
+................""",
+    "spell_font": """
+................
+.......kk.......
+......kcck......
+......kcBk......
+.....kccbBk.....
+.....kcbbBk.....
+....kcwcbbBk....
+....kcwbbbBk....
+...kcwcbybbBk...
+...kccbywybBk...
+...kcbbbybbBk...
+...kcbbbbbbBk...
+....kbbbbBBk....
+.....kBBBBk.....
+......kkkk......
+................""",
+}
+INK = {"k": "#1b1e2b", "r": "#e0483f", "R": "#96283a", "w": "#ffffff", "y": "#ffe07a", "Y": "#c08a34",
+       "c": "#8df0ea", "b": "#3fb0c8", "B": "#25668c"}
+
+
+def drawn(art):
+    img = Image.new("RGBA", (N, N))
+    for y, row in enumerate(art.strip("\n").split("\n")):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x, y), rgb(INK[ch]) + (255,))
+    return img
+
+
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -226,6 +276,14 @@ def main():
         write_json(ASSETS / f"models/block/{name}.json", model)
         write_json(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": t + name}}})
         write_json(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": t + name}})
+    (ASSETS / "textures/item").mkdir(parents=True, exist_ok=True)
+    for name, art in ITEMS.items():
+        images[name] = drawn(art)
+        images[name].save(ASSETS / f"textures/item/{name}.png")
+        write_json(ASSETS / f"models/item/{name}.json",
+                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_world:item/{name}"}})
+        write_json(ASSETS / f"items/{name}.json",
+                   {"model": {"type": "minecraft:model", "model": f"arcana_world:item/{name}"}})
     lang = {f"block.arcana_world.{k}": v for k, v in NAMES.items()}
     lang.update(EXTRA_NAMES)
     write_json(ASSETS / "lang/en_us.json", lang)
@@ -243,6 +301,9 @@ def main():
 
 # Names of things that aren't blocks.
 EXTRA_NAMES = {
+    "item.arcana_world.life_heart": "Heart of the Room",
+    "item.arcana_world.spell_font": "Spell Font",
+    "entity.arcana_world.pickup": "Find",
     "biome.arcana_world.descent": "The Descent",
 }
 

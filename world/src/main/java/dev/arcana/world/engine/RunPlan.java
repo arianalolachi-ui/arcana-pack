@@ -7,7 +7,7 @@ import java.util.List;
 public final class RunPlan {
 
     /** The cave mouth opens in the hillside and slopes down into the first layer. */
-    static final int MOUTH_X = 58;
+    static final int MOUTH_X = 50;
     static final int MOUTH_END_X = 84;
 
     private static final int CLIFF = 40;
@@ -24,7 +24,7 @@ public final class RunPlan {
             rests.add(new RestRoom(i));
         }
         double z = Descent.START_Z;
-        mouth = new LayerPlan.Tunnel(new double[]{MOUTH_X, Descent.GROUND + 2, z}, new double[]{MOUTH_X + 12, 12, z},
+        mouth = new LayerPlan.Tunnel(new double[]{MOUTH_X, Descent.GROUND + 2.5, z}, new double[]{MOUTH_X + 12, 12, z},
                 new double[]{MOUTH_END_X, -1, z}, 3.6);
     }
 
@@ -76,6 +76,11 @@ public final class RunPlan {
                     out[index(dx, y, dz)] = (byte) (rim ? Mat.DENSE : inside(x, y, z, ground, near)).ordinal();
                 }
             }
+        }
+        // Lamps on either side of the cave mouth.
+        for (int side : new int[]{-5, 4}) {
+            int z = Descent.START_Z + side;
+            set(out, x0, z0, MOUTH_X, ground(MOUTH_X, z), z, Mat.LAMP);
         }
         for (LayerPlan layer : layers) {
             for (LayerPlan.Deco d : layer.deco()) {
