@@ -338,7 +338,7 @@ final class Bolt {
                     0.3, 0.3);
         }
         // Checked against the 26.3 jar: DamageSources.indirectMagic, hurtServer, igniteForSeconds(float).
-        DamageSource source = level.damageSources().indirectMagic(caster, caster);
+        DamageSource source = new BoltHit(level.damageSources().indirectMagic(caster, caster), at);
         living.hurtServer(level, source, (float) dmg);
         if (knockback > 0) {
             // On top of the push every hit gives, along the bolt's path. It respects knockback resistance.

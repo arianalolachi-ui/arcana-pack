@@ -60,7 +60,8 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// Dev runs (runClient, runLoadCheck) load the staves and perks mods as well, so the pack is tested together. The
-	// bestiary does not need them: nothing here compiles against them and the built jar works without them.
+	// built jar works without them: only compat/StavesHooks uses staves, and only when that mod is loaded.
+	compileOnly project(':staves')
 	runtimeOnly project(':staves')
 	runtimeOnly project(':perks')
 }
