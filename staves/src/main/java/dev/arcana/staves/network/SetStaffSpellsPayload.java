@@ -2,9 +2,9 @@ package dev.arcana.staves.network;
 
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -26,7 +26,7 @@ import java.util.List;
  */
 public record SetStaffSpellsPayload(List<String> spells) implements CustomPacketPayload {
 
-    /** More than any tier has; anything longer is cut off when decoding. */
+    /** More than any staff has; anything longer is cut off when decoding. */
     private static final int MAX_SLOTS = 32;
 
     public static final Type<SetStaffSpellsPayload> TYPE = new Type<>(ArcanaStaves.id("set_staff_spells"));
@@ -47,10 +47,10 @@ public record SetStaffSpellsPayload(List<String> spells) implements CustomPacket
 
     private static void apply(ServerPlayer player, SetStaffSpellsPayload payload) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof StaffItem staff)) {
+        if (!(stack.getItem() instanceof StaffItem)) {
             return;
         }
-        int capacity = staff.tier().stats().capacity();
+        int capacity = StaffStack.stats(stack).capacity();
         List<String> clean = new ArrayList<>();
         for (int i = 0; i < Math.min(capacity, payload.spells().size()); i++) {
             String id = payload.spells().get(i);
@@ -59,9 +59,9 @@ public record SetStaffSpellsPayload(List<String> spells) implements CustomPacket
         while (!clean.isEmpty() && clean.getLast().isEmpty()) {
             clean.removeLast();
         }
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffData data = StaffStack.data(stack);
         if (!data.spells().equals(clean)) {
-            stack.set(ModComponents.STAFF_DATA, data.withSpells(clean));
+            StaffStack.setData(stack, data.withSpells(clean));
         }
     }
 }

@@ -92,6 +92,44 @@ public final class EngineSelfTest {
         check((high >> 8 & 0xFF) - (low >> 8 & 0xFF) >= 60, "colour: fire on metal runs from red to orange");
     }
 
+    /** The stats of one staff: what a staff can have of its own, and what each does to a shot. */
+    private static void staffStats() {
+        StaffStats plain = new StaffStats(8, 100, 20, 10, 30, 4.0);
+        check(plain.spellsPerCast() == 1 && !plain.shuffle() && plain.speedMult() == 1.0,
+                "stats: without saying so, one spell per cast, in order, at normal speed");
+        for (StaffTier tier : StaffTier.values()) {
+            check(tier.stats().spellsPerCast() == 1 && !tier.stats().shuffle() && tier.stats().speedMult() == 1.0,
+                    "stats: " + tier + " keeps the rules it had");
+        }
+        // Each change leaves the other numbers alone.
+        StaffStats all = plain.withCapacity(5).withMana(200, 40).withDelays(3, 12).withSpread(1.5).withSpellsPerCast(2)
+                .withShuffle(true).withSpeed(1.2);
+        check(all.equals(new StaffStats(5, 200, 40, 3, 12, 1.5, 2, true, 1.2)), "stats: every change sticks: " + all);
+        // Nonsense is brought into range, so a hand-edited item can't break the engine.
+        StaffStats odd = new StaffStats(99, -5, -1, -4, -9, -3.0, 0, false, 0.0);
+        check(odd.capacity() == StaffStats.MAX_CAPACITY && odd.manaMax() == 1.0 && odd.manaChargePerSec() == 0.0
+                && odd.spellsPerCast() == 1 && odd.speedMult() == 1.0, "stats: impossible numbers are clamped: " + odd);
+        check(odd.castDelayTicks() == -4 && odd.rechargeTicks() == -9 && odd.spreadDeg() == -3.0,
+                "stats: delays and spread may be below zero, as in Noita");
+
+        // Spells per cast come from the staff.
+        List<SpellDef> three = deck("spark_bolt", "fire_bolt", "arcane_orb");
+        ShotResult two = Shot.fire(BASE.withSpellsPerCast(2), three, WandState.START, 100);
+        check(two.emissions().size() == 2 && two.next().pos() == 2, "stats: a staff that casts 2 fires both at once");
+        ShotResult rest = Shot.fire(BASE.withSpellsPerCast(2), three, two.next(), 100);
+        check(rest.emissions().size() == 1 && rest.reloaded(), "stats: with one spell left it fires one and recharges");
+        // A delay below zero makes up for slow spells, but a wait is never below zero.
+        ShotResult slow = Shot.fire(BASE.withDelays(-4, 30), deck("arcane_orb", "spark_bolt"), WandState.START, 100);
+        check(slow.waitTicks() == 2, "stats: -4 and the orb's +6 is 2 ticks, got " + slow.waitTicks());
+        ShotResult quick = Shot.fire(BASE.withDelays(-4, -9), deck("spark_bolt"), WandState.START, 100);
+        check(quick.reloaded() && quick.waitTicks() == 0, "stats: never less than no wait, got " + quick.waitTicks());
+        // The staff's speed reaches what it fires, on top of modifiers, and not the payload of a trigger.
+        Emission fast = Shot.fire(BASE.withSpeed(1.2), deck("speed_up", "spark_bolt_trigger", "spark_bolt"),
+                WandState.START, 100).emissions().get(0);
+        check(Math.abs(fast.mods().speedMult() - 2.4) < 1e-9 && fast.payload().get(0).mods().speedMult() == 1.0,
+                "stats: speed 1.2 with Speed Up is 2.4, and 1 for the payload");
+    }
+
     /** How strong a colour is: its largest channel minus its smallest. */
     private static int spread(int rgb) {
         int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -688,6 +726,8 @@ public final class EngineSelfTest {
             check(fired.equals(List.of("spark_bolt_trigger", "fire_bolt")), "c6: trigger, then its payload spell: " + fired);
             check(s.emissions().get(0).payload().size() == 2, "c6: the payload itself is doubled too");
         }
+
+        staffStats();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

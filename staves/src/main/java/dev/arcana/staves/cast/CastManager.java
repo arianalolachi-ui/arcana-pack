@@ -2,15 +2,13 @@ package dev.arcana.staves.cast;
 
 import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Shot;
 import dev.arcana.staves.engine.ShotResult;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
-import dev.arcana.staves.engine.StaffTier;
-import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
@@ -65,10 +63,10 @@ public final class CastManager {
      * delay or recharge, or has no spells. Returns true if a shot was taken (even one where every spell
      * was skipped for lack of mana, which still moves the staff along its row).
      */
-    public static boolean tryFire(ServerPlayer player, ItemStack stack, StaffTier tier) {
+    public static boolean tryFire(ServerPlayer player, ItemStack stack) {
         ServerLevel level = player.level();
         long now = level.getGameTime();
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffData data = StaffStack.data(stack);
         if (!data.isReady(now)) {
             return false;
         }
@@ -76,10 +74,10 @@ public final class CastManager {
         if (deck.isEmpty()) {
             return false;
         }
-        StaffStats stats = tier.stats();
-        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
+        StaffStats stats = StaffStack.stats(stack);
+        ShotResult result = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now),
                 CasterRules.of(player, false));
-        stack.set(ModComponents.STAFF_DATA, data.afterShot(result, now));
+        StaffStack.setData(stack, data.afterShot(result, now));
         if (result.emissions().isEmpty()) {
             // Every spell this pull reached was skipped for lack of mana: the staff moved on but nothing flew.
             refuse(player, "Not enough mana (" + Math.round(result.manaLeft()) + "/" + Math.round(stats.manaMax()) + ")");

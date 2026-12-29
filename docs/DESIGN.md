@@ -52,14 +52,33 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
    first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
    spells) before saving.
-9. The engine can draw more than one spell per shot (`drawCount`). Every tier uses 1 for now; a tier stat or a perk
-   could raise it later.
+9. A shot draws as many spells as the staff's **spells per cast** says. Every tier has 1; a staff with stats of its own
+   (below) can have more. If the row runs out during the shot's own draw, it fires what it got and recharges.
 10. **Wrap-around.** When a modifier, multicast or trigger needs another spell and the row has run out, it draws from
     the start of the row instead: the spells used earlier in this pass (and any skipped for mana), in slot order,
     each paying its mana again. Spells already in the current shot are not available, so a spell never draws itself
     (a lone modifier fires nothing). A wrap ends the pass: the staff recharges after that shot even if it left spells
     undrawn. Two fine points match Noita: the shot's own draw never wraps (only draws that spells ask for do), and
     after a spell is skipped for mana, the search for a replacement stops at the end of the row instead of wrapping.
+
+### Stats of one staff
+
+As in Noita, the numbers belong to the staff, not to its kind: `StaffStats` in the engine, saved on the item as the
+component `arcana_staves:staff_stats`. A staff without it uses its tier's, so older staves keep working. Always read
+them with `StaffStack.stats(stack)` and change them with `StaffStack.setStats(stack, stats)`, which also takes out the
+spells that no longer fit and returns them.
+
+| Stat | Meaning |
+|---|---|
+| Slots | 1 to 26. Noita clamps found wands to 2 to 26 |
+| Mana, charge | as before |
+| Cast delay, recharge | may be below zero, as Noita's cast delay may: it makes up for slow spells. The wait itself never is |
+| Spread | may be below zero: it cancels spread that spells add |
+| Spells per cast | rule 9 |
+| Shuffle | rule 7 |
+| Speed | multiplies the speed of what the shot fires, payloads excepted. Noita rolls it per wand and shows it nowhere; so do we |
+
+`/staff stat <stat> <value>` changes one number of the staff in your hand, `/staff stat default` goes back to the tier's.
 
 ### Tiers (placeholders, not Noita values)
 

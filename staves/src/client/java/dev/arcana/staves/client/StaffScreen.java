@@ -3,6 +3,7 @@ package dev.arcana.staves.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.SpellKind;
 import dev.arcana.staves.engine.Spells;
@@ -10,7 +11,6 @@ import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.network.SetStaffSpellsPayload;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -87,8 +87,7 @@ public final class StaffScreen extends Screen {
     }
 
     private int capacity() {
-        StaffItem s = staff();
-        return s == null ? 0 : s.tier().stats().capacity();
+        return staff() == null ? 0 : StaffStack.stats(staffStack()).capacity();
     }
 
     @Override
@@ -99,7 +98,7 @@ public final class StaffScreen extends Screen {
             return;
         }
         if (lastSent == null) {
-            StaffData data = staffStack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+            StaffData data = StaffStack.data(staffStack());
             slots.clear();
             for (int i = 0; i < capacity(); i++) {
                 slots.add(i < data.spells().size() && Spells.get(data.spells().get(i)) != null ? data.spells().get(i) : "");
@@ -287,8 +286,8 @@ public final class StaffScreen extends Screen {
         if (s == null) {
             return;
         }
-        StaffStats st = s.tier().stats();
-        StaffData data = staffStack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffStats st = StaffStack.stats(staffStack());
+        StaffData data = StaffStack.data(staffStack());
         long now = minecraft.level == null ? 0L : minecraft.level.getGameTime();
 
         g.fill(left, top, left + panelW, top + panelH, PANEL);
@@ -311,8 +310,8 @@ public final class StaffScreen extends Screen {
         stat(g, x, y += 11, "Cast delay", seconds(st.castDelayTicks()));
         stat(g, x, y += 11, "Recharge", seconds(st.rechargeTicks()));
         stat(g, x, y += 11, "Spread", String.format(Locale.ROOT, "%.1f°", st.spreadDeg()));
-        stat(g, x, y += 11, "Spells/cast", "1");
-        stat(g, x, y += 11, "Shuffle", "No");
+        stat(g, x, y += 11, "Spells/cast", Integer.toString(st.spellsPerCast()));
+        stat(g, x, y += 11, "Shuffle", st.shuffle() ? "Yes" : "No");
 
         g.text(font, "Spell row (casts left to right)", rowX, rowY - 12, GREY);
         int next = nextSlot(data);

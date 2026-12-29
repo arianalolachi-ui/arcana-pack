@@ -2,6 +2,8 @@ package dev.arcana.staves.registry;
 
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.StaffStats;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,6 +16,15 @@ public final class ModComponents {
             DataComponentType.<StaffData>builder()
                     .persistent(StaffData.CODEC)
                     .networkSynchronized(StaffData.STREAM_CODEC)
+                    .build());
+
+    /** A staff's own stats. Staves without it use their tier's: read them through {@link StaffStack#stats}. */
+    public static final DataComponentType<StaffStats> STAFF_STATS = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            ArcanaStaves.id("staff_stats"),
+            DataComponentType.<StaffStats>builder()
+                    .persistent(StaffStack.STATS_CODEC)
+                    .networkSynchronized(StaffStack.STATS_STREAM_CODEC)
                     .build());
 
     private ModComponents() {

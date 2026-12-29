@@ -1,17 +1,18 @@
 package dev.arcana.staves.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -31,13 +32,15 @@ import java.util.List;
  * Phase 1 stand-in for the spell-arranging screen. Works on the staff in your main hand.
  *
  * <pre>
- * /staff info                  tier stats, mana and the spell in each slot
+ * /staff info                  its stats, mana and the spell in each slot
  * /staff spells                every spell with its mana cost
  * /staff set  &lt;slot&gt; &lt;spell&gt;   put a spell in a slot (1 = first cast)
  * /staff remove &lt;slot&gt;         empty a slot
  * /staff clear                 empty every slot
  * /staff refill                fill the staff's mana
  * /staff reset                 go back to the first slot and clear any wait
+ * /staff stat &lt;stat&gt; &lt;value&gt;  give this one staff another number (shuffle: 1 or 0); "/staff stat default" goes back
+ *                              to its tier's
  * /staff skin &lt;name&gt;          change the staff's look to a drawn skin ("default" resets)
  * </pre>
  * Get a staff with /give @s arcana_staves:apprentice_staff (adept_staff, master_staff, archmage_staff, celestial_staff).
@@ -50,6 +53,11 @@ public final class StaffCommands {
     public static final List<String> SKINS = List.of("default", "vaelen");
     private static final SuggestionProvider<CommandSourceStack> SKIN_SUGGESTIONS = SuggestionProviders.serverOnly(
             (server, ctx, builder) -> SuggestionContext.suggest(SKINS, builder));
+
+    private static final List<String> STATS = List.of("capacity", "mana_max", "mana_charge", "cast_delay", "recharge",
+            "spread", "spells_per_cast", "shuffle", "speed");
+    private static final SuggestionProvider<CommandSourceStack> STAT_SUGGESTIONS = SuggestionProviders.serverOnly(
+            (server, ctx, builder) -> SuggestionContext.suggest(STATS, builder));
 
     private record Held(ServerPlayer player, ItemStack stack, StaffItem item) {
     }
@@ -73,13 +81,19 @@ public final class StaffCommands {
                         .then(Commands.argument("name", StringArgument.word())
                                 .suggests(SKIN_SUGGESTIONS)
                                 .executes(StaffCommands::skin)))
+                .then(Commands.literal("stat")
+                        .then(Commands.literal("default").executes(StaffCommands::defaultStats))
+                        .then(Commands.argument("stat", StringArgument.word())
+                                .suggests(STAT_SUGGESTIONS)
+                                .then(Commands.argument("value", DoubleArgument.doubleArg())
+                                        .executes(StaffCommands::stat))))
                 .then(Commands.literal("set")
-                        .then(Commands.argument("slot", IntegerArgument.integer(1, 12))
+                        .then(Commands.argument("slot", IntegerArgument.integer(1, StaffStats.MAX_CAPACITY))
                                 .then(Commands.argument("spell", StringArgument.word())
                                         .suggests(SPELL_SUGGESTIONS)
                                         .executes(StaffCommands::set))))
                 .then(Commands.literal("remove")
-                        .then(Commands.argument("slot", IntegerArgument.integer(1, 12))
+                        .then(Commands.argument("slot", IntegerArgument.integer(1, StaffStats.MAX_CAPACITY))
                                 .executes(StaffCommands::remove))));
     }
 
@@ -99,15 +113,17 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        StaffStats s = h.item().tier().stats();
-        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffStats s = StaffStack.stats(h.stack());
+        StaffData d = StaffStack.data(h.stack());
         long now = h.player().level().getGameTime();
         StringBuilder sb = new StringBuilder();
         sb.append(h.item().tier().displayName())
                 .append(": ").append(s.capacity()).append(" slots, mana ")
                 .append(Math.round(d.manaNow(s, now))).append('/').append(Math.round(s.manaMax()))
                 .append(" (+").append(Math.round(s.manaChargePerSec())).append("/s), cast delay ")
-                .append(s.castDelayTicks()).append("t, recharge ").append(s.rechargeTicks()).append("t");
+                .append(s.castDelayTicks()).append("t, recharge ").append(s.rechargeTicks()).append("t, spread ")
+                .append(s.spreadDeg()).append(" deg, ").append(s.spellsPerCast()).append(" per cast")
+                .append(s.shuffle() ? ", shuffle" : "");
         List<String> ids = d.spells();
         // The staff's position counts filled slots only, so find which slot number is next.
         int nextSlot = -1;
@@ -136,6 +152,49 @@ public final class StaffCommands {
         return 1;
     }
 
+    /** One number of the held staff. The other numbers stay as they are, also when they came from its tier. */
+    private static int stat(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        String name = StringArgument.getString(ctx, "stat");
+        double v = DoubleArgument.getDouble(ctx, "value");
+        int n = (int) Math.round(v);
+        StaffStats s = StaffStack.stats(h.stack());
+        StaffStats changed = switch (name) {
+            case "capacity" -> s.withCapacity(n);
+            case "mana_max" -> s.withMana(v, s.manaChargePerSec());
+            case "mana_charge" -> s.withMana(s.manaMax(), v);
+            case "cast_delay" -> s.withDelays(n, s.rechargeTicks());
+            case "recharge" -> s.withDelays(s.castDelayTicks(), n);
+            case "spread" -> s.withSpread(v);
+            case "spells_per_cast" -> s.withSpellsPerCast(n);
+            case "shuffle" -> s.withShuffle(n != 0);
+            case "speed" -> s.withSpeed(v);
+            default -> null;
+        };
+        if (changed == null) {
+            ctx.getSource().sendFailure(Component.literal("No stat '" + name + "'. Try " + String.join(", ", STATS)));
+            return 0;
+        }
+        List<String> out = StaffStack.setStats(h.stack(), changed);
+        ctx.getSource().sendSuccess(() -> Component.literal("This staff's " + name + " is now "
+                + (name.equals("shuffle") ? (changed.shuffle() ? "on" : "off") : Double.toString(v))
+                + (out.isEmpty() ? "" : "; no room any more for " + String.join(", ", out))), false);
+        return 1;
+    }
+
+    private static int defaultStats(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Held h = held(ctx);
+        if (h == null) {
+            return 0;
+        }
+        StaffStack.setStats(h.stack(), null);
+        ctx.getSource().sendSuccess(() -> Component.literal("Back to the stats of its tier."), false);
+        return 1;
+    }
+
     private static int listSpells(CommandContext<CommandSourceStack> ctx) {
         StringBuilder sb = new StringBuilder("Spells (id - name - mana):");
         for (SpellDef def : Spells.all()) {
@@ -153,7 +212,7 @@ public final class StaffCommands {
         }
         int slot = IntegerArgument.getInteger(ctx, "slot");
         String id = StringArgument.getString(ctx, "spell");
-        int capacity = h.item().tier().stats().capacity();
+        int capacity = StaffStack.stats(h.stack()).capacity();
         SpellDef def = Spells.get(id);
         if (slot > capacity) {
             ctx.getSource().sendFailure(Component.literal("This staff only has " + capacity + " slots."));
@@ -163,8 +222,8 @@ public final class StaffCommands {
             ctx.getSource().sendFailure(Component.literal("Unknown spell '" + id + "'. Try /staff spells."));
             return 0;
         }
-        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        h.stack().set(ModComponents.STAFF_DATA, d.withSlot(slot - 1, id, capacity));
+        StaffData d = StaffStack.data(h.stack());
+        StaffStack.setData(h.stack(), d.withSlot(slot - 1, id, capacity));
         ctx.getSource().sendSuccess(() -> Component.literal("Slot " + slot + ": " + def.displayName()), false);
         return 1;
     }
@@ -175,13 +234,13 @@ public final class StaffCommands {
             return 0;
         }
         int slot = IntegerArgument.getInteger(ctx, "slot");
-        int capacity = h.item().tier().stats().capacity();
+        int capacity = StaffStack.stats(h.stack()).capacity();
         if (slot > capacity) {
             ctx.getSource().sendFailure(Component.literal("This staff only has " + capacity + " slots."));
             return 0;
         }
-        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        h.stack().set(ModComponents.STAFF_DATA, d.withSlot(slot - 1, "", capacity));
+        StaffData d = StaffStack.data(h.stack());
+        StaffStack.setData(h.stack(), d.withSlot(slot - 1, "", capacity));
         ctx.getSource().sendSuccess(() -> Component.literal("Slot " + slot + " emptied."), false);
         return 1;
     }
@@ -191,8 +250,8 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        h.stack().set(ModComponents.STAFF_DATA, d.withSpells(List.of()));
+        StaffData d = StaffStack.data(h.stack());
+        StaffStack.setData(h.stack(), d.withSpells(List.of()));
         ctx.getSource().sendSuccess(() -> Component.literal("Staff cleared."), false);
         return 1;
     }
@@ -227,8 +286,8 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        h.stack().set(ModComponents.STAFF_DATA, d.reset());
+        StaffData d = StaffStack.data(h.stack());
+        StaffStack.setData(h.stack(), d.reset());
         ctx.getSource().sendSuccess(() -> Component.literal("Staff reset to its first slot."), false);
         return 1;
     }
@@ -238,8 +297,8 @@ public final class StaffCommands {
         if (h == null) {
             return 0;
         }
-        StaffData d = h.stack().getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        h.stack().set(ModComponents.STAFF_DATA, d.withMana(StaffData.FULL, 0L));
+        StaffData d = StaffStack.data(h.stack());
+        StaffStack.setData(h.stack(), d.withMana(StaffData.FULL, 0L));
         ctx.getSource().sendSuccess(() -> Component.literal("Mana refilled."), false);
         return 1;
     }

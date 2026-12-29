@@ -2,9 +2,9 @@ package dev.arcana.staves.item;
 
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffTier;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.item.v1.FabricItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +42,7 @@ public class StaffItem extends Item implements FabricItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffData data = StaffStack.data(stack);
         if (Spells.deck(data.spells()).isEmpty()) {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
@@ -57,7 +57,7 @@ public class StaffItem extends Item implements FabricItem {
                 // Still waiting: say why (red line + click). Holding on keeps trying, so it fires once ready.
                 CastManager.refuse(serverPlayer, blocked);
             } else {
-                CastManager.tryFire(serverPlayer, stack, tier);
+                CastManager.tryFire(serverPlayer, stack);
             }
         }
         return InteractionResult.CONSUME;
@@ -67,7 +67,7 @@ public class StaffItem extends Item implements FabricItem {
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseTicks) {
         if (!level.isClientSide() && entity instanceof ServerPlayer player) {
-            CastManager.tryFire(player, stack, tier);
+            CastManager.tryFire(player, stack);
         }
     }
 

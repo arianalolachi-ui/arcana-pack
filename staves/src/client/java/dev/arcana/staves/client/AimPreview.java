@@ -5,6 +5,7 @@ import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.McUtil;
 import dev.arcana.staves.cast.StaffGeometry;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
@@ -13,8 +14,6 @@ import dev.arcana.staves.engine.ShotResult;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
-import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -50,16 +49,16 @@ public final class AimPreview {
     private AimPreview() {
     }
 
-    public static void tick(Minecraft mc, Player player, ItemStack stack, StaffItem staff) {
+    public static void tick(Minecraft mc, Player player, ItemStack stack) {
         ClientLevel level = mc.level;
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffData data = StaffStack.data(stack);
         List<SpellDef> deck = Spells.deck(data.spells());
         if (level == null || deck.isEmpty()) {
             return;
         }
-        StaffStats stats = staff.tier().stats();
+        StaffStats stats = StaffStack.stats(stack);
         long now = level.getGameTime();
-        ShotResult shot = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now), 1,
+        ShotResult shot = Shot.fire(stats, deck, data.wandState(), data.manaNow(stats, now),
                 CasterRules.of(player, true));
         int alpha = data.isReady(now) ? READY_ALPHA : NOT_READY_ALPHA;
         Vec3 origin = StaffGeometry.castOrigin(player);

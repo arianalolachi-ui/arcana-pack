@@ -2,11 +2,11 @@ package dev.arcana.staves.client;
 
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
@@ -62,11 +62,11 @@ public final class StaffHud {
             return;
         }
         ItemStack stack = mc.player.getMainHandItem();
-        if (!(stack.getItem() instanceof StaffItem staff)) {
+        if (!(stack.getItem() instanceof StaffItem)) {
             return;
         }
-        StaffStats st = staff.tier().stats();
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffStats st = StaffStack.stats(stack);
+        StaffData data = StaffStack.data(stack);
         float partial = delta.getGameTimeDeltaPartialTick(true);
         double now = mc.level.getGameTime() + partial;
 

@@ -11,7 +11,7 @@ import java.util.List;
  *
  * <p>Rules (taken from how Noita's wand model behaves, rewritten from scratch; every number is tunable):
  * <ul>
- *   <li>A shot draws {@code drawCount} spells from the current position (normally 1) and the staff
+ *   <li>A shot draws {@link StaffStats#spellsPerCast} spells from the current position (normally 1) and the staff
  *       moves past them. The next shot carries on from there, so a held button walks along the row.</li>
  *   <li>A modifier draws one more spell after itself and applies to it; a multicast draws several at
  *       once. A modifier affects every projectile of its shot, those drawn before it included, and nothing in
@@ -98,23 +98,25 @@ public final class Shot {
         }
     }
 
-    /** One spell per shot. */
+    /** A shot by a caster without {@link ShotRules} of their own. */
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana) {
-        return fire(stats, deck, state, mana, 1);
+        return fire(stats, deck, state, mana, ShotRules.NONE);
     }
 
-    /**
-     * @param drawCount how many spells one shot draws (1 for every staff so far; a future tier or
-     *                  perk could raise it)
-     */
+    /** With another number of spells per cast than the staff's own. */
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
-                                  int drawCount) {
-        return fire(stats, deck, state, mana, drawCount, ShotRules.NONE);
+                                  int spellsPerCast) {
+        return fire(stats.withSpellsPerCast(spellsPerCast), deck, state, mana, ShotRules.NONE);
+    }
+
+    public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
+                                  int spellsPerCast, ShotRules rules) {
+        return fire(stats.withSpellsPerCast(spellsPerCast), deck, state, mana, rules);
     }
 
     /** @param rules what the caster changes about the shot, whatever staff they hold (their perks) */
     public static ShotResult fire(StaffStats stats, List<SpellDef> deck, WandState state, double mana,
-                                  int drawCount, ShotRules rules) {
+                                  ShotRules rules) {
         if (deck.isEmpty()) {
             return new ShotResult(List.of(), 0, 0.0, mana, 0, false, WandState.START, List.of());
         }
@@ -124,9 +126,10 @@ public final class Shot {
         Shot shot = new Shot(List.copyOf(deck), from.pos(), Math.max(0.0, mana));
         shot.rechargeAcc = from.rechargeAcc();
         shot.rules = rules;
-        State root = new State(rules.start());
+        // The staff's own cast delay, spread (the glue adds it) and speed belong to the shot itself, not to payloads.
+        State root = new State(rules.start().scaleSpeed(stats.speedMult()));
         root.castDelay = stats.castDelayTicks();
-        shot.draw(Math.max(1, drawCount), false, root);
+        shot.draw(stats.spellsPerCast(), false, root);
 
         int delay = Math.max(0, root.castDelay);
         boolean reloaded = shot.drawPile.isEmpty() || shot.wrapped;

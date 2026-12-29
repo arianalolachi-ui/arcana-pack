@@ -3,9 +3,9 @@ package dev.arcana.staves.network;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -42,10 +42,10 @@ public record CastPayload(boolean fresh) implements CustomPacketPayload {
 
     private static void cast(ServerPlayer player, boolean fresh) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof StaffItem staff) || player.isSpectator()) {
+        if (!(stack.getItem() instanceof StaffItem) || player.isSpectator()) {
             return;
         }
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
+        StaffData data = StaffStack.data(stack);
         if (Spells.deck(data.spells()).isEmpty()) {
             if (fresh) {
                 player.sendOverlayMessage(Component.literal("This staff has no spells. Press I to add some."));
@@ -59,6 +59,6 @@ public record CastPayload(boolean fresh) implements CustomPacketPayload {
             }
             return;
         }
-        CastManager.tryFire(player, stack, staff.tier());
+        CastManager.tryFire(player, stack);
     }
 }
