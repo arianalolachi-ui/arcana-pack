@@ -6,7 +6,8 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
-      "dev.arcana.materials.gametest.MaterialGameTests"
+      "dev.arcana.materials.gametest.MaterialGameTests",
+      "dev.arcana.materials.gametest.StainGameTests"
     ]
   },
   "depends": {
