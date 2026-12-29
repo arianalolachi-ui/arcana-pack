@@ -1,0 +1,91 @@
+# Modifiers and multicasts, batch 1. The flat world's ground is y = -60. Bolts are drawn at their trails.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff refill
+wait 25
+look 0 20
+# Formations, from outside and from the staff's side with the aim line
+cmd staff set 1 formation_ring
+cmd staff set 2 arcane_orb
+cmd staff set 3 arcane_orb
+cmd staff set 4 arcane_orb
+cmd staff set 5 arcane_orb
+cmd staff set 6 arcane_orb
+cmd staff set 7 arcane_orb
+wait 5
+view third
+look 0 35
+key use 1
+wait 8
+shot 01_ring
+wait 40
+cmd staff set 1 formation_trident
+cmd staff refill
+view first
+look 0 5
+hold attack
+wait 10
+shot 02_trident_aim_line
+release attack
+key use 1
+wait 6
+shot 03_trident
+wait 40
+cmd staff clear
+cmd staff set 1 formation_cross
+cmd staff set 2 spark_bolt
+cmd staff set 3 arcane_orb
+cmd staff set 4 fire_bolt
+view third
+look 0 35
+key use 1
+wait 6
+shot 04_cross
+wait 40
+# Gravity: the aim line shows both arcs
+cmd staff clear
+cmd staff set 1 gravity
+cmd staff set 2 arcane_orb
+view first
+look 0 -10
+hold attack
+wait 10
+shot 05_gravity_aim_line
+cmd staff set 1 anti_gravity
+wait 10
+shot 06_anti_gravity_aim_line
+release attack
+# A blast and the dense one
+cmd staff clear
+cmd fill ~-6 ~ ~8 ~6 ~5 ~9 minecraft:stone
+cmd staff set 1 explosive_projectile
+cmd staff set 2 arcane_orb
+look 0 0
+wait 5
+key use 1
+wait 30
+shot 07_blast
+cmd staff clear
+cmd staff set 1 explosive_projectile
+cmd staff set 2 dense_blast
+cmd staff set 3 arcane_orb
+look 35 0
+wait 5
+key use 1
+wait 30
+shot 08_dense_blast_to_the_right
+# Kickback moves the caster
+cmd staff clear
+cmd staff set 1 recoil
+cmd staff set 2 spark_bolt
+cmd tellraw @s ["z before ",{"nbt":"Pos[2]","entity":"@s"}]
+look 0 0
+key use 1
+wait 15
+cmd tellraw @s ["z after ",{"nbt":"Pos[2]","entity":"@s"}]
+wait 3
+shot 09_kickback
+key open_staff
+wait 10
+shot 10_staff_screen

@@ -5,6 +5,7 @@ import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.registry.PerkEntities;
+import dev.arcana.perks.state.FarGrasp;
 import dev.arcana.perks.state.PerkEffects;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.perks.state.PerkTicker;
@@ -42,11 +43,13 @@ public class ArcanaPerks implements ModInitializer {
         // Echoing Spells coin will fall, so it shows the shot once.
         CasterRules.set((caster, preview) -> {
             List<String> taken = PerkManager.taken(caster);
-            return taken.isEmpty() ? ShotRules.NONE
+            ShotRules rules = taken.isEmpty() ? ShotRules.NONE
                     : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean(), PerkEffects.nearlyDead(caster));
+            return PerkManager.inRun(caster, Perks.ENDLESS_SPELLS) ? rules.withUnlimitedUses(true) : rules;
         });
         CasterRules.onFired(CopycatSpirit::repeatFor);
         Kick.setStrength(player -> Collections.frequency(PerkManager.taken(player), Perks.HEAVY_BOOTS.id()));
+        Kick.setInstead(FarGrasp::kick);
         LOGGER.info("Arcana: Perks loaded");
     }
 }

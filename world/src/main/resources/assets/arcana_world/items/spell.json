@@ -1,0 +1,237 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "arcana_world:spell",
+    "cases": [
+      {
+        "when": "accelerating_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/accelerating_shot"
+        }
+      },
+      {
+        "when": "add_mana",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/add_mana"
+        }
+      },
+      {
+        "when": "add_timer",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/add_timer"
+        }
+      },
+      {
+        "when": "add_trigger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/add_trigger"
+        }
+      },
+      {
+        "when": "arcane_orb",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/arcane_orb"
+        }
+      },
+      {
+        "when": "bomb",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bomb"
+        }
+      },
+      {
+        "when": "bounce",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce"
+        }
+      },
+      {
+        "when": "bouncing_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bouncing_burst"
+        }
+      },
+      {
+        "when": "chainsaw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/chainsaw"
+        }
+      },
+      {
+        "when": "critical_plus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/critical_plus"
+        }
+      },
+      {
+        "when": "damage_plus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/damage_plus"
+        }
+      },
+      {
+        "when": "digging_bolt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/digging_bolt"
+        }
+      },
+      {
+        "when": "double_scatter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/double_scatter"
+        }
+      },
+      {
+        "when": "double_spell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/double_spell"
+        }
+      },
+      {
+        "when": "explosive_projectile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/explosive_projectile"
+        }
+      },
+      {
+        "when": "extended_range",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/extended_range"
+        }
+      },
+      {
+        "when": "fire_bolt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/fire_bolt"
+        }
+      },
+      {
+        "when": "fire_bolt_trigger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/fire_bolt_trigger"
+        }
+      },
+      {
+        "when": "fire_trail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/fire_trail"
+        }
+      },
+      {
+        "when": "heavy_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/heavy_shot"
+        }
+      },
+      {
+        "when": "homing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/homing"
+        }
+      },
+      {
+        "when": "magic_arrow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/magic_arrow"
+        }
+      },
+      {
+        "when": "piercing_shot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/piercing_shot"
+        }
+      },
+      {
+        "when": "quadruple_spell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/quadruple_spell"
+        }
+      },
+      {
+        "when": "reduce_spread",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/reduce_spread"
+        }
+      },
+      {
+        "when": "spark_bolt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/spark_bolt"
+        }
+      },
+      {
+        "when": "spark_bolt_timer",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/spark_bolt_timer"
+        }
+      },
+      {
+        "when": "spark_bolt_trigger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/spark_bolt_trigger"
+        }
+      },
+      {
+        "when": "speed_up",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/speed_up"
+        }
+      },
+      {
+        "when": "teleport_bolt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/teleport_bolt"
+        }
+      },
+      {
+        "when": "triple_scatter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/triple_scatter"
+        }
+      },
+      {
+        "when": "triple_spell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/triple_spell"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "arcana_world:item/spell_font"
+    }
+  }
+}

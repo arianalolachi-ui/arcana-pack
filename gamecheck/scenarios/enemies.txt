@@ -1,0 +1,113 @@
+# The enemies: how each looks standing still, in daylight and in the dark, then a fight with each in survival.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:shambler ~-3.6 ~ ~5 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:skitterling ~-1.8 ~ ~4 {NoAI:1b,Rotation:[160f,0f]}
+cmd summon arcana_bestiary:sapper ~0 ~ ~5 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:scattergunner ~1.8 ~ ~5 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:cinder_adept ~3.8 ~ ~5 {NoAI:1b,Rotation:[180f,0f]}
+look 0 8
+wait 30
+shot 01_lineup
+cmd tp @s ~-3 ~ ~2.4
+look 0 12
+wait 10
+shot 02_shambler_skitterling
+cmd tp @s ~3.9 ~ ~
+wait 10
+shot 03_sapper_scattergunner
+cmd tp @s ~2.6 ~ ~
+wait 10
+shot 04_cinder_adept
+cmd tp @s ~-3.2 ~ ~5.4
+look 180 10
+wait 10
+shot 05_from_behind
+cmd tp @s ~-0.3 ~ ~-7.8
+look 0 5
+cmd time set midnight
+wait 20
+shot 06_in_the_dark
+cmd time set noon
+cmd bestiary clear
+wait 5
+
+# Fights, on fresh ground each time. Each starts seven blocks ahead.
+cmd gamemode survival
+cmd bestiary spawn shambler 3
+look 0 10
+wait 28
+shot 10_shamblers_come
+wait 10
+shot 11_shamblers_lunge
+wait 30
+shot 12_shamblers_hit
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 15
+wait 10
+cmd bestiary spawn skitterling 5
+wait 22
+shot 20_skitterlings
+wait 14
+shot 21_skitterlings_bite
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 25
+wait 10
+cmd bestiary spawn sapper
+wait 22
+shot 30_sapper_winds_up
+wait 8
+shot 31_bomb_flies
+wait 6
+shot 32_bomb_at_my_feet
+wait 20
+shot 33_blast
+cmd bestiary clear
+wait 30
+
+# Nobody kicks this one back: a kick at the feet sends the bomb away.
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 35
+wait 10
+cmd bestiary spawn sapper
+wait 32
+key kick
+wait 4
+shot 34_bomb_kicked
+wait 18
+shot 35_and_gone
+cmd bestiary clear
+wait 30
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+look 0 8
+wait 10
+cmd bestiary spawn scattergunner
+wait 30
+shot 40_gun_up
+wait 3
+shot 41_volley
+wait 3
+shot 42_volley_lands
+cmd bestiary clear
+wait 20
+
+cmd bestiary health 100
+cmd tp @s ~30 ~ ~
+wait 10
+cmd bestiary spawn cinder_adept
+wait 13
+shot 50_adept_casts
+wait 4
+shot 51_fireball
+wait 20
+shot 52_burning
+cmd bestiary clear

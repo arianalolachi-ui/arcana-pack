@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
@@ -72,6 +73,18 @@ public final class Kick {
     /** Steps of extra strength in a player's kick. The perks mod sets this. */
     private static ToIntFunction<ServerPlayer> strength = player -> 0;
 
+    /** What a player's kick does instead: true if that was all of it. The perks mod sets this. */
+    private static Predicate<ServerPlayer> instead = player -> false;
+
+    /** Things of other mods that a kick sends flying too: true if there was one within reach of the foot. */
+    @FunctionalInterface
+    public interface Extra {
+        boolean kick(ServerLevel level, Vec3 foot, double radius, Vec3 velocity);
+    }
+
+    /** Add to it while the game starts. */
+    public static final List<Extra> EXTRAS = new ArrayList<>();
+
     private record Pending(ServerPlayer player, int tick) {
     }
 
@@ -94,6 +107,11 @@ public final class Kick {
     /** Sets where a player's extra strength comes from. Call it from a mod initializer. */
     public static void setStrength(ToIntFunction<ServerPlayer> steps) {
         strength = steps;
+    }
+
+    /** Sets what may take a kick over when the foot lands. Call it from a mod initializer. */
+    public static void setInstead(Predicate<ServerPlayer> takesOver) {
+        instead = takesOver;
     }
 
     /** Starts a kick, unless the player is still finishing the last one. */
@@ -127,6 +145,9 @@ public final class Kick {
 
     /** The foot lands: shoves everything within reach. Returns true if it touched anything. */
     public static boolean land(ServerPlayer player) {
+        if (instead.test(player)) {
+            return true;
+        }
         ServerLevel level = player.level();
         Vec3 look = player.getLookAngle();
         Vec3 foot = player.position().add(0.0, player.getBbHeight() * HIP, 0.0).add(look.scale(REACH));
@@ -143,6 +164,9 @@ public final class Kick {
             }
         }
         hit |= CastManager.kickBombs(level, foot, RADIUS, push.scale(OBJECT_SPEED));
+        for (Extra extra : EXTRAS) {
+            hit |= extra.kick(level, foot, RADIUS, push.scale(OBJECT_SPEED));
+        }
 
         level.playSound(null, foot.x, foot.y, foot.z,
                 hit ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_NODAMAGE,
@@ -160,6 +184,11 @@ public final class Kick {
         if (e instanceof LivingEntity) {
             return CastManager.FRIENDLY_FIRE || !(e instanceof Player);
         }
+        return isLoose(e);
+    }
+
+    /** Things that lie or fly around and can be moved. Bombs of staves are not entities: {@link CastManager#bombs}. */
+    public static boolean isLoose(Entity e) {
         return e instanceof ItemEntity || e instanceof PrimedTnt || e instanceof FallingBlockEntity
                 || e instanceof VehicleEntity;
     }

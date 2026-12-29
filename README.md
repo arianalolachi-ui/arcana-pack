@@ -15,7 +15,10 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
 | `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
+| `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
+| `materials/` | A mod in the works: falling-sand materials as blocks (milestone M5) |
+| `tools/generate_material_assets.py` | Regenerates the materials' placeholder textures, models and names |
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
@@ -71,6 +74,10 @@ staff on the ground glows when you aim at it. Punching is replaced by a **kick**
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
+Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. To
+have them back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
+in Noita, is listed in `docs/DESIGN.md` section 11.
+
 ### Levitation
 
 Hold **jump** to fly, as in Noita. The orange bar under your health is the charge: 3 seconds, refilled in half a second
@@ -122,6 +129,44 @@ that left click casts, put the staff away to take a perk: right-click only aims 
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
 world.
+
+### Materials prototype
+
+`./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
+Seven blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame. Sand piles up and
+sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
+steam rains back down.
+
+| Command | What |
+|---|---|
+| `/arcana testbox [size] [layers\|sand\|water\|fire\|lava] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
+| `/arcana testbox remove` | Clears the room away |
+| `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
+| `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
+| `/arcana sim stats [reset]` | The same as numbers in chat |
+| `/arcana sim budget <ms>`, `writes <blocks>`, `radius <blocks>` | Limits per tick (2 ms, 4096, 48 by default; a restart resets them) |
+| `/arcana sim adaptive on\|off` | Whether the limits shrink when server ticks get slow |
+| `/arcana sim pause`, `clear` | Stop or carry on; remove all materials around you |
+
+A test box prints its result as a table row and adds it to `arcana-materials-results.md` in the game folder. How to
+measure for M5: section 7 of `docs/DESIGN.md`.
+
+### The descent
+
+`./gradlew :world:runClient` starts the dev client with all mods. Make a new world (one made before this mod has no
+descent) with commands allowed:
+
+```
+/descent new            start a run with everyone who is online; takes everything they carry
+/descent join           back to the current run, at the last rest room anyone reached
+/descent info           its seed and progress
+/descent layer 1, staff 1, portal 1, rest 1     for testing: to the top of a layer, a staff in it, its way down, its rest room
+```
+Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
+Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is.
+
+`./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
+top to bottom in a headless world.
 
 ## What has been verified
 
@@ -191,24 +236,37 @@ mana bar, delay bar and slot row with the next spell outlined; the staff screen 
 spells of a row firing at the cast delay; the perk altar with its three floating icons, and the reroll stone; all five
 tiers in the hand with their crystals and colours, the celestial rings turning, the Vaelen skin with its flowers and
 tassels, also from outside; the aim line; the kick with the leg in first person. Pictures can't show how motion, sound or
-strength feel, so those stay on the list below.
+strength feel, so those stay on the list below. The same day the scenario `materials`: sand in a heap, pools of water, oil
+and molten rock, oil burning away with smoke, water turning molten rock to blackstone and steam, the readout, and test
+boxes of 24, 48 and 64 sorting themselves into sand, water and oil in 5 to 14 seconds.
+
+On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
+(simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
+wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
+heightmaps are right after things settle, no sand is lost, grid and world agree, the write cap holds, and a (fake)
+player gets the section packets, for all five test boxes. Every `/arcana` command runs without errors.
 
 **Levitation, seen in the running game on 2026-12-28** (scenario `levitation`, heights read from the server): 9 blocks up
 after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a second forward; full health after each
 landing; the bar draining, empty and full again; sparks at the feet; no bar in Creative. The server's count has 6
 in-world tests (`:staves:runLoadCheck`). Not tried yet: two players on one server, and a slow connection.
 
+**Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
+a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
+an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
+orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
+
 Still unverified (needs a game run):
+- Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
   lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
   back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
-- The client side of those rules (2026-12-27): no outline except on containers (`client/InteractHighlight`); the glow
-  around a staff on the ground, which `client/mesh/MeshStaffRenderer` now draws itself; F and empty-hand left click
-  both kick, with no crack animation and no off-hand swap (`client/KickControls`); the leg in first and third person
-  (`client/KickAnimation`, positions are first guesses). The hook targets were checked against the 26.4 jar. How strong
-  the kick feels is untuned.
+- The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
+  swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
+  untuned.
+- Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
 - Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
   perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
   shot perks feel in flight (Returning Spells above all); their numbers are first guesses.

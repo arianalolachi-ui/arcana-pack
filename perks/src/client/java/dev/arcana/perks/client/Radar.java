@@ -28,13 +28,14 @@ final class Radar {
 
     private static final int STAFF = 0x59C8FF;
     private static final int ITEM = 0xFFD95A;
+    private static final int RIM = 0x101018;
     private static final double STAFF_RANGE = 55.0;
     private static final double ITEM_RANGE = 44.0;
     private static final double TOO_CLOSE = 1.2;
     /** The nearest this many of each kind get a mark. */
     private static final int MOST = 16;
 
-    private static final double RING = 30.0;
+    private static final double RING = 36.0;
     /** This far off the line of sight, in radians, a mark reaches the ring. */
     private static final double EDGE = Math.toRadians(60.0);
 
@@ -108,14 +109,19 @@ final class Radar {
         return a.x * b.x() + a.y * b.y() + a.z * b.z();
     }
 
-    /** A small diamond: big and solid within a quarter of the range, small and faint beyond half of it. */
+    /** A diamond with a dark rim: big and solid within a quarter of the range, small and faint beyond half of it. */
     private static void mark(GuiGraphicsExtractor g, int x, int y, Mark m) {
         double near = m.distance() / m.range();
-        int size = near <= 0.25 ? 3 : near <= 0.5 ? 2 : 1;
-        int alpha = near <= 0.25 ? 0xFF : near <= 0.5 ? 0xC0 : 0x80;
+        int size = near <= 0.25 ? 4 : near <= 0.5 ? 3 : 2;
+        int alpha = near <= 0.25 ? 0xFF : near <= 0.5 ? 0xD0 : 0x90;
+        diamond(g, x, y, size + 1, alpha << 24 | RIM);
+        diamond(g, x, y, size, alpha << 24 | m.colour());
+    }
+
+    private static void diamond(GuiGraphicsExtractor g, int x, int y, int size, int colour) {
         for (int row = -size; row <= size; row++) {
             int half = size - Math.abs(row);
-            g.fill(x - half, y + row, x + half + 1, y + row + 1, alpha << 24 | m.colour());
+            g.fill(x - half, y + row, x + half + 1, y + row + 1, colour);
         }
     }
 }

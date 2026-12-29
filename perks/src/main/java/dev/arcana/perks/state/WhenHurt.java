@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -113,8 +114,10 @@ public final class WhenHurt {
         };
         DamageSource source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
                 .getOrThrow(SPELL_BLAST), player, player);
+        // One puff instead of the usual cloud: it goes off in your face, and often.
         level.explode(player, source, rules, player.getX(), player.getY(0.5), player.getZ(), BLAST_RADIUS, false,
-                Level.ExplosionInteraction.TNT);
+                Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, WeightedList.of(),
+                SoundEvents.GENERIC_EXPLODE);
     }
 
     /** Puts the player in a random free spot nearby, in the air if need be. Stays put if it finds none. */

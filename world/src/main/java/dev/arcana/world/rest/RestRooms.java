@@ -1,0 +1,74 @@
+package dev.arcana.world.rest;
+
+import dev.arcana.perks.altar.PerkAltars;
+import dev.arcana.perks.registry.PerkBlocks;
+import dev.arcana.world.engine.Mat;
+import dev.arcana.world.engine.RestRoom;
+import dev.arcana.world.engine.Stock;
+import dev.arcana.world.registry.WorldBlocks;
+import dev.arcana.world.registry.WorldItems;
+import dev.arcana.world.run.Runs;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/** What stands in a rest room. It is set up when the first player arrives, so perks are offered in the order of play. */
+public final class RestRooms {
+
+    private RestRooms() {
+    }
+
+    public static void furnish(MinecraftServer server, ServerLevel level, RestRoom room) {
+        int floor = room.floor();
+        level.addFreshEntity(Pickup.create(level, Pickup.Kind.HEART, new ItemStack(WorldItems.LIFE_HEART),
+                Runs.at(server, RestRoom.HEART_X, floor, RestRoom.MID_Z)));
+        level.addFreshEntity(Pickup.create(level, Pickup.Kind.FONT, new ItemStack(WorldItems.SPELL_FONT),
+                Runs.at(server, RestRoom.REFRESH_X, floor, RestRoom.MID_Z)));
+        stockShop(server, level, room);
+        BlockPos altar = altar(server, room);
+        // It faces whoever comes from the shop, so its perks lie across their way.
+        level.setBlockAndUpdate(altar, PerkBlocks.PERK_ALTAR.defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
+        PerkAltars.fill(level, altar, Direction.WEST);
+        level.setBlockAndUpdate(Runs.block(server, RestRoom.ALTAR_X, floor, RestRoom.REROLL_Z),
+                PerkBlocks.REROLL_STONE.defaultBlockState());
+    }
+
+    private static void stockShop(MinecraftServer server, ServerLevel level, RestRoom room) {
+        Stock stock = Stock.of(Runs.plan(server).seed(), room.layer());
+        for (Stock.Offer offer : stock.offers()) {
+            int x = RestRoom.shopX(offer.column());
+            int z = RestRoom.shopZ(offer.row());
+            for (int up = 0; up <= offer.row(); up++) {
+                level.setBlockAndUpdate(Runs.block(server, x, room.floor() + up, z), WorldBlocks.state(Mat.PEDESTAL));
+            }
+            ItemStack goods = offer.spell() != null ? Goods.spell(offer.spell())
+                    : Goods.staff(offer.seed(), room.layer() + 1, offer.ordered());
+            level.addFreshEntity(Pickup.forSale(level, goods, offer.price(), offer.sale(),
+                    Runs.at(server, x, room.floor() + 1 + offer.row(), z)));
+        }
+    }
+
+    /** Takes away what nobody can reach any more. */
+    public static void clear(MinecraftServer server, ServerLevel level, RestRoom room) {
+        PerkAltars.clear(level, altar(server, room));
+        pickups(server, level, room).forEach(Pickup::discard);
+    }
+
+    public static BlockPos altar(MinecraftServer server, RestRoom room) {
+        return Runs.block(server, RestRoom.ALTAR_X, room.floor(), RestRoom.MID_Z);
+    }
+
+    public static List<Pickup> pickups(MinecraftServer server, ServerLevel level, RestRoom room) {
+        Vec3 low = Runs.at(server, RestRoom.X0, room.floor() - 1, RestRoom.Z0);
+        Vec3 high = Runs.at(server, RestRoom.X1, room.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1);
+        return level.getEntitiesOfClass(Pickup.class, new AABB(low, high), Pickup::isAlive);
+    }
+}

@@ -15,6 +15,7 @@ public class ArcanaPerksClient implements ClientModInitializer {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.PERK, PerkPickupRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.SPIRIT, CopycatSpiritRenderer::new);
         PerkHud.init();
+        PerkNews.init();
         Radar.init();
         ClientTickEvents.END_CLIENT_TICK.register(Sightline::tick);
     }

@@ -39,4 +39,14 @@ public record EnemyStats(double maxHealth, double speed, Resistances resistances
     public boolean canSee(double distance, double slopeDeg, boolean clearLine) {
         return clearLine && distance <= sightRange && Math.abs(slopeDeg) <= sightSlopeDeg;
     }
+
+    /**
+     * What a hit takes from it.
+     *
+     * @param amount before its resistances, in our points
+     * @param head   the hit was a shot that struck its head
+     */
+    public double damageTaken(DamageType type, double amount, boolean head) {
+        return amount > 0.0 ? amount * resistances.factor(type) * (head ? headMultiplier : 1.0) : 0.0;
+    }
 }

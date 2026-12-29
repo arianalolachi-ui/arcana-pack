@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "arcana_world",
+  "version": "${version}",
+  "name": "Arcana: World",
+  "description": "The descent: a seeded dimension of layered caves with a rest room below each layer.",
+  "authors": [
+    "Arcana contributors"
+  ],
+  "contact": {
+    "sources": "https://github.com/arianalolachi-ui/arcana-pack"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.arcana.world.ArcanaWorld"
+    ],
+    "client": [
+      "dev.arcana.world.client.ArcanaWorldClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*",
+    "arcana_staves": "*",
+    "arcana_perks": "*",
+    "arcana_bestiary": "*"
+  },
+  "mixins": [
+    "arcana_world.mixins.json"
+  ]
+}
