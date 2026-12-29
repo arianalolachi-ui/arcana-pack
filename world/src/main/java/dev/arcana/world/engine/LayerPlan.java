@@ -26,6 +26,7 @@ public final class LayerPlan {
     private static final double BIG_BOTTOM = 0.55;
     private static final double STAFF_CHANCE = 0.14;
     private static final double LAMP_CHANCE = 0.75;
+    private static final double TUNNEL_LAMP_CHANCE = 0.7;
     private static final double BEAM_CHANCE = 0.45;
 
     /** Flat-bottomed ellipsoid: {@code floor} is its first free y. */
@@ -92,6 +93,7 @@ public final class LayerPlan {
         Room first = openEntrance(r);
         choosePortals(first);
         furnish(r, first);
+        lightTunnels(r);
     }
 
     /** x of the hole in the layer's ceiling; its z is the middle. */
@@ -233,7 +235,7 @@ public final class LayerPlan {
             addSpot(r, room, Spot.Kind.BIG, !safe && r.chance(BIG_BOTTOM * depth));
             addSpot(r, room, Spot.Kind.STAFF, r.chance(STAFF_CHANCE));
             for (int i = 0; i < 2; i++) {
-                int[] at = r.chance(LAMP_CHANCE) ? place(r, room) : null;
+                int[] at = safe || r.chance(LAMP_CHANCE) ? place(r, room) : null;
                 if (at != null) {
                     deco.add(new Deco(at[0], at[1], at[2], Mat.LAMP));
                 }
@@ -243,6 +245,25 @@ public final class LayerPlan {
                 for (int y = room.floor; at != null && y < room.floor + 14 && open(at[0], y, at[2]); y++) {
                     deco.add(new Deco(at[0], y, at[2], Mat.BEAM));
                 }
+            }
+        }
+    }
+
+    /** A lamp on the ground halfway along most tunnels, and always below the entrance. */
+    private void lightTunnels(Rand r) {
+        for (Tunnel t : tunnels) {
+            if (t.mid[0] != entranceX() && !r.chance(TUNNEL_LAMP_CHANCE)) {
+                continue;
+            }
+            int x = (int) Math.floor(t.mid[0]);
+            int y = (int) Math.floor(t.mid[1]);
+            int z = (int) Math.floor(t.mid[2] + (r.chance(0.5) ? 1.5 : -1.5));
+            for (int down = 0; down < 6 && open(x, y - 1, z); down++) {
+                y--;
+            }
+            if (open(x, y, z) && !open(x, y - 1, z) && notTaken(x, y, z)) {
+                taken.add(new int[]{x, y, z});
+                deco.add(new Deco(x, y, z, Mat.LAMP));
             }
         }
     }

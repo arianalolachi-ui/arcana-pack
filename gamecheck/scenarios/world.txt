@@ -16,7 +16,7 @@ look 90 10
 shot 03_first_layer_other_way
 cmd descent staff 1
 wait 40
-look -90 25
+look -90 2
 wait 5
 shot 03b_staff_on_pedestal
 key use
@@ -35,7 +35,7 @@ release forward
 wait 40
 look -90 0
 shot 05_rest_room
-cmd damage @s 60
+cmd damage @s 12
 wait 15
 shot 05b_hurt
 hold forward
@@ -67,6 +67,16 @@ wait 78
 release forward
 wait 10
 shot 05h_altar
+look -110 0
+hold forward
+wait 25
+release forward
+look -90 0
+hold forward
+wait 40
+release forward
+wait 5
+shot 05i_way_out
 cmd descent layer 2
 wait 60
 shot 06_second_layer

@@ -78,7 +78,7 @@ public record RestRoom(int layer) {
         }
         // Below the last layer that exists there is nowhere to go yet.
         if (!lastOne && (inWay(x, y, z) || inShaft(x, y, z))) {
-            return Mat.AIR;
+            return y == floor + WAY_HEIGHT - 1 && x == X1 + 4 && z == MID_Z ? Mat.REST_LAMP : Mat.AIR;
         }
         boolean nearHall = x >= X0 - WALL && x < X1 + WALL && z >= Z0 - WALL && z < Z1 + WALL
                 && y >= floor - WALL && y < floor + HALL_HEIGHT + WALL;
