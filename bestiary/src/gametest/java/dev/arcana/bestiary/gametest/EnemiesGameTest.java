@@ -1,13 +1,16 @@
 package dev.arcana.bestiary.gametest;
 
 import dev.arcana.bestiary.combat.EnemyDamage;
+import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.Brain;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.health.HitRules;
 import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.staves.rules.Kick;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -92,6 +95,25 @@ public class EnemiesGameTest {
         ArcanaEnemy enemy = put(t, EnemyType.SCATTERGUNNER, HERE);
         t.runAfterDelay(60, () -> ShotsGameTest.end(t, player,
                 () -> t.assertTrue(enemy.mindState() == Brain.State.IDLE, "it is " + enemy.mindState())));
+    }
+
+    /** A kick sends a bomb at your feet far enough away to do nothing (compat/StavesHooks). */
+    @GameTest(maxTicks = 80)
+    public void aKickSavesYouFromABomb(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        ArcanaEnemy sapper = still(t, EnemyType.SAPPER);
+        sapper.setPos(t.absoluteVec(new Vec3(3.0, 2, 1.6)));
+        Vec3 spot = player.position().add(1.0, 0.1, 0);
+        Shots.fire(sapper, EnemyShot.BOMB, spot.add(0, 0.3, 0), spot);
+        t.runAfterDelay(8, () -> {
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition().add(1, -0.3, 0));
+            boolean kicked = Kick.land(player);
+            t.runAfterDelay(25, () -> ShotsGameTest.end(t, player, () -> {
+                t.assertTrue(kicked, "the kick touched something");
+                ShotsGameTest.near(t, player.getHealth(), 100, "health after the bomb went off");
+            }));
+        });
     }
 
     /** Raiders go for the dead on sight, and the dead hit back. */

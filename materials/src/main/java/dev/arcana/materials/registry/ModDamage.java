@@ -13,6 +13,10 @@ import net.minecraft.world.entity.player.Player;
 /** Damage from materials (data/arcana_materials/damage_type). Amounts are in the pack's points: players have 100. */
 public final class ModDamage {
     public static final ResourceKey<DamageType> BLACK_POWDER = key("black_powder");
+    public static final ResourceKey<DamageType> ACID = key("acid");
+    public static final ResourceKey<DamageType> MOLTEN_ROCK = key("molten_rock");
+    /** Blight gas, blighted rock, and sludge in your clothes: what a perk against poison should stop. */
+    public static final ResourceKey<DamageType> BLIGHT = key("blight");
 
     private static final double PACK_HEALTH = 100.0;
 

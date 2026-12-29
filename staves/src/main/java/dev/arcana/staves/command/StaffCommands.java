@@ -11,6 +11,7 @@ import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.StaffGenerator;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -23,10 +24,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomModelData;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Phase 1 stand-in for the spell-arranging screen. Works on the staff in your main hand.
@@ -42,6 +47,8 @@ import java.util.List;
  * /staff stat &lt;stat&gt; &lt;value&gt;  give this one staff another number (shuffle: 1 or 0); "/staff stat default" goes back
  *                              to its tier's
  * /staff always &lt;spell&gt;       one more spell it casts with every shot, outside the row ("/staff always none" removes them)
+ * /staff find &lt;level&gt;         a random staff as found at this depth (1 to 7); add "ordered" for one that never shuffles,
+ *                              or "seed &lt;number&gt;" for a certain one
  * /staff skin &lt;name&gt;          change the staff's look to a drawn skin ("default" resets)
  * </pre>
  * Get a staff with /give @s arcana_staves:apprentice_staff (adept_staff, master_staff, archmage_staff, celestial_staff).
@@ -82,6 +89,14 @@ public final class StaffCommands {
                         .then(Commands.argument("name", StringArgument.word())
                                 .suggests(SKIN_SUGGESTIONS)
                                 .executes(StaffCommands::skin)))
+                .then(Commands.literal("find")
+                        .then(Commands.argument("level", IntegerArgument.integer(1, StaffGenerator.MAX_LEVEL))
+                                .executes(ctx -> find(ctx, randomSeed(), false))
+                                .then(Commands.literal("ordered").executes(ctx -> find(ctx, randomSeed(), true)))
+                                .then(Commands.literal("seed")
+                                        .then(Commands.argument("number", IntegerArgument.integer())
+                                                .executes(ctx -> find(ctx, IntegerArgument.getInteger(ctx, "number"),
+                                                        false))))))
                 .then(Commands.literal("always")
                         .then(Commands.literal("none").executes(StaffCommands::noAlwaysCast))
                         .then(Commands.argument("spell", StringArgument.word())
@@ -179,6 +194,29 @@ public final class StaffCommands {
         ctx.getSource().sendSuccess(() -> Component.literal("This staff's " + name + " is now "
                 + (name.equals("shuffle") ? (changed.shuffle() ? "on" : "off") : Double.toString(v))
                 + (out.isEmpty() ? "" : "; no room any more for " + String.join(", ", out))), false);
+        return 1;
+    }
+
+    private static int randomSeed() {
+        return ThreadLocalRandom.current().nextInt(1_000_000);
+    }
+
+    /** Gives a staff as found in the world: into the main hand if that is empty. */
+    private static int find(CommandContext<CommandSourceStack> ctx, int seed, boolean ordered)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        int level = IntegerArgument.getInteger(ctx, "level");
+        ItemStack staff = StaffStack.found(seed, level, ordered);
+        StaffStats s = StaffStack.stats(staff);
+        String text = "Level " + level + ", seed " + seed + ": " + s.capacity() + " slots, mana " + Math.round(s.manaMax())
+                + " (+" + Math.round(s.manaChargePerSec()) + "/s), " + (s.shuffle() ? "shuffles" : "in order")
+                + (staff.has(DataComponents.RARITY) && staff.getRarity() == Rarity.EPIC ? ", rare" : "");
+        if (player.getMainHandItem().isEmpty()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        } else {
+            player.getInventory().placeItemBackInInventory(staff, Prediction.SERVER_ONLY); // on the ground if it is full
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
 

@@ -143,6 +143,22 @@ public class StaffGameTest {
         t.succeed();
     }
 
+    @GameTest
+    public void foundStaffsSurviveSavingAndFire(GameTestHelper t) {
+        for (int seed = 0; seed < 60; seed++) {
+            int level = 1 + seed % 7;
+            ItemStack found = StaffStack.found(seed, level, false);
+            t.assertTrue(ItemStack.matches(found, saveAndLoad(t, found)), "seed " + seed + " after saving");
+            t.assertTrue(StaffStack.loadout(found).canFire(), "seed " + seed + " can fire");
+            t.assertValueEqual(StaffStack.stats(found).shuffle(), StaffStack.data(found).seed() != 0L,
+                    "seed " + seed + " has an order if it shuffles");
+        }
+        t.assertFalse(StaffStack.stats(StaffStack.found(5, 1, true)).shuffle(), "a staff in order");
+        ItemStack found = StaffStack.found(1, 2, true);
+        t.assertTrue(CastManager.tryFire(player(t, found), found), "it fires");
+        t.succeed();
+    }
+
     // --- Helpers ---
 
     private static List<Integer> uses(ItemStack staff, int slots) {

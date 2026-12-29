@@ -1,0 +1,138 @@
+# The perks that change your shots, in flight, and those that act on a creature. The husk stands in for an enemy.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff set 1 arcane_orb
+look 0 0
+wait 25
+# How far an orb gets in 12 ticks: plain, then Swift Spells
+key use
+wait 12
+shot 01_orb_plain
+wait 60
+cmd perk give swift_spells
+wait 5
+key use
+wait 12
+shot 02_orb_swift
+wait 60
+cmd perk clear
+cmd perk give returning_spells
+wait 5
+key use
+wait 10
+shot 03_returning_out
+wait 14
+shot 04_returning_back
+wait 60
+cmd perk clear
+cmd perk give echoing_spells 3
+wait 5
+key use
+wait 6
+shot 05_echo_try_1
+wait 30
+key use
+wait 6
+shot 06_echo_try_2
+wait 30
+key use
+wait 6
+shot 07_echo_try_3
+wait 60
+cmd perk clear
+# Ricochet: into the corner of two walls
+cmd perk give ricochet
+cmd fill ~-4 ~ ~7 ~4 ~4 ~7 minecraft:stone
+cmd fill ~4 ~ ~ ~4 ~4 ~7 minecraft:stone
+look -30 0
+wait 5
+key use
+wait 13
+shot 08_ricochet_1
+wait 5
+shot 09_ricochet_2
+wait 5
+shot 10_ricochet_3
+wait 60
+cmd perk clear
+# Seeking Spells: the shot goes past the husk on the right
+cmd tp @s ~30 -60 ~ 0 0
+cmd summon minecraft:husk ~3 ~ ~14 {NoAI:1b,PersistenceRequired:1b,Tags:["mark"]}
+look -3 0
+wait 30
+key use
+wait 40
+cmd tellraw @s ["husk health after a plain shot past it ",{"nbt":"Health","entity":"@e[tag=mark,limit=1]"}]
+cmd perk give seeking_spells
+wait 5
+key use
+wait 14
+shot 11_seeking
+wait 30
+cmd tellraw @s ["husk health with Seeking Spells ",{"nbt":"Health","entity":"@e[tag=mark,limit=1]"}]
+wait 3
+shot 12_seeking_after
+cmd perk clear
+cmd kill @e[tag=mark]
+# Forceful Spells and Heavy Boots: where the husk ends up
+cmd tp @s ~30 -60 ~ 0 0
+look 0 0
+cmd staff set 1 spark_bolt
+cmd summon minecraft:husk ~ ~ ~4 {PersistenceRequired:1b,Tags:["a"],attributes:[{id:"minecraft:movement_speed",base:0.0}]}
+wait 20
+cmd tellraw @s ["husk z ",{"nbt":"Pos[2]","entity":"@e[tag=a,limit=1]"}]
+key use
+wait 20
+cmd tellraw @s ["husk z after a plain spark ",{"nbt":"Pos[2]","entity":"@e[tag=a,limit=1]"}]
+cmd perk give forceful_spells
+wait 5
+key use
+wait 20
+cmd tellraw @s ["husk z with Forceful Spells ",{"nbt":"Pos[2]","entity":"@e[tag=a,limit=1]"}]
+cmd kill @e[tag=a]
+cmd perk clear
+wait 25
+cmd summon minecraft:husk ~ ~ ~1.6 {PersistenceRequired:1b,Tags:["b"],attributes:[{id:"minecraft:movement_speed",base:0.0},{id:"minecraft:attack_damage",base:0.0}]}
+wait 10
+cmd perk give heavy_boots 2
+wait 5
+cmd tellraw @s ["husk health before the kick ",{"nbt":"Health","entity":"@e[tag=b,limit=1]"}]
+key kick
+wait 6
+shot 13_heavy_boots
+wait 14
+cmd tellraw @s ["husk z after two Heavy Boots ",{"nbt":"Pos[2]","entity":"@e[tag=b,limit=1]"}]
+cmd kill @e[tag=b]
+cmd perk clear
+# Fleet Feet
+cmd tp @s ~30 -60 ~ 0 0
+wait 10
+hold forward
+wait 20
+cmd tellraw @s ["z running ",{"nbt":"Pos[2]","entity":"@s"}]
+wait 20
+cmd tellraw @s ["z one second later ",{"nbt":"Pos[2]","entity":"@s"}]
+cmd perk give fleet_feet 2
+wait 20
+cmd tellraw @s ["z with two Fleet Feet ",{"nbt":"Pos[2]","entity":"@s"}]
+wait 20
+cmd tellraw @s ["z one second later ",{"nbt":"Pos[2]","entity":"@s"}]
+release forward
+cmd perk clear
+# Battle Lift: fly until the charge is gone, then an enemy dies
+wait 100
+cmd perk give battle_lift
+cmd summon minecraft:husk ~3 ~ ~8 {NoAI:1b,Tags:["c"]}
+cmd effect give @s minecraft:slow_falling 20 0 true
+hold jump
+wait 45
+release jump
+wait 2
+shot 14_battle_lift_before
+cmd kill @e[tag=c]
+wait 4
+shot 15_battle_lift_after

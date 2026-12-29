@@ -4,8 +4,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -36,6 +38,8 @@ import java.util.List;
  * /bestiary spawn all                 one of each, side by side
  * /bestiary clear                     removes every enemy of the pack from this world
  * /bestiary health &lt;points&gt;           sets your health
+ * /bestiary gold &lt;amount&gt;             gives you gold
+ * /bestiary drop &lt;amount&gt;             drops gold in front of you, as a kill would
  * </pre>
  */
 public final class BestiaryCommands {
@@ -67,6 +71,10 @@ public final class BestiaryCommands {
                 .then(Commands.literal("clear").executes(BestiaryCommands::clear))
                 .then(Commands.literal("health")
                         .then(Commands.argument("points", IntegerArgument.integer(1)).executes(BestiaryCommands::health)))
+                .then(Commands.literal("gold")
+                        .then(Commands.argument("amount", IntegerArgument.integer(1)).executes(BestiaryCommands::gold)))
+                .then(Commands.literal("drop")
+                        .then(Commands.argument("amount", IntegerArgument.integer(10, 1_000_000)).executes(BestiaryCommands::drop)))
                 .then(Commands.literal("spawn")
                         .then(Commands.argument("enemy", StringArgument.word()).suggests(ENEMY_SUGGESTIONS)
                                 .executes(ctx -> spawn(ctx, 1))
@@ -142,6 +150,21 @@ public final class BestiaryCommands {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         player.setHealth(IntegerArgument.getInteger(ctx, "points"));
         say(ctx, "Health is now " + Math.round(player.getHealth()));
+        return 1;
+    }
+
+    private static int gold(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        Gold.add(player, IntegerArgument.getInteger(ctx, "amount"));
+        say(ctx, "You have " + Gold.get(player) + " gold");
+        return 1;
+    }
+
+    private static int drop(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        Vec3 look = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize();
+        GoldNugget.drop(player.level(), player.position().add(look.scale(3.0)).add(0.0, 1.0, 0.0),
+                IntegerArgument.getInteger(ctx, "amount"));
         return 1;
     }
 
