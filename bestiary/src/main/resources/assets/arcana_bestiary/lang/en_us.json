@@ -34,5 +34,15 @@
   "entity.arcana_bestiary.duskwing": "Duskwing",
   "item.arcana_bestiary.duskwing_spawn_egg": "Duskwing Spawn Egg",
   "entity.arcana_bestiary.cinderfly": "Cinderfly",
-  "item.arcana_bestiary.cinderfly_spawn_egg": "Cinderfly Spawn Egg"
+  "item.arcana_bestiary.cinderfly_spawn_egg": "Cinderfly Spawn Egg",
+  "entity.arcana_bestiary.brood_bloat": "Brood Bloat",
+  "item.arcana_bestiary.brood_bloat_spawn_egg": "Brood Bloat Spawn Egg",
+  "entity.arcana_bestiary.scorchskull": "Scorchskull",
+  "item.arcana_bestiary.scorchskull_spawn_egg": "Scorchskull Spawn Egg",
+  "entity.arcana_bestiary.gloamwing": "Gloamwing",
+  "item.arcana_bestiary.gloamwing_spawn_egg": "Gloamwing Spawn Egg",
+  "entity.arcana_bestiary.kilnwasp": "Kilnwasp",
+  "item.arcana_bestiary.kilnwasp_spawn_egg": "Kilnwasp Spawn Egg",
+  "entity.arcana_bestiary.squib": "Squib",
+  "item.arcana_bestiary.squib_spawn_egg": "Squib Spawn Egg"
 }

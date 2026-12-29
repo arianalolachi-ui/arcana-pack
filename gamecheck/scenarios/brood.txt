@@ -1,0 +1,105 @@
+# The third five enemies: how each looks, then a fight with each in survival.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:brood_bloat ~-3.6 ~0.5 ~5 {NoAI:1b,Rotation:[165f,0f]}
+cmd summon arcana_bestiary:scorchskull ~-1.4 ~0.8 ~4 {NoAI:1b,Rotation:[170f,0f]}
+cmd summon arcana_bestiary:squib ~0 ~ ~3.4 {NoAI:1b,Rotation:[175f,0f]}
+cmd summon arcana_bestiary:gloamwing ~2.2 ~0.7 ~5 {NoAI:1b,Rotation:[190f,0f]}
+cmd summon arcana_bestiary:kilnwasp ~3.8 ~0.8 ~3.8 {NoAI:1b,Rotation:[215f,0f]}
+look 0 8
+wait 30
+shot 01_lineup
+cmd tp @s ~-2.4 ~ ~1.5
+wait 10
+shot 02_brood_skull
+cmd tp @s ~2.4 ~ ~0
+look 0 14
+wait 10
+shot 03_squib
+cmd tp @s ~3 ~ ~0
+look 0 8
+wait 10
+shot 04_gloamwing_kilnwasp
+cmd time set midnight
+cmd tp @s ~-3 ~ ~-3
+wait 20
+shot 05_in_the_dark
+cmd time set noon
+cmd bestiary clear
+wait 5
+
+cmd gamemode survival
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd bestiary spawn brood_bloat
+wait 60
+shot 10_brood_comes
+cmd damage @e[type=arcana_bestiary:brood_bloat,limit=1] 9 minecraft:generic
+wait 11
+cmd damage @e[type=arcana_bestiary:brood_bloat,limit=1] 1 minecraft:generic
+wait 4
+shot 11_split
+wait 20
+cmd execute as @e[type=arcana_bestiary:brood_bloat] run kill @s
+wait 2
+shot 12_burst
+wait 15
+look 0 30
+wait 3
+shot 13_acid_left
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 10
+wait 10
+cmd bestiary spawn scorchskull
+wait 24
+shot 20_skull_comes
+wait 14
+shot 21_skull_bites
+wait 30
+shot 22_fire_left
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 2
+wait 10
+cmd bestiary spawn gloamwing
+wait 26
+shot 30_gloamwing
+wait 20
+shot 31_brood_flies
+wait 40
+shot 32_duskwings
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd bestiary spawn kilnwasp
+wait 22
+shot 40_kilnwasp
+wait 6
+shot 41_flare
+wait 12
+shot 42_flames
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 14
+wait 10
+cmd bestiary spawn squib
+wait 20
+shot 50_squib
+wait 6
+shot 51_throw
+wait 6
+shot 52_glitterbomb
+wait 7
+shot 53_after
+cmd bestiary clear

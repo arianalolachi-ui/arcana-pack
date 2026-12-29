@@ -57,6 +57,11 @@ public final class Shots {
         return true;
     }
 
+    /** Sets off a shot on the spot, as what is left of {@code source}. */
+    public static void burst(ServerLevel level, Entity source, EnemyShot kind, Vec3 at) {
+        new FlyingShot(-1, level, kind, source, herdOf(source), at, Vec3.ZERO).end();
+    }
+
     /** How many are in the air in this world. */
     public static int count(ServerLevel level) {
         return (int) SHOTS.stream().filter(s -> s.level == level).count();

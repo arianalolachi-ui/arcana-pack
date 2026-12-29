@@ -1,6 +1,7 @@
 package dev.arcana.bestiary.combat;
 
 import dev.arcana.bestiary.engine.EnemyShot;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -17,14 +18,41 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** What a blob or an ember leaves where it ends: a splash, and a bit of what it was made of. */
 final class Spill {
 
-    /** Where the first few cells go, seen from where it ended. */
-    private static final int[][] PLACES = {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
+    /** Where its cells go, seen from where it ended: a ball of blocks, nearest first and the lower of two first. */
+    private static final int[][] PLACES = ball();
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("arcana_bestiary");
+    /** Names already complained about. */
+    private static final Set<String> MISSING = new HashSet<>();
 
     private Spill() {
+    }
+
+    private static int[][] ball() {
+        List<int[]> places = new ArrayList<>();
+        for (int x = -2; x <= 2; x++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int z = -2; z <= 2; z++) {
+                    if (x * x + y * y + z * z <= 5) {
+                        places.add(new int[] {x, y, z});
+                    }
+                }
+            }
+        }
+        places.sort(Comparator.<int[]>comparingInt(p -> p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).thenComparingInt(p -> p[1]));
+        return places.toArray(int[][]::new);
     }
 
     static void at(ServerLevel level, Vec3 pos, EnemyShot kind, Entity shooter, LivingEntity struck) {
@@ -38,10 +66,12 @@ final class Spill {
                 }
             }
         }
-        boolean fire = kind == EnemyShot.EMBER;
+        boolean fire = splash.material().equals("fire");
+        boolean acid = splash.material().equals("acid");
         ParticleOptions bits = fire ? ParticleTypes.FLAME
-                : new DustParticleOptions(kind == EnemyShot.ACID ? 0xB8E03A : 0x4FBF5A, 1.1f);
-        level.sendParticles(bits, pos.x, pos.y, pos.z, fire ? 8 : 18, 0.18, 0.18, 0.18, 0.04);
+                : new DustParticleOptions(acid ? 0xB8E03A : 0x4FBF5A, 1.1f);
+        double spread = splash.cells() > 6 ? 0.8 : 0.18;
+        level.sendParticles(bits, pos.x, pos.y, pos.z, fire ? 8 : 15 + splash.cells() * 3, spread, spread, spread, 0.04);
         level.playSound(null, pos.x, pos.y, pos.z, fire ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.SLIME_SQUISH_SMALL,
                 SoundSource.HOSTILE, 0.5f, fire ? 1.7f : 0.8f);
         if (level.getGameRules().get(GameRules.MOB_GRIEFING)) {
@@ -55,6 +85,9 @@ final class Spill {
                 .getOptional(Identifier.fromNamespaceAndPath("arcana_materials", splash.material()))
                 .map(b -> b.defaultBlockState()).orElse(null);
         if (material == null && !fire) {
+            if (FabricLoader.getInstance().isModLoaded("arcana_materials") && MISSING.add(splash.material())) {
+                LOGGER.warn("The materials mod has no block called {}: enemies leave nothing there", splash.material());
+            }
             return;
         }
         int left = splash.cells();

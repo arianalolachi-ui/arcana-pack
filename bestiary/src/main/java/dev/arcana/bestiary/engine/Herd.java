@@ -9,24 +9,27 @@ public enum Herd {
     DEAD,
     /** Skitterlings. */
     VERMIN,
-    /** Sappers and Scattergunners: they can't stand the dead, who don't mind them. */
+    /** Sappers, Scattergunners and Squibs: they can't stand the dead, who don't mind them. */
     RAIDERS,
     /** Cinder Adepts. */
     CASTERS,
-    /** Blight and Caustic Bloats. */
+    /** Blight, Caustic and Brood Bloats. */
     BLOATS,
-    /** Gnawers: they go for anything small that flies. */
+    /** Gnawers: they go for bats, insects and flames. */
     RODENTS,
-    /** Duskwings. */
+    /** Duskwings and Gloamwings. */
     BATS,
-    /** Cinderflies. */
-    FLIES;
+    /** Cinderflies and Kilnwasps. */
+    FLIES,
+    /** Scorchskulls. They and the Gnawers can't stand each other. */
+    FLAMES;
 
     /** Whether one of this herd attacks one of the other on sight. Every herd attacks players. */
     public boolean attacks(Herd other) {
         return switch (this) {
             case RAIDERS -> other == DEAD || other == RODENTS;
-            case RODENTS -> other == BATS || other == FLIES;
+            case RODENTS -> other == BATS || other == FLIES || other == FLAMES;
+            case FLAMES -> other == RODENTS;
             default -> false;
         };
     }

@@ -22,7 +22,7 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
 
     private static final float DOWN = (float) Math.PI / 180.0f;
 
-    /** The bomb in the Sapper's hand. Null for the others. */
+    /** The bomb in a Sapper's or Squib's hand. Null for the others. */
     private final ModelPart bomb;
     /** The Cinder Adept's robe, which hides the legs. Null for the others. */
     private final ModelPart robe;
@@ -67,6 +67,16 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
                 head.addOrReplaceChild("right_horn", horn, PartPose.offsetAndRotation(-3.5f, -7.5f, 0.0f, -0.25f, 0.0f, -0.35f));
                 head.addOrReplaceChild("left_horn", horn, PartPose.offsetAndRotation(3.5f, -7.5f, 0.0f, -0.25f, 0.0f, 0.35f));
             }
+            case SQUIB -> {
+                PartDefinition head = root.getChild("head");
+                CubeListBuilder ear = box(0, 32, -6.0f, -1.5f, 0.0f, 6, 3, 1);
+                head.addOrReplaceChild("right_ear", ear, PartPose.offsetAndRotation(-3.5f, -4.0f, 0.0f, 0.0f, 0.3f, 0.25f));
+                head.addOrReplaceChild("left_ear", CubeListBuilder.create().texOffs(0, 32).mirror().addBox(0.0f, -1.5f, 0.0f, 6, 3, 1),
+                        PartPose.offsetAndRotation(3.5f, -4.0f, 0.0f, 0.0f, -0.3f, -0.25f));
+                head.addOrReplaceChild("nose", box(16, 32, -1.0f, -3.5f, -7.0f, 2, 2, 3), PartPose.ZERO);
+                root.getChild("body").addOrReplaceChild("pouch", box(28, 32, -4.5f, 8.0f, -3.0f, 9, 4, 6), PartPose.ZERO);
+                root.getChild("right_arm").addOrReplaceChild("bomb", box(44, 48, -3.0f, 8.5f, -2.5f, 5, 5, 5), PartPose.ZERO);
+            }
             default -> throw new IllegalArgumentException(kind + " does not stand on two legs");
         }
         return LayerDefinition.create(mesh, 64, 64);
@@ -81,7 +91,7 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
         super.setupAnim(s);
         switch (s.kind) {
             case SHAMBLER -> shamble(s);
-            case SAPPER -> lob(s);
+            case SAPPER, SQUIB -> lob(s);
             case SCATTERGUNNER -> aim(s);
             case CINDER_ADEPT -> cast(s);
             default -> {

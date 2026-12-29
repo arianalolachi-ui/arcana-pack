@@ -103,11 +103,40 @@ def blob(dark, light, seed):
     return img
 
 
+def glitterbomb():
+    """A violet ball full of sparkles."""
+    rnd = random.Random(8)
+    img = Image.new("RGBA", (12, 12))
+    for y in range(12):
+        for x in range(12):
+            d = math.hypot(x - 5.5, y - 5.5) / 5.4
+            if d <= 1.0:
+                c = mix((150, 84, 206), (58, 30, 92), d * 0.8 + (x + y - 11) * 0.04)
+                if rnd.random() < 0.2:
+                    c = (246, 206, 255)
+                img.putpixel((x, y), c + (255,))
+    return img
+
+
+def wings():
+    """A small dark bat with its wings out."""
+    img = Image.new("RGBA", (16, 16))
+    for y, row in enumerate(("...#........#...", "..##..#..#..##..", ".####.####.####.", "######o##o######", "################",
+                             "##.##########.##", "#...#.####.#...#", ".......##.......")):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x, y + 4), ((255, 208, 84) if ch == "o" else mix((70, 52, 92), (120, 70, 124), y / 9.0)) + (255,))
+    return img
+
+
 def shots():
     save(blob((24, 92, 48), (112, 226, 122), 5), "particle", "shot_sludge")
     save(blob((104, 128, 12), (222, 250, 96), 6), "particle", "shot_acid")
     save(fireball(1).resize((8, 8), Image.NEAREST), "particle", "shot_ember")
     save(bomb(), "particle", "shot_bomb")
+    save(fireball(2).resize((12, 12), Image.NEAREST), "particle", "shot_flare")
+    save(glitterbomb(), "particle", "shot_glitterbomb")
+    save(wings(), "particle", "shot_brood")
     save(pellet(), "particle", "shot_pellet")
     for i in range(4):
         save(fireball(i), "particle", f"shot_fireball_{i}")
@@ -418,11 +447,10 @@ def gnawer():
     s.save()
 
 
-def duskwing():
-    """A violet bat with ragged wings."""
-    s = Skin("duskwing", 32, 82)
+def duskwing(name="duskwing", seed=82, fur=(70, 52, 92), skin=(128, 66, 118), bone=(52, 36, 66), eye=(255, 208, 84)):
+    """A violet bat with ragged wings. The Gloamwing is its mother: the same boxes in other colours."""
+    s = Skin(name, 32, seed)
     body, head, ear, wing, tip = (0, 0, 4, 6, 4), (16, 0, 5, 4, 4), (34, 0, 2, 3, 1), (0, 12, 7, 8, 0), (16, 12, 7, 8, 0)
-    fur, skin, bone = (70, 52, 92), (128, 66, 118), (52, 36, 66)
     s.box(body, fur, 11, 0.2)
     s.box(head, fur, 10)
     s.box(ear, skin, 7)
@@ -438,19 +466,18 @@ def duskwing():
             for x in range(7):
                 n = (0, 1, 2, 1, 3, 2, 1)[x] + (1 if part is tip else 0)
                 s.dot(part, face, x if face == "front" else 6 - x, 8 - n, None, h=n)
-    s.dot(head, "front", 0, 1, (255, 208, 84), True, h=2)
-    s.dot(head, "front", 4, 1, (255, 208, 84), True, h=2)
+    s.dot(head, "front", 0, 1, eye, True, h=2)
+    s.dot(head, "front", 4, 1, eye, True, h=2)
     s.dot(head, "front", 2, 2, skin)
     s.dot(head, "front", 1, 3, (238, 230, 214))
     s.dot(head, "front", 3, 3, (238, 230, 214))
     s.save()
 
 
-def cinderfly():
-    """A beetle-black insect whose back end is a coal, with thin smoky wings."""
-    s = Skin("cinderfly", 32, 93)
+def cinderfly(name="cinderfly", seed=93, shell=(44, 32, 34), ember=(255, 104, 26), flame=(255, 196, 84)):
+    """A beetle-black insect whose back end is a coal, with thin smoky wings. A Kilnwasp is one in brick red."""
+    s = Skin(name, 32, seed)
     abdomen, thorax, head, wing, leg = (0, 0, 5, 5, 7), (24, 0, 4, 4, 4), (40, 0, 4, 3, 3), (0, 12, 9, 0, 5), (56, 0, 1, 3, 1)
-    shell, ember, flame = (44, 32, 34), (255, 104, 26), (255, 196, 84)
     s.box(abdomen, shell, 7)
     s.box(thorax, shell, 7)
     s.box(head, (62, 40, 36), 7)
@@ -471,6 +498,68 @@ def cinderfly():
                 vein = (x + y) % 4 == 0
                 gone = (x == 0 and y in (0, 4)) or not (edge or vein or (x * 3 + y) % 2)
                 s.dot(wing, face, x, y, None if gone else (150, 96, 70) if edge or vein else (206, 160, 122))
+    s.save()
+
+
+def scorchskull():
+    """A charred skull with fire behind its eyes and on its crown."""
+    s = Skin("scorchskull", 32, 104)
+    skull, jaw, flame = (0, 0, 8, 7, 8), (0, 15, 6, 2, 6), (32, 0, 10, 8, 0)
+    bone, char, ember, hot = (186, 170, 146), (62, 50, 48), (255, 104, 26), (255, 206, 96)
+    s.box(skull, bone, 10, 0.2)
+    s.box(jaw, mix(bone, char, 0.25), 9)
+    for _ in range(30):
+        s.dot(skull, s.rnd.choice(("top", "left", "right", "back")), s.rnd.randint(0, 7), s.rnd.randint(0, 6), char)
+    s.box(skull, char, 8, faces=("bottom",))
+    for x in (1, 5):
+        s.dot(skull, "front", x, 2, (30, 16, 14), w=2, h=3)
+        s.dot(skull, "front", x, 3, ember, True, w=2, h=2)
+        s.dot(skull, "front", x + (0 if x == 5 else 1), 3, hot, True)
+    s.dot(skull, "front", 3, 5, (30, 16, 14), w=2)
+    for x in range(8):
+        s.dot(skull, "front", x, 6, (232, 220, 190) if x % 2 else char)
+    for x in range(6):
+        s.dot(jaw, "front", x, 0, (232, 220, 190) if x % 2 else char)
+    for face, x, y in (("top", 2, 3), ("top", 3, 4), ("top", 4, 4), ("right", 3, 2), ("right", 4, 3), ("left", 4, 1), ("left", 3, 2)):
+        s.dot(skull, face, x, y, ember, True)
+    tongues = [s.rnd.randint(3, 8) for _ in range(10)]
+    for face in ("front", "back"):
+        for x in range(10):
+            h = tongues[x if face == "front" else 9 - x]
+            for y in range(8 - h, 8):
+                s.dot(flame, face, x, y, mix(ember, hot, (y - 8 + h) / 6.0), True)
+    s.save()
+
+
+def squib():
+    """A big-eared little raider, all mustard rags and grin."""
+    s = Skin("squib", 64, 115)
+    skin, rag, belt = (128, 138, 74), (176, 128, 46), (84, 58, 40)
+    ear, nose, pouch, bomb_box = (0, 32, 6, 3, 1), (16, 32, 2, 2, 3), (28, 32, 9, 4, 6), (44, 48, 5, 5, 5)
+    s.box(HEAD, skin, 9, 0.12)
+    s.box(BODY, rag, 10, 0.25)
+    s.box(ARM, skin, 9, 0.15)
+    s.box(LEG, (88, 70, 56), 8, 0.2)
+    s.rows(HEAD, 0, 2, (150, 52, 62), 8)
+    s.box(HEAD, (150, 52, 62), 8, faces=("top",))
+    s.dot(HEAD, "front", 1, 3, (32, 30, 22), w=2, h=2)
+    s.dot(HEAD, "front", 5, 3, (32, 30, 22), w=2, h=2)
+    s.dot(HEAD, "front", 1, 3, (232, 140, 255), True, h=2)
+    s.dot(HEAD, "front", 6, 3, (232, 140, 255), True, h=2)
+    s.dot(HEAD, "front", 1, 6, (40, 26, 22), w=6)
+    for x in (2, 4, 6):
+        s.dot(HEAD, "front", x, 6, (236, 226, 184))
+    s.rows(ARM, 0, 4, rag, 10)
+    s.rows(ARM, 4, 5, rag, 10, 0.5)
+    s.rows(LEG, 9, 12, skin, 8)
+    s.box(ear, skin, 8)
+    s.dot(ear, "front", 1, 1, (176, 120, 96), w=4)
+    s.box(nose, mix(skin, (170, 90, 70), 0.4), 7)
+    s.box(pouch, belt, 8)
+    for x in (1, 4, 7):
+        s.dot(pouch, "front", x, 1, (204, 110, 246), True, h=2)
+    s.box(bomb_box, (92, 60, 122), 9, 0.2)
+    s.rows(bomb_box, 2, 3, (236, 170, 255), 8, 0.7, True)
     s.save()
 
 
@@ -534,6 +623,16 @@ def enemies():
     gnawer()
     duskwing()
     cinderfly()
+    bloat("brood_bloat", 63, (118, 132, 58), (70, 58, 34), (214, 246, 110), (255, 214, 90))
+    scorchskull()
+    duskwing("gloamwing", 84, (44, 48, 72), (74, 92, 104), (26, 28, 44), (160, 255, 120))
+    cinderfly("kilnwasp", 95, (118, 40, 30), (255, 150, 40), (255, 236, 150))
+    squib()
+    egg("brood_bloat", (118, 132, 58), (70, 58, 34), (214, 246, 110))
+    egg("scorchskull", (186, 170, 146), (62, 50, 48), (255, 104, 26))
+    egg("gloamwing", (44, 48, 72), (74, 92, 104), (160, 255, 120))
+    egg("kilnwasp", (118, 40, 30), (255, 150, 40), (255, 236, 150))
+    egg("squib", (176, 128, 46), (150, 52, 62), (232, 140, 255))
     egg("blight_bloat", (66, 132, 84), (34, 82, 62), (134, 240, 140))
     egg("caustic_bloat", (150, 158, 52), (92, 96, 24), (226, 250, 96))
     egg("gnawer", (92, 78, 70), (190, 132, 126), (255, 70, 50))
