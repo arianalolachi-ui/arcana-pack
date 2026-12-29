@@ -3,6 +3,7 @@ package dev.arcana.staves.cast;
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.network.SparkArcPayload;
@@ -79,7 +80,7 @@ final class Bolt implements AirBolt {
     private final UUID casterId;
     private final BoltParams params;
     private final BoltLook look;
-    private final double damage;
+    private double damage;
     private final TriggerKind trigger;
     private final List<Emission> payload;
     /** Creatures it has hurt, and how old it was then. */
@@ -94,6 +95,7 @@ final class Bolt implements AirBolt {
     private final double returning;
     private final boolean hitsCaster;
     private final BoltPath path;
+    private final BoltExtras extras;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -127,6 +129,7 @@ final class Bolt implements AirBolt {
         this.pierceLeft = params.flight().pierce() + m.pierce();
         this.bouncesLeft = BoltMotion.bounces(params, m);
         this.hitsCaster = params.flight().reckless() || m.hitsCaster();
+        this.extras = new BoltExtras(m);
         this.path = new BoltPath(m.paths(), pos, this::canHit);
         this.homing = params.flight().homing() + m.homing();
         this.explosion = BoltMotion.blastRadius(params, m);
@@ -193,6 +196,9 @@ final class Bolt implements AirBolt {
 
     private boolean step(Entity caster, List<Bolt> spawned) {
         age++;
+        if (extras.fly(this, level, caster, age, spawned)) {
+            return true;
+        }
         if (params.area().waits()) {
             watch();
         } else if (params.area() != Area.NONE && age % params.area().every() == 0) {
@@ -229,6 +235,10 @@ final class Bolt implements AirBolt {
         BlockHitResult blockHit = params.flight().ghost() ? null : level.clip(
                 new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         boolean hitBlock = blockHit != null && blockHit.getType() != HitResult.Type.MISS && !path.throughBlocks();
+        if (hitBlock && mods.throughBlocks()) {
+            hitBlock = false;
+            vel = BoltMotion.inBlocks(vel);
+        }
         Vec3 end = hitBlock ? blockHit.getLocation() : to;
 
         Entity target = null;
@@ -259,6 +269,9 @@ final class Bolt implements AirBolt {
         if (target != null) {
             hurt(caster, target, targetPoint);
             touch(caster, target);
+            if (mods.chill() > 0) {
+                Areas.chill((LivingEntity) target, caster, mods.chill());
+            }
             alreadyHit.put(target.getUUID(), age);
             if (pierceLeft > 0) {
                 pierceLeft--;
@@ -280,6 +293,7 @@ final class Bolt implements AirBolt {
             }
             if (bouncesLeft > 0) {
                 bounce(blockHit);
+                extras.bounced(this, spawned);
                 return --ticksLeft <= 0 && expire(caster, spawned);
             }
             land(caster, end.subtract(vel.normalize().scale(0.1)), blockHit, spawned);
@@ -319,6 +333,7 @@ final class Bolt implements AirBolt {
         if (trigger == TriggerKind.TIMER || trigger == TriggerKind.EXPIRE) {
             firePayload(caster, pos, spawned);
         }
+        extras.ended(this, pos, null, spawned);
         return true;
     }
 
@@ -338,6 +353,7 @@ final class Bolt implements AirBolt {
         }
         moveCaster(caster, at);
         firePayload(caster, at, spawned);
+        extras.ended(this, at, block == null ? null : block.getDirection().getUnitVec3(), spawned);
     }
 
     /** A thing with weight hits the ground or a wall: it bounces dully, slides a little and comes to rest. */
@@ -399,7 +415,11 @@ final class Bolt implements AirBolt {
     }
 
     boolean castBy(Entity who) {
-        return casterId.equals(who.getUUID());
+        return castBy(who.getUUID());
+    }
+
+    private boolean castBy(UUID who) {
+        return casterId.equals(who);
     }
 
     /** Kicked away: only bombs and the like are solid enough. A burning fuse keeps burning. */
@@ -441,6 +461,51 @@ final class Bolt implements AirBolt {
     boolean isLoose(ServerLevel where, Vec3 at, double radius) {
         return where == level && !stopped && !resting && !params.flight().ghost() && !params.flight().instant()
                 && pos.distanceToSqr(at) <= radius * radius;
+    }
+
+    Vec3 vel() {
+        return vel;
+    }
+
+    /** Where it is going, or was aimed if it stands still; length 1. */
+    Vec3 way() {
+        return vel.lengthSqr() > 1.0e-8 ? vel.normalize() : heading.normalize();
+    }
+
+    BoltParams params() {
+        return params;
+    }
+
+    BoltExtras extras() {
+        return extras;
+    }
+
+    /** Another bolt of the same caster, without a trigger. Null if there are too many. */
+    Bolt launch(BoltParams p, Vec3 at, Vec3 velocity, Mods m, List<Bolt> out) {
+        if (!CastManager.hasRoom(out.size())) {
+            return null;
+        }
+        Bolt bolt = new Bolt(level, casterId, at, velocity, BoltMotion.lifetime(p, m), m.harmless() ? 0.0 : p.damage(),
+                p, TriggerKind.NONE, List.of(), m);
+        out.add(bolt);
+        return bolt;
+    }
+
+    void strengthen(double by) {
+        if (!mods.harmless()) {
+            damage += by;
+        }
+    }
+
+    /** Taken in by another bolt: gone, without a payload. Returns the damage it would have done, or 0 if it can't be. */
+    double devouredBy(Bolt other, double range) {
+        if (other == this || !castBy(other.casterId) || stopped || !isNear(other.level, other.pos, range)
+                || mods.extras().contains(Extra.DEVOUR)) {
+            return 0.0;
+        }
+        stopped = true;
+        level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 8, 0.1, 0.1, 0.1, 0.1);
+        return damage;
     }
 
     /** Turns toward the nearest foe in front of the bolt, keeping its speed. */

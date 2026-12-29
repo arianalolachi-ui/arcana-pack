@@ -552,6 +552,73 @@ public final class Spells {
     public static final SpellDef HOMING_CASTER = reg(SpellDef.modifier("homing_caster", "Homecoming", 10,
             m -> m.addReturning(0.1)).desc("Projectiles turn round and come back to you"));
 
+    // What a projectile does besides flying and hitting (Extra).
+    public static final SpellDef BOUNCE_BLAST = reg(SpellDef.modifier("bounce_blast", "Angry Bounce", 20,
+            m -> m.addExtra(Extra.BOUNCE_BLAST).addBounces(1).addRecoil(0.08)).delays(8, 0)
+            .desc("Explodes at each bounce; bounces once more"));
+    public static final SpellDef BOUNCE_POP = reg(SpellDef.modifier("bounce_pop", "Crackling Bounce", 10,
+            m -> m.addExtra(Extra.BOUNCE_POP).addBounces(1).addRecoil(0.04)).delays(3, 0)
+            .desc("A small blast at each bounce; bounces once more"));
+    public static final SpellDef BOUNCE_BUBBLES = reg(SpellDef.modifier("bounce_bubbles", "Frothy Bounce", 20,
+            m -> m.addExtra(Extra.BOUNCE_BUBBLES).addBounces(1)).delays(3, 0)
+            .desc("Bubbles fly off at each bounce; bounces once more"));
+    public static final SpellDef BOUNCE_COPIES = reg(SpellDef.modifier("bounce_copies", "Breeding Bounce", 80,
+            m -> m.addExtra(Extra.BOUNCE_COPIES).addBounces(1).addRecoil(0.04)).delays(11, 0)
+            .desc("Four copies fly off at each bounce; bounces once more"));
+    public static final SpellDef BOUNCE_ZAP = reg(SpellDef.modifier("bounce_zap", "Charged Bounce", 40,
+            m -> m.addExtra(Extra.BOUNCE_ZAP).addBounces(1).addRecoil(0.04)).delays(8, 0)
+            .desc("Sparks fly off at each bounce; bounces once more"));
+    public static final SpellDef THROW_FIRE = reg(SpellDef.modifier("throw_fire", "Fire Flinger", 110,
+            m -> m.addExtra(Extra.THROW_FIRE)).uses(16)
+            .desc("Flings fire in all directions as it flies"));
+    public static final SpellDef THROW_ZAPS = reg(SpellDef.modifier("throw_zaps", "Spark Flinger", 110,
+            m -> m.addExtra(Extra.THROW_ZAPS)).uses(16)
+            .desc("Flings sparks in all directions as it flies"));
+    public static final SpellDef THROW_FIRE_SIDEWAYS = reg(SpellDef.modifier("throw_fire_sideways", "Fire on Both Sides", 130,
+            m -> m.addExtra(Extra.THROW_FIRE_SIDEWAYS)).uses(20)
+            .desc("Flings fire to both sides as it flies"));
+    public static final SpellDef COPIES_ANYWHERE = reg(SpellDef.modifier("copies_anywhere", "Wild Offspring", 100,
+            m -> m.addExtra(Extra.COPIES_ANYWHERE)).delays(5, 0)
+            .desc("Sheds copies in all directions as it flies"));
+    public static final SpellDef COPIES_DOWN = reg(SpellDef.modifier("copies_down", "Falling Offspring", 120,
+            m -> m.addExtra(Extra.COPIES_DOWN)).delays(5, 0)
+            .desc("Drops copies as it flies"));
+    public static final SpellDef COPIES_UP = reg(SpellDef.modifier("copies_up", "Rising Offspring", 120,
+            m -> m.addExtra(Extra.COPIES_UP)).delays(5, 0)
+            .desc("Sends copies upward as it flies"));
+    public static final SpellDef COPIES_BEHIND = reg(SpellDef.modifier("copies_behind", "Lingering Wake", 150,
+            m -> m.addExtra(Extra.COPIES_BEHIND)).delays(7, 0)
+            .desc("Leaves copies hanging along its path"));
+    public static final SpellDef COPIES_AT_END = reg(SpellDef.modifier("copies_at_end", "Last Brood", 90,
+            m -> m.addExtra(Extra.COPIES_AT_END)).delays(5, 0).uses(30)
+            .desc("Bursts into 8 copies where it ends"));
+    public static final SpellDef RAIN = reg(SpellDef.modifier("rain", "Rainmaker", 90,
+            m -> m.addExtra(Extra.RAIN)).delays(8, 0)
+            .desc("Breaks into 5 exploding darts straight down once it falls"));
+    public static final SpellDef STAR = reg(SpellDef.modifier("star", "Starburst", 100,
+            m -> m.addExtra(Extra.STAR)).delays(7, 0)
+            .desc("Breaks into 8 exploding darts once it is slow"));
+    public static final SpellDef BOMBLETS = reg(SpellDef.modifier("bomblets", "Clutch of Bombs", 30,
+            m -> m.addExtra(Extra.BOMBLETS).addExplosion(0.5).addRecoil(0.04)).delays(7, 0)
+            .desc("Drops 8 little bombs where it ends; a wider blast"));
+    public static final SpellDef CHAIN = reg(SpellDef.modifier("chain", "And On It Goes", 70,
+            m -> m.addExtra(Extra.CHAIN).addLifetime(-10).addDamage(-2.0).shrinkAddedBlast(0.7).addSpread(10.0))
+            .desc("Cast again where it ends, 4 times; weaker and shorter"));
+    public static final SpellDef SPLIT_OFF = reg(SpellDef.modifier("split_off", "Flanked", 10,
+            m -> m.addExtra(Extra.SPLIT_OFF)).delays(2, 0)
+            .desc("A slower copy flies to either side"));
+    public static final SpellDef STING = reg(SpellDef.modifier("sting", "Stinging Air", 30,
+            m -> m.addExtra(Extra.STING))
+            .desc("Hurts everything within 2 blocks of it"));
+    public static final SpellDef DEVOUR = reg(SpellDef.modifier("devour", "Devour Magic", 110,
+            m -> m.addExtra(Extra.DEVOUR)).delays(13, 0)
+            .desc("Takes in your other projectiles near you, and their damage"));
+    public static final SpellDef THROUGH_BLOCKS = reg(SpellDef.modifier("through_blocks", "Wall Walker", 160,
+            Mods::withThroughBlocks).delays(17, 13)
+            .desc("Passes through blocks, slowed down by them"));
+    public static final SpellDef CHILL = reg(SpellDef.modifier("chill", "Cold Touch", 10, m -> m.addChill(60))
+            .desc("Slows and chills what it hits for 3 seconds"));
+
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,
             RowEffect.RANDOM_DAMAGE).delays(2, 0).desc("From 15 damage less to 20 more"));
@@ -624,6 +691,9 @@ public final class Spells {
             .desc("Applies every modifier on the staff"));
     public static final SpellDef COPY_PROJECTILES = reg(SpellDef.row("copy_projectiles", "Echo of Force", 110, RowEffect.COPY_PROJECTILES).delays(17, 0)
             .desc("Casts a copy of every projectile on the staff"));
+    public static final SpellDef COPY_STANDING = reg(SpellDef.row("copy_standing", "Echo of Place", 110,
+            RowEffect.COPY_STANDING).delays(10, 0)
+            .desc("Casts a copy of every spell on the staff that stays in place"));
     public static final SpellDef COPY_BORROWED = reg(SpellDef.row("copy_borrowed", "Borrowed Echo", 10, RowEffect.COPY_BORROWED)
             .desc("Casts a random spell from another staff you carry"));
     public static final SpellDef COPY_SHOT = reg(SpellDef.row("copy_shot", "Encore", 220, RowEffect.COPY_SHOT).delays(7, 7)
@@ -647,6 +717,9 @@ public final class Spells {
             .desc("Casts any spell at all"));
     public static final SpellDef RANDOM_PROJECTILE = reg(SpellDef.row("random_projectile", "Wild Shot", 20, RowEffect.RANDOM_PROJECTILE)
             .desc("Casts any projectile"));
+    public static final SpellDef RANDOM_STANDING = reg(SpellDef.row("random_standing", "Wild Place", 20,
+            RowEffect.RANDOM_STANDING)
+            .desc("Casts any spell that stays in place"));
     public static final SpellDef RANDOM_MODIFIER = reg(SpellDef.row("random_modifier", "Wild Change", 20, RowEffect.RANDOM_MODIFIER)
             .desc("Applies any modifier to the next spell"));
     public static final SpellDef COPY_RANDOM = reg(SpellDef.row("copy_random", "Stray Echo", 20, RowEffect.COPY_RANDOM)

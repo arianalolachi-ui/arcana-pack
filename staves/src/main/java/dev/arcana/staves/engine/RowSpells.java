@@ -76,10 +76,12 @@ final class RowSpells {
             case COPY_NEXT_TWO -> slots(shot.drawPile).stream().limit(2).forEach(d -> copy(d, st, depth));
             case COPY_ALL -> copyAll(d -> d.row() != RowEffect.REFRESH, d -> d.row() == null || !d.row().copies(), st,
                     depth);
-            case COPY_MODIFIERS, COPY_PROJECTILES -> {
-                Predicate<SpellDef> kind = effect == RowEffect.COPY_MODIFIERS
-                        ? RowSpells::isModifier
-                        : d -> d.kind() == SpellKind.PROJECTILE;
+            case COPY_MODIFIERS, COPY_PROJECTILES, COPY_STANDING -> {
+                Predicate<SpellDef> kind = switch (effect) {
+                    case COPY_MODIFIERS -> RowSpells::isModifier;
+                    case COPY_PROJECTILES -> d -> d.kind() == SpellKind.PROJECTILE;
+                    default -> d -> d.kind() == SpellKind.AREA;
+                };
                 copyAll(kind, kind, st, depth);
                 st.castDelay = delay;
                 shot.rechargeAcc = recharge;
@@ -96,6 +98,7 @@ final class RowSpells {
             case REFRESH -> shot.refresh();
             case RANDOM_SPELL -> copyAny(d -> true, st, depth);
             case RANDOM_PROJECTILE -> copyAny(d -> d.kind() == SpellKind.PROJECTILE, st, depth);
+            case RANDOM_STANDING -> copyAny(d -> d.kind() == SpellKind.AREA, st, depth);
             case RANDOM_MODIFIER -> copyAny(RowSpells::isModifier, st, depth);
             case COPY_RANDOM -> copyFromRow(1, st, depth);
             case COPY_RANDOM_THREE_TIMES -> copyFromRow(3, st, depth);

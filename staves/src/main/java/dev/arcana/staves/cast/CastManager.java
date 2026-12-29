@@ -65,6 +65,11 @@ public final class CastManager {
         return (int) BOLTS.stream().filter(b -> b.isNear(level, at, range)).count();
     }
 
+    /** Takes away the caster's other bolts near this one. Returns the damage they would have done. */
+    static double devour(Bolt self, double range) {
+        return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
+    }
+
     static boolean hasRoom(int pending) {
         return BOLTS.size() + pending < MAX_BOLTS;
     }
@@ -185,7 +190,7 @@ public final class CastManager {
         String secs = String.format(java.util.Locale.ROOT, "%.1f s", (data.readyTick() - now) / 20.0);
         // After the last spell the staff goes back to its first slot and waits out the recharge; any other wait is
         // the cast delay between spells.
-        return data.pos() == 0 ? "Recharging: " + secs : "Cast delay: " + secs;
+        return data.recharging() ? "Recharging: " + secs : "Cast delay: " + secs;
     }
 
     /** A refused pull: a red line where the mana line shows, and a short dull click only this player hears. */
