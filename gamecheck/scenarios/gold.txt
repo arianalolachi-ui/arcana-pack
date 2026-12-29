@@ -1,0 +1,25 @@
+# Gold: a kill drops nuggets, walking over them fills the count, bigger sizes, and what is left blinks and goes.
+cmd time set noon
+cmd gamemode survival
+look 0 25
+cmd summon arcana_bestiary:cinder_adept ~ ~ ~5 {NoAI:1b,Rotation:[180f,0f]}
+wait 20
+shot 01_no_gold_yet
+cmd kill @e[type=arcana_bestiary:cinder_adept]
+wait 12
+shot 02_nuggets_fall
+wait 25
+shot 03_on_the_ground
+key forward 30
+wait 5
+shot 04_picked_up
+cmd bestiary drop 12340
+wait 25
+shot 05_a_fortune
+key forward 20
+wait 5
+shot 06_richer
+cmd bestiary spawn all
+wait 30
+shot 07_all_five_hud
+cmd bestiary clear

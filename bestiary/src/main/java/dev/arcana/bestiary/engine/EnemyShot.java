@@ -13,12 +13,12 @@ import java.util.random.RandomGenerator;
 public enum EnemyShot {
     /** Bounces and rolls until its fuse runs out, so only the blast hurts. Its thrower is not safe from it. */
     BOMB(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(45.0, 2.3, 3.0, false, false),
-            new Flight(0.9, 0.05, 24, 3.0, -1, 90.0, 0.45)),
+            new Flight(0.75, 0.05, 24, 3.0, -1, 90.0, 0.3, 0.3)),
     PELLET(new Hit(7.0, DamageType.PROJECTILE, 0.12), null,
-            new Flight(1.6, 0.0, 14, 7.0, 1, 25.0, 0.9)),
+            new Flight(1.6, 0.0, 14, 7.0, 1, 25.0, 0.9, 0.95)),
     /** A small burn on contact, then a blast that leaves fire behind. */
     FIREBALL(new Hit(6.0, DamageType.FIRE, 0.3), new Blast(40.0, 1.7, 0.6, true, true),
-            new Flight(0.9, 0.03, 24, 2.0, 0, 0.0, 0.0));
+            new Flight(0.9, 0.03, 24, 2.0, 0, 0.0, 0.0, 0.0));
 
     /**
      * What touching it does.
@@ -49,10 +49,11 @@ public enum EnemyShot {
      * @param spreadDeg     full angle of the cone its direction is picked from
      * @param bounces       how many times it can bounce off blocks (-1 = always)
      * @param bounceMaxDeg  it bounces only when it comes in at this angle to the surface or less
-     * @param bounceKeep    share of its speed it keeps
+     * @param bounceKeep    share of its speed straight at the surface that comes back
+     * @param slideKeep     share of its speed along the surface that is left
      */
     public record Flight(double speed, double gravity, int lifeTicks, double spreadDeg, int bounces,
-                         double bounceMaxDeg, double bounceKeep) {
+                         double bounceMaxDeg, double bounceKeep, double slideKeep) {
 
         /** How far it gets before its time is up, on level ground. */
         public double range() {
@@ -145,6 +146,14 @@ public enum EnemyShot {
         double speed = v.length();
         double angle = speed < 1e-9 ? 0.0 : Math.toDegrees(Math.asin(Math.min(1.0, Math.max(0.0, into) / speed)));
         return angle <= flight.bounceMaxDeg;
+    }
+
+    /** Its velocity after bouncing off a surface whose normal (length 1) is {@code nx, ny, nz}. */
+    public Velocity bounced(Velocity v, double nx, double ny, double nz) {
+        double into = -(v.x * nx + v.y * ny + v.z * nz);
+        double back = into * flight.bounceKeep;
+        return new Velocity((v.x + nx * into) * flight.slideKeep + nx * back, (v.y + ny * into) * flight.slideKeep + ny * back,
+                (v.z + nz * into) * flight.slideKeep + nz * back);
     }
 
     /**

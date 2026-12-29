@@ -138,6 +138,7 @@ public final class BestiarySelfTest {
         shots();
         herds();
         enemiesTakingHits();
+        gold();
 
         System.out.println("bestiary self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
@@ -545,6 +546,11 @@ public final class BestiarySelfTest {
                 "shots: a bomb bounces off anything, and lies still");
         check(!EnemyShot.FIREBALL.bounces(slant, 0.2, EnemyShot.FIREBALL.flight().bounces()), "shots: a fireball never bounces");
 
+        for (double d : new double[] {3, 5, 7, 10, 14, 17}) {
+            double off = bombStops(d);
+            check(off > -0.3 && off < 2.0, "shots: a bomb thrown at a spot " + d + " blocks away stops near it, not " + off + " past it");
+        }
+
         // Blasts.
         for (EnemyShot s : List.of(EnemyShot.BOMB, EnemyShot.FIREBALL)) {
             double r0 = s.blast().radius();
@@ -561,6 +567,48 @@ public final class BestiarySelfTest {
                 + PlayerRules.damageTaken(DamageType.EXPLOSION, EnemyShot.FIREBALL.blastDamage(0, 1), false);
         check(near(fireball, 22), "blast: a fireball in the face takes 22, got " + fireball);
         check(4 * EnemyShot.PELLET.hit().damage() < 30, "shots: a full volley takes less than a third of a player");
+    }
+
+    /** How far past the spot it was thrown at a bomb is when it goes off, on open ground. */
+    private static double bombStops(double distance) {
+        EnemyShot bomb = EnemyShot.BOMB;
+        double x = 0;
+        double y = 1.1;
+        EnemyShot.Velocity v = bomb.launch(distance, 0.1 - y, 0);
+        for (int i = 0; i < bomb.flight().lifeTicks(); i++) {
+            if (y + v.y() < 0) {
+                x += v.x() * y / -v.y();
+                y = 0.02;
+                v = bomb.bounced(v, 0, 1, 0);
+            } else {
+                x += v.x();
+                y += v.y();
+                v = new EnemyShot.Velocity(v.x(), v.y() - bomb.flight().gravity(), v.z());
+            }
+        }
+        return x - distance;
+    }
+
+    private static void gold() {
+        for (EnemyType t : EnemyType.values()) {
+            check(GoldRules.worth(t.stats().maxHealth()) == (t == EnemyType.CINDER_ADEPT ? 30 : 10), "gold: what a " + t + " is worth");
+        }
+        check(GoldRules.worth(49.9) == 10 && GoldRules.worth(50) == 20, "gold: one more nugget every 25 health");
+        check(GoldRules.nuggets(30).equals(List.of(10, 10, 10)), "gold: 30 falls as three nuggets");
+        check(GoldRules.nuggets(330).equals(List.of(10, 10, 10, 10, 10, 200, 50, 10, 10, 10)), "gold: five small ones first, then big ones first");
+        for (int amount : new int[] {10, 60, 1234560, 999990}) {
+            check(GoldRules.nuggets(amount).stream().mapToInt(i -> i).sum() == amount, "gold: nuggets add up to " + amount);
+        }
+        check(GoldRules.nuggets(1_000_000).size() < 60, "gold: even a fortune is only a few nuggets");
+        check(GoldRules.add(Integer.MAX_VALUE - 5, 10) == Integer.MAX_VALUE, "gold: a purse never runs over");
+        check(GoldRules.canPay(50, 50) && !GoldRules.canPay(49, 50), "gold: you need the whole price");
+        boolean refused = false;
+        try {
+            GoldRules.canPay(50, -1);
+        } catch (IllegalArgumentException e) {
+            refused = true;
+        }
+        check(refused, "gold: no negative prices");
     }
 
     private static void enemiesTakingHits() {

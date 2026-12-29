@@ -141,9 +141,8 @@ final class FlyingShot {
     }
 
     private void bounce(Vec3 at, Vec3 normal, double into) {
-        double keep = kind.flight().bounceKeep();
-        Vec3 along = vel.add(normal.scale(into));
-        vel = along.scale((1.0 + keep) / 2.0).add(normal.scale(into * keep));
+        Velocity after = kind.bounced(new Velocity(vel.x, vel.y, vel.z), normal.x, normal.y, normal.z);
+        vel = new Vec3(after.x(), after.y(), after.z());
         pos = at.add(normal.scale(SURFACE_GAP));
         if (bouncesLeft > 0) {
             bouncesLeft--;
