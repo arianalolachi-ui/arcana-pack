@@ -1,4 +1,24 @@
 {
   "gamerule.arcana_bestiary.player_health": "Arcana player health",
-  "gamerule.arcana_bestiary.player_health.description": "Players have 100 health in a bar, no fall damage, no hunger, and nothing heals by itself. Off: Minecraft's hearts and food."
+  "gamerule.arcana_bestiary.player_health.description": "Players have 100 health in a bar, no fall damage, no hunger, and nothing heals by itself. Off: Minecraft's hearts and food.",
+  "entity.arcana_bestiary.shambler": "Shambler",
+  "item.arcana_bestiary.shambler_spawn_egg": "Shambler Spawn Egg",
+  "entity.arcana_bestiary.skitterling": "Skitterling",
+  "item.arcana_bestiary.skitterling_spawn_egg": "Skitterling Spawn Egg",
+  "entity.arcana_bestiary.sapper": "Sapper",
+  "item.arcana_bestiary.sapper_spawn_egg": "Sapper Spawn Egg",
+  "entity.arcana_bestiary.scattergunner": "Scattergunner",
+  "item.arcana_bestiary.scattergunner_spawn_egg": "Scattergunner Spawn Egg",
+  "entity.arcana_bestiary.cinder_adept": "Cinder Adept",
+  "item.arcana_bestiary.cinder_adept_spawn_egg": "Cinder Adept Spawn Egg",
+  "death.attack.arcana_bestiary.blow": "%1$s was torn apart by %2$s",
+  "death.attack.arcana_bestiary.blow.item": "%1$s was torn apart by %2$s",
+  "death.attack.arcana_bestiary.shot": "%1$s was shot by %2$s",
+  "death.attack.arcana_bestiary.shot.item": "%1$s was shot by %2$s",
+  "death.attack.arcana_bestiary.fire": "%1$s was burned to ash by %2$s",
+  "death.attack.arcana_bestiary.fire.item": "%1$s was burned to ash by %2$s",
+  "death.attack.arcana_bestiary.blast": "%1$s was blown to pieces by %2$s",
+  "death.attack.arcana_bestiary.blast.item": "%1$s was blown to pieces by %2$s",
+  "death.attack.arcana_bestiary.wet": "%1$s went out",
+  "death.attack.arcana_bestiary.wet.player": "%1$s went out"
 }

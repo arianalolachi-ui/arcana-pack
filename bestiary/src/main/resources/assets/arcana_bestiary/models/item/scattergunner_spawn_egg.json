@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcana_bestiary:item/scattergunner_spawn_egg"
+  }
+}

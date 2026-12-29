@@ -255,7 +255,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 | `core` (later) | shared helpers, config, networking | split out when a second mod needs it |
 | `staves` | staff and spell engine, 3D models, skins | Phase 1 done (uncompiled glue) |
 | `materials` | liquids, gases, fire, destructible terrain | falling-sand style, see 7 |
-| `world` | "Descent": the seeded, Noita-like dimension | biome stack, structures, secrets |
+| `world` | "Descent": the seeded, Noita-like dimension | first two layers, rest rooms and shops built, see 7 |
 | `bestiary` | enemies and bosses | start with reskinned vanilla mobs, then custom |
 | `perks` | perks, shops, altars, progression per run | |
 
@@ -335,6 +335,33 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 
 Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
 don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
+
+### The descent as built (2026-12-28, `world/`)
+
+- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, the
+  diggings, a rest room, the coal pits, a second rest room (nothing below it yet). Order and sizes never change; the
+  caves, what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, a layer is 80 high, so it
+  reads from the side. The rim can't be broken. All rooms of a layer hang together, so nobody has to dig.
+- **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
+  bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
+  the world's own seed.
+- **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
+- **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
+  each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
+  the way out falls shut and what was left is gone.
+- **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
+  test, anywhere.
+- **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
+  seed, same shop. Free until gold exists (`rest/Purse`).
+- **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
+  fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
+- **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
+  are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
+  dimension needs more height for them), and enemies dropping staffs.
+- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
+  you had as far as Minecraft's rules keep it. In Noita the run is over.
 
 ## 8. Shaders
 
@@ -438,7 +465,27 @@ place. This is what the engine and item now do (section 3).
   runestones, dice, music machines and so on). It doesn't dig; a perk adds damage, force and ice cracking, and another
   turns the kick into telekinesis. Still needs an in-game look: how often you can kick, and whether a kicked creature
   always drops its wand. Ours: `rules/Kick`, section 11.
-- [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
+- [x] **What is guaranteed and what is random in a layer** (read 2026-12-28, version `9dbd52ce`;
+  `data/scripts/biomes/coalmine.lua`, `excavationsite.lua`, `data/scripts/director_helpers.lua`; confirmed from the
+  scripts). Room pieces have marked places, each with a job: small enemies, big enemies, items, lamps, props. Each place
+  rolls on a weighted table of its layer, seeded by its position, so a seed always gives the same result. The tables have
+  empty entries, more of them in the coal pits than in the mines. How often a place is used at all rises with the depth
+  inside the layer: small enemies are scarce at the top and soon everywhere, big ones start further down. They appear
+  when the camera comes near. Nothing is guaranteed, wands included: they lie on small altars, in the mines only at a
+  small part of the item places. The mines have a few hand-made weak wands, the coal pits generated ones one level up.
+  Ours: `engine/LayerPlan`, `engine/EnemyTable`, `run/Spawner`. Still open: fixed scenes and biome variants.
+- [x] **The way down and the rest room** (read 2026-12-28; `spawn_portal` in `data/scripts/biome_scripts.lua`,
+  `data/entities/buildings/teleport_liquid_powered.xml`, `data/scripts/biomes/temple_altar*.lua`, `temple_shared.lua`,
+  `data/entities/buildings/workshop*.xml` and their scripts; confirmed from the scripts). Near the bottom of a layer a
+  portal hangs over a pool of teleporting liquid and stops working when the liquid is gone. You enter the rest room on
+  the left. First comes a heart that heals fully and raises the maximum a little, and beside it a spell refresher, which
+  gives limited spells their uses back and nothing else; both are picked up by touch. Then the shop, the perk altar and
+  the reroll machine, and the exit on the right. Wands can be changed only inside the workshop area, unless you have the
+  perk for it; the surface has none. When you leave, the exit collapses and the workshop is gone. Damaging the
+  building angers the gods, who send a guardian. Needs an in-game look: how the collapse looks and how far it reaches.
+- [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
+  `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
+  spell. Which spells they are varies a little.
 - [x] **Levitation (read 2026-12-28; `CharacterDataComponent` and `CharacterPlatformingComponent` in
   `data/entities/player_base.xml`, their notes in `tools_modding/component_documentation.txt`, the perks
   `HOVER_BOOST`, `FASTER_LEVITATION` and `ANGRY_LEVITATION` in `data/scripts/perks/`; the movement itself is in the
@@ -510,7 +557,12 @@ place. This is what the engine and item now do (section 3).
   Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
   puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
   what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
-- [ ] Shop rules.
+- [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
+  `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
+  spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
+  half price. A spell costs part of its own listed price plus an extra that grows with the square of the depth, rounded.
+  A wand costs a base plus an amount that grows ever faster with depth, give or take a bit; its level follows the depth,
+  and half of the wands never shuffle. Goods can be stolen. Ours: `engine/Stock`, `engine/Prices`, own numbers.
 
 ## 10. Known gaps (Phase 1)
 
@@ -555,9 +607,13 @@ place. This is what the engine and item now do (section 3).
     Formations: Noita sets the angle after drawing, so the outer of two decides; how the engine spreads the shots over
     the angle is inferred from the spells' names and icons. Its shapes lie in the 2D plane; ours lie level, to your left
     and right (`cast/Aim`).
-  - *Next, paths and homing:* weaving, jittering, back and forth, wall-avoiding, hovering, turning down or up, level,
-    locked to eighths, circling, spiralling, blinking through walls, orbiting the caster; homing kinds: away from foes,
-    short but strong, aim once at launch, speeding up, back to the caster, along your aim; trigger on expiry.
+  - *Batch 2, done:* paths (`Path`, `cast/BoltPath`): weaving, jittering, back and forth, wall-avoiding, hovering,
+    turning down or up, level, locked to eighths, circling, spiralling, blinking through walls, orbiting the caster;
+    homing kinds: away from foes, short but strong, aim once at launch, speeding up, back to the caster, along your aim;
+    trigger on expiry (`ADD_DEATH_TRIGGER`: wherever the projectile ends). Two of Noita's entity files are swapped: its
+    orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
+    level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
+    "Rotate towards foes" is what our plain Homing already does.
   - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
     copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
     projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
@@ -639,3 +695,5 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
 | Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
 | TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
+| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
+| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |

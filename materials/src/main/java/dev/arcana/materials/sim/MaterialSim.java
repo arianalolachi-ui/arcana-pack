@@ -42,11 +42,15 @@ public final class MaterialSim {
     private static final byte AIR = Material.AIR.id();
     private static final byte WALL = Material.WALL.id();
     private static final byte WATER = Material.WATER.id();
+    private static final byte BLOOD = Material.BLOOD.id();
+    private static final byte SLUDGE = Material.SLUDGE.id();
+    private static final byte SLIME = Material.SLIME.id();
+    private static final byte GUNPOWDER = Material.GUNPOWDER.id();
+    private static final byte EARTH = Material.EARTH.id();
     private static final byte LAVA = Material.LAVA.id();
     private static final byte SMOKE = Material.SMOKE.id();
     private static final byte STEAM = Material.STEAM.id();
     private static final byte FLAME = Material.FLAME.id();
-    private static final byte ROCK = Material.ROCK.id();
 
     // Material properties by id, flattened for the inner loop.
     private static final int EMPTY = 0;
@@ -61,8 +65,15 @@ public final class MaterialSim {
     private static final int[] FLAMMABILITY = new int[KIND.length];
     /** Update-rate class (0, 1, 2 for every 1, 2, 4 steps), or -1 for cells that never move. */
     private static final int[] RATE = new int[KIND.length];
+    private static final boolean[] REACTS = new boolean[KIND.length];
+    /** How many of its own updates (4 steps) a gas lasts on average. */
+    private static final int[] GAS_LASTS = new int[KIND.length];
 
     static {
+        GAS_LASTS[Material.SMOKE.id()] = 30;
+        GAS_LASTS[Material.STEAM.id()] = 40;
+        GAS_LASTS[Material.TOXIC_GAS.id()] = 40;
+        GAS_LASTS[Material.FUMES.id()] = 40;
         for (Material m : Material.values()) {
             int i = m.id();
             KIND[i] = m.kind().ordinal();
@@ -70,6 +81,7 @@ public final class MaterialSim {
             SPREAD[i] = m.spread();
             FLAMMABILITY[i] = m.flammability();
             RATE[i] = m.moves() ? Integer.numberOfTrailingZeros(m.period()) : -1;
+            REACTS[i] = Reaction.isActive(m.id());
         }
     }
 
@@ -79,13 +91,15 @@ public final class MaterialSim {
     private static final int[] NEXT_Y = {1, -1, 0, 0, 0, 0};
     private static final int[] NEXT_Z = {0, 0, 0, 0, 1, -1};
 
-    // How long things last on average, in updates of their own (4 steps for gases, 2 for flames).
-    private static final int SMOKE_LASTS = 30;
-    private static final int STEAM_LASTS = 40;
+    // How many of their own updates (2 steps) flames last on average.
     private static final int FLAME_LASTS = 6;
     private static final int FED_FLAME_LASTS = 12;
     /** One in this many steam cells turns back into water; the rest is gone. */
     private static final int STEAM_TO_WATER = 3;
+    /** Burning powder cracks one in this many of the earth blocks it touches. */
+    private static final int BLAST_CRACKS = 6;
+    /** Blasts reported to the world per tick. Powder beyond that still goes off, only without the noise. */
+    public static final int MAX_BLASTS = 32;
 
     /** A liquid runs at most this many cells sideways in one update, however far away the drop it found is. */
     private static final int STRIDE = 4;
@@ -107,9 +121,14 @@ public final class MaterialSim {
     private int step;
     private int random;
     private TickBudget budget = TickBudget.unlimited();
+    private Area area = Area.EVERYWHERE;
 
     private int stepCells;
     private int lastStepCells;
+
+    /** Where powder went off since {@link #clearBlasts()}: x, y, z of each. */
+    private final int[] blasts = new int[MAX_BLASTS * 3];
+    private int blastCount;
 
     // Where look() last looked.
     private Section at;
@@ -126,6 +145,7 @@ public final class MaterialSim {
     /** Runs the simulation for one game tick, within {@code budget}, in the sections {@code area} contains. */
     public void tick(TickBudget budget, Area area) {
         this.budget = budget;
+        this.area = area;
         if (!runPass()) {
             return;
         }
@@ -211,7 +231,13 @@ public final class MaterialSim {
                 for (int x = x0; x <= x1; x++, i++) {
                     byte id = cells[i];
                     int rate = RATE[id];
-                    if (rate < 0 || (step & (1 << rate) - 1) != 0 || s.movedIn(step, i)) {
+                    if (rate < 0 || (step & (1 << rate) - 1) != 0) {
+                        continue;
+                    }
+                    if (s.movedIn(step, i)) {
+                        // It may have come from a section updated before this one in the same step. Then the box that
+                        // woke it is the one being worked off now, so it has to be noted again for the next step.
+                        stayAwake(s, x, y, z, id);
                         continue;
                     }
                     budget.spendCell();
@@ -219,7 +245,7 @@ public final class MaterialSim {
                     switch (KIND[id]) {
                         case POWDER -> powder(s, i, x, y, z, id);
                         case LIQUID -> {
-                            if (id != LAVA || !lavaReacts(s, i, x, y, z)) {
+                            if (!REACTS[id] || !reacts(s, i, x, y, z, id)) {
                                 liquid(s, i, x, y, z, id);
                             }
                         }
@@ -366,13 +392,13 @@ public final class MaterialSim {
     /** Rises, drifts, and fades away; it never sleeps, but it never lasts long either. */
     private void gas(Section s, int i, int x, int y, int z, byte id) {
         int r = next();
-        if ((r & 0xFFFF) % (id == SMOKE ? SMOKE_LASTS : STEAM_LASTS) == 0) {
+        if ((r & 0xFFFF) % GAS_LASTS[id] == 0) {
             boolean condenses = id == STEAM && (r >>> 16 & 0xFF) % STEAM_TO_WATER == 0;
             become(s, i, x, y, z, condenses ? WATER : AIR);
             return;
         }
         if (look(s, x, y + 1, z) == AIR) {
-            swap(s, i, x, y, z, id, x, y + 1, z, AIR);
+            drift(s, i, x, y, z, id, x, y + 1, z);
             return;
         }
         int side = r >>> 24 & 3;
@@ -380,19 +406,33 @@ public final class MaterialSim {
         int nz = z + SIDE_Z[side];
         if (look(s, nx, y, nz) == AIR) {
             boolean up = look(s, nx, y + 1, nz) == AIR;
-            swap(s, i, x, y, z, id, nx, up ? y + 1 : y, nz, AIR);
+            drift(s, i, x, y, z, id, nx, up ? y + 1 : y, nz);
             return;
         }
         stayAwake(s, x, y, z, id);
     }
 
-    /** Lights what burns next to it, dies in water, flickers upwards and burns out, sometimes into smoke. */
+    /** Moves gas or flame into air. Out of the simulated area it is gone, or it would hang there without fading. */
+    private void drift(Section s, int i, int x, int y, int z, byte id, int nx, int ny, int nz) {
+        if (((nx | ny | nz) & ~15) != 0 && !area.contains(s.sx + (nx >> 4), s.sy + (ny >> 4), s.sz + (nz >> 4))) {
+            become(s, i, x, y, z, AIR);
+        } else {
+            swap(s, i, x, y, z, id, nx, ny, nz, AIR);
+        }
+    }
+
+    /** Lights what burns next to it, dies in wet things, flickers upwards and burns out, sometimes into smoke. */
     private void flame(Section s, int i, int x, int y, int z) {
         boolean fed = false;
         for (int n = 0; n < 6; n++) {
             byte other = look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n]);
-            if (other == WATER) {
-                become(s, i, x, y, z, (next() & 3) == 0 ? STEAM : AIR);
+            if (other == WATER || other == BLOOD || other == SLUDGE) {
+                become(s, i, x, y, z, other != SLUDGE && (next() & 3) == 0 ? STEAM : AIR);
+                return;
+            }
+            if (other == SLIME) {
+                become(at, atIndex, x + NEXT_X[n] & 15, y + NEXT_Y[n] & 15, z + NEXT_Z[n] & 15, AIR);
+                become(s, i, x, y, z, AIR);
                 return;
             }
             if (FLAMMABILITY[other] > 0) {
@@ -404,35 +444,47 @@ public final class MaterialSim {
         if ((r & 0xFFFF) % (fed ? FED_FLAME_LASTS : FLAME_LASTS) == 0) {
             become(s, i, x, y, z, (r >>> 16 & 1) == 0 ? SMOKE : AIR);
         } else if ((r >>> 17 & 1) == 0 && look(s, x, y + 1, z) == AIR) {
-            swap(s, i, x, y, z, FLAME, x, y + 1, z, AIR);
+            drift(s, i, x, y, z, FLAME, x, y + 1, z);
         } else {
             stayAwake(s, x, y, z, FLAME);
         }
     }
 
-    /** Molten rock turns to rock where it touches water (which boils), and lights what burns. */
-    private boolean lavaReacts(Section s, int i, int x, int y, int z) {
+    /**
+     * Goes through the neighbours for a {@link Reaction}; molten rock also lights what burns. A cell that could still
+     * react stays awake.
+     *
+     * @return true if the cell itself became something else
+     */
+    private boolean reacts(Section s, int i, int x, int y, int z, byte id) {
         boolean stay = false;
         for (int n = 0; n < 6; n++) {
             int nx = x + NEXT_X[n];
             int ny = y + NEXT_Y[n];
             int nz = z + NEXT_Z[n];
             byte other = look(s, nx, ny, nz);
-            if (other == WATER) {
-                Section t = at;
-                int j = atIndex;
-                put(t, j, STEAM);
-                t.markMoved(step, j);
-                wakeAround(t, nx & 15, ny & 15, nz & 15);
-                become(s, i, x, y, z, ROCK);
+            Reaction reaction = Reaction.of(id, other);
+            if (reaction == null) {
+                if (id == LAVA && FLAMMABILITY[other] > 0 && !ignite(s, nx, ny, nz, other)) {
+                    stay = true;
+                }
+                continue;
+            }
+            if ((next() >>> 8 & 1023) >= reaction.chance()) {
+                stay = true;
+                continue;
+            }
+            if (reaction.otherTo().id() != other) {
+                become(at, atIndex, nx & 15, ny & 15, nz & 15, reaction.otherTo().id());
+            }
+            if (reaction.activeTo().id() != id) {
+                become(s, i, x, y, z, reaction.activeTo().id());
                 return true;
             }
-            if (FLAMMABILITY[other] > 0 && !ignite(s, nx, ny, nz, other)) {
-                stay = true;
-            }
+            stay = true;
         }
         if (stay) {
-            stayAwake(s, x, y, z, LAVA);
+            stayAwake(s, x, y, z, id);
         }
         return false;
     }
@@ -442,11 +494,29 @@ public final class MaterialSim {
             return false;
         }
         look(s, x, y, z);
-        Section t = at;
-        put(t, atIndex, FLAME);
-        t.markMoved(step, atIndex);
-        wakeAround(t, x & 15, y & 15, z & 15);
+        become(at, atIndex, x & 15, y & 15, z & 15, FLAME);
+        if (fuel == GUNPOWDER) {
+            blast(s, x, y, z);
+        }
         return true;
+    }
+
+    /** A cell of powder went off: cracks some of the earth around it, and tells the world. */
+    private void blast(Section s, int x, int y, int z) {
+        for (int n = 0; n < 6; n++) {
+            int nx = x + NEXT_X[n];
+            int ny = y + NEXT_Y[n];
+            int nz = z + NEXT_Z[n];
+            if (look(s, nx, ny, nz) == EARTH && (next() >>> 8 & 0xFFFF) % BLAST_CRACKS == 0) {
+                become(at, atIndex, nx & 15, ny & 15, nz & 15, AIR);
+            }
+        }
+        if (blastCount < MAX_BLASTS) {
+            blasts[blastCount * 3] = (s.sx << 4) + x;
+            blasts[blastCount * 3 + 1] = (s.sy << 4) + y;
+            blasts[blastCount * 3 + 2] = (s.sz << 4) + z;
+            blastCount++;
+        }
     }
 
     /** Turns a cell of {@code s} into something else where it is. */
@@ -603,6 +673,20 @@ public final class MaterialSim {
     }
 
     // ------------------------------------------------------------------ the world side
+
+    /** How many cells of powder went off since {@link #clearBlasts()}, at most {@link #MAX_BLASTS}. */
+    public int blastCount() {
+        return blastCount;
+    }
+
+    /** One coordinate of a blast: {@code axis} 0 is x, 1 is y, 2 is z. */
+    public int blast(int n, int axis) {
+        return blasts[n * 3 + axis];
+    }
+
+    public void clearBlasts() {
+        blastCount = 0;
+    }
 
     /**
      * The world changed a cell by itself (a player, an explosion, a command). Updates the grid and wakes what is

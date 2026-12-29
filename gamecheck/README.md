@@ -26,6 +26,8 @@ fresh flat world, in Creative (`cmd gamemode survival` for the health bar and da
 | `hold <name>` / `release <name>` | holds a key while other steps run |
 | `look <yaw> <pitch>` | turns the player; pitch 90 is straight down |
 | `view first\|third\|front` | camera |
+| `hand left\|right` | the player's main hand; put it back to `right` at the end, the setting is kept |
+| `for X in a b c` ... `end` | plays the steps between once for each word, with `{X}` replaced by it |
 | `cursor <x> <y>`, `click [right]` | mouse in a screen |
 | `button <text>`, `escape` | presses a button of a screen, closes the screen |
 | `shot <name>` | saves a screenshot |

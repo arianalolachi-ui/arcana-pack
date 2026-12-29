@@ -27,7 +27,8 @@ public final class RunState extends SavedData {
             Codec.INT.optionalFieldOf("deepest", -1).forGetter(s -> s.deepest),
             INTS.optionalFieldOf("closed", Set.of()).forGetter(s -> s.closed),
             INTS.optionalFieldOf("prepared", Set.of()).forGetter(s -> s.prepared),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("hearts", Map.of()).forGetter(s -> s.hearts)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("hearts", Map.of()).forGetter(s -> s.hearts),
+            INTS.optionalFieldOf("used", Set.of()).forGetter(s -> s.used)
     ).apply(i, RunState::new));
 
     /** The data fixer type is a formality: this data has no older vanilla format to be updated from. */
@@ -39,16 +40,20 @@ public final class RunState extends SavedData {
     private final Set<Integer> closed = new HashSet<>();
     private final Set<Integer> prepared = new HashSet<>();
     private final Map<UUID, Integer> hearts = new HashMap<>();
+    /** Spots of the layers that have been filled, see {@link #spot}. */
+    private final Set<Integer> used = new HashSet<>();
 
     private RunState() {
     }
 
-    private RunState(int slot, int deepest, Set<Integer> closed, Set<Integer> prepared, Map<UUID, Integer> hearts) {
+    private RunState(int slot, int deepest, Set<Integer> closed, Set<Integer> prepared, Map<UUID, Integer> hearts,
+                     Set<Integer> used) {
         this.slot = slot;
         this.deepest = deepest;
         this.closed.addAll(closed);
         this.prepared.addAll(prepared);
         this.hearts.putAll(hearts);
+        this.used.addAll(used);
     }
 
     static RunState of(MinecraftServer server) {
@@ -75,6 +80,7 @@ public final class RunState extends SavedData {
         closed.clear();
         prepared.clear();
         hearts.clear();
+        used.clear();
         setDirty();
     }
 
@@ -89,6 +95,19 @@ public final class RunState extends SavedData {
     boolean prepare(int rest) {
         setDirty();
         return prepared.add(rest);
+    }
+
+    private static int spot(int layer, int index) {
+        return layer * 10_000 + index;
+    }
+
+    public boolean isUsed(int layer, int index) {
+        return used.contains(spot(layer, index));
+    }
+
+    void use(int layer, int index) {
+        used.add(spot(layer, index));
+        setDirty();
     }
 
     /** How many rest-room hearts a player has taken in this run. */

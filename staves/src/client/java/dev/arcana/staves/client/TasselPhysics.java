@@ -37,7 +37,7 @@ public final class TasselPhysics {
     private static final double LENGTH = 0.32;
     /** Gravity per tick squared, in tassel lengths (about real gravity at this size). */
     private static final double GRAVITY = 0.024 / LENGTH;
-    /** How much of the swing arc's motion the staff itself makes (the arc is drawn far out, see StaffSwing). */
+    /** How much of the swing's motion (StaffSwing.arcOffset) the tassels feel. */
     private static final double SWING_SHARE = 0.18;
     /** Velocity kept each tick; the two tassels differ a little so they don't move in lockstep. */
     private static final double[] DAMPING = {0.90, 0.925};
@@ -106,7 +106,7 @@ public final class TasselPhysics {
         Vec3 pos = firstPerson ? StaffGeometry.crystalFirstPerson(player, 1.0f) : StaffGeometry.crystalThirdPerson(player);
         StaffSwing.Swing swing = StaffSwing.current(stack);
         if (swing != null) {
-            pos = pos.add(StaffSwing.arcOffset(player, swing).scale(SWING_SHARE));
+            pos = pos.add(StaffSwing.arcOffset(player).scale(SWING_SHARE));
         }
 
         // The staff's acceleration this tick, in world axes.

@@ -33,7 +33,7 @@ import java.util.UUID;
  * Commands for testing and measuring the material simulation.
  *
  * <pre>
- * /arcana testbox [size] [layers|sand|water|fire|lava] [depth|cube]   build a room and measure it for 30 s
+ * /arcana testbox [size] [layers|sand|water|fire|lava|powder|acid] [depth|cube]   build a room and measure it for 30 s
  * /arcana testbox remove                                              clear the room away
  * /arcana blob &lt;material&gt; [radius]                                     a ball of material where you look
  * /arcana sim hud                    show or hide the readout
