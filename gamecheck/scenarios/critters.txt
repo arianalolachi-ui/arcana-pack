@@ -38,6 +38,8 @@ shot 10_blight_spits
 wait 10
 shot 11_blob
 wait 30
+look 0 65
+wait 5
 shot 12_sludge_left
 cmd bestiary clear
 
@@ -59,8 +61,12 @@ wait 10
 cmd bestiary spawn gnawer 4
 wait 22
 shot 30_gnawers_run
-wait 16
-shot 31_gnawers_bite
+wait 12
+look 0 40
+wait 9
+shot 31_gnawers_arrive
+wait 8
+shot 32_gnawers_bite
 cmd bestiary clear
 
 cmd bestiary health 100
@@ -70,8 +76,12 @@ wait 10
 cmd bestiary spawn duskwing 3
 wait 20
 shot 40_duskwings
-wait 10
+wait 14
 shot 41_swoop
+wait 4
+shot 42_swoop
+wait 5
+shot 43_bitten
 cmd bestiary clear
 
 cmd bestiary health 100

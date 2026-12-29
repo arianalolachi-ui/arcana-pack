@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: enemies and player health. So far it keeps every Minecraft mob out of the world and gives players 100 health |
+| `bestiary/` | The second mod: ten enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -97,6 +97,16 @@ With the `bestiary` mod a player has 100 health, shown as a bar in the top right
 nothing, there is no hunger, and nothing heals by itself. Minecraft's own damage and healing count five times over. To
 get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:player_health false`.
 
+### Enemies and gold
+
+Ten enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer, Duskwing
+and Cinderfly. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or `/bestiary spawn
+<enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
+feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
+
+A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
+rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
+
 ### Dev test menu
 
 In the dev client (`runClient` only; players never get it), press **K** in a world to open a menu of labeled buttons
@@ -125,7 +135,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
-perks (free until gold is in the game). Your perks show at the top left, and what you just got is spelled out for a few
+perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left, and what you just got is spelled out for a few
 seconds. All 41 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
@@ -266,11 +276,19 @@ a crafting table casts the staff in your hand; the bar, the crafting screen and 
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
 orbs and advancements, each off and most of them back with the rule, have 5 in-world tests (`:staves:runLoadCheck`).
 
+**Enemies and gold, seen the same day** (scenarios `enemies`, `critters`, `gold`): how all ten look, by day and with
+their glow at night; a Shambler's lunge, Skitterlings biting, a Sapper's bomb and its blast, a Scattergunner's volley, a
+Cinder Adept's fireball, a Blight Bloat's spit, a Caustic Bloat's acid eating the ground, Cinderflies setting it alight;
+the health bar above the staff's bars and its pale part after a hit; nuggets falling, lying, filling the count when
+walked over, and the bigger pieces of a bigger sum. 41 in-world tests (`:bestiary:runLoadCheck`) cover the rest: every
+kind finds and hurts a player, flyers stay up and drop when killed, gold vanishes after 15 s, and paying is all or
+nothing. Shops and rerolls taking gold is tested in `:world:runLoadCheck`.
+
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
-- The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
-  lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
-  back when the game rule is off. It builds, but the client has not been started with it.
+- The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
+- Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
+  play against; many at once; how they find their way in real caves; two players.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
 - The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
