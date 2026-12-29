@@ -605,6 +605,14 @@ place. This is what the engine and item now do (section 3).
     orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
     level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
     "Rotate towards foes" is what our plain Homing already does.
+    *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
+    Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
+    Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
+    *Batch 3, how Noita does it (`check_recursion`, `draw_action` in `gun.lua`):* a copied spell acts without costing
+    mana, and draws unless the copier switches draws off (all, by type, and the first copy of a divide do). Spells that
+    copy others may be nested only a few levels deep. A failed requirement sets aside the spells up to "otherwise" or
+    "end", or just the next one if neither follows before another requirement; a met one sets aside "otherwise" to "end".
+    Staff refresh puts everything back in the row, stops all draws and so skips the reload.
   - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
     copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
     projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
