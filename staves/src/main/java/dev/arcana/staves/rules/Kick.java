@@ -31,6 +31,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * The kick, in place of Minecraft's punch (docs/DESIGN.md section 9). As in Noita it is a shove, not a weapon: it
@@ -63,6 +65,26 @@ public final class Kick {
     /** A kicked item can't be picked straight back up by walking into it, in ticks. */
     private static final int ITEM_PICKUP_DELAY = 15;
 
+    /** What each step of extra strength adds to the damage, and multiplies the shove by; objects stay under a limit. */
+    private static final float DAMAGE_PER_STEP = 15.0f;
+    private static final double SHOVE_PER_STEP = 1.7;
+    private static final double MAX_SHOVE = 4.0;
+
+    /** Steps of extra strength in a player's kick. The perks mod sets this. */
+    private static ToIntFunction<ServerPlayer> strength = player -> 0;
+
+    /** What a player's kick does instead: true if that was all of it. The perks mod sets this. */
+    private static Predicate<ServerPlayer> instead = player -> false;
+
+    /** Things of other mods that a kick sends flying too: true if there was one within reach of the foot. */
+    @FunctionalInterface
+    public interface Extra {
+        boolean kick(ServerLevel level, Vec3 foot, double radius, Vec3 velocity);
+    }
+
+    /** Add to it while the game starts. */
+    public static final List<Extra> EXTRAS = new ArrayList<>();
+
     private record Pending(ServerPlayer player, int tick) {
     }
 
@@ -80,6 +102,16 @@ public final class Kick {
             PENDING.clear();
             LAST.clear();
         });
+    }
+
+    /** Sets where a player's extra strength comes from. Call it from a mod initializer. */
+    public static void setStrength(ToIntFunction<ServerPlayer> steps) {
+        strength = steps;
+    }
+
+    /** Sets what may take a kick over when the foot lands. Call it from a mod initializer. */
+    public static void setInstead(Predicate<ServerPlayer> takesOver) {
+        instead = takesOver;
     }
 
     /** Starts a kick, unless the player is still finishing the last one. */
@@ -113,20 +145,28 @@ public final class Kick {
 
     /** The foot lands: shoves everything within reach. Returns true if it touched anything. */
     public static boolean land(ServerPlayer player) {
+        if (instead.test(player)) {
+            return true;
+        }
         ServerLevel level = player.level();
         Vec3 look = player.getLookAngle();
         Vec3 foot = player.position().add(0.0, player.getBbHeight() * HIP, 0.0).add(look.scale(REACH));
-        Vec3 push = new Vec3(look.x, Math.max(look.y, LIFT), look.z).normalize();
+        int steps = strength.applyAsInt(player);
+        Vec3 push = new Vec3(look.x, Math.max(look.y, LIFT), look.z).normalize()
+                .scale(Math.min(MAX_SHOVE, Math.pow(SHOVE_PER_STEP, steps)));
 
         boolean hit = false;
         AABB around = AABB.ofSize(foot, RADIUS * 2, RADIUS * 2, RADIUS * 2);
         for (Entity e : level.getEntities(player, around, e -> kickable(player, e))) {
             if (e.getBoundingBox().distanceToSqr(foot) <= RADIUS * RADIUS && player.hasLineOfSight(e)) {
-                shove(level, player, e, push);
+                shove(level, player, e, push, DAMAGE + DAMAGE_PER_STEP * steps);
                 hit = true;
             }
         }
         hit |= CastManager.kickBombs(level, foot, RADIUS, push.scale(OBJECT_SPEED));
+        for (Extra extra : EXTRAS) {
+            hit |= extra.kick(level, foot, RADIUS, push.scale(OBJECT_SPEED));
+        }
 
         level.playSound(null, foot.x, foot.y, foot.z,
                 hit ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_NODAMAGE,
@@ -144,13 +184,18 @@ public final class Kick {
         if (e instanceof LivingEntity) {
             return CastManager.FRIENDLY_FIRE || !(e instanceof Player);
         }
+        return isLoose(e);
+    }
+
+    /** Things that lie or fly around and can be moved. Bombs of staves are not entities: {@link CastManager#bombs}. */
+    public static boolean isLoose(Entity e) {
         return e instanceof ItemEntity || e instanceof PrimedTnt || e instanceof FallingBlockEntity
                 || e instanceof VehicleEntity;
     }
 
-    private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push) {
+    private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push, float damage) {
         if (e instanceof LivingEntity living) {
-            living.hurtServer(level, level.damageSources().playerAttack(player), DAMAGE);
+            living.hurtServer(level, level.damageSources().playerAttack(player), damage);
             double grip = 1.0 - Math.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             living.push(push.scale(CREATURE_PUSH * grip));
             living.syncVelocity = true;

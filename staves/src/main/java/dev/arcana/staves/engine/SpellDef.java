@@ -15,72 +15,96 @@ import java.util.function.UnaryOperator;
  * @param resetsCastDelay  playing it sets the shot's cast delay back to zero first (the staff's own included)
  * @param description      one line for the tooltip ("" for none)
  * @param addedTrigger     the trigger an Add Trigger / Add Timer gives the next projectile; NONE for other spells
+ * @param maxUses          how often it can be cast until its uses are refilled; {@link #UNLIMITED} for most spells
+ * @param staysLimited     a perk that makes limited spells unlimited leaves this one alone (the strongest ones)
  */
 public record SpellDef(String id, String displayName, SpellKind kind, int manaCost,
                        int castDelayDelta, int rechargeDelta, int draw,
                        UnaryOperator<Mods> modifier, TriggerKind trigger, BoltParams bolt,
-                       boolean resetsCastDelay, String description, TriggerKind addedTrigger) {
+                       boolean resetsCastDelay, String description, TriggerKind addedTrigger,
+                       int maxUses, boolean staysLimited) {
+
+    /** {@link #maxUses} of a spell that never runs out. */
+    public static final int UNLIMITED = -1;
+    /** {@link #draw} of a multicast that casts everything still to come in this pass over the row. */
+    public static final int DRAW_ALL = Integer.MAX_VALUE;
 
     public static SpellDef bolt(String id, String name, int mana, BoltParams bolt) {
         return new SpellDef(id, name, SpellKind.PROJECTILE, mana, 0, 0, 0, null, TriggerKind.NONE, bolt, false, "",
-                TriggerKind.NONE);
+                TriggerKind.NONE, UNLIMITED, false);
     }
 
     /** A bolt that, on hitting something, casts the next spell in the row from the impact point. */
     public static SpellDef triggerBolt(String id, String name, int mana, BoltParams bolt) {
         return new SpellDef(id, name, SpellKind.PROJECTILE, mana, 0, 0, 1, null, TriggerKind.HIT, bolt, false, "",
-                TriggerKind.NONE);
+                TriggerKind.NONE, UNLIMITED, false);
     }
 
     /** A bolt that casts the next spell in the row a moment after it's cast, from wherever it is then. */
     public static SpellDef timerBolt(String id, String name, int mana, BoltParams bolt) {
         return new SpellDef(id, name, SpellKind.PROJECTILE, mana, 0, 0, 1, null, TriggerKind.TIMER, bolt, false, "",
-                TriggerKind.NONE);
+                TriggerKind.NONE, UNLIMITED, false);
     }
 
     /** Changes every projectile of its shot (a modifier always draws one more spell after itself). */
     public static SpellDef modifier(String id, String name, int mana, UnaryOperator<Mods> fn) {
         return new SpellDef(id, name, SpellKind.MODIFIER, mana, 0, 0, 1, fn, TriggerKind.NONE, null, false, "",
-                TriggerKind.NONE);
+                TriggerKind.NONE, UNLIMITED, false);
     }
 
     /** Fires the next projectile in the row with this trigger, see {@link Shot}. */
     public static SpellDef addTrigger(String id, String name, int mana, TriggerKind added) {
         return new SpellDef(id, name, SpellKind.MODIFIER, mana, 0, 0, 0, null, TriggerKind.NONE, null, false, "",
-                added);
+                added, UNLIMITED, false);
     }
 
     /** Casts the next {@code draw} spells at the same moment. */
     public static SpellDef multicast(String id, String name, int mana, int draw) {
         return new SpellDef(id, name, SpellKind.MULTICAST, mana, 0, 0, draw, null, TriggerKind.NONE, null, false,
-                "", TriggerKind.NONE);
+                "", TriggerKind.NONE, UNLIMITED, false);
     }
 
     /** Casts the next {@code draw} spells at the same moment, with {@code spreadDeg} more spread. */
     public static SpellDef scatter(String id, String name, int mana, int draw, double spreadDeg) {
         return new SpellDef(id, name, SpellKind.MULTICAST, mana, 0, 0, draw, m -> m.addSpread(spreadDeg),
                 TriggerKind.NONE, null, false, "",
-                TriggerKind.NONE);
+                TriggerKind.NONE, UNLIMITED, false);
     }
 
     public SpellDef delays(int castDelayDelta, int rechargeDelta) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger);
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
     }
 
     /** Also changes the modifiers of its shot when played. */
     public SpellDef changes(UnaryOperator<Mods> fn) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                fn, trigger, bolt, resetsCastDelay, description, addedTrigger);
+                fn, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
     }
 
     public SpellDef resetCastDelay() {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, true, description, addedTrigger);
+                modifier, trigger, bolt, true, description, addedTrigger, maxUses, staysLimited);
     }
 
     public SpellDef desc(String text) {
         return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
-                modifier, trigger, bolt, resetsCastDelay, text, addedTrigger);
+                modifier, trigger, bolt, resetsCastDelay, text, addedTrigger, maxUses, staysLimited);
+    }
+
+    /** Can be cast {@code n} times, then it is spent until its uses are refilled. */
+    public SpellDef uses(int n) {
+        return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, n, staysLimited);
+    }
+
+    /** Limited even for a caster whose other spells aren't. */
+    public SpellDef alwaysLimited() {
+        return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw,
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, true);
+    }
+
+    public boolean limited() {
+        return maxUses >= 0;
     }
 }

@@ -129,7 +129,6 @@ public final class PerkCommands {
         if (got.isEmpty()) {
             return fail(ctx, "You can't take another " + perk.name() + ".");
         }
-        PerkAltars.announce(player, got);
         say(ctx, "Got " + names(got));
         return got.size();
     }
@@ -171,7 +170,8 @@ public final class PerkCommands {
     private static int upcoming(CommandContext<CommandSourceStack> ctx) {
         PerkRun run = PerkManager.run(ctx.getSource().getServer());
         // On a copy, so that looking doesn't use the list up.
-        PerkRun copy = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken());
+        PerkRun copy = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken(),
+                run.healthGained());
         List<Perk> next = new ArrayList<>();
         while (next.size() < UPCOMING) {
             List<Perk> offer = copy.altarOffer();

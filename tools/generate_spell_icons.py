@@ -397,6 +397,349 @@ def triple_scatter(img):
     fan(img, 3)
 
 
+def rays(img, angles, cx=8, cy=8, r=6, start=0):
+    """A shot seen from above: one dot per projectile, at its angle from straight up."""
+    import math
+    for a in angles:
+        x, y = cx + r * math.sin(math.radians(a)), cy - r * math.cos(math.radians(a))
+        line(img, cx, cy, round(x), round(y), rgb(0xC89A30))
+        disc(img, round(x), round(y), 1.3, rgb(0xFFE070))
+    disc(img, cx, cy, 1.2, rgb(0xFFFFFF))
+
+
+def curve(img, pts, col=0x8FD8FF, head=0xFFFFFF):
+    """A path through the points, brightest at its end."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(col))
+    disc(img, pts[-1][0], pts[-1][1], 1.3, rgb(head))
+
+
+def arrow_down(img, x, y0, y1, col, up=False):
+    line(img, x, y0, x, y1, col)
+    tip, d = (y0, 1) if up else (y1, -1)
+    for i in range(1, 4):
+        put(img, [(x - i, tip + d * i), (x + i, tip + d * i)], col)
+
+
+def burst(img, cx, cy, r, col=0xFF8A2A, core=0xFFE070):
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        line(img, cx, cy, cx + dx * r, cy + dy * r, rgb(col))
+    disc(img, cx, cy, r * 0.62, rgb(col))
+    disc(img, cx, cy, r * 0.3, rgb(core))
+
+
+def cross(img, col=0xE03A3A):
+    line(img, 2, 2, 13, 13, rgb(col), 2)
+
+
+@icon
+def octuple_spell(img):
+    for x in (2, 6, 10, 14):
+        for y in (5, 10):
+            disc(img, x - 0.5, y, 1.4, rgb(0xFFE070))
+
+
+@icon
+def cast_all(img):
+    for x in (3, 8, 13):
+        for y in (3, 8, 13):
+            disc(img, x, y, 1.5, rgb(0xFFE070 if (x + y) % 2 else 0xFFB040))
+
+
+@icon
+def quadruple_scatter(img):
+    rays(img, (-48, -16, 16, 48), 8, 13, 10)
+
+
+@icon
+def formation_back(img):
+    rays(img, (0, 180))
+
+
+@icon
+def formation_fork(img):
+    rays(img, (-45, 45), 8, 12, 9)
+
+
+@icon
+def formation_cross(img):
+    rays(img, (-90, 0, 90), 8, 10)
+
+
+@icon
+def formation_trident(img):
+    rays(img, (-25, 0, 25), 8, 13, 10)
+
+
+@icon
+def formation_star(img):
+    rays(img, range(0, 360, 72))
+
+
+@icon
+def formation_ring(img):
+    rays(img, range(0, 360, 60))
+
+
+@icon
+def heavy_spread(img):
+    for (x, y) in ((2, 3), (13, 2), (14, 9), (9, 14), (2, 12)):
+        line(img, 8, 8, x, y, rgb(0xFF9A50))
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+@icon
+def quick_recharge(img):
+    import math
+    for a in range(30, 330, 6):
+        put(img, [(round(8 + 5.5 * math.sin(math.radians(a))), round(8 - 5.5 * math.cos(math.radians(a))))],
+            rgb(0x6FE08A))
+    for i in range(4):
+        put(img, [(6 - i, 1 + i), (6, 1 + i), (5, 3)], rgb(0xD8FFE0))
+    disc(img, 8, 8, 1.6, rgb(0xD8FFE0))
+
+
+def hourglass(img, sand):
+    line(img, 4, 2, 11, 2, rgb(0xC8A060))
+    line(img, 4, 13, 11, 13, rgb(0xC8A060))
+    for i in range(5):
+        for x in range(5 + i, 11 - i):
+            put(img, [(x, 3 + i)], rgb(0xE8D8A0 if i >= 5 - sand else 0x5A6A7A))
+            put(img, [(x, 12 - i)], rgb(0xE8D8A0 if i < 5 - sand else 0x5A6A7A))
+
+
+@icon
+def long_life(img):
+    hourglass(img, 5)
+
+
+@icon
+def short_life(img):
+    hourglass(img, 1)
+
+
+@icon
+def instant_end(img):
+    disc(img, 4, 8, 2.2, rgb(0x8FD8FF))
+    for x in (8, 11, 14):
+        put(img, [(x, 8)], rgb(0x6A7A8A))
+    line(img, 6, 3, 6, 13, rgb(0xE03A3A))
+
+
+@icon
+def gravity(img):
+    line(img, 3, 14, 13, 14, rgb(0x8A6A3A))
+    arrow_down(img, 8, 2, 11, rgb(0xB0A0FF))
+
+
+@icon
+def anti_gravity(img):
+    line(img, 3, 1, 13, 1, rgb(0xFFFFFF))
+    arrow_down(img, 8, 4, 13, rgb(0x9FFFD0), up=True)
+
+
+@icon
+def slowing_shot(img):
+    for x, h in ((2, 5), (6, 4), (9, 3), (11, 2), (13, 1)):
+        line(img, x, 8 - h, x, 8 + h, rgb(0x7FF0E0))
+
+
+@icon
+def light_shot(img):
+    line(img, 2, 13, 12, 3, rgb(0xC8D8E8))  # a feather
+    for i in range(6):
+        line(img, 5 + i, 10 - i, 5 + i + 3, 10 - i, rgb(0xFFFFFF))
+        line(img, 5 + i, 10 - i, 5 + i, 10 - i - 3, rgb(0xDCE8F4))
+
+
+@icon
+def knockback(img):
+    line(img, 12, 2, 12, 13, rgb(0xC8A060), 2)
+    arrow_right(img, 7, 1, 10, rgb(0xFFFFFF), 4)
+    arrow_right(img, 8, 1, 10, rgb(0xFFC070), 4)
+
+
+@icon
+def recoil(img):
+    disc(img, 12, 8, 2.2, rgb(0xFFE070))
+    line(img, 2, 8, 8, 8, rgb(0xFFFFFF))
+    for i in range(4):
+        put(img, [(2 + i, 8 - i), (2 + i, 8 + i)], rgb(0xFFFFFF))
+
+
+@icon
+def bloodthirst(img):
+    disc(img, 7.5, 10, 4, rgb(0xC01830))
+    for i in range(6):
+        line(img, 8 - i // 2, 2 + i, 7 + i // 2, 2 + i, rgb(0xC01830))
+    put(img, [(6, 9), (6, 10), (7, 8)], rgb(0xFF8090))
+
+
+@icon
+def harmless_shot(img):
+    import math
+    for a in range(0, 360, 6):
+        put(img, [(round(7.5 + 5 * math.cos(math.radians(a))), round(7.5 + 5 * math.sin(math.radians(a))))],
+            rgb(0xD0DCE8))
+
+
+@icon
+def no_bounce(img):
+    curve(img, ((1, 3), (5, 11), (9, 4), (13, 11)))
+    cross(img)
+
+
+@icon
+def no_blast(img):
+    burst(img, 8, 8, 6)
+    cross(img)
+
+
+@icon
+def dense_blast(img):
+    burst(img, 8, 8, 4, 0xFFB040, 0xFFFFFF)
+    for x, y, dx, dy in ((1, 1, 1, 1), (14, 1, -1, 1), (1, 14, 1, -1), (14, 14, -1, -1)):
+        line(img, x, y, x + dx * 2, y + dy * 2, rgb(0xE8E8F0))
+
+
+def foe(img, x, y, col=0xE03A3A):
+    """A foe: a small red head with two eyes."""
+    disc(img, x, y, 2.2, rgb(col))
+    put(img, [(x - 1, y), (x + 1, y)], rgb(0xFFFFFF))
+
+
+def ring_points(cx, cy, r0, r1, a0, a1, step=20):
+    import math
+    n = max(2, abs(a1 - a0) // step)
+    return [(round(cx + (r0 + (r1 - r0) * i / n) * math.cos(math.radians(a0 + (a1 - a0) * i / n))),
+             round(cy + (r0 + (r1 - r0) * i / n) * math.sin(math.radians(a0 + (a1 - a0) * i / n)))) for i in range(n + 1)]
+
+
+@icon
+def add_expire_trigger(img):
+    add_trigger(img)
+    disc(img, 12, 12, 2.4, rgb(0xE03A3A))
+    put(img, [(12, 12)], rgb(0xFFFFFF))
+
+
+@icon
+def path_weave(img):
+    curve(img, ((1, 8), (3, 4), (5, 4), (8, 11), (10, 11), (13, 6)))
+
+
+@icon
+def path_jitter(img):
+    curve(img, ((1, 12), (4, 7), (5, 11), (8, 3), (9, 9), (12, 8), (13, 3)))
+
+
+@icon
+def path_ping_pong(img):
+    line(img, 1, 4, 13, 4, rgb(0x8FD8FF))
+    line(img, 13, 4, 13, 8, rgb(0x8FD8FF))
+    line(img, 13, 8, 3, 8, rgb(0x8FD8FF))
+    line(img, 3, 8, 3, 12, rgb(0x8FD8FF))
+    curve(img, ((3, 12), (11, 12)))
+
+
+@icon
+def path_avoid(img):
+    line(img, 2, 14, 13, 14, rgb(0x8A8A96), 1)
+    line(img, 2, 13, 13, 13, rgb(0x6E6E7E), 1)
+    curve(img, ((1, 3), (5, 8), (9, 8), (13, 3)))
+
+
+@icon
+def path_hover(img):
+    line(img, 1, 14, 5, 13, rgb(0x5AA040))
+    line(img, 5, 13, 9, 11, rgb(0x5AA040))
+    line(img, 9, 11, 14, 12, rgb(0x5AA040))
+    curve(img, ((1, 9), (5, 8), (9, 6), (13, 7)))
+
+
+@icon
+def path_drop(img):
+    curve(img, ((1, 3), (8, 3), (8, 13)))
+
+
+@icon
+def path_climb(img):
+    curve(img, ((1, 12), (8, 12), (8, 2)))
+
+
+@icon
+def path_level(img):
+    line(img, 1, 11, 14, 11, rgb(0x6A7A8A))
+    curve(img, ((1, 7), (13, 7)))
+
+
+@icon
+def path_eighths(img):
+    curve(img, ((1, 13), (5, 9), (9, 9), (13, 5)))
+
+
+@icon
+def path_circle(img):
+    curve(img, ring_points(7.5, 7.5, 5, 5, 60, 380))
+
+
+@icon
+def path_spiral(img):
+    curve(img, ring_points(7.5, 8, 0.5, 6.5, 0, 620))
+
+
+@icon
+def path_blink(img):
+    for x in (1, 6, 11):
+        line(img, x, 8, x + 2, 8, rgb(0xC79BFF))
+    disc(img, 13, 8, 1.3, rgb(0xFFFFFF))
+    line(img, 9, 3, 9, 13, rgb(0x8A8A96))
+
+
+@icon
+def path_orbit(img):
+    curve(img, ring_points(7.5, 7.5, 6, 6, -60, 240))
+    disc(img, 7.5, 7.5, 2, rgb(0xFFE070))
+
+
+@icon
+def homing_close(img):
+    curve(img, ((1, 13), (7, 13), (9, 9)))
+    foe(img, 11, 5)
+
+
+@icon
+def homing_harder(img):
+    foe(img, 12, 4)
+    for x, y, r in ((2, 13, 0.6), (5, 11, 1.0), (8, 8, 1.6)):
+        disc(img, x, y, r, rgb(0xFF9A50))
+
+
+@icon
+def homing_aim(img):
+    curve(img, ((1, 14), (8, 7)))
+    foe(img, 12, 4)
+    line(img, 7, 1, 8, 1, rgb(0xFFFFFF))
+    line(img, 14, 8, 14, 9, rgb(0xFFFFFF))
+
+
+@icon
+def homing_cursor(img):
+    line(img, 11, 1, 11, 9, rgb(0xFFFFFF))
+    line(img, 7, 5, 15, 5, rgb(0xFFFFFF))
+    curve(img, ((1, 13), (6, 12), (9, 8)))
+
+
+@icon
+def homing_flee(img):
+    foe(img, 12, 4)
+    curve(img, ((4, 2), (5, 7), (2, 13)))
+
+
+@icon
+def homing_caster(img):
+    curve(img, ((3, 12), (9, 13), (13, 9), (11, 4), (5, 3)), 0x6FE08A)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     custom = {p.stem: p for p in CUSTOM.glob("*.png")} if CUSTOM.is_dir() else {}

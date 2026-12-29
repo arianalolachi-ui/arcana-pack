@@ -4,8 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.registry.ModSounds;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -15,11 +14,19 @@ import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.registry.ModComponents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,8 +42,11 @@ import java.util.Map;
  * game time of the last cast, see {@code StaffData}), which every client receives with the item, so the caster
  * and everyone watching see the same swing without any extra packets.
  *
- * <p>Each swing draws a smooth white stroke along its arc (thick in the middle, tapering at both ends) and plays a
- * quiet swish.
+ * <p>Each swing draws a smooth white stroke behind the staff's crystal (thick in the middle, tapering at both ends) and
+ * plays a quiet swish. The stroke has no shape of its own: it is where the crystal has just been. The mixins that pose
+ * the hand (first person) or arm (third person) say how they do it ({@link Held}); when the staff's mesh is drawn, that
+ * same pose is worked out for earlier moments of the swing (MeshStaffRenderer calls {@link #submitStroke}). So the
+ * line fits every model, view, hand and player, and still does when the angles below, the hold or a mesh change.
  *
  * <p>Directions are for a right-handed player; a left-handed player gets the mirror image. Angles are guesses
  * to tune in game.
@@ -106,30 +116,50 @@ public final class StaffSwing {
 
     /** Overrides the arm's pose (already set up by the model) with the swing, blended in and out. */
     public static void poseArm(ModelPart arm, HumanoidArm side, Swing swing) {
-        float[][] p = ARM[swing.pattern()];
-        float s = swing.sweep();
-        float w = swing.weight();
+        poseArm(arm, side, swing.pattern(), swing.sweep(), swing.weight());
+    }
+
+    private static void poseArm(ModelPart arm, HumanoidArm side, int pattern, float s, float w) {
+        float[][] p = ARM[pattern];
         float mirror = side == HumanoidArm.RIGHT ? 1.0f : -1.0f;
         arm.xRot = lerp(arm.xRot, lerp(p[0][0], p[1][0], s), w);
         arm.yRot = lerp(arm.yRot, mirror * lerp(p[0][1], p[1][1], s), w);
         arm.zRot = lerp(arm.zRot, mirror * lerp(p[0][2], p[1][2], s), w);
     }
 
-    // ---- trail: a smooth white stroke along the swing's arc in the world ----
+    // ---- trail: a smooth white stroke along the way the crystal came ----
 
-    // {yaw, pitch} in degrees from where the player looks, at the start and end of each swing's arc.
-    // yaw > 0 is to the right, pitch > 0 is up.
-    private static final float[][][] ARC = {
-            {{75f, 70f}, {-70f, -60f}},
-            {{-100f, 5f}, {100f, 5f}},
-            {{-70f, -60f}, {75f, 70f}},
-    };
-    private static final double ARC_RADIUS = 2.0;
-    /** How much of the arc the stroke covers behind its head (0..1 of the whole arc). */
+    /**
+     * How the staff that is about to be drawn is held while it swings.
+     *
+     * @param holder      entity id
+     * @param now         the hand or arm the staff hangs on, as posed right now (camera-relative, as it is drawn)
+     * @param path        the same hand or arm at other moments of the swing
+     * @param firstPerson drawn in the first-person hand: its space is the view's, not the world's
+     */
+    private record Held(int holder, Swing swing, Matrix4f now, Path path, boolean firstPerson) {
+    }
+
+    private interface Path {
+        /** At this point (0..1) of the sweep, with the swing's pose this strong (1, or less on the way back). */
+        Matrix4f at(float sweep, float weight);
+    }
+
+    /** Set just before a swinging staff is drawn, taken when it is. Render thread only. */
+    private static Held held;
+
+    /** Where each swinging player's crystal is, seen from the shoulder (or the camera): a direction in world axes. */
+    private static final Map<Integer, Vec3> REACH = new HashMap<>();
+
+    /** How much of the sweep the stroke covers behind its head (0..1 of the whole sweep). */
     private static final float TAIL = 0.45f;
-    /** Widest part of the stroke, in blocks (at its middle; it tapers to points at both ends). */
-    private static final double WIDTH = 0.32;
+    /** Widest part of the stroke, as a share of the crystal's distance from the shoulder (or the camera). */
+    private static final float WIDTH = 0.16f;
+    /** The swing's reach as the tassels feel it, in blocks. */
+    private static final double TASSEL_REACH = 2.0;
     private static final int SEGMENTS = 28;
+    /** How many of them are for the crystal's way back, once the sweep is done. */
+    private static final int RETURN_SEGMENTS = 8;
     private static final float ALPHA = 0.85f;
     private static final float SWING_VOLUME = 0.22f;
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -137,10 +167,6 @@ public final class StaffSwing {
 
     /** Swing start tick last heard per player, so each swing plays its swish once. */
     private static final Map<Integer, Long> HEARD = new HashMap<>();
-
-    public static void init() {
-        LevelRenderEvents.COLLECT_SUBMITS.register(StaffSwing::submitStrokes);
-    }
 
     /** Called every client tick: a quiet swish as each visible swing starts. */
     public static void tickTrails(Minecraft mc) {
@@ -152,6 +178,7 @@ public final class StaffSwing {
             Swing swing = current(stack, 0.0f);
             if (swing == null) {
                 HEARD.remove(player.getId());
+                REACH.remove(player.getId());
                 continue;
             }
             long started = stack.get(ModComponents.STAFF_DATA).swingTick();
@@ -164,68 +191,125 @@ public final class StaffSwing {
         }
     }
 
-    /** Where the swing's arc is now, relative to its centre (blocks): drives the tassels (client/TasselPhysics). */
-    public static Vec3 arcOffset(Player player, Swing swing) {
-        float[][] arc = ARC[swing.pattern()];
-        float mirror = player.getMainArm() == HumanoidArm.RIGHT ? 1.0f : -1.0f;
-        float s = swing.sweep();
-        float yaw = player.getYRot() + mirror * lerp(arc[0][0], arc[1][0], s);
-        float pitch = player.getXRot() - lerp(arc[0][1], arc[1][1], s);
-        return Vec3.directionFromRotation(pitch, yaw).scale(ARC_RADIUS);
+    /**
+     * Where the swing has the crystal now, relative to the shoulder, in blocks: drives the tassels
+     * (client/TasselPhysics). Taken from the last time the staff was drawn; zero if it isn't.
+     */
+    public static Vec3 arcOffset(Player player) {
+        return REACH.getOrDefault(player.getId(), Vec3.ZERO).scale(TASSEL_REACH);
     }
 
-    /** Every frame: one stroke per player mid-swing (only players within render distance are in the list). */
-    private static void submitStrokes(LevelSubmitContext ctx) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
+    /** Third person: this arm is about to hold a staff out. {@code pose} is the body's, before the arm. */
+    public static <S extends EntityRenderState> void holdInArm(PoseStack pose, S state, ItemStack stack,
+                                                               HumanoidArm side, EntityModel<S> model) {
+        held = null;
+        Swing swing = current(stack);
+        if (swing == null || !(state instanceof HumanoidRenderState body) || side != body.mainArm
+                || !(model instanceof HumanoidModel<?> humanoid) || !(model instanceof ArmedModel<?>)) {
             return;
         }
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        Vec3 cam = mc.gameRenderer.mainCamera().position();
-        for (Player player : mc.level.players()) {
-            Swing swing = current(player.getMainHandItem(), partial);
-            if (swing == null || swing.t() < IN) {
-                continue;
-            }
-            float head = swing.sweep();
-            // Once the sweep is done the tail catches up with the head, so the stroke draws itself away.
-            float out = swing.t() > OUT ? (swing.t() - OUT) / (1.0f - OUT) : 0.0f;
-            float tail = Math.max(0.0f, head - TAIL * (1.0f - out));
-            if (head - tail < 0.01f) {
-                continue;
-            }
-            float[][] arc = ARC[swing.pattern()];
-            float mirror = player.getMainArm() == HumanoidArm.RIGHT ? 1.0f : -1.0f;
-            Vec3 centre = player.getEyePosition(partial).add(0.0, -0.25, 0.0).subtract(cam);
-            float yaw0 = player.getViewYRot(partial);
-            float pitch0 = player.getViewXRot(partial);
-            float alpha = ALPHA * (1.0f - out * out);
+        @SuppressWarnings("unchecked")
+        ArmedModel<S> armed = (ArmedModel<S>) model;
+        Matrix4f body0 = new Matrix4f(pose.last().pose());
+        ModelPart arm = humanoid.getArm(side);
+        PoseStack posed = new PoseStack();
+        posed.last().pose().set(body0);
+        armed.translateToHand(state, side, posed);
+        float back = 1.0f - swing.weight();
+        Path path = (s, w) -> {
+            float x = arm.xRot, y = arm.yRot, z = arm.zRot;
+            // The arm is part swing, part its normal pose. For a weaker or stronger mix: the pure swing pose, and then
+            // as much of what sets the arm apart from it now as that mix has.
+            poseArm(arm, side, swing.pattern(), s, 1.0f);
+            float mix = back > 0.0f ? (1.0f - w) / back : 0.0f;
+            arm.xRot += (x - arm.xRot) * mix;
+            arm.yRot += (y - arm.yRot) * mix;
+            arm.zRot += (z - arm.zRot) * mix;
+            PoseStack at = new PoseStack();
+            at.last().pose().set(body0);
+            armed.translateToHand(state, side, at);
+            arm.xRot = x;
+            arm.yRot = y;
+            arm.zRot = z;
+            return at.last().pose();
+        };
+        int id = state instanceof AvatarRenderState player ? player.id : -1;
+        held = new Held(id, swing, posed.last().pose(), path, false);
+    }
 
-            Vec3[] inner = new Vec3[SEGMENTS + 1];
-            Vec3[] outer = new Vec3[SEGMENTS + 1];
-            for (int i = 0; i <= SEGMENTS; i++) {
-                float u = (float) i / SEGMENTS;                     // 0 at the tail end, 1 at the head
-                float s = tail + (head - tail) * u;
-                float yaw = yaw0 + mirror * lerp(arc[0][0], arc[1][0], s);
-                float pitch = pitch0 - lerp(arc[0][1], arc[1][1], s);
-                Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
-                double half = 0.5 * WIDTH * Math.pow(Math.sin(Math.PI * u), 0.85);
-                inner[i] = centre.add(dir.scale(ARC_RADIUS - half));
-                outer[i] = centre.add(dir.scale(ARC_RADIUS + half));
-            }
-            int a = Math.round(alpha * 255.0f);
-            ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.entityTranslucentEmissive(STROKE),
-                    (pose, vc) -> {
-                        for (int i = 0; i < SEGMENTS; i++) {
-                            float u0 = (float) i / SEGMENTS;
-                            float u1 = (float) (i + 1) / SEGMENTS;
-                            // Brighter towards the head.
-                            int c0 = (Math.round(a * (0.35f + 0.65f * u0)) << 24) | 0xFFFFFF;
-                            int c1 = (Math.round(a * (0.35f + 0.65f * u1)) << 24) | 0xFFFFFF;
-                            quad(pose, vc, inner[i], outer[i], outer[i + 1], inner[i + 1], u0, u1, c0, c1);
-                        }
-                    });
+    /** The held staff has been drawn, or won't be. */
+    public static void letGo() {
+        held = null;
+    }
+
+    /**
+     * Called as a staff is drawn, with the matrix it is drawn with: if it is the one that swings, draws the stroke
+     * behind its crystal, into the same pass (so in first person with the hand's own projection).
+     *
+     * @param crystal the crystal's centre in the item model's space
+     */
+    public static void submitStroke(Matrix4f drawn, Vector3f crystal, SubmitNodeCollector collector) {
+        Held h = held;
+        held = null;
+        if (h == null) {
+            return;
         }
+        // The crystal as the hand carries it: what comes after the hand (hold transform, model) stays the same.
+        Vector3f inHand = new Matrix4f(h.now()).invert().transformPosition(drawn.transformPosition(crystal, new Vector3f()));
+        Vector3f shoulder = h.firstPerson() ? new Vector3f() : h.now().transformPosition(new Vector3f());
+        Vector3f reach = h.now().transformPosition(inHand, new Vector3f()).sub(shoulder).normalize();
+        if (h.firstPerson()) {
+            reach.rotate(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
+        }
+        REACH.put(h.holder(), new Vec3(reach.x, reach.y, reach.z));
+
+        Swing swing = h.swing();
+        float head = swing.sweep();
+        // Once the sweep is done the tail catches up with the head, so the stroke draws itself away. The head stays on
+        // the crystal, which is then on its way back to the normal pose.
+        float out = swing.t() > OUT ? (swing.t() - OUT) / (1.0f - OUT) : 0.0f;
+        float tail = Math.max(0.0f, head - TAIL * (1.0f - out));
+        if (swing.t() < IN || head - tail + out < 0.01f) {
+            return;
+        }
+        Vector3f[] way = new Vector3f[SEGMENTS + 1]; // the tail end first, the head last
+        float[] along = new float[SEGMENTS + 1];
+        int sweeping = out > 0.0f ? SEGMENTS - RETURN_SEGMENTS : SEGMENTS;
+        for (int i = 0; i <= SEGMENTS; i++) {
+            float s = Math.min(1.0f, tail + (head - tail) * i / sweeping);
+            float w = i <= sweeping ? 1.0f : 1.0f - out * (i - sweeping) / RETURN_SEGMENTS;
+            way[i] = h.path().at(s, w).transformPosition(inHand, new Vector3f());
+            along[i] = i == 0 ? 0.0f : along[i - 1] + way[i].distance(way[i - 1]);
+        }
+        if (along[SEGMENTS] < 1.0e-4f) {
+            return;
+        }
+        Vec3[] inner = new Vec3[SEGMENTS + 1];
+        Vec3[] outer = new Vec3[SEGMENTS + 1];
+        Vector3f across = new Vector3f();
+        for (int i = 0; i <= SEGMENTS; i++) {
+            float u = along[i] /= along[SEGMENTS]; // the last one comes last, so it is still the whole length here
+            // Flat to the camera, which is at the origin; never flipping over where the crystal turns back.
+            Vector3f side = new Vector3f(way[Math.min(i + 1, SEGMENTS)]).sub(way[Math.max(i - 1, 0)]).cross(way[i]);
+            if (side.lengthSquared() > 1.0e-12f) {
+                across = side.normalize(side.dot(across) < 0.0f ? -1.0f : 1.0f);
+            }
+            float half = 0.5f * WIDTH * way[i].distance(shoulder) * (float) Math.pow(Math.sin(Math.PI * u), 0.85);
+            inner[i] = new Vec3(way[i].x - across.x * half, way[i].y - across.y * half, way[i].z - across.z * half);
+            outer[i] = new Vec3(way[i].x + across.x * half, way[i].y + across.y * half, way[i].z + across.z * half);
+        }
+        int a = Math.round(ALPHA * (1.0f - out * out) * 255.0f);
+        // "eyes" is Minecraft's unlit light: white from every side.
+        collector.submitCustomGeometry(new PoseStack(), RenderTypes.eyes(STROKE), (pose, vc) -> {
+            for (int i = 0; i < SEGMENTS; i++) {
+                float u0 = along[i];
+                float u1 = along[i + 1];
+                // Brighter towards the head.
+                int c0 = (Math.round(a * (0.35f + 0.65f * u0)) << 24) | 0xFFFFFF;
+                int c1 = (Math.round(a * (0.35f + 0.65f * u1)) << 24) | 0xFFFFFF;
+                quad(pose, vc, inner[i], outer[i], outer[i + 1], inner[i + 1], u0, u1, c0, c1);
+            }
+        });
     }
 
     /** One stroke segment, wound to face the camera (at the origin) whatever the render type's culling. */
@@ -270,10 +354,24 @@ public final class StaffSwing {
     };
 
     /** Moves the first-person staff through the swing. */
-    public static void transformHand(PoseStack pose, HumanoidArm side, Swing swing) {
-        float[][] p = HAND[swing.pattern()];
-        float s = swing.sweep();
-        float w = swing.weight();
+    public static void transformHand(PoseStack pose, HumanoidArm side, Player player) {
+        held = null;
+        Swing swing = current(player.getMainHandItem());
+        if (swing == null) {
+            return;
+        }
+        Matrix4f rest = new Matrix4f(pose.last().pose());
+        transformHand(pose, side, swing.pattern(), swing.sweep(), swing.weight());
+        held = new Held(player.getId(), swing, new Matrix4f(pose.last().pose()), (s, w) -> {
+            PoseStack at = new PoseStack();
+            at.last().pose().set(rest);
+            transformHand(at, side, swing.pattern(), s, w);
+            return at.last().pose();
+        }, true);
+    }
+
+    private static void transformHand(PoseStack pose, HumanoidArm side, int pattern, float s, float w) {
+        float[][] p = HAND[pattern];
         float mirror = side == HumanoidArm.RIGHT ? 1.0f : -1.0f;
         pose.translate(mirror * lerp(p[0][0], p[1][0], s) * w, lerp(p[0][1], p[1][1], s) * w,
                 lerp(p[0][2], p[1][2], s) * w);

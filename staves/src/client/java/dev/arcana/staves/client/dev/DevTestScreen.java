@@ -80,10 +80,18 @@ public final class DevTestScreen extends Screen {
                         "damage_plus"),
                 row("Three sparks",
                         "three single sparks at the cast delay, then a recharge pause (plain baseline).",
-                        "spark_bolt", "spark_bolt", "spark_bolt"));
+                        "spark_bolt", "spark_bolt", "spark_bolt"),
+                row("Limited uses",
+                        "a bomb and a spark in turn, four times; then the bomb is dark in the row and only sparks come.",
+                        "bomb", "spark_bolt"),
+                cmd("Shuffle on", "The held staff casts in a new random order every pass. The next spell isn't marked.",
+                        true, "staff stat shuffle 1"),
+                cmd("Shuffle off", "Back to left to right.", true, "staff stat shuffle 0"),
+                cmd("Always cast a spark", "Every shot also fires a free spark (up to 4 such spells).", true,
+                        "staff always spark_bolt"));
         List<Action> tools = List.of(
                 cmd("Staff info", "Tier stats, mana, each slot and which one is next (in chat).", true, "staff info"),
-                cmd("Refill mana", "Fills the held staff's mana.", true, "staff refill"),
+                cmd("Refill staff", "Fills the held staff's mana and gives limited spells all their uses back.", true, "staff refill"),
                 cmd("Back to slot 1", "Sends the staff back to its first slot and clears any wait.", true, "staff reset"),
                 cmd("Clear all slots", "Empties every slot of the held staff.", true, "staff clear"),
                 cmd("Creative mode", "Switches you to Creative.", false, "gamemode creative"),

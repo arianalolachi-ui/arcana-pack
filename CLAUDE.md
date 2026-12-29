@@ -26,6 +26,7 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 | `staves/src/gametest/` | In-world tests of the terrain rules and the kick (`rules/`), run by `runLoadCheck`; not in the jar |
 | `bestiary/` | Mod 2: enemies and player health. `engine/` is pure Java (enemy and health rules); `health/` puts player health in the game; `vanilla/` keeps every Minecraft mob out of the world; `src/gametest/` tests both in a real world; `src/client/` is the health bar |
 | `perks/` | Mod 3: perks, a test altar and rerolls (needs `staves`). `engine/` is pure Java; the full list and build plan are in `docs/PERKS.md` |
+| `world/` | Mod 4: the descent, a seeded dimension of cave layers with rest rooms and shops (needs `staves`, `perks`, `bestiary`). `engine/` is pure Java (layout, stock, tables); `gen/` makes chunks from it, `run/` is the current run, `rest/` what can be taken |
 | `gamecheck/` | Plays scripted scenarios in a real client and saves screenshots, nobody at the keyboard. Steps and how to write one: `gamecheck/README.md` |
 | `tools/` | Python asset generators (models, textures, item definitions, skins from drawings) |
 | `drawings/` | Front/side drawings that become staff skins |
@@ -42,15 +43,18 @@ javac -d <tmp> staves/src/main/java/dev/arcana/staves/engine/*.java staves/src/t
 java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 
 ./gradlew :staves:engineSelfTest     # same, through Gradle
+./gradlew :staves:rulesSelfTest      # levitation rules (staves/rules/Flight)
 ./gradlew :staves:build              # builds the mod jar (JDK 25)
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
 ./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
 ./gradlew :perks:perkSelfTest        # perk rules self-test; :perks:runLoadCheck tests altars and effects in a world
 ./gradlew :materials:simSelfTest     # material simulation self-test
 ./gradlew :materials:runLoadCheck    # same as the staves one, plus in-world checks; -Parcana.measure runs all box sizes
+./gradlew :world:worldSelfTest       # run layout, shop and spawn rules; :world:runLoadCheck plays a run in a headless world
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 ./gradlew :gamecheck:runClientCheck -Pscenario=pack   # plays gamecheck/scenarios/pack.txt in a real client, saves screenshots
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)
+python tools/generate_world_assets.py   # the descent's block textures, models and names; run again when there are new spells
 python tools/generate_sounds.py      # regenerate the synthesized spell sounds (needs numpy, soundfile)
 blender -b --factory-startup -P tools/blender/build_staves.py   # rebuild staff meshes (OBJ + texture + .blend)
 ```

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "arcana_world:block/turf_top",
+    "side": "arcana_world:block/turf_side",
+    "bottom": "arcana_world:block/soil"
+  }
+}

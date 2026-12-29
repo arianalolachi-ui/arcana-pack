@@ -1,0 +1,118 @@
+package dev.arcana.bestiary.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.registry.BestiaryEntities;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.monster.spider.SpiderModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Draws the enemies: a model, its texture, and a second texture of the parts that glow in the dark (eyes, embers), so
+ * you can tell what is out there before it is close.
+ */
+public final class EnemyRenderers {
+
+    private EnemyRenderers() {
+    }
+
+    public static void init() {
+        for (EnemyType kind : EnemyType.values()) {
+            ModelLayerRegistry.registerModelLayer(EnemyModel.layer(kind), () -> kind == EnemyType.SKITTERLING
+                    ? SpiderModel.createSpiderBodyLayer() : EnemyModel.create(kind));
+            EntityRenderers.<ArcanaEnemy>register(BuiltInClientRegistries.ENTITY_RENDERER, BestiaryEntities.of(kind),
+                    context -> kind == EnemyType.SKITTERLING
+                            ? new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))))
+                            : new Renderer<>(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind)))));
+        }
+    }
+
+    /** How big each is next to the model's own size (a player's, or a big spider's). */
+    private static float size(EnemyType kind) {
+        return switch (kind) {
+            case SHAMBLER, SCATTERGUNNER -> 0.95f;
+            case SKITTERLING -> 0.42f;
+            case SAPPER -> 0.8f;
+            case CINDER_ADEPT -> 1.12f;
+        };
+    }
+
+    private static final class Renderer<M extends EntityModel<? super EnemyRenderState>>
+            extends MobRenderer<ArcanaEnemy, EnemyRenderState, M> {
+        private final EnemyType kind;
+        private final Identifier texture;
+
+        private Renderer(EntityRendererProvider.Context context, EnemyType kind, M model) {
+            super(context, model, kind == EnemyType.SKITTERLING ? 0.35f : 0.45f * size(kind));
+            this.kind = kind;
+            this.texture = texture(kind, "");
+            addLayer(new Glow<>(this, RenderTypes.eyes(texture(kind, "_glow"))));
+        }
+
+        @Override
+        public EnemyRenderState createRenderState() {
+            return new EnemyRenderState();
+        }
+
+        @Override
+        public void extractRenderState(ArcanaEnemy enemy, EnemyRenderState state, float partialTicks) {
+            super.extractRenderState(enemy, state, partialTicks);
+            state.kind = kind;
+            state.roused = enemy.isAggressive();
+            state.attack = enemy.attack();
+            state.attackAge = enemy.attackAge(partialTicks);
+        }
+
+        @Override
+        protected void scale(EnemyRenderState state, PoseStack pose) {
+            float size = size(kind);
+            pose.scale(size, size, size);
+        }
+
+        @Override
+        protected float getFlipDegrees() {
+            return kind == EnemyType.SKITTERLING ? 180.0f : 90.0f;
+        }
+
+        @Override
+        public Identifier getTextureLocation(EnemyRenderState state) {
+            return texture;
+        }
+    }
+
+    private static Identifier texture(EnemyType kind, String part) {
+        return ArcanaBestiary.id("textures/entity/" + kind.id() + part + ".png");
+    }
+
+    private static final class Glow<M extends EntityModel<? super EnemyRenderState>>
+            extends RenderLayer<EnemyRenderState, M> {
+        private final RenderType type;
+
+        private Glow(RenderLayerParent<EnemyRenderState, M> parent, RenderType type) {
+            super(parent);
+            this.type = type;
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector nodes, int light,
+                           EnemyRenderState state, float yRot, float xRot) {
+            if (state.deathTime <= 0.0f) {
+                nodes.order(1).submitModel(getParentModel(), state, pose, type, light,
+                        OverlayTexture.NO_OVERLAY, state.outlineColor);
+            }
+        }
+    }
+}

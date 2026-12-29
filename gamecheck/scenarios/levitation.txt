@@ -1,0 +1,84 @@
+# Levitation: hold jump to fly. The heights in the chat are for reading, the flat world's ground is y = -60.
+cmd gamemode survival
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:apprentice_staff
+cmd staff set 1 spark_bolt
+wait 25
+look 0 10
+cmd tellraw @s ["height on the ground ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 5
+shot 01_on_the_ground
+# A short press: a jump, a little higher than Minecraft's
+key jump 2
+wait 2
+cmd tellraw @s ["height in a 2-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 2-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 2-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 2-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 2-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 40
+key jump 4
+wait 2
+cmd tellraw @s ["height in a 4-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 4-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 4-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 4-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 2
+cmd tellraw @s ["height in a 4-tick press ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 40
+# Up: one second, then until it runs dry
+hold jump
+wait 20
+cmd tellraw @s ["height after 1 s ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 3
+shot 02_after_one_second
+view third
+look 0 30
+wait 3
+shot 03_from_outside
+view first
+wait 40
+cmd tellraw @s ["height when empty ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 3
+shot 04_empty
+release jump
+wait 60
+shot 05_landed
+cmd tellraw @s ["health after landing ",{"nbt":"Health","entity":"@s"}]
+# Forward in flight
+hold forward
+hold jump
+wait 25
+cmd tellraw @s ["z in flight, then 10 ticks later ",{"nbt":"Pos[2]","entity":"@s"}]
+wait 10
+cmd tellraw @s ["z ",{"nbt":"Pos[2]","entity":"@s"}]
+wait 3
+shot 06_forward
+release jump
+release forward
+wait 60
+# Twice as long, as a perk would do it
+cmd attribute @s arcana_staves:levitation_time base set 6
+wait 20
+hold jump
+wait 110
+cmd tellraw @s ["height after 5.5 s, twice as long ",{"nbt":"Pos[1]","entity":"@s"}]
+wait 3
+shot 07_twice_as_long
+release jump
+wait 120
+cmd tellraw @s ["health after landing ",{"nbt":"Health","entity":"@s"}]
+# Creative keeps Minecraft's flight
+cmd gamemode creative
+wait 5
+hold jump
+wait 20
+shot 08_creative_no_bar
+release jump

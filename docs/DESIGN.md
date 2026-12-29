@@ -48,18 +48,54 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 6. Mana lives on the staff, regenerates over time, and is stored lazily as `(mana, mana_tick)` in the item
    component. It is recomputed from the game clock when needed. The position in the row, the collected recharge and
    the next allowed fire time are stored in the same component, one small write per shot.
-7. Non-shuffle only. A shuffle staff is a later variant of the same engine.
+7. **Shuffle** staves draw the row in a random order, a new one after every recharge. Within a pass the order stays. A
+   wrap (rule 10) brings the used spells back shuffled as well. Only the seed of the order is saved, so the server and
+   the client's aim preview work it out alike. The screen and HUD don't mark the next spell of a shuffle staff.
 8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
    first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
    spells) before saving.
-9. The engine can draw more than one spell per shot (`drawCount`). Every tier uses 1 for now; a tier stat or a perk
-   could raise it later.
+9. A shot draws as many spells as the staff's **spells per cast** says. Every tier has 1; a staff with stats of its own
+   (below) can have more. If the row runs out during the shot's own draw, it fires what it got and recharges.
 10. **Wrap-around.** When a modifier, multicast or trigger needs another spell and the row has run out, it draws from
     the start of the row instead: the spells used earlier in this pass (and any skipped for mana), in slot order,
     each paying its mana again. Spells already in the current shot are not available, so a spell never draws itself
     (a lone modifier fires nothing). A wrap ends the pass: the staff recharges after that shot even if it left spells
     undrawn. Two fine points match Noita: the shot's own draw never wraps (only draws that spells ask for do), and
     after a spell is skipped for mana, the search for a replacement stops at the end of the row instead of wrapping.
+
+11. **Always cast.** A staff can have up to 4 spells that are part of it (`arcana_staves:always_cast` on the item). Every
+    shot plays them first: a modifier among them changes the whole shot, a projectile flies along with it, and their
+    cast delay and recharge changes count. They take no slot, cost no mana (Add Mana does give its mana) and never run
+    out. While they play, a draw of a single spell draws nothing: an always-cast modifier powers up the shot's own spell
+    instead of taking one more, an always-cast trigger has no payload, and only a multicast draws from the row. A staff
+    with nothing else on it fires them and recharges after every shot. They can't be moved or removed in the staff screen.
+
+12. **Limited uses.** A spell can have a number of uses (`SpellDef.uses(n)`; the Bomb has 4). It loses one each time it
+    is cast, payloads included, if the shot played any projectile; utility spells lose one in any case. Skipped for mana
+    costs none. The projectile an Add Trigger fires loses one too. A spell without uses left stays in its slot, dark,
+    and counts as an empty slot until it is refilled. The count is saved per slot on the staff (`StaffData.usesLeft`), goes
+    along when the spell is moved, and is shown in the screen and the HUD. `StaffStack.refreshSpells` gives all uses
+    back, for the spell refresher of a rest room later; `/staff refill` does it now. A perk can make them unlimited
+    (`ShotRules.unlimitedUses`), except spells marked `alwaysLimited()`.
+
+### Stats of one staff
+
+As in Noita, the numbers belong to the staff, not to its kind: `StaffStats` in the engine, saved on the item as the
+component `arcana_staves:staff_stats`. A staff without it uses its tier's, so older staves keep working. Always read
+them with `StaffStack.stats(stack)` and change them with `StaffStack.setStats(stack, stats)`, which also takes out the
+spells that no longer fit and returns them.
+
+| Stat | Meaning |
+|---|---|
+| Slots | 1 to 26. Noita clamps found wands to 2 to 26 |
+| Mana, charge | as before |
+| Cast delay, recharge | may be below zero, as Noita's cast delay may: it makes up for slow spells. The wait itself never is |
+| Spread | may be below zero: it cancels spread that spells add |
+| Spells per cast | rule 9 |
+| Shuffle | rule 7 |
+| Speed | multiplies the speed of what the shot fires, payloads excepted. Noita rolls it per wand and shows it nowhere; so do we |
+
+`/staff stat <stat> <value>` changes one number of the staff in your hand, `/staff stat default` goes back to the tier's.
 
 ### Tiers (placeholders, not Noita values)
 
@@ -91,6 +127,9 @@ Recipes are decided later; higher tiers need rarer materials.
 | double_spell | multicast | 2 | +2 delay, draws 2 |
 | triple_spell | multicast | 5 | +4 delay, draws 3 |
 
+The later spells are in `engine/Spells.java` only, each with its numbers and a line of text; section 10 says where they
+come from and what is still missing.
+
 Later kinds already in the engine's enum: area effects, utility, summoning.
 
 ## 3a. Engine and Minecraft glue
@@ -110,7 +149,7 @@ Later kinds already in the engine's enum: area effects, utility, summoning.
 
 ## 3b. Enemy and health rules (player health is in the game, enemies are not yet)
 
-`bestiary/` has its own pure-Java `engine/` with a self-test (160 checks, `./gradlew :bestiary:engineSelfTest`). The
+`bestiary/` has its own pure-Java `engine/` with a self-test (198 checks, `./gradlew :bestiary:engineSelfTest`). The
 shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 
 - **One health scale** (`Health`, `Resistances`): a player has 100, and staff damage is already on the same scale (a
@@ -128,6 +167,8 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   - Every hit of our own lands, on players and on enemies, so all bolts of a burst count. Minecraft's own damage keeps
     the game's half second of protection: fire, lava and cactus hurt every tick and rely on it.
   - No hunger either (section 9): the food level stays full, so players can always sprint.
+  - Burning goes on for 2 s after leaving the flames, not Minecraft's 8 s, which would take 40 points
+    (`PlayerRules.BURNING_TIME`). Noita's burning is about as short.
   - The bar (`client/HealthHud`) is in the top right corner like Noita's, above the staff's mana, with the number next
     to it. A hit's loss stays pale for a moment, and the frame blinks red at 33 or less. Hearts and food are hidden.
   - **Off switch for tests:** `/gamerule arcana_bestiary:player_health false` gives Minecraft's health, hunger and
@@ -141,11 +182,49 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   and in range, a blow before a lunge or shot. Stepping back during the wind-up dodges a blow; a shot goes off anyway.
   Shooters keep walking closer between shots. It looks around only every 10 ticks, so each enemy costs at most two
   line-of-sight checks a second.
+- **Enemy shots** (`combat/`, rules in `EnemyShot`), built like a staff's bolts: simulated on the server, not entities,
+  at most 200 in the air, one block ray and one entity search each per tick. One small packet per player per tick
+  lists the shots within 64 blocks, and the client draws them moving smoothly (`client/ShotParticles`).
+  - A bomb is lobbed, bounces, rolls and goes off after 1.2 s; until then it touches nobody. Pellets fly straight and
+    glance off a surface once if they come in at 25 degrees or less. A fireball is lobbed and bursts on anything, water
+    included, or when its time is up. All three follow the settings in Noita's shot files.
+  - They pass members of the shooter's own **herd** (`Herd`) and hit everyone else; explosions hurt everyone, except
+    that a fireball's spares whoever threw it. Noita's shots work the same way (`friendly_fire`,
+    `explosion_dont_damage_shooter` in `component_documentation.txt`).
+  - Explosions use Minecraft's own (blocks, push, picture) with our damage and our list of what breaks: a bomb digs up
+    to deepslate, a fireball only earth, sand and the like. `/gamerule mob_griefing false` keeps blocks whole.
+  - The four damage types (`arcana_bestiary:enemy_blow`, `enemy_shot`, `enemy_fire`, `enemy_blast`) are the same on
+    every difficulty and go through armour. `EnemyDamage.FromShot` tells other mods which shot it was.
 - **Our guesses, because Noita decides them in its compiled engine:** how long an enemy runs away (2 to 4 s) and
   remembers a target it can't see (5 s); that fleeing cancels an attack being wound up; that stepping back dodges
   a blow; that the alert pause comes before the chase; and walking speeds. Noita's settings suggest all five move at less than half the player's speed;
   ours are somewhat faster, since a player in 3D gets away more easily.
-- **Not in yet:** fights between enemy groups, eating corpses, and how blast damage falls off with distance.
+- **Also a guess:** blast damage falls off evenly from the centre to nothing at the edge, measured to the nearest point
+  of the body.
+- **Not in yet:** eating corpses.
+
+## 3c. Levitation (in the game)
+
+Hold jump to fly, as in Noita (section 9). The rules are plain Java in `staves/`, `rules/Flight`, with a self-test (33
+checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the game.
+
+- **Charge:** 3 seconds of rising. On the ground it fills in half a second; in the air it waits 0.65 s and then gives
+  back 0.4 s each second, only while jump is let go. Every press costs at least 0.15 s, so tapping doesn't stretch it.
+- **Speed:** 10 blocks a second up, reached in about a third of a second, also out of a long fall. In flight you steer
+  as fast as you sprint. A full charge takes you about 31 blocks up. Minecraft's own jump stays, because it is as high as
+  Noita's; a normal press is longer than a tick, so it already flies a little and goes 2 to 3 blocks up.
+- **Where not:** in water and lava, on ladders, riding, gliding, and in Creative and Spectator, which keep their own
+  flight.
+- **Bar:** orange, under the health bar (`client/FlightHud`), red below a quarter. Sparks fall from the feet, and other
+  players see them too.
+- **Co-op:** a player's own client moves them, as always in Minecraft. The server keeps its own count from the jump key,
+  corrects the client's, and stops the game from kicking people for floating only while that count says they fly.
+- **For perks:** two player attributes, `arcana_staves:levitation_time` (seconds) and `arcana_staves:levitation_speed`
+  (blocks a second), changed with attribute modifiers like walking speed; `Levitation.refill` gives charge back and
+  `Levitation.isRising` tells who is flying. `/attribute @s arcana_staves:levitation_time base set 0` turns it off.
+- **Our guesses, because Noita decides them in its compiled engine:** how fast the speed builds up, that nothing comes
+  back while the key is held, and what exactly a tap costs.
+- **Not in yet:** a sound while flying. Noita has a soft loop.
 
 ## 4. Staff models and skins
 
@@ -176,7 +255,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 | `core` (later) | shared helpers, config, networking | split out when a second mod needs it |
 | `staves` | staff and spell engine, 3D models, skins | Phase 1 done (uncompiled glue) |
 | `materials` | liquids, gases, fire, destructible terrain | falling-sand style, see 7 |
-| `world` | "Descent": the seeded, Noita-like dimension | biome stack, structures, secrets |
+| `world` | "Descent": the seeded, Noita-like dimension | first two layers, rest rooms and shops built, see 7 |
 | `bestiary` | enemies and bosses | start with reskinned vanilla mobs, then custom |
 | `perks` | perks, shops, altars, progression per run | |
 
@@ -257,6 +336,33 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
 don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
 
+### The descent as built (2026-12-28, `world/`)
+
+- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, the
+  diggings, a rest room, the coal pits, a second rest room (nothing below it yet). Order and sizes never change; the
+  caves, what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, a layer is 80 high, so it
+  reads from the side. The rim can't be broken. All rooms of a layer hang together, so nobody has to dig.
+- **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
+  bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
+  the world's own seed.
+- **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
+- **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
+  each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
+  the way out falls shut and what was left is gone.
+- **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
+  test, anywhere.
+- **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
+  seed, same shop. Free until gold exists (`rest/Purse`).
+- **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
+  fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
+- **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
+  are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
+  dimension needs more height for them), and enemies dropping staffs.
+- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
+  you had as far as Minecraft's rules keep it. In Noita the run is over.
+
 ## 8. Shaders
 
 - **Iris** loads OptiFine-style shader packs and has builds for 26.1, 26.2 and 26.3, on the **OpenGL** backend.
@@ -302,10 +408,23 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   has cards in it, and those cards are gathered back up. After a card is skipped for mana, the loop that looks for a
   replacement only runs while the deck has cards, so it never triggers a refill itself. Engine: section 3 rule 10,
   self-test cases j and z1 to z9.
+- **Shuffle** (2026-12-28, `order_deck` in `data/scripts/gun/gun.lua`; confirmed from the scripts). The deck is shuffled
+  before a wand's first shot, at every recharge, and whenever a draw refills it in the middle of a shot; every order is
+  equally likely. A wand that doesn't shuffle is put back in slot order at the same moments. Engine: `Loadout.order`.
+- **Always cast** (2026-12-28, `_play_permanent_card`, `draw_actions` and `move_hand_to_discarded` in `gun.lua`,
+  `AddGunActionPermanent` in `procedural/gun_action_utils.lua`; confirmed from the scripts). As in section 3 rule 11,
+  which copies it; the special rule about single draws is in the script in so many words. Wands from the generator have
+  one at most, the perk adds up to four. *Inferred, because the compiled engine makes the call:* that they play before
+  the wand's own draw, and that a wand with nothing else recharges after each shot.
+- **Limited uses** (2026-12-28, `draw_action`, `move_hand_to_discarded` in `gun.lua`; `max_uses` and `never_unlimited`
+  in `gun_actions.lua`; `UNLIMITED_SPELLS` in `perk_list.lua`; `scripts/items/spell_refresh.lua`; confirmed from the
+  scripts). As in section 3 rule 12. A used-up card leaves the deck for as long as the wand stays in hand; after picking
+  the wand up again it is in the deck but skipped. We always treat it as an empty slot, which differs in one case only: such
+  a card at the end of the row can't cost you a click that fires nothing. The refresher and the perk act on all wands you carry.
 - **Recharge is summed over the whole pass:** each spell can add or remove recharge time, and the total is applied when
   the deck runs out. The default extra per drawn spell is 0.
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
-  cast, shuffle flag, spread. Our tiers use the same set (minus shuffle and spells per cast).
+  cast, shuffle flag, spread. Our staves have the same set.
 
 **Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
 place. This is what the engine and item now do (section 3).
@@ -346,7 +465,42 @@ place. This is what the engine and item now do (section 3).
   runestones, dice, music machines and so on). It doesn't dig; a perk adds damage, force and ice cracking, and another
   turns the kick into telekinesis. Still needs an in-game look: how often you can kick, and whether a kicked creature
   always drops its wand. Ours: `rules/Kick`, section 11.
-- [ ] What exactly is guaranteed vs random per seed inside a biome (spawn tables, fixed scenes, biome variants).
+- [x] **What is guaranteed and what is random in a layer** (read 2026-12-28, version `9dbd52ce`;
+  `data/scripts/biomes/coalmine.lua`, `excavationsite.lua`, `data/scripts/director_helpers.lua`; confirmed from the
+  scripts). Room pieces have marked places, each with a job: small enemies, big enemies, items, lamps, props. Each place
+  rolls on a weighted table of its layer, seeded by its position, so a seed always gives the same result. The tables have
+  empty entries, more of them in the coal pits than in the mines. How often a place is used at all rises with the depth
+  inside the layer: small enemies are scarce at the top and soon everywhere, big ones start further down. They appear
+  when the camera comes near. Nothing is guaranteed, wands included: they lie on small altars, in the mines only at a
+  small part of the item places. The mines have a few hand-made weak wands, the coal pits generated ones one level up.
+  Ours: `engine/LayerPlan`, `engine/EnemyTable`, `run/Spawner`. Still open: fixed scenes and biome variants.
+- [x] **The way down and the rest room** (read 2026-12-28; `spawn_portal` in `data/scripts/biome_scripts.lua`,
+  `data/entities/buildings/teleport_liquid_powered.xml`, `data/scripts/biomes/temple_altar*.lua`, `temple_shared.lua`,
+  `data/entities/buildings/workshop*.xml` and their scripts; confirmed from the scripts). Near the bottom of a layer a
+  portal hangs over a pool of teleporting liquid and stops working when the liquid is gone. You enter the rest room on
+  the left. First comes a heart that heals fully and raises the maximum a little, and beside it a spell refresher, which
+  gives limited spells their uses back and nothing else; both are picked up by touch. Then the shop, the perk altar and
+  the reroll machine, and the exit on the right. Wands can be changed only inside the workshop area, unless you have the
+  perk for it; the surface has none. When you leave, the exit collapses and the workshop is gone. Damaging the
+  building angers the gods, who send a guardian. Needs an in-game look: how the collapse looks and how far it reaches.
+- [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
+  `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
+  spell. Which spells they are varies a little.
+- [x] **Levitation (read 2026-12-28; `CharacterDataComponent` and `CharacterPlatformingComponent` in
+  `data/entities/player_base.xml`, their notes in `tools_modding/component_documentation.txt`, the perks
+  `HOVER_BOOST`, `FASTER_LEVITATION` and `ANGRY_LEVITATION` in `data/scripts/perks/`; the movement itself is in the
+  compiled engine).** Reference values, not ours; 9 px is one of our blocks (first-biome enemies, below).
+  - The player flies for 3 seconds on a full charge. It refills 6 seconds' worth per second on the ground, so in half a
+    second, and only 0.4 per second in the air, after a wait of 38 frames (0.63 s). A short press uses up at least 8
+    frames' worth. The notes say both are there to stop people from flying by tapping.
+  - Top speed upward is 95 px a second, the same as the start of a jump, so holding the key simply carries the jump on.
+    That is about 10.5 blocks a second and 31 blocks on one charge. A plain jump comes out at about 13 px or 1.4 blocks;
+    Minecraft's is 1.25. Sideways it is 52 px a second in flight against 57 running.
+  - Strong Levitation doubles the time and Faster Levitation makes you rise 75% faster and fall faster. A kill with Rage-fueled
+    Levitation gives 1.2 seconds back. Three ghost-type perks together speed up the refill in the air by 15%.
+  - Sparks and smoke shoot down from the feet, with a looping sound, and the bar at the top right is orange.
+  - Still needs an in-game look: how fast the speed builds up out of a fall, whether the charge comes back while the
+    key is still held, and flying in water. Ours: section 3c.
 - [x] **First-biome enemies (2026-12-27, Noita version `9dbd52ce`; confirmed from the files unless marked).** Read from
   `data/scripts/biomes/coalmine.lua` (spawn tables), `data/entities/animals/*.xml`, the shared bases
   `base_enemy_basic.xml` and `base_humanoid.xml`, the shots in `data/entities/projectiles/`, and
@@ -394,7 +548,12 @@ place. This is what the engine and item now do (section 3).
   still needs a test in Noita: **`docs/PERKS.md`**. In short: one shuffled list per run, read from the front by altars
   and from the back by rerolls; three to choose from, the rest vanish; perks that change shots run once per projectile
   played, on values the whole shot shares.
-- [ ] Shop rules.
+- [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
+  `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
+  spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
+  half price. A spell costs part of its own listed price plus an extra that grows with the square of the depth, rounded.
+  A wand costs a base plus an amount that grows ever faster with depth, give or take a bit; its level follows the depth,
+  and half of the wands never shuffle. Goods can be stolen. Ours: `engine/Stock`, `engine/Prices`, own numbers.
 
 ## 10. Known gaps (Phase 1)
 
@@ -431,6 +590,30 @@ place. This is what the engine and item now do (section 3).
     still needs an in-game test.
   - *Hit trigger on a bouncing bolt:* whether each bounce releases the payload is decided in the engine; needs an
     in-game test. Ours releases it only where the bolt finally stops, and not at all if it times out first.
+- **Modifiers and multicasts: the list (2026-12-28, `gun_actions.lua` and `scripts/projectiles/`; numbers and names are
+  ours).** Noita has 160 modifiers and 14 multicasts; many of the rest of the row spells below are typed "other".
+  - *Batch 1, done:* eight at once, the whole rest of the row (30 uses), a wide scatter of four; six formations; wild
+    spread, shorter recharge, longer, shorter and almost no lifetime, gravity down and up, slowing down, light and fast,
+    knockback, recoil, more damage that can hit its caster, no damage, no bounce, no blast, a small dense blast.
+    Formations: Noita sets the angle after drawing, so the outer of two decides; how the engine spreads the shots over
+    the angle is inferred from the spells' names and icons. Its shapes lie in the 2D plane; ours lie level, to your left
+    and right (`cast/Aim`).
+  - *Batch 2, done:* paths (`Path`, `cast/BoltPath`): weaving, jittering, back and forth, wall-avoiding, hovering,
+    turning down or up, level, locked to eighths, circling, spiralling, blinking through walls, orbiting the caster;
+    homing kinds: away from foes, short but strong, aim once at launch, speeding up, back to the caster, along your aim;
+    trigger on expiry (`ADD_DEATH_TRIGGER`: wherever the projectile ends). Two of Noita's entity files are swapped: its
+    orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
+    level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
+    "Rotate towards foes" is what our plain Homing already does.
+  - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
+    copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
+    projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
+    damage.
+  - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
+    copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
+  - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
+    freeze, charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
+  - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
   - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
@@ -466,4 +649,42 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
 | Killing the Ender Dragon to leave the End | There is no dragon, so the fight counts as won when you arrive: the way home is open and there is no boss bar. The End itself has no place in Noita either; that is for `world` | `bestiary`: `mixin/EnderDragonFightMixin` |
 | Hearts, hunger, healing by itself, fall damage | 100 health in a bar and none of the other three (section 3b). `/gamerule arcana_bestiary:player_health false` brings them back for tests | `bestiary`: `health/`, `client/HealthHud` |
+| Only jumping, and falling to your death | Hold jump to levitate (section 3c); no fall damage (section 3b) | `rules/Levitation`, `rules/Flight`, `client/FlightHud` |
+| Crafting, smelting, brewing, enchanting, repairing | Minecraft's recipes match nothing, and right-clicking a workbench, furnace, anvil, enchanting table, brewing stand or beacon does nothing, so the staff in your hand casts instead. Recipes and blocks of our own mods work | `rules/MinecraftFeatures`, block tag `arcana_staves:minecraft_only`, `mixin/MinecraftRecipesMixin`, `mixin/MinecraftBlocksMixin` |
+| Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
+| Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
+| Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
+
+The last four rows before that one have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
+
+### What Minecraft still has: "Is this in Noita?"
+
+Gone through on 2026-12-28, against the game files. **Nothing here has been changed.** The first table needs a decision
+from you or belongs to a mod that isn't built yet; the second is in Noita as well and stays.
+
+| Still in survival | Is this in Noita? | Suggestion |
+|---|---|---|
+| Recipes for staff tiers (planned: section 3, section 6, `PHASE1_PLAN`) | No. Wands are found, bought or carried by enemies, never made | Drop the plan. Until staffs can be found, they come from `/give` and the test menu |
+| Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
+| Placing blocks | No. Only some spells put material into the world | Take it out in survival once `world` exists; until then it is handy for testing |
+| Mining with tools, and tools, swords, bows, shields and armour from chests | No. Wands are the only weapons and tools, and there is no armour | Take them out, so that only staffs dig and fight. Chests then need loot of ours |
+| 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
+| The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
+| Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
+| Fishing, farming, bone meal, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
+| Gliding with elytra | No | Take it out with the other gear |
+| Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
+| Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
+| Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |
+| Statistics page | Yes, but about runs, kills, spells and perks | Later, as a page of our own |
+
+| Still in survival | Is this in Noita? |
+|---|---|
+| Rain, thunder, day and night | Yes: rain, fog, wind and lightning on the surface, and a day that passes |
+| Eating, without hunger | Yes: you can eat and drink materials, and eating too much hurts. Food still does what Minecraft says; its own rules come with `materials` |
+| Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
+| Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
+| TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
+| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
+| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |

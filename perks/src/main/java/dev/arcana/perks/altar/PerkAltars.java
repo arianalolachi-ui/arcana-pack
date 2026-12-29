@@ -7,9 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -21,7 +18,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /** What happens at an altar: laying out perks, taking one, rerolling the rest. The rules are {@link PerkRun}'s. */
 public final class PerkAltars {
@@ -76,7 +72,6 @@ public final class PerkAltars {
             player.sendOverlayMessage(Component.literal("You can't take another " + perk.name() + "."));
             return;
         }
-        announce(player, got);
         effect(level, pickup.position(), SoundEvents.BEACON_POWER_SELECT);
         // The perk has done its work before this roll, so Lucky Altars already counts for its own altar (as in Noita).
         boolean vanish = level.getRandom().nextDouble() < PerkManager.run(level.getServer()).vanishChance();
@@ -84,19 +79,6 @@ public final class PerkAltars {
         pickup.vanishFor(player);
         if (vanish) {
             row.stream().filter(p -> p != pickup).forEach(p -> p.vanishFor(player));
-        }
-    }
-
-    /** Tells a player what they got. */
-    public static void announce(ServerPlayer player, List<Perk> got) {
-        Perk perk = got.getFirst();
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 50, 15));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(perk.description())));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(perk.name())));
-        if (got.size() > 1) {
-            String extra = got.stream().skip(1).map(p -> p.name() + " (" + p.description() + ")")
-                    .collect(Collectors.joining(" and "));
-            player.sendSystemMessage(Component.literal(perk.name() + " gives you " + extra));
         }
     }
 

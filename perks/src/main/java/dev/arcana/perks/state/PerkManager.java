@@ -3,6 +3,7 @@ package dev.arcana.perks.state;
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkRun;
+import dev.arcana.perks.engine.Perks;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -23,6 +24,10 @@ public final class PerkManager {
     private static final AttachmentType<List<String>> TAKEN = AttachmentRegistry.create(ArcanaPerks.id("taken"),
             b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
 
+    /** World-wide perks somebody in the run has, whoever it is. */
+    private static final AttachmentType<List<String>> SHARED = AttachmentRegistry.create(ArcanaPerks.id("shared"),
+            b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
+
     private PerkManager() {
     }
 
@@ -35,7 +40,12 @@ public final class PerkManager {
             refresh(player);
         });
         // Perks survive death for now: what death means in a run is still an open question (docs/DESIGN.md).
-        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> refresh(after));
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
+            refresh(after);
+            if (!alive) {
+                after.setHealth(after.getMaxHealth()); // the game filled it up before the perks raised the maximum
+            }
+        });
     }
 
     /** The player's perk ids in the order they were taken, one entry per copy. Works on both sides. */
@@ -47,6 +57,11 @@ public final class PerkManager {
         return taken(player).contains(perk.id());
     }
 
+    /** Whether anyone in this player's run has a world-wide perk. Works on both sides. */
+    public static boolean inRun(Player player, Perk perk) {
+        return player.getAttachedOrElse(SHARED, List.of()).contains(perk.id());
+    }
+
     public static PerkRun run(MinecraftServer server) {
         return RunData.of(server).run();
     }
@@ -56,7 +71,25 @@ public final class PerkManager {
         MinecraftServer server = player.level().getServer();
         List<Perk> got = run(server).take(player.getUUID(), perk);
         changed(server);
+        got.forEach(p -> PerkEffects.onTaken(player, p));
         return got;
+    }
+
+    /** Raises a player's maximum health for good, by a share of what everyone starts with. */
+    static void gainHealth(ServerPlayer player, double share) {
+        MinecraftServer server = player.level().getServer();
+        run(server).gainHealth(player.getUUID(), share);
+        changed(server);
+    }
+
+    /** Uses up one of the player's Second Winds. False if there is none left. */
+    static boolean useSecondWind(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        boolean used = run(server).useSecondWind(player.getUUID());
+        if (used) {
+            changed(server);
+        }
+        return used;
     }
 
     public static int remove(ServerPlayer player, Perk perk) {
@@ -88,11 +121,20 @@ public final class PerkManager {
         server.getPlayerList().getPlayers().forEach(PerkManager::refresh);
     }
 
-    private static void refresh(ServerPlayer player) {
-        List<String> now = run(player.level().getServer()).perksOf(player.getUUID());
+    /** Brings what a player carries in line with the run. Changes nothing if it already is. */
+    static void refresh(ServerPlayer player) {
+        PerkRun run = run(player.level().getServer());
+        List<String> now = run.perksOf(player.getUUID());
         if (!now.equals(taken(player))) {
             player.setAttached(TAKEN, now);
         }
-        PerkEffects.applyAttributes(player, now);
+        List<String> shared = run.shared();
+        if (!shared.equals(player.getAttachedOrElse(SHARED, List.of()))) {
+            player.setAttached(SHARED, shared);
+        }
+        if (inRun(player, Perks.ORDERLY_STAVES)) {
+            StaffUpgrades.keepOrder(player);
+        }
+        PerkEffects.applyAttributes(player, now, run.healthGained(player.getUUID()));
     }
 }

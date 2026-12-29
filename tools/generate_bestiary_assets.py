@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""Generates the bestiary's textures: enemy shots, enemies, gold and its item definitions. All drawn here, by code.
+
+Run from anywhere:  python tools/generate_bestiary_assets.py        (needs Pillow)
+Writes into bestiary/src/main/resources/assets/arcana_bestiary/. The same input always gives the same pictures.
+"""
+import json
+import math
+import os
+import random
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.normpath(os.path.join(HERE, "..", "bestiary", "src", "main", "resources", "assets", "arcana_bestiary"))
+
+
+def save(img, *path):
+    out = os.path.join(ASSETS, "textures", *path) + ".png"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    img.save(out)
+
+
+def write_json(data, *path):
+    out = os.path.join(ASSETS, *path) + ".json"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+
+
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
+
+
+# ---------------------------------------------------------------------------------------------------------------- shots
+def bomb():
+    """A round iron bomb with a rope band and a lit fuse."""
+    img = Image.new("RGBA", (16, 16))
+    cx, cy, r = 7.0, 9.0, 5.6
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x + 0.5 - cx - 0.5, y + 0.5 - cy - 0.5)
+            if d > r:
+                continue
+            light = (-(x - cx) - (y - cy)) / (2 * r)
+            c = mix((38, 36, 46), (104, 102, 122), light + 0.35)
+            if abs((x - cx) - (y - cy)) < 1.5:
+                c = mix((112, 74, 40), (178, 128, 74), light + 0.4)
+            if d > r - 1:
+                c = mix(c, (14, 12, 18), 0.6)
+            img.putpixel((x, y), c + (255,))
+    for x, y, c in ((10, 4, (150, 120, 80)), (11, 3, (150, 120, 80)), (12, 2, (255, 214, 96)), (13, 1, (255, 140, 40)),
+                    (12, 1, (255, 240, 180)), (13, 2, (255, 170, 60))):
+        img.putpixel((x, y), c + (255,))
+    return img
+
+
+def pellet():
+    """A hot little ball: white in the middle, orange at the rim."""
+    img = Image.new("RGBA", (8, 8))
+    for y in range(8):
+        for x in range(8):
+            d = math.hypot(x - 3.5, y - 3.5) / 3.8
+            if d <= 1.0:
+                c = mix((255, 252, 230), (255, 150, 40), d * 1.2)
+                img.putpixel((x, y), c + (255 if d < 0.8 else 150,))
+    return img
+
+
+def fireball(frame, frames=4):
+    """A ball of fire whose edge flickers from frame to frame."""
+    rnd = random.Random(70 + frame)
+    bumps = [rnd.uniform(0.72, 1.0) for _ in range(9)]
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            a = (math.atan2(dy, dx) / (2 * math.pi) + frame / frames) % 1.0 * 9
+            i = int(a) % 9
+            edge = bumps[i] + (bumps[(i + 1) % 9] - bumps[i]) * (a - int(a))
+            d = math.hypot(dx, dy) / (7.6 * edge)
+            if d > 1.0:
+                continue
+            c = mix((255, 250, 200), (255, 176, 40), d * 1.7) if d < 0.6 else mix((255, 150, 30), (196, 40, 16), (d - 0.6) * 2.5)
+            img.putpixel((x, y), c + (255 if d < 0.85 else 170,))
+    return img
+
+
+def shots():
+    save(bomb(), "particle", "shot_bomb")
+    save(pellet(), "particle", "shot_pellet")
+    for i in range(4):
+        save(fireball(i), "particle", f"shot_fireball_{i}")
+
+
+# -------------------------------------------------------------------------------------------------------------- enemies
+class Skin:
+    """A 64-wide entity texture and its glowing twin, painted box by box the way Minecraft unfolds boxes.
+
+    Faces are named as you look at the creature from the front: "front", "back", "left" and "right" (its own left and
+    right), "top" and "bottom".
+    """
+
+    LIGHT = {"top": 1.12, "front": 1.0, "left": 0.88, "right": 0.88, "back": 0.82, "bottom": 0.6}
+
+    def __init__(self, name, height, seed):
+        self.name = name
+        self.img = Image.new("RGBA", (64, height))
+        self.glow = Image.new("RGBA", (64, height))
+        self.rnd = random.Random(seed)
+
+    @staticmethod
+    def faces(u, v, w, h, d):
+        return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "right": (u, v + d, d, h),
+                "front": (u + d, v + d, w, h), "left": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
+
+    def box(self, uvwhd, color, noise=10, fade=0.0, faces=None):
+        """Fills a box. noise: how rough. fade: how much darker the bottom rows get."""
+        for name, (fx, fy, fw, fh) in self.faces(*uvwhd).items():
+            if faces and name not in faces:
+                continue
+            for y in range(fh):
+                for x in range(fw):
+                    k = self.LIGHT[name] * (1.0 - (fade * y / max(1, fh - 1) if name not in ("top", "bottom") else 0.0))
+                    n = self.rnd.uniform(-noise, noise)
+                    self.img.putpixel((fx + x, fy + y), tuple(max(0, min(255, int(c * k + n))) for c in color) + (255,))
+
+    def dot(self, uvwhd, face, x, y, color, glow=False, w=1, h=1):
+        fx, fy, fw, fh = self.faces(*uvwhd)[face]
+        for j in range(h):
+            for i in range(w):
+                if 0 <= x + i < fw and 0 <= y + j < fh:
+                    px = (fx + x + i, fy + y + j)
+                    if color is None:
+                        self.img.putpixel(px, (0, 0, 0, 0))
+                        continue
+                    self.img.putpixel(px, color + (255,))
+                    if glow:
+                        self.glow.putpixel(px, color + (255,))
+
+    def rows(self, uvwhd, y0, y1, color, noise=8, chance=1.0, glow=False):
+        """Paints rows y0..y1 (without y1) of the four sides."""
+        for name in ("right", "front", "left", "back"):
+            fw = self.faces(*uvwhd)[name][2]
+            for y in range(y0, y1):
+                for x in range(fw):
+                    if self.rnd.random() < chance:
+                        k = self.LIGHT[name] if not glow else 1.0
+                        n = self.rnd.uniform(-noise, noise)
+                        self.dot(uvwhd, name, x, y, tuple(max(0, min(255, int(c * k + n))) for c in color), glow)
+
+    def tear(self, uvwhd, depth, seed):
+        """Cuts a ragged hem into the bottom rows."""
+        rnd = random.Random(seed)
+        h = uvwhd[3]
+        for name in ("right", "front", "left", "back"):
+            fw = self.faces(*uvwhd)[name][2]
+            for x in range(fw):
+                n = rnd.randint(0, depth)
+                self.dot(uvwhd, name, x, h - n, None, h=n)
+        fx, fy, fw, fh = self.faces(*uvwhd)["bottom"]
+        self.img.paste((0, 0, 0, 0), (fx, fy, fx + fw, fy + fh))
+
+    def save(self):
+        save(self.img, "entity", self.name)
+        save(self.glow, "entity", self.name + "_glow")
+
+
+HEAD, HAT, BODY, ARM, LEG = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8), (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (0, 16, 4, 12, 4)
+
+
+def shambler():
+    """A corpse in rags: grey-green skin, a torn shirt, ribs showing, pale eyes."""
+    s = Skin("shambler", 64, 11)
+    skin, dark, shirt = (126, 134, 104), (74, 78, 62), (98, 72, 58)
+    s.box(HEAD, skin, 9, 0.12)
+    s.box(BODY, shirt, 9, 0.2)
+    s.box(ARM, skin, 9, 0.18)
+    s.box(LEG, (66, 60, 72), 8, 0.3)
+    # Patchy hair, a slack jaw.
+    s.rows(HEAD, 0, 2, (58, 52, 44), 8, 0.75)
+    s.box(HEAD, (62, 56, 46), 9, faces=("top",))
+    s.dot(HEAD, "front", 1, 3, (44, 42, 38), w=2, h=2)
+    s.dot(HEAD, "front", 5, 3, (44, 42, 38), w=2, h=2)
+    s.dot(HEAD, "front", 2, 4, (226, 236, 150), True)
+    s.dot(HEAD, "front", 5, 4, (226, 236, 150), True)
+    s.dot(HEAD, "front", 2, 6, (52, 24, 26), w=4, h=2)
+    s.dot(HEAD, "front", 3, 6, (206, 198, 164))
+    s.dot(HEAD, "front", 5, 7, (206, 198, 164))
+    # The shirt is open over the ribs.
+    for y in range(2, 9):
+        s.dot(BODY, "front", 3 + y % 2, y, (150, 142, 118) if y % 2 else (70, 34, 34), w=3)
+    s.rows(BODY, 10, 12, (58, 44, 36), 6)
+    s.rows(ARM, 0, 3, shirt, 9)
+    s.rows(ARM, 3, 4, shirt, 9, 0.5)
+    s.rows(ARM, 10, 12, dark, 6)
+    for y, x in ((5, 1), (6, 2), (8, 1)):
+        s.dot(ARM, "front", x, y, (112, 40, 40))
+    s.rows(LEG, 9, 12, skin, 8)
+    s.rows(LEG, 8, 9, skin, 8, 0.5)
+    rags = (0, 32, 9, 6, 5)
+    s.box(rags, (88, 64, 52), 9, 0.25)
+    s.tear(rags, 4, 5)
+    s.save()
+
+
+def skitterling():
+    """A small spider thing: near-black shell with violet plates and a cluster of eyes."""
+    s = Skin("skitterling", 32, 22)
+    head, thorax, belly, leg = (32, 4, 8, 8, 8), (0, 0, 6, 6, 6), (0, 12, 10, 8, 12), (18, 0, 16, 2, 2)
+    shell, plate = (52, 42, 62), (124, 74, 150)
+    s.box(leg, (70, 54, 78), 8)
+    for x in (0, 1, 7, 8, 15):
+        for face in ("top", "front", "back", "bottom"):
+            s.dot(leg, face, x, 0, (134, 88, 156), h=2)
+    s.box(thorax, shell, 8)
+    s.box(belly, shell, 9, 0.25)
+    s.box(head, shell, 8, 0.2)
+    for y in range(12):
+        w = 2 + (y // 2) % 3 * 2
+        s.dot(belly, "top", 5 - w // 2, y, tuple(c + (12 if y % 2 else -10) for c in plate), w=w)
+    for y in (2, 5):
+        s.dot(belly, "back", 2, y, plate, w=6)
+    eye = (255, 92, 150)
+    for x, y in ((1, 3), (6, 3), (3, 2), (4, 2), (2, 5), (5, 5)):
+        s.dot(head, "front", x, y, eye, True)
+    s.dot(head, "front", 2, 7, (214, 202, 190))
+    s.dot(head, "front", 5, 7, (214, 202, 190))
+    s.save()
+
+
+def sapper():
+    """A stubby raider under a brass helmet with a lamp, a pack of bombs on its back."""
+    s = Skin("sapper", 64, 33)
+    skin, coat, leather, brass = (150, 116, 92), (134, 58, 44), (92, 64, 42), (190, 146, 66)
+    s.box(HEAD, skin, 8, 0.15)
+    s.box(BODY, coat, 8, 0.2)
+    s.box(ARM, coat, 8, 0.15)
+    s.box(LEG, (70, 62, 58), 7, 0.2)
+    # A black beard, small bright eyes, a soot smear.
+    s.rows(HEAD, 6, 8, (44, 36, 34), 7)
+    s.dot(HEAD, "front", 1, 5, (44, 36, 34), w=1, h=3)
+    s.dot(HEAD, "front", 6, 5, (44, 36, 34), w=1, h=3)
+    s.dot(HEAD, "front", 3, 5, (182, 128, 100), w=2)
+    s.dot(HEAD, "front", 1, 4, (54, 42, 38), w=2)
+    s.dot(HEAD, "front", 5, 4, (54, 42, 38), w=2)
+    s.dot(HEAD, "front", 2, 4, (255, 226, 140), True)
+    s.dot(HEAD, "front", 5, 4, (255, 226, 140), True)
+    # Belt, bandolier, gloves, boots.
+    s.rows(BODY, 9, 11, leather, 6)
+    s.dot(BODY, "front", 3, 9, brass, w=2, h=2)
+    for i in range(9):
+        s.dot(BODY, "front", i * 8 // 9, i, leather, w=2)
+    s.rows(ARM, 8, 12, leather, 7)
+    s.rows(LEG, 8, 12, (50, 38, 32), 6)
+    helmet, brim, pack, bomb_box = (0, 32, 9, 4, 9), (0, 45, 10, 1, 11), (40, 32, 7, 8, 4), (44, 48, 5, 5, 5)
+    s.box(helmet, brass, 8, 0.25)
+    s.box(brim, (150, 110, 48), 7)
+    s.dot(helmet, "front", 3, 0, (110, 80, 40), w=3, h=4)
+    s.dot(helmet, "front", 3, 1, (255, 240, 176), True, w=3, h=2)
+    s.box(pack, leather, 8, 0.25)
+    s.dot(pack, "back", 1, 1, (54, 50, 60), w=2, h=2)
+    s.dot(pack, "back", 4, 1, (54, 50, 60), w=2, h=2)
+    s.dot(pack, "back", 0, 4, (140, 100, 60), w=7)
+    s.dot(pack, "back", 3, 4, brass, h=2)
+    s.box(bomb_box, (62, 60, 72), 7, 0.3)
+    s.rows(bomb_box, 2, 3, (156, 110, 64), 6)
+    s.dot(bomb_box, "bottom", 2, 2, (255, 176, 60), True)
+    s.save()
+
+
+def scattergunner():
+    """A lean raider in a long teal coat, wide black hat, scarf over the mouth, and a short thick gun."""
+    s = Skin("scattergunner", 64, 44)
+    skin, coat, trim, black = (142, 122, 108), (44, 86, 92), (178, 150, 92), (40, 36, 44)
+    s.box(HEAD, skin, 7, 0.1)
+    s.box(BODY, coat, 7, 0.2)
+    s.box(ARM, coat, 7, 0.2)
+    s.box(LEG, coat, 7, 0.35)
+    s.rows(HEAD, 0, 3, black, 5)
+    s.box(HEAD, black, 5, faces=("top",))
+    s.rows(HEAD, 5, 8, (138, 44, 48), 9)
+    s.dot(HEAD, "front", 1, 4, (30, 26, 30), w=2)
+    s.dot(HEAD, "front", 5, 4, (30, 26, 30), w=2)
+    s.dot(HEAD, "front", 2, 4, (255, 138, 52), True)
+    s.dot(HEAD, "front", 5, 4, (255, 138, 52), True)
+    # The coat: lapels, buttons, a belt of shells, a split below it.
+    for y in range(12):
+        s.dot(BODY, "front", 3, y, (30, 58, 64), w=2)
+    for y in (2, 5):
+        s.dot(BODY, "front", 2, y, trim)
+        s.dot(BODY, "front", 5, y, trim)
+    s.rows(BODY, 8, 10, (74, 52, 38), 5)
+    for x in range(0, 8, 2):
+        s.dot(BODY, "front", x, 8, (206, 72, 48))
+        s.dot(BODY, "front", x, 9, trim)
+        s.dot(BODY, "back", x, 8, (206, 72, 48))
+    s.rows(ARM, 8, 9, trim, 6)
+    s.rows(ARM, 9, 12, black, 5)
+    s.rows(LEG, 7, 8, (30, 58, 64), 5)
+    s.rows(LEG, 8, 12, black, 5)
+    brim, crown, barrel, stock = (0, 32, 13, 1, 13), (0, 46, 9, 4, 9), (54, 32, 2, 14, 3), (38, 48, 3, 7, 4)
+    s.box(brim, black, 5)
+    s.box(crown, black, 5)
+    s.rows(crown, 2, 4, (138, 44, 48), 6)
+    s.box(barrel, (92, 94, 106), 8)
+    for y in (3, 12):
+        s.rows(barrel, y, y + 1, (52, 52, 62), 4)
+    s.box(barrel, (24, 22, 28), 2, faces=("bottom",))
+    s.box(stock, (112, 74, 44), 9)
+    s.save()
+
+
+def cinder_adept():
+    """A tall caster in a charred robe. Its hem still burns, and so do its eyes."""
+    s = Skin("cinder_adept", 64, 55)
+    robe, char, ember, flame = (58, 44, 50), (30, 24, 28), (255, 104, 26), (255, 196, 84)
+    s.box(HEAD, char, 5, 0.1)
+    s.box(BODY, robe, 7, 0.15)
+    s.box(ARM, robe, 7, 0.1)
+    s.box(LEG, char, 5)
+    # The hood is the hat layer, open at the front.
+    s.box(HAT, robe, 7, 0.15)
+    s.dot(HAT, "front", 1, 2, None, w=6, h=6)
+    fx, fy, fw, fh = s.faces(*HAT)["bottom"]
+    s.img.paste((0, 0, 0, 0), (fx, fy, fx + fw, fy + fh))
+    for x, y in ((1, 3), (2, 4), (6, 3), (5, 4)):
+        s.dot(HEAD, "front", x, y, flame, True)
+    for x, y in ((2, 6), (3, 7), (4, 6), (5, 7)):
+        s.dot(HEAD, "front", x, y, ember, True)
+    # Cracks of ember down the chest, burning cuffs.
+    for y, x in ((1, 3), (2, 4), (3, 4), (4, 3), (5, 3), (6, 4), (8, 4), (9, 3), (10, 3)):
+        s.dot(BODY, "front", x, y, ember, True)
+    s.rows(BODY, 0, 1, (120, 84, 44), 8)
+    s.rows(ARM, 8, 9, ember, 14, 0.6, True)
+    s.rows(ARM, 9, 12, (86, 40, 30), 9)
+    skirt, mantle, horn = (0, 32, 10, 13, 7), (0, 53, 17, 4, 6), (36, 32, 2, 6, 2)
+    s.box(skirt, robe, 7, 0.45)
+    for name in ("right", "front", "left", "back"):
+        fw = s.faces(*skirt)[name][2]
+        for x in range(fw):
+            top = s.rnd.randint(9, 12)
+            for y in range(top, 13):
+                s.dot(skirt, name, x, y, mix(ember, flame, (y - top) / 3.0), True)
+    s.tear(skirt, 2, 9)
+    s.box(mantle, (84, 58, 48), 8, 0.2)
+    s.rows(mantle, 3, 4, (168, 108, 48), 10)
+    s.box(horn, (52, 42, 44), 5)
+    s.rows(horn, 0, 2, ember, 12, 1.0, True)
+    s.box(horn, flame, 4, faces=("top",))
+    s.save()
+
+
+def egg(name, shell, spots, mark):
+    """A spawn egg in the enemy's colours."""
+    rnd = random.Random(name)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            dy = (y - 8.5) / 6.6
+            wide = 5.2 * math.sqrt(max(0.0, 1.0 - dy * dy)) * (1.0 + 0.16 * dy)
+            d = abs(x - 7.5)
+            if abs(dy) >= 1.0 or d > wide:
+                continue
+            c = mix(shell, (255, 255, 255), max(0.0, 0.32 - 0.05 * (x - 4) - 0.05 * (y - 3)))
+            c = mix(c, (0, 0, 0), max(0.0, 0.05 * (x + y - 17)))
+            if rnd.random() < 0.24:
+                c = spots
+            if d > wide - 1.0:
+                c = mix(c, (10, 8, 12), 0.55)
+            img.putpixel((x, y), c + (255,))
+    for x in (5, 9):
+        for i in range(2):
+            img.putpixel((x + i, 8), mark + (255,))
+            img.putpixel((x + i, 9), mix(mark, (0, 0, 0), 0.35) + (255,))
+    save(img, "item", name + "_spawn_egg")
+    write_json({"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_bestiary:item/{name}_spawn_egg"}},
+               "models", "item", name + "_spawn_egg")
+    write_json({"model": {"type": "minecraft:model", "model": f"arcana_bestiary:item/{name}_spawn_egg"}},
+               "items", name + "_spawn_egg")
+
+
+def enemies():
+    shambler()
+    skitterling()
+    sapper()
+    scattergunner()
+    cinder_adept()
+    egg("shambler", (126, 134, 104), (98, 72, 58), (226, 236, 150))
+    egg("skitterling", (62, 48, 74), (134, 88, 156), (255, 92, 150))
+    egg("sapper", (134, 58, 44), (190, 146, 66), (255, 226, 140))
+    egg("scattergunner", (44, 86, 92), (40, 36, 44), (255, 138, 52))
+    egg("cinder_adept", (52, 40, 46), (190, 70, 26), (255, 196, 84))
+
+
+if __name__ == "__main__":
+    shots()
+    enemies()
