@@ -46,6 +46,9 @@ public final class MaterialBlock extends Block {
     /** Liquids, gases and flames can't be aimed at, so you can build, dig and pick through them. */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return material.kind() == Material.Kind.POWDER ? Shapes.block() : Shapes.empty();
+        return switch (material.kind()) {
+            case POWDER, SOLID -> Shapes.block();
+            default -> Shapes.empty();
+        };
     }
 }

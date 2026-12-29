@@ -123,6 +123,68 @@ public final class Spells {
             m -> m.scaleBlast(0.4).scaleBlastDamage(2.0)).delays(5, 0)
             .desc("Explosions are much smaller and twice as strong"));
 
+    public static final SpellDef ADD_EXPIRE_TRIGGER = reg(SpellDef.addTrigger("add_expire_trigger", "Add Last Word", 20,
+            TriggerKind.EXPIRE).desc("The next projectile is free and casts the spell after it wherever it ends"));
+
+    // Paths: how projectiles fly (Path, cast/BoltPath).
+    public static final SpellDef PATH_WEAVE = reg(SpellDef.modifier("path_weave", "Serpent's Path", 0,
+            m -> m.addPath(Path.WEAVE).scaleSpeed(2.0))
+            .desc("Projectiles swing from side to side, twice as fast"));
+    public static final SpellDef PATH_JITTER = reg(SpellDef.modifier("path_jitter", "Drunken Path", 0,
+            m -> m.addPath(Path.JITTER).scaleSpeed(2.0))
+            .desc("Projectiles swerve at random, twice as fast"));
+    public static final SpellDef PATH_PING_PONG = reg(SpellDef.modifier("path_ping_pong", "There and Back", 0,
+            m -> m.addPath(Path.PING_PONG).addLifetime(9))
+            .desc("Projectiles fly back and forth and last longer"));
+    public static final SpellDef PATH_AVOID = reg(SpellDef.modifier("path_avoid", "Wall-Shy Path", 0,
+            m -> m.addPath(Path.AVOID_WALLS)).delays(4, 0)
+            .desc("Projectiles steer away from blocks"));
+    public static final SpellDef PATH_HOVER = reg(SpellDef.modifier("path_hover", "Skimming Path", 0,
+            m -> m.addPath(Path.HOVER)).delays(4, 0)
+            .desc("Projectiles keep just above the ground"));
+    public static final SpellDef PATH_DROP = reg(SpellDef.modifier("path_drop", "Plunge", 0,
+            m -> m.addPath(Path.DROP).scaleSpeed(1.2)).delays(-3, 0)
+            .desc("Projectiles turn straight down after a moment, twice as fast"));
+    public static final SpellDef PATH_CLIMB = reg(SpellDef.modifier("path_climb", "Soar", 0,
+            m -> m.addPath(Path.CLIMB).scaleSpeed(1.2)).delays(-3, 0)
+            .desc("Projectiles turn straight up after a moment, twice as fast"));
+    public static final SpellDef PATH_LEVEL = reg(SpellDef.modifier("path_level", "Level Flight", 0,
+            m -> m.addPath(Path.LEVEL).addDamage(1.0)).delays(-2, 0)
+            .desc("Projectiles never climb or fall; a little more damage"));
+    public static final SpellDef PATH_EIGHTHS = reg(SpellDef.modifier("path_eighths", "Compass Path", 0,
+            m -> m.addPath(Path.EIGHTHS).addDamage(0.7)).delays(-1, 0)
+            .desc("Projectiles fly only straight or diagonally; a little more damage"));
+    public static final SpellDef PATH_CIRCLE = reg(SpellDef.modifier("path_circle", "Roundabout", 0,
+            m -> m.addPath(Path.CIRCLE).addDamage(0.5).addLifetime(9)).delays(-2, 0)
+            .desc("Projectiles fly in circles and last longer"));
+    public static final SpellDef PATH_SPIRAL = reg(SpellDef.modifier("path_spiral", "Unwinding Path", 0,
+            m -> m.addPath(Path.SPIRAL).addDamage(0.5).addLifetime(17)).delays(-2, 0)
+            .desc("Projectiles spiral outward and last longer"));
+    public static final SpellDef PATH_BLINK = reg(SpellDef.modifier("path_blink", "Stutter Step", 2,
+            m -> m.addPath(Path.BLINK).scaleSpeed(0.33).addLifetime(27)).delays(-4, 0)
+            .desc("Slow projectiles that skip ahead, through thin walls too"));
+    public static final SpellDef PATH_ORBIT = reg(SpellDef.modifier("path_orbit", "Satellite", 2,
+            m -> m.addPath(Path.ORBIT).addDamage(0.5).addLifetime(27)).delays(-7, 0)
+            .desc("Projectiles circle you, through blocks, and last longer"));
+    // Other kinds of homing.
+    public static final SpellDef HOMING_CLOSE = reg(SpellDef.modifier("homing_close", "Bloodhound", 30,
+            m -> m.addPath(Path.SEEK_CLOSE))
+            .desc("Projectiles turn sharply toward foes close by"));
+    public static final SpellDef HOMING_HARDER = reg(SpellDef.modifier("homing_harder", "Growing Hunger", 45,
+            m -> m.addPath(Path.SEEK_HARDER))
+            .desc("Projectiles seek foes, slowly at first, then ever faster"));
+    public static final SpellDef HOMING_AIM = reg(SpellDef.modifier("homing_aim", "Keen Eye", 20,
+            m -> m.addPath(Path.AIM_AT_FOE))
+            .desc("Projectiles leave toward the nearest foe in sight"));
+    public static final SpellDef HOMING_CURSOR = reg(SpellDef.modifier("homing_cursor", "Mind's Eye", 25,
+            m -> m.addPath(Path.FOLLOW_AIM))
+            .desc("Projectiles keep turning to where you aim"));
+    public static final SpellDef HOMING_FLEE = reg(SpellDef.modifier("homing_flee", "Cold Shoulder", 1,
+            m -> m.addPath(Path.FLEE_FOES)).delays(-7, 0)
+            .desc("Projectiles turn away from foes; casts much faster"));
+    public static final SpellDef HOMING_CASTER = reg(SpellDef.modifier("homing_caster", "Homecoming", 10,
+            m -> m.addReturning(0.1)).desc("Projectiles turn round and come back to you"));
+
     // ---- Multicast ----
     public static final SpellDef DOUBLE_SPELL = reg(SpellDef.multicast("double_spell", "Double Spell", 2, 2)
             .delays(2, 0));

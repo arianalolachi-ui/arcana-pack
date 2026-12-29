@@ -131,23 +131,6 @@ that left click casts, put the staff away to take a perk: right-click only aims 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
 world.
 
-### The descent
-
-`./gradlew :world:runClient` starts the dev client with all mods. Make a new world (one made before this mod has no
-descent) with commands allowed:
-
-```
-/descent new            start a run with everyone who is online; takes everything they carry
-/descent join           back to the current run, at the last rest room anyone reached
-/descent info           its seed and progress
-/descent layer 1, staff 1, portal 1, rest 1     for testing: to the top of a layer, a staff in it, its way down, its rest room
-```
-Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
-Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is.
-
-`./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
-top to bottom in a headless world.
-
 ### Materials prototype
 
 `./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
@@ -168,6 +151,23 @@ steam rains back down.
 
 A test box prints its result as a table row and adds it to `arcana-materials-results.md` in the game folder. How to
 measure for M5: section 7 of `docs/DESIGN.md`.
+
+### The descent
+
+`./gradlew :world:runClient` starts the dev client with all mods. Make a new world (one made before this mod has no
+descent) with commands allowed:
+
+```
+/descent new            start a run with everyone who is online; takes everything they carry
+/descent join           back to the current run, at the last rest room anyone reached
+/descent info           its seed and progress
+/descent layer 1, staff 1, portal 1, rest 1     for testing: to the top of a layer, a staff in it, its way down, its rest room
+```
+Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
+Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is.
+
+`./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
+top to bottom in a headless world.
 
 ## What has been verified
 

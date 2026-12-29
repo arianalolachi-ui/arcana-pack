@@ -2,7 +2,7 @@ package dev.arcana.world.gametest;
 
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
-import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
@@ -24,14 +24,12 @@ import dev.arcana.world.run.Runs;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -201,9 +199,10 @@ public class DescentGameTest {
         return level.getEntitiesOfClass(Pickup.class, AABB.ofSize(Runs.at(server, spot.x(), spot.y(), spot.z()), 2, 2, 2), Pickup::isAlive);
     }
 
-    /** Spots near Ann are used up if the bestiary's enemies exist (they come later than this mod), and kept if not. */
+    /** Every spot in reach of Ann has its enemies, of the right kind. */
     private static void enemiesFollowTheTable(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, Spot near) {
         RunState state = Runs.state(server);
+        int met = 0;
         for (Spot spot : plan.layer(0).spots()) {
             EnemyTable.Group group = EnemyTable.at(0, spot);
             Vec3 at = Runs.at(server, spot.x(), spot.y(), spot.z());
@@ -211,12 +210,12 @@ public class DescentGameTest {
                     || at.distanceTo(Runs.at(server, near.x(), near.y(), near.z())) > 38) {
                 continue;
             }
-            boolean known = BuiltInRegistries.ENTITY_TYPE.containsKey(ArcanaBestiary.id(group.type().id()));
-            t.assertValueEqual(state.isUsed(0, spot.index()), known, "spot " + spot.index() + " used");
-            if (known) {
-                t.assertTrue(level.getEntitiesOfClass(Mob.class, AABB.ofSize(at, 12, 8, 12)).size() >= group.count(), "enemies at it");
-            }
+            t.assertTrue(state.isUsed(0, spot.index()), "spot " + spot.index() + " used");
+            t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, AABB.ofSize(at, 16, 12, 16),
+                    e -> e.kind() == group.type()).size() >= group.count(), "enemies at it");
+            met++;
         }
+        t.assertTrue(met > 0, "no enemy spot was near enough to check");
     }
 
     private static void shopFollowsTheStock(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, ServerPlayer buyer) {

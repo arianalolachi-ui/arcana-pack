@@ -283,33 +283,6 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 - Terrain should be generated as a 2.5D-friendly world (wide caves, limited depth) so the "side-on" Noita
   layout stays readable in 3D.
 
-### The descent as built (2026-12-28, `world/`)
-
-- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, the
-  diggings, a rest room, the coal pits, a second rest room (nothing below it yet). Order and sizes never change; the
-  caves, what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, a layer is 80 high, so it
-  reads from the side. The rim can't be broken. All rooms of a layer hang together, so nobody has to dig.
-- **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
-  bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
-  the world's own seed.
-- **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
-- **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
-  each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
-  the way out falls shut and what was left is gone.
-- **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
-  test, anywhere.
-- **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
-  seed, same shop. Free until gold exists (`rest/Purse`).
-- **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
-  fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
-- **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
-- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
-  are items, but the staff screen can't take them yet and still offers every spell for free.
-- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
-  dimension needs more height for them), and enemies dropping staffs.
-- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
-  you had as far as Minecraft's rules keep it. In Noita the run is over.
-
 ### Materials prototype: measurement (M5)
 
 **Proposal: go** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5), with the limits as they are: 2 ms and
@@ -362,6 +335,33 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 
 Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; molten rock and flame
 don't hurt or light anything; blocks that aren't full cubes (slabs, plants) count as walls.
+
+### The descent as built (2026-12-28, `world/`)
+
+- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, the
+  diggings, a rest room, the coal pits, a second rest room (nothing below it yet). Order and sizes never change; the
+  caves, what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, a layer is 80 high, so it
+  reads from the side. The rim can't be broken. All rooms of a layer hang together, so nobody has to dig.
+- **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
+  bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
+  the world's own seed.
+- **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
+- **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
+  each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
+  the way out falls shut and what was left is gone.
+- **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
+  test, anywhere.
+- **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
+  seed, same shop. Free until gold exists (`rest/Purse`).
+- **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
+  fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
+- **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Stand-ins:** staffs come from a simple roll (`engine/StaffRoll`) until the staves mod has its generator. Bought spells
+  are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
+  dimension needs more height for them), and enemies dropping staffs.
+- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
+  you had as far as Minecraft's rules keep it. In Noita the run is over.
 
 ## 8. Shaders
 
@@ -598,9 +598,13 @@ place. This is what the engine and item now do (section 3).
     Formations: Noita sets the angle after drawing, so the outer of two decides; how the engine spreads the shots over
     the angle is inferred from the spells' names and icons. Its shapes lie in the 2D plane; ours lie level, to your left
     and right (`cast/Aim`).
-  - *Next, paths and homing:* weaving, jittering, back and forth, wall-avoiding, hovering, turning down or up, level,
-    locked to eighths, circling, spiralling, blinking through walls, orbiting the caster; homing kinds: away from foes,
-    short but strong, aim once at launch, speeding up, back to the caster, along your aim; trigger on expiry.
+  - *Batch 2, done:* paths (`Path`, `cast/BoltPath`): weaving, jittering, back and forth, wall-avoiding, hovering,
+    turning down or up, level, locked to eighths, circling, spiralling, blinking through walls, orbiting the caster;
+    homing kinds: away from foes, short but strong, aim once at launch, speeding up, back to the caster, along your aim;
+    trigger on expiry (`ADD_DEATH_TRIGGER`: wherever the projectile ends). Two of Noita's entity files are swapped: its
+    orbiting arc flies in circles and its spiral arc winds outward; ours do what their text says. Sideways turns are
+    level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
+    "Rotate towards foes" is what our plain Homing already does.
   - *Then, the row itself:* requirements (many foes, many projectiles, low health, every other time, otherwise, end),
     copies (first, last, next two, all, by type, from another staff), divide by 2, 3, 4 and 10, duplicate, doubled
     projectile in a formation, random spells and modifiers, staff refresh, damage from mana, health or gold, random
@@ -650,10 +654,9 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
-| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
-| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
+| Picking items up by walking over them | Not built. Noita uses a key press | board card p08 |
 
-The four rows before the last two have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
+The last four rows before that one have one switch: `/gamerule arcana_staves:minecraft_features true` brings them back.
 
 ### What Minecraft still has: "Is this in Noita?"
 
@@ -683,3 +686,5 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Potions and splash potions | Yes, as flasks of liquid; real ones come with `materials` |
 | Drowning, burning, lava, freezing, poison | Yes. You can hold your breath for 7 seconds there; Minecraft gives 15 |
 | TNT, chests, mine carts, books, note blocks | Yes: explosives, chests, mine carts, tablets and books, instruments |
+| Picking items up by walking over them | Staffs and spells of the descent are taken with the use key (section 7). Items that players drop are still picked up by walking over them | `world`: `rest/Pickup` |
+| Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |

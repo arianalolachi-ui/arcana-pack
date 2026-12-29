@@ -134,7 +134,7 @@ public class ShotsGameTest {
     // helpers
 
     /** A closed box around the test, 7 blocks long inside, so nothing flies out. */
-    private static void room(GameTestHelper t, Block floor) {
+    static void room(GameTestHelper t, Block floor) {
         for (int x = 0; x <= 7; x++) {
             for (int z = 0; z <= 7; z++) {
                 t.setBlock(new BlockPos(x, 0, z), Blocks.BEDROCK);
@@ -162,7 +162,7 @@ public class ShotsGameTest {
         t.assertTrue(Shots.fire(shooter, kind, shooter.getEyePosition(), at), "fired");
     }
 
-    private static void end(GameTestHelper t, ServerPlayer player, Runnable checks) {
+    static void end(GameTestHelper t, ServerPlayer player, Runnable checks) {
         try {
             checks.run();
         } finally {
@@ -171,7 +171,7 @@ public class ShotsGameTest {
         t.succeed();
     }
 
-    private static void near(GameTestHelper t, double got, double expected, String what) {
+    static void near(GameTestHelper t, double got, double expected, String what) {
         t.assertTrue(Math.abs(got - expected) < 0.01, what + ": expected " + expected + ", got " + got);
     }
 }

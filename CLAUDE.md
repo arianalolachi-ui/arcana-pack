@@ -48,9 +48,9 @@ java -cp <tmp> dev.arcana.staves.engine.EngineSelfTest
 ./gradlew :staves:runLoadCheck       # headless server makes a world with the mod, runs the in-world rule tests (src/gametest), exits
 ./gradlew :bestiary:runLoadCheck     # same for the bestiary (loads staves too); add --parallel to run both at once
 ./gradlew :perks:perkSelfTest        # perk rules self-test; :perks:runLoadCheck tests altars and effects in a world
-./gradlew :world:worldSelfTest       # run layout, shop and spawn rules; :world:runLoadCheck plays a run in a headless world
 ./gradlew :materials:simSelfTest     # material simulation self-test
 ./gradlew :materials:runLoadCheck    # same as the staves one, plus in-world checks; -Parcana.measure runs all box sizes
+./gradlew :world:worldSelfTest       # run layout, shop and spawn rules; :world:runLoadCheck plays a run in a headless world
 ./gradlew :staves:runClient          # dev client; in a world press K for the dev test menu (or /give, /staff ...)
 ./gradlew :gamecheck:runClientCheck -Pscenario=pack   # plays gamecheck/scenarios/pack.txt in a real client, saves screenshots
 python tools/generate_assets.py      # regenerate tier models/textures/item definitions (needs Pillow, numpy)

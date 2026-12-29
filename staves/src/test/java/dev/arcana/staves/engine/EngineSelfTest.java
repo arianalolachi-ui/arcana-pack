@@ -357,6 +357,25 @@ public final class EngineSelfTest {
         check(shot("quick_recharge", "spark_bolt", "spark_bolt").waitTicks() == 10 - 3, "quick recharge: cast delay too");
     }
 
+    /** Paths, homing kinds and the expiry trigger. */
+    private static void paths() {
+        check(mods("spark_bolt").paths().isEmpty(), "path: none by default");
+        Mods m = mods("path_hover", "path_weave", "path_weave", "spark_bolt");
+        check(m.paths().equals(java.util.Set.of(Path.WEAVE, Path.HOVER)) && near(m.speedMult(), 4.0),
+                "path: twice the same path is one, but its speed counts twice");
+        check(List.copyOf(m.paths()).equals(List.of(Path.WEAVE, Path.HOVER)), "path: always in the same order");
+        for (Path path : Path.values()) {
+            check(Spells.all().stream().anyMatch(d -> d.kind() == SpellKind.MODIFIER && d.modifier() != null
+                    && d.modifier().apply(Mods.NONE).paths().contains(path)), "path: a spell gives " + path);
+        }
+        check(mods("homing_caster", "spark_bolt").returning() > 0, "homecoming pulls back");
+        Emission e = shot("add_expire_trigger", "path_ping_pong", "spark_bolt", "fire_bolt").emissions().get(0);
+        check(e.trigger() == TriggerKind.EXPIRE && e.payload().size() == 1
+                && e.mods().paths().contains(Path.PING_PONG), "expiry trigger: like the other two, modifiers included");
+        check(shot("add_trigger", "add_expire_trigger", "spark_bolt", "fire_bolt").emissions().get(0).trigger()
+                == TriggerKind.HIT, "expiry trigger: skipped by another one, as they all are");
+    }
+
     private static Mods mods(String... ids) {
         return shot(ids).emissions().get(0).mods();
     }
@@ -1046,6 +1065,7 @@ public final class EngineSelfTest {
         limitedUses();
         formations();
         numberModifiers();
+        paths();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

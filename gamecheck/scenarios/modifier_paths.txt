@@ -1,0 +1,107 @@
+# Paths and homing kinds, batch 2: aim lines (the preview runs the same path code as the bolts), then real shots at foes.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff refill
+cmd staff set 2 arcane_orb
+wait 25
+look 0 25
+cmd tp @s ~ ~4 ~
+cmd setblock ~ ~-1 ~ minecraft:glass
+wait 5
+hold attack
+cmd staff set 1 path_weave
+wait 8
+shot 01_weave
+cmd staff set 1 path_circle
+wait 8
+shot 02_circle
+cmd staff set 1 path_spiral
+wait 8
+shot 03_spiral
+cmd staff set 1 path_ping_pong
+wait 8
+shot 04_ping_pong
+cmd staff set 1 path_drop
+wait 8
+shot 05_drop
+cmd staff set 1 path_climb
+wait 8
+shot 06_climb
+cmd staff set 1 path_hover
+wait 8
+shot 07_hover
+cmd staff set 1 path_level
+wait 8
+shot 08_level
+cmd staff set 1 path_eighths
+look 20 15
+wait 8
+shot 09_eighths
+cmd staff set 1 path_blink
+look 0 25
+wait 8
+shot 10_blink
+cmd staff set 1 homing_caster
+wait 8
+shot 11_homecoming
+cmd staff set 1 path_orbit
+view third
+wait 8
+shot 12_orbit_line
+release attack
+key use 1
+wait 14
+shot 13_orbit
+wait 60
+# Homing: a practice target to the left of the aim
+view first
+cmd summon minecraft:husk ~4 ~ ~8 {NoAI:1b,NoGravity:1b,Tags:["t"],Rotation:[180f,0f]}
+look 0 0
+cmd staff set 1 homing_aim
+wait 5
+key use 1
+wait 10
+shot 14_keen_eye
+wait 40
+cmd tellraw @s ["target after keen eye ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd staff set 1 homing_close
+key use 1
+wait 30
+shot 15_bloodhound
+cmd tellraw @s ["target after bloodhound ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 30
+cmd staff set 1 homing_harder
+key use 1
+wait 40
+shot 16_growing_hunger
+cmd tellraw @s ["target after growing hunger ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 30
+cmd staff set 1 homing_flee
+key use 1
+wait 8
+shot 17_cold_shoulder
+wait 40
+cmd tellraw @s ["target after cold shoulder ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+# Fly one way, then look at the target: the bolt follows
+cmd staff set 1 homing_cursor
+look 60 0
+key use 1
+wait 4
+look -27 2
+wait 24
+shot 18_minds_eye
+wait 30
+cmd staff set 1 add_expire_trigger
+cmd staff set 2 spark_bolt
+cmd staff set 3 formation_ring
+cmd staff set 4 fire_bolt
+cmd staff set 5 fire_bolt
+cmd staff set 6 fire_bolt
+cmd staff set 7 fire_bolt
+cmd staff set 8 fire_bolt
+cmd staff set 9 fire_bolt
+look 40 -20
+key use 1
+wait 27
+shot 19_expiry_ring

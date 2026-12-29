@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.arcana.world.engine.Descent;
+import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
 import dev.arcana.world.engine.Spot;
 import dev.arcana.world.run.RunState;
@@ -28,6 +29,7 @@ import net.minecraft.server.permissions.Permissions;
  * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
  * /descent portal &lt;n&gt;       beside a layer's way down
  * /descent rest &lt;n&gt;         into the rest room below a layer
+ * /descent enemy &lt;n&gt;        four blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
  * </pre>
  */
@@ -49,7 +51,8 @@ public final class DescentCommands {
                 .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
                 .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
-                .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff)))));
+                .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff))))
+                .then(Commands.literal("enemy").then(number().executes(ctx -> go(ctx, DescentCommands::toEnemy)))));
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> number() {
@@ -84,6 +87,12 @@ public final class DescentCommands {
         Runs.plan(player.level().getServer()).layer(index).spots().stream()
                 .filter(s -> s.kind() == Spot.Kind.STAFF).findFirst()
                 .ifPresent(s -> Runs.move(player, s.x() - 2, s.y() - 1, s.z()));
+    }
+
+    private static void toEnemy(ServerPlayer player, int index) {
+        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+                .filter(s -> EnemyTable.at(index, s) != null).findFirst()
+                .ifPresent(s -> Runs.move(player, s.x() - 4, s.y(), s.z()));
     }
 
     private static int startNew(CommandContext<CommandSourceStack> ctx) {

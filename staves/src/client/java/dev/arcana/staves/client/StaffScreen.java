@@ -529,12 +529,15 @@ public final class StaffScreen extends Screen {
                     : "Uses left: " + uses + " of " + def.maxUses()));
         }
         if (def.kind() == SpellKind.MULTICAST) {
-            lines.add(Component.literal("Casts " + def.draw() + " spells at once"));
+            lines.add(Component.literal(def.draw() == SpellDef.DRAW_ALL ? "Casts all spells after it at once"
+                    : "Casts " + def.draw() + " spells at once"));
         } else if (def.kind() == SpellKind.MODIFIER) {
             lines.add(Component.literal(def.addedTrigger() != TriggerKind.NONE
                     ? "Changes the next projectile" : "Changes every projectile cast with it"));
         } else if (def.trigger() == TriggerKind.TIMER) {
             lines.add(Component.literal("Casts the next spell a moment after it's cast"));
+        } else if (def.trigger() == TriggerKind.EXPIRE) {
+            lines.add(Component.literal("Casts the next spell where it ends"));
         } else if (def.trigger() != TriggerKind.NONE) {
             lines.add(Component.literal("Casts the next spell where it hits"));
         }

@@ -52,11 +52,13 @@ shot 05d_shop
 hold forward
 wait 16
 release forward
+look 157 2
 wait 5
 shot 05e_aim_at_goods
 key use
 wait 10
 shot 05f_bought
+look 180 0
 key open_staff
 wait 10
 shot 05g_staff_screen
@@ -84,3 +86,19 @@ cmd descent portal 2
 wait 40
 look 90 5
 shot 07_second_layer_low
+# Enemies at their spots; Creative, so that they stand still for the picture, then a second of fighting.
+cmd gamemode creative
+cmd descent enemy 1
+wait 15
+look -90 5
+wait 5
+shot 08_enemy
+cmd gamemode survival
+wait 60
+shot 08b_fight
+cmd gamemode creative
+cmd descent enemy 2
+wait 30
+look -90 5
+wait 5
+shot 09_enemy_second_layer
