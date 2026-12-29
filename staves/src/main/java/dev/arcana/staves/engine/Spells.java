@@ -298,6 +298,74 @@ public final class Spells {
             new BoltParams(1.6, 14, 0.0, 0.0, 0, "teleport").effect(BoltParams.Effect.FETCH, 0.0))
             .desc("Brings what it hits to you"));
 
+    // ---- Fourth batch: fields that stay where they are cast, blasts, and casting from elsewhere ----
+    public static final SpellDef RIME_FIELD = reg(SpellDef.bolt("rime_field", "Rime Field", 50,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "rime").area(Area.Kind.FREEZE, 3.2, 5, 30.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Foes inside it barely move"));
+    public static final SpellDef MENDING_FIELD = reg(SpellDef.bolt("mending_field", "Mending Field", 80,
+            new BoltParams(0.0, 88, 0.0, 0.0, 0, "mend").area(Area.Kind.HEAL, 3.2, 4, 2.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(2).alwaysLimited().desc("Heals everyone inside it, foes too"));
+    public static final SpellDef STORM_FIELD = reg(SpellDef.bolt("storm_field", "Storm Field", 60,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "leap").area(Area.Kind.SHOCK, 3.2, 8, 6.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Shocks everyone inside it. Get out first"));
+    public static final SpellDef LIFTING_FIELD = reg(SpellDef.bolt("lifting_field", "Lifting Field", 10,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "lift").area(Area.Kind.LIFT, 3.2, 1, 0.13).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Carries everyone inside it upward"));
+    public static final SpellDef STRAY_FIELD = reg(SpellDef.bolt("stray_field", "Stray Field", 30,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "teleport").area(Area.Kind.WARP, 3.2, 10, 16.0)
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(5, 0).uses(15)
+            .desc("Whoever steps in is somewhere else, nobody knows where"));
+    public static final SpellDef GATHERING = reg(SpellDef.bolt("gathering", "Gathering", 50,
+            new BoltParams(0.0, 7, 0.0, 0.0, 0, "void").area(Area.Kind.GATHER, 7.0, 1, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(3, 0).uses(20).desc("Everything nearby is suddenly here, bolts too"));
+    public static final SpellDef VIOLET_BARRAGE = reg(SpellDef.bolt("violet_barrage", "Violet Barrage", 90,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "glimmer").area(Area.Kind.BLASTS, 6.0, 8, 0.0)
+                    .shards(1, new BoltParams(0.0, 1, 0.0, 0.0, 0, "glimmer").explode(1.4, true).hurtsCaster())
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(3, 0).uses(20)
+            .desc("Small blasts all around for ten seconds"));
+    public static final SpellDef THUNDERHEAD = reg(SpellDef.bolt("thunderhead", "Thunderhead", 90,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "cloud").area(Area.Kind.RAIN, 3.5, 7, 5.0)
+                    .shards(1, new BoltParams(2.0, 10, 14.0, 0.0, 0, "storm").flight(Flight::atOnce))
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(10, 0).uses(5)
+            .desc("A cloud that strikes whatever is under it"));
+    public static final SpellDef FALLING_SKY = reg(SpellDef.bolt("falling_sky", "Falling Sky", 225,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "star").area(Area.Kind.RAIN, 13.0, 6, 18.0)
+                    .shards(1, new BoltParams(1.6, 40, 20.0, 0.01, 6, "star").explode(2.2, true).hurtsCaster()
+                            .flight(f -> f.size(0.3))).flight(Flight::ghostly)).as(SpellKind.AREA).delays(33, 20).uses(2)
+            .alwaysLimited().desc("Burning rock rains down for ten seconds. Find a roof"));
+    public static final SpellDef PLAIN_BURST = reg(SpellDef.bolt("plain_burst", "Plain Burst", 80,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "bomb").explode(2.2, true).hurtsCaster()).as(SpellKind.AREA)
+            .delays(1, 0).desc("Explodes right where it's cast. Best cast by something else"));
+    public static final SpellDef PALE_BURST = reg(SpellDef.bolt("pale_burst", "Pale Burst", 80,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "hallowed").explode(2.7, true).hurtsCaster()).as(SpellKind.AREA)
+            .delays(1, 0).desc("A wider, brighter Plain Burst"));
+    public static final SpellDef FLAME_BURST = reg(SpellDef.bolt("flame_burst", "Flame Burst", 10,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(1.0, true).hurtsCaster()
+                    .shards(8, new BoltParams(0.7, 6, 4.0, 0.01, 4, "flame"))).as(SpellKind.AREA).delays(1, 0)
+            .desc("A cheap ring of fire"));
+    public static final SpellDef THUNDER_BURST = reg(SpellDef.bolt("thunder_burst", "Thunder Burst", 110,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "storm").explode(2.6, true).hurtsCaster()
+                    .shards(6, new BoltParams(1.2, 5, 12.0, 0.0, 0, "storm"))).as(SpellKind.AREA).delays(5, 0)
+            .desc("A blast that throws lightning"));
+    public static final SpellDef LOOSE_EARTH = reg(SpellDef.bolt("loose_earth", "Loose Earth", 240,
+            new BoltParams(0.4, 30, 0.0, 0.0, 0, "dig").effect(BoltParams.Effect.CRUMBLE, 4.0)).uses(3)
+            .desc("The ground it touches comes down"));
+    public static final SpellDef FAR_CAST = reg(SpellDef.triggerBolt("far_cast", "Far Cast", 0,
+            new BoltParams(2.6, 5, 0.0, 0.0, 0, "splinter").flight(f -> f.atOnce().pierce(Flight.ENDLESS)))
+            .with(TriggerKind.EXPIRE, 1, "far_cast", "Far Cast", 0).as(SpellKind.UTILITY).delays(-2, 0)
+            .desc("As if you stood 13 blocks further on"));
+    public static final SpellDef FARTHER_CAST = reg(FAR_CAST.with(TriggerKind.EXPIRE, 1, "farther_cast",
+            "Farther Cast", 20).lasting(10).delays(3, 0).changes(m -> m.addSpread(-6.0))
+            .desc("As if you stood 26 blocks further on"));
+    public static final SpellDef FOE_CAST = reg(SpellDef.triggerBolt("foe_cast", "Foe Cast", 100,
+            new BoltParams(0.1, 1, 0.0, 0.0, 0, "teleport").effect(BoltParams.Effect.SEEK, 11.0).flight(Flight::ghostly))
+            .with(TriggerKind.EXPIRE, 1, "foe_cast", "Foe Cast", 100).as(SpellKind.UTILITY).delays(7, 0)
+            .changes(m -> m.addSpread(24.0)).desc("Right at one of the foes near you"));
+    public static final SpellDef PATIENT_CAST = reg(SpellDef.triggerBolt("patient_cast", "Patient Cast", 20,
+            new BoltParams(0.0, 34, 0.0, 0.0, 0, "hex").flight(Flight::ghostly))
+            .with(TriggerKind.EXPIRE, 3, "patient_cast", "Patient Cast", 20).as(SpellKind.AREA).delays(3, 0)
+            .desc("Waits here a moment and a half first"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));

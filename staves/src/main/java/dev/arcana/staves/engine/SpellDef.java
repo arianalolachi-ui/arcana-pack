@@ -110,6 +110,21 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
                 modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, true);
     }
 
+    /** The same projectile, flying for {@code ticks}. */
+    public SpellDef lasting(int ticks) {
+        BoltParams b = bolt;
+        return new SpellDef(id, displayName, kind, manaCost, castDelayDelta, rechargeDelta, draw, modifier, trigger,
+                new BoltParams(b.speed(), ticks, b.damage(), b.gravity(), b.igniteSeconds(), b.particle(), b.bounces(),
+                        b.explosion(), b.explodeOnExpire(), b.effect(), b.effectPower(), b.blastHurtsCaster(), b.flight(),
+                        b.area(), b.shards()), resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
+    }
+
+    /** Listed and counted as another kind: a field that stays where it's cast is an AREA, a helper cast a UTILITY. */
+    public SpellDef as(SpellKind other) {
+        return new SpellDef(id, displayName, other, manaCost, castDelayDelta, rechargeDelta, draw,
+                modifier, trigger, bolt, resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
+    }
+
     public boolean limited() {
         return maxUses >= 0;
     }
