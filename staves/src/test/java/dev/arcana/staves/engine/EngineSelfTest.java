@@ -550,6 +550,22 @@ public final class EngineSelfTest {
         check(six.usesSpent().equals(List.of(0)), "more: takes one of its uses");
     }
 
+    /** What a projectile does besides flying and hitting. */
+    private static void extras() {
+        check(mods("bounce_pop", "bounce_zap", "spark_bolt").extras().equals(List.of(Extra.BOUNCE_ZAP))
+                && mods("bounce_pop", "bounce_zap", "spark_bolt").bounces() == 2,
+                "extras: one effect per bounce, the last one, but both bounces");
+        check(mods("throw_fire", "throw_fire", "bounce_pop", "spark_bolt").extras().equals(List.of(Extra.THROW_FIRE,
+                Extra.THROW_FIRE, Extra.BOUNCE_POP)), "extras: the others add up");
+        check(!Mods.NONE.addExtra(Extra.CHAIN).equals(Mods.NONE) && Mods.NONE.extras().isEmpty(), "extras: part of the values");
+        check(mods("through_blocks", "spark_bolt").throughBlocks() && mods("chill", "chill", "spark_bolt").chill() == 120
+                && mods("chain", "spark_bolt").lifetimeAdd() == -10, "extras: through blocks, chill, chain");
+        for (Extra extra : Extra.values()) {
+            check(Spells.all().stream().filter(d -> d.modifier() != null
+                    && d.modifier().apply(Mods.NONE).extras().contains(extra)).count() == 1, "extras: a spell for " + extra);
+        }
+    }
+
     /** Power for mana or health. */
     private static void prices() {
         ShotResult pour = Shot.fire(BASE, deck("mana_to_damage", "spark_bolt"), WandState.START, 100);
@@ -1410,6 +1426,7 @@ public final class EngineSelfTest {
         randomSpells();
         moreOfNext();
         prices();
+        extras();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

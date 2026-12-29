@@ -117,10 +117,52 @@
         }
       },
       {
+        "when": "bomblets",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bomblets"
+        }
+      },
+      {
         "when": "bounce",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/bounce"
+        }
+      },
+      {
+        "when": "bounce_blast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_blast"
+        }
+      },
+      {
+        "when": "bounce_bubbles",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_bubbles"
+        }
+      },
+      {
+        "when": "bounce_copies",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_copies"
+        }
+      },
+      {
+        "when": "bounce_pop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_pop"
+        }
+      },
+      {
+        "when": "bounce_zap",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_zap"
         }
       },
       {
@@ -152,10 +194,24 @@
         }
       },
       {
+        "when": "chain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/chain"
+        }
+      },
+      {
         "when": "chainsaw",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/chainsaw"
+        }
+      },
+      {
+        "when": "chill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/chill"
         }
       },
       {
@@ -170,6 +226,41 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/comet_dart"
+        }
+      },
+      {
+        "when": "copies_anywhere",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_anywhere"
+        }
+      },
+      {
+        "when": "copies_at_end",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_at_end"
+        }
+      },
+      {
+        "when": "copies_behind",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_behind"
+        }
+      },
+      {
+        "when": "copies_down",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_down"
+        }
+      },
+      {
+        "when": "copies_up",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/copies_up"
         }
       },
       {
@@ -289,6 +380,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/dense_blast"
+        }
+      },
+      {
+        "when": "devour",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/devour"
         }
       },
       {
@@ -978,6 +1076,13 @@
         }
       },
       {
+        "when": "rain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/rain"
+        }
+      },
+      {
         "when": "random_damage",
         "model": {
           "type": "minecraft:model",
@@ -1188,6 +1293,27 @@
         }
       },
       {
+        "when": "split_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/split_off"
+        }
+      },
+      {
+        "when": "star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/star"
+        }
+      },
+      {
+        "when": "sting",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sting"
+        }
+      },
+      {
         "when": "storm_ball",
         "model": {
           "type": "minecraft:model",
@@ -1213,6 +1339,34 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/teleport_bolt"
+        }
+      },
+      {
+        "when": "through_blocks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/through_blocks"
+        }
+      },
+      {
+        "when": "throw_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/throw_fire"
+        }
+      },
+      {
+        "when": "throw_fire_sideways",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/throw_fire_sideways"
+        }
+      },
+      {
+        "when": "throw_zaps",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/throw_zaps"
         }
       },
       {

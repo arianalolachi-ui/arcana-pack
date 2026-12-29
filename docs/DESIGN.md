@@ -616,8 +616,9 @@ place. This is what the engine and item now do (section 3).
     level here, and the spiral always winds the same way (Noita picks a side at random), so that the aim line is right.
     "Rotate towards foes" is what our plain Homing already does.
     *Seen in the client 2026-12-28* (`modifiers`, `modifier_paths` scenarios): formations, gravity, kickback, most paths,
-    Growing Hunger hits, Cold Shoulder turns away. Still to look at: circle and spiral (need an outside view),
-    Bloodhound (the target stood out of its range), Keen Eye (missed, then tightened), jitter and wall-avoiding.
+    Growing Hunger, Keen Eye and Bloodhound hit, Cold Shoulder turns away. From `modifier_row` and `modifier_power`: the
+    requirements, a split, the refresh, formations of the next projectile, random spells, and the price in health, mana
+    and gold. Still to look at: jitter, wall-avoiding, the dense blast, and the copies one by one (self-test only).
   - *Batch 3, done: spells that work on the row* (`RowEffect`, `RowSpells`, type "Other"). Requirements: many foes (8
     within 12 blocks), many projectiles (12 within 10), below 30% health, every other time; otherwise, end. Copies:
     first, last, next two, all, all modifiers, all projectiles, a random one from another staff, the whole cast again.
@@ -634,10 +635,17 @@ place. This is what the engine and item now do (section 3).
     damage from the staff's mana, the caster's health or a twentieth of their gold; mana from health. Health is paid, not hit: no armour or perk
     protects from it, and it never takes the last point. Random spells and the gamble are left out of the aim line.
   - *Waits for something else:* a copy of all standing spells and a random one of them (there are none yet).
-  - *Needs new projectile behaviour:* splitting in three, chaining on, drilling, damage field, power from nearby spells,
-    copies along the way, effects at each bounce, things orbiting the bolt, bolts thrown out in flight.
+  - *Batch 5, done: what a projectile does besides flying and hitting* (`Extra`, carried out by `BoltExtras`). At each
+    bounce: a blast, a small one, bubbles, four copies, sparks (only the last one added counts). On its way: throws fire
+    or sparks, sheds copies (all round, down, up, left hanging), hurts what is near. Once: takes in the caster's other
+    projectiles, splits off two copies, falls apart when falling or slow. At its end: 8 copies, 8 little bombs, goes on
+    5 times. Also passing through blocks, and chill. As in Noita what comes out is a plain copy, without the shot's
+    modifiers or a trigger. Ours: "eight around" means the corners of a cube, a chain that ends on a wall goes on away
+    from it, and one projectile brings forth at most 60 others.
+  - *Next:* things orbiting the projectile, throwers that sit on a foe, a shield on the projectile, teleports what it
+    hits, jumps to a foe nearby, a random blast.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
-    freeze, charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
+    charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
   - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
