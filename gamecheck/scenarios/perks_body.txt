@@ -1,0 +1,121 @@
+# The perks that came with player health: hits, blasts, the ray, the spirit, the radars, night eyes.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+look 0 10
+cmd perk give stout_heart
+cmd damage @s 6 minecraft:cactus
+wait 25
+shot 01_stout_heart_150
+cmd perk give brittle_fury
+wait 25
+shot 02_brittle_fury_50
+cmd perk clear
+cmd perk give last_thread
+cmd perk give second_wind
+cmd damage @s 100 minecraft:cactus
+wait 5
+shot 03_last_thread
+wait 30
+cmd damage @s 100 minecraft:cactus
+wait 5
+shot 04_second_wind
+wait 60
+shot 05_second_wind_spent
+cmd perk clear
+cmd perk give short_fuse
+cmd damage @s 1 minecraft:cactus
+wait 3
+shot 06_short_fuse_blast
+wait 30
+look 0 50
+wait 5
+shot 07_short_fuse_crater
+cmd perk clear
+cmd tp @s ~30 -60 ~30 0 0
+look 0 0
+wait 20
+cmd perk give searing_ray
+cmd fill ~-2 ~ ~4 ~2 ~3 ~5 minecraft:stone
+wait 30
+shot 08_searing_ray
+view third
+wait 10
+shot 09_searing_ray_third_person
+view first
+cmd perk clear
+cmd tp @s ~30 -60 ~ 0 0
+look 0 0
+cmd perk give copycat_spirit 2
+wait 60
+view front
+wait 10
+shot 10_spirits
+view first
+key use 4
+wait 2
+shot 11_spirits_shoot
+key use 4
+wait 3
+view third
+wait 2
+shot 12_spirits_shoot_third_person
+view first
+cmd perk clear
+cmd tp @s ~40 -60 ~ 0 0
+look 0 0
+cmd perk give staff_sense
+cmd perk give item_sense
+cmd summon minecraft:item ~ ~1 ~8 {Item:{id:"arcana_staves:apprentice_staff",count:1},NoGravity:1b,PickupDelay:32767}
+cmd summon minecraft:item ~-20 ~1 ~5 {Item:{id:"arcana_staves:apprentice_staff",count:1},NoGravity:1b,PickupDelay:32767}
+cmd summon minecraft:item ~ ~1 ~-40 {Item:{id:"arcana_staves:apprentice_staff",count:1},NoGravity:1b,PickupDelay:32767}
+cmd summon minecraft:item ~5 ~3 ~5 {Item:{id:"minecraft:apple",count:1},NoGravity:1b,PickupDelay:32767}
+cmd summon minecraft:item ~16 ~1 ~-2 {Item:{id:"minecraft:apple",count:1},NoGravity:1b,PickupDelay:32767}
+wait 20
+shot 13_radars
+look 90 0
+wait 5
+shot 14_radars_turned_west
+cmd perk clear
+cmd time set midnight
+wait 40
+shot 15_midnight
+cmd perk give owl_eyes
+wait 30
+shot 16_midnight_owl_eyes
+cmd time set noon
+cmd perk clear
+cmd perk give startled_blink
+wait 20
+cmd damage @s 1 minecraft:cactus
+wait 2
+shot 17_blinked
+cmd perk clear
+cmd tp @s ~60 -60 ~ 0 25
+look 0 25
+cmd staff clear
+cmd staff set 1 bomb
+cmd staff refill
+wait 40
+key use
+wait 75
+cmd tp @s ~8 -60 ~ 0 25
+cmd perk give brittle_fury
+wait 40
+key use
+wait 75
+cmd tp @s ~-4 -50 ~-6 0 45
+cmd effect give @s minecraft:levitation 5 255 true
+look 0 40
+wait 5
+shot 18_bomb_right_plain_left_brittle_fury
+cmd effect clear @s
+cmd perk clear
+cmd tp @s ~60 -60 ~ 0 0
+cmd fill ~-2 ~ ~-2 ~2 ~4 ~2 minecraft:water
+wait 80
+shot 19_under_water
+cmd perk give deep_breath
+wait 60
+shot 20_under_water_deep_breath

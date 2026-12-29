@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 final class CopycatSpiritRenderer extends EntityRenderer<CopycatSpirit, EntityRenderState> {
 
     private static final Identifier TEXTURE = ArcanaPerks.id("textures/entity/copycat_spirit.png");
-    private static final float HALF = 0.32F;
+    private static final float HALF = 0.27F;
 
     CopycatSpiritRenderer(EntityRendererProvider.Context context) {
         super(context);
