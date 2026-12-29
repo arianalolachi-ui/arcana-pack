@@ -28,5 +28,8 @@
     "arcana_staves": "*",
     "arcana_perks": "*",
     "arcana_bestiary": "*"
-  }
+  },
+  "mixins": [
+    "arcana_world.mixins.json"
+  ]
 }

@@ -164,6 +164,7 @@ public final class Runs {
             return;
         }
         RunPlan plan = plan(server);
+        Spawner.tick(server, plan, players);
         for (ServerPlayer player : players) {
             int rest = portalAt(server, plan, player.position());
             if (rest >= 0) {
