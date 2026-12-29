@@ -31,7 +31,7 @@ public final class Spells {
     public static final SpellDef BOUNCING_BURST = reg(SpellDef.bolt("bouncing_burst", "Bouncing Burst", 8,
             new BoltParams(1.1, 60, 3.0, 0.01, 0, "bounce").bounce(10)).desc("Bounces off walls many times"));
     public static final SpellDef BOMB = reg(SpellDef.bolt("bomb", "Bomb", 25,
-            new BoltParams(0.55, 60, 0.0, 0.04, 0, "bomb").bounce(6).explode(3.0, true).hurtsCaster()).delays(24, 0)
+            new BoltParams(0.55, 60, 0.0, 0.04, 0, "bomb").bounce(6).explode(3.0, true).hurtsCaster()).delays(24, 0).uses(4)
             .desc("Rolls and bounces, then explodes"));
     public static final SpellDef CHAINSAW = reg(SpellDef.bolt("chainsaw", "Chainsaw", 1,
             new BoltParams(0.7, 2, 3.0, 0.0, 0, "saw").effect(BoltParams.Effect.DIG, 0.6)).resetCastDelay()

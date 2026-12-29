@@ -2,9 +2,10 @@ package dev.arcana.staves.network;
 
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
-import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -15,7 +16,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Client to server: "this is the new spell row of the staff in my main hand", sent by the staff screen after
@@ -23,15 +26,18 @@ import java.util.List;
  * and saves it; as with {@code /staff set}, the staff goes back to its first slot.
  *
  * @param spells spell id per slot, "" for an empty slot
+ * @param from   per slot, the slot (0-based) the spell was in before this change, so that it keeps the uses it has left;
+ *               -1 for a fresh one
  */
-public record SetStaffSpellsPayload(List<String> spells) implements CustomPacketPayload {
+public record SetStaffSpellsPayload(List<String> spells, List<Integer> from) implements CustomPacketPayload {
 
-    /** More than any tier has; anything longer is cut off when decoding. */
+    /** More than any staff has; anything longer is cut off when decoding. */
     private static final int MAX_SLOTS = 32;
 
     public static final Type<SetStaffSpellsPayload> TYPE = new Type<>(ArcanaStaves.id("set_staff_spells"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SetStaffSpellsPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_SLOTS)), SetStaffSpellsPayload::spells,
+            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_SLOTS)), SetStaffSpellsPayload::from,
             SetStaffSpellsPayload::new);
 
     @Override
@@ -45,23 +51,33 @@ public record SetStaffSpellsPayload(List<String> spells) implements CustomPacket
         ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> apply(context.player(), payload));
     }
 
-    private static void apply(ServerPlayer player, SetStaffSpellsPayload payload) {
+    /** Checks the new row and saves it on the staff in the player's main hand. */
+    public static void apply(ServerPlayer player, SetStaffSpellsPayload payload) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof StaffItem staff)) {
+        if (!(stack.getItem() instanceof StaffItem)) {
             return;
         }
-        int capacity = staff.tier().stats().capacity();
+        int capacity = StaffStack.stats(stack).capacity();
+        StaffData data = StaffStack.data(stack);
         List<String> clean = new ArrayList<>();
+        List<Integer> uses = new ArrayList<>();
+        Set<Integer> moved = new HashSet<>(); // each old slot gives its spell away once
         for (int i = 0; i < Math.min(capacity, payload.spells().size()); i++) {
-            String id = payload.spells().get(i);
-            clean.add(Spells.get(id) != null ? id : "");
+            SpellDef def = Spells.get(payload.spells().get(i));
+            int from = i < payload.from().size() ? payload.from().get(i) : -1;
+            boolean old = def != null && from >= 0 && from < data.spells().size()
+                    && data.spells().get(from).equals(def.id()) && moved.add(from);
+            clean.add(def == null ? "" : def.id());
+            uses.add(old ? data.usesLeft(from) : def == null ? SpellDef.UNLIMITED : def.maxUses());
         }
         while (!clean.isEmpty() && clean.getLast().isEmpty()) {
             clean.removeLast();
+            uses.removeLast();
         }
-        StaffData data = stack.getOrDefault(ModComponents.STAFF_DATA, StaffData.EMPTY);
-        if (!data.spells().equals(clean)) {
-            stack.set(ModComponents.STAFF_DATA, data.withSpells(clean));
+        StaffData edited = data.withSpells(clean, uses);
+        if (!data.spells().equals(clean) || !data.filledSlots().stream()
+                .allMatch(slot -> data.usesLeft(slot) == edited.usesLeft(slot))) {
+            StaffStack.setData(stack, edited);
         }
     }
 }

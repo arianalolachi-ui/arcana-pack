@@ -48,18 +48,54 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
 6. Mana lives on the staff, regenerates over time, and is stored lazily as `(mana, mana_tick)` in the item
    component. It is recomputed from the game clock when needed. The position in the row, the collected recharge and
    the next allowed fire time are stored in the same component, one small write per shot.
-7. Non-shuffle only. A shuffle staff is a later variant of the same engine.
+7. **Shuffle** staves draw the row in a random order, a new one after every recharge. Within a pass the order stays. A
+   wrap (rule 10) brings the used spells back shuffled as well. Only the seed of the order is saved, so the server and
+   the client's aim preview work it out alike. The screen and HUD don't mark the next spell of a shuffle staff.
 8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
    first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
    spells) before saving.
-9. The engine can draw more than one spell per shot (`drawCount`). Every tier uses 1 for now; a tier stat or a perk
-   could raise it later.
+9. A shot draws as many spells as the staff's **spells per cast** says. Every tier has 1; a staff with stats of its own
+   (below) can have more. If the row runs out during the shot's own draw, it fires what it got and recharges.
 10. **Wrap-around.** When a modifier, multicast or trigger needs another spell and the row has run out, it draws from
     the start of the row instead: the spells used earlier in this pass (and any skipped for mana), in slot order,
     each paying its mana again. Spells already in the current shot are not available, so a spell never draws itself
     (a lone modifier fires nothing). A wrap ends the pass: the staff recharges after that shot even if it left spells
     undrawn. Two fine points match Noita: the shot's own draw never wraps (only draws that spells ask for do), and
     after a spell is skipped for mana, the search for a replacement stops at the end of the row instead of wrapping.
+
+11. **Always cast.** A staff can have up to 4 spells that are part of it (`arcana_staves:always_cast` on the item). Every
+    shot plays them first: a modifier among them changes the whole shot, a projectile flies along with it, and their
+    cast delay and recharge changes count. They take no slot, cost no mana (Add Mana does give its mana) and never run
+    out. While they play, a draw of a single spell draws nothing: an always-cast modifier powers up the shot's own spell
+    instead of taking one more, an always-cast trigger has no payload, and only a multicast draws from the row. A staff
+    with nothing else on it fires them and recharges after every shot. They can't be moved or removed in the staff screen.
+
+12. **Limited uses.** A spell can have a number of uses (`SpellDef.uses(n)`; the Bomb has 4). It loses one each time it
+    is cast, payloads included, if the shot played any projectile; utility spells lose one in any case. Skipped for mana
+    costs none. The projectile an Add Trigger fires loses one too. A spell without uses left stays in its slot, dark,
+    and counts as an empty slot until it is refilled. The count is saved per slot on the staff (`StaffData.usesLeft`), goes
+    along when the spell is moved, and is shown in the screen and the HUD. `StaffStack.refreshSpells` gives all uses
+    back, for the spell refresher of a rest room later; `/staff refill` does it now. A perk can make them unlimited
+    (`ShotRules.unlimitedUses`), except spells marked `alwaysLimited()`.
+
+### Stats of one staff
+
+As in Noita, the numbers belong to the staff, not to its kind: `StaffStats` in the engine, saved on the item as the
+component `arcana_staves:staff_stats`. A staff without it uses its tier's, so older staves keep working. Always read
+them with `StaffStack.stats(stack)` and change them with `StaffStack.setStats(stack, stats)`, which also takes out the
+spells that no longer fit and returns them.
+
+| Stat | Meaning |
+|---|---|
+| Slots | 1 to 26. Noita clamps found wands to 2 to 26 |
+| Mana, charge | as before |
+| Cast delay, recharge | may be below zero, as Noita's cast delay may: it makes up for slow spells. The wait itself never is |
+| Spread | may be below zero: it cancels spread that spells add |
+| Spells per cast | rule 9 |
+| Shuffle | rule 7 |
+| Speed | multiplies the speed of what the shot fires, payloads excepted. Noita rolls it per wand and shows it nowhere; so do we |
+
+`/staff stat <stat> <value>` changes one number of the staff in your hand, `/staff stat default` goes back to the tier's.
 
 ### Tiers (placeholders, not Noita values)
 
@@ -249,10 +285,23 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   has cards in it, and those cards are gathered back up. After a card is skipped for mana, the loop that looks for a
   replacement only runs while the deck has cards, so it never triggers a refill itself. Engine: section 3 rule 10,
   self-test cases j and z1 to z9.
+- **Shuffle** (2026-12-28, `order_deck` in `data/scripts/gun/gun.lua`; confirmed from the scripts). The deck is shuffled
+  before a wand's first shot, at every recharge, and whenever a draw refills it in the middle of a shot; every order is
+  equally likely. A wand that doesn't shuffle is put back in slot order at the same moments. Engine: `Loadout.order`.
+- **Always cast** (2026-12-28, `_play_permanent_card`, `draw_actions` and `move_hand_to_discarded` in `gun.lua`,
+  `AddGunActionPermanent` in `procedural/gun_action_utils.lua`; confirmed from the scripts). As in section 3 rule 11,
+  which copies it; the special rule about single draws is in the script in so many words. Wands from the generator have
+  one at most, the perk adds up to four. *Inferred, because the compiled engine makes the call:* that they play before
+  the wand's own draw, and that a wand with nothing else recharges after each shot.
+- **Limited uses** (2026-12-28, `draw_action`, `move_hand_to_discarded` in `gun.lua`; `max_uses` and `never_unlimited`
+  in `gun_actions.lua`; `UNLIMITED_SPELLS` in `perk_list.lua`; `scripts/items/spell_refresh.lua`; confirmed from the
+  scripts). As in section 3 rule 12. A used-up card leaves the deck for as long as the wand stays in hand; after picking
+  the wand up again it is in the deck but skipped. We always treat it as an empty slot, which differs in one case only: such
+  a card at the end of the row can't cost you a click that fires nothing. The refresher and the perk act on all wands you carry.
 - **Recharge is summed over the whole pass:** each spell can add or remove recharge time, and the total is applied when
   the deck runs out. The default extra per drawn spell is 0.
 - Wand stats in the game: mana max, mana charge speed, recharge (reload) time, cast delay, deck capacity, spells per
-  cast, shuffle flag, spread. Our tiers use the same set (minus shuffle and spells per cast).
+  cast, shuffle flag, spread. Our staves have the same set.
 
 **Your decision (2026-12-08): Noita's way.** One pull fires one shot, holding repeats, and the staff remembers its
 place. This is what the engine and item now do (section 3).

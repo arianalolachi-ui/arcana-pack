@@ -163,7 +163,7 @@ public class RulesGameTest {
             ItemStack staff = new ItemStack(ModItems.staff(StaffTier.CELESTIAL));
             staff.set(ModComponents.STAFF_DATA, StaffData.EMPTY.withSpells(List.of(spell)));
             ServerPlayer player = player(t, GameType.SURVIVAL, staff);
-            t.assertTrue(CastManager.tryFire(player, staff, StaffTier.CELESTIAL), spell + " fires");
+            t.assertTrue(CastManager.tryFire(player, staff), spell + " fires");
             boolean kicked = CastManager.kickBombs(t.getLevel(), player.position(), 4.0, new Vec3(0.0, 0.3, 0.6));
             t.assertValueEqual(kicked, spell.equals("bomb"), spell + " can be kicked");
         }
