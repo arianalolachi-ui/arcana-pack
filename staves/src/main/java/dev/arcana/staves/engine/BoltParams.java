@@ -51,7 +51,11 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Loosens the ground within effectPower blocks of where it lands, so that it falls. */
         CRUMBLE,
         /** Ends at a random foe within effectPower blocks of where it is, for what it releases there. */
-        SEEK
+        SEEK,
+        /** Puts up a wall that stands for a few seconds where it ends, across the way it was cast. */
+        WALL,
+        /** The same, a level platform. */
+        PLATFORM
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
