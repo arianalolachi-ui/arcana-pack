@@ -124,7 +124,8 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
-perks (free until gold is in the game). Your perks show at the top left. If you swapped the staff's mouse buttons so
+perks (free until gold is in the game). Your perks show at the top left, and what you just got is spelled out for a few
+seconds. All 41 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -224,11 +225,11 @@ staff's own blast included; three staff hits in one tick all count, on a player 
 protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
 `/kill`; and the game rule that switches it all off and on.
 
-On 2026-12-27 the **perks mod** (`docs/PERKS.md`, step 1) was checked without a game window: `./gradlew build` passes, the
-perk rules self-test has 47 checks and the staff engine 151, 0 failures. `:perks:runLoadCheck` runs 11 in-world tests:
-taking a perk and the others vanishing, two players picking from one altar, Lucky Altars, rerolls, breaking an altar,
-Fireproof and Blastproof (lava still hurts), Echoing Spells' extra projectile damage, speed and knockback resistance
-coming and going, perks reaching staff shots, the reroll stone's outline tag, and saving a run.
+The **perks mod** (41 perks on 2026-12-28, `docs/PERKS.md`) has 77 self-test checks (`:perks:perkSelfTest`) and 29
+in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
+Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
+all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
+Far Grasp with an item and with a bomb.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -251,6 +252,14 @@ after one second, 31 on a full charge, 54 with twice the time; 5.3 blocks a seco
 landing; the bar draining, empty and full again; sparks at the feet; no bar in Creative. The server's count has 6
 in-world tests (`:staves:runLoadCheck`). Not tried yet: two players on one server, and a slow connection.
 
+**Perks, seen in the running game on 2026-12-28** (scenarios `perks_altar`, `perks_body`,
+`perks_staves_flight`, `perks_shots`, `perks_rest_room`): the altar, its texts, taking a perk and rerolling, also at the
+altar of a descent rest room; the icons and notices; the health perks, Short Fuse, Searing Ray, Copycat Spirits, radars,
+Owl Eyes, Startled Blink and Deep Breath; the staff screen before and after the staff perks, shuffle included; Long and
+Hasty Flight, the sparks of Stinging Wake, Battle Lift filling the flight bar; Far Grasp holding and throwing a staff
+and a bomb; Returning Spells, Ricochet and Echoing Spells in flight. Measured: two Fleet Feet run 8.6 blocks a second
+instead of 4.3; a spark shoves a husk 4.1 blocks with Forceful Spells, 2.0 without; a kick with two Heavy Boots kills it.
+
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
@@ -267,9 +276,9 @@ Still unverified (needs a game run):
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
-- Everything about perks that only shows on screen: the floating icons at an altar, the text when you point at one, your
-  perks at the top left, the title when you take one, the sightline, the altar and reroll stone textures. Also how the
-  shot perks feel in flight (Returning Spells above all); their numbers are first guesses.
+- How perks feel to play, and with two people on one server: all their numbers are first guesses. Seeking Spells: in
+  `perks_shots` the shot bent toward the husk but missed it (health stayed at 20), so it may be too weak. How much Swift
+  Spells gains was not measured. What Stinging Wake does to an enemy has only been tested headless.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
   shaft, a diamond socket in the stone cup, blue-to-gold-to-white glass crystal, leaf sprigs and detailed flowers,
