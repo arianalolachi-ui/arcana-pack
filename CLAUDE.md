@@ -8,6 +8,7 @@ spell row, then falling-sand materials, a seeded descent world, enemies, perks a
 
 - `docs/DESIGN.md`: the design. Section 1 (fidelity policy), 3 (staff rules), 7 (map/materials plan), 9 (what has
   been checked against the real Noita, and what is still open).
+- `docs/SPELLS.md`: which of Noita's projectile spells we have, which are next, and how to add one.
 - `docs/PHASE1_PLAN.md`: the current phase, its milestones and exit criteria.
 - `README.md`: how to build, run and test; what has and hasn't been verified.
 - Kanban board: claude.ai artifact `8583713b-6002-4728-8d1a-89ce52ae1ee7` (link at the top of

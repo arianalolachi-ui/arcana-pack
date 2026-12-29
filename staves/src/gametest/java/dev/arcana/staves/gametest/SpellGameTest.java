@@ -1,0 +1,88 @@
+package dev.arcana.staves.gametest;
+
+import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.engine.SpellDef;
+import dev.arcana.staves.engine.Spells;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** What the projectile spells do in a real world: hit, push, bounce, heal, pull... (engine numbers: SpellListSelfTest). */
+public class SpellGameTest {
+
+    private static final Vec3 FROM = new Vec3(3.5, 3.0, 1.5);
+    private static final Vec3 AHEAD = new Vec3(0.0, 0.0, 1.0);
+
+    @GameTest(maxTicks = 60)
+    public void aVolleyIsThreeBoltsAndTheyEnd(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        t.setBlock(3, 3, 6, Blocks.STONE);
+        cast(t, player, Spells.SPLINTER_VOLLEY);
+        t.assertValueEqual(CastManager.countOf(player), 3, "splinters");
+        t.runAfterDelay(50, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 0, "splinters left");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aHammerBoltHurtsMoreThanASparkBolt(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.HAMMER_BOLT);
+        t.runAfterDelay(8, () -> {
+            float lost = husk.getMaxHealth() - husk.getHealth();
+            t.assertTrue(lost > 9.0f && lost <= 13.0f, "a husk in no armour of note loses about 13: " + lost);
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aGustThrowsACreatureBack(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        double z = husk.getZ();
+        cast(t, player, Spells.GUST);
+        t.runAfterDelay(14, () -> {
+            t.assertTrue(husk.getZ() - z > 1.5, "thrown " + (husk.getZ() - z) + " blocks");
+            leave(t, player);
+        });
+    }
+
+    // --- Helpers ---
+
+    /** A real player in survival, who casts from the test area: a bolt ends when its caster isn't in the world. */
+    static ServerPlayer join(GameTestHelper t) {
+        ServerPlayer player = t.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 at = t.absoluteVec(new Vec3(3.5, 2.0, 0.5));
+        player.snapTo(at.x, at.y, at.z, 0.0f, 0.0f);
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        return player;
+    }
+
+    static void leave(GameTestHelper t, ServerPlayer player) {
+        t.getLevel().getServer().getPlayerList().remove(player);
+        t.succeed();
+    }
+
+    static void cast(GameTestHelper t, ServerPlayer player, SpellDef spell) {
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, spell);
+    }
+
+    /** A husk that stands still 3 blocks ahead, on a floor. */
+    static Husk target(GameTestHelper t) {
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                t.setBlock(x, 1, z, Blocks.STONE);
+            }
+        }
+        return t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
+    }
+}

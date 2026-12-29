@@ -47,6 +47,22 @@
       "arcana_staves:spell/arcane_impact_2"
     ]
   },
+  "spell.air_cast": {
+    "subtitle": "subtitles.arcana_staves.spell.air_cast",
+    "sounds": [
+      "arcana_staves:spell/air_cast_0",
+      "arcana_staves:spell/air_cast_1",
+      "arcana_staves:spell/air_cast_2"
+    ]
+  },
+  "spell.air_impact": {
+    "subtitle": "subtitles.arcana_staves.spell.air_impact",
+    "sounds": [
+      "arcana_staves:spell/air_impact_0",
+      "arcana_staves:spell/air_impact_1",
+      "arcana_staves:spell/air_impact_2"
+    ]
+  },
   "spell.staff_swing": {
     "subtitle": "subtitles.arcana_staves.spell.staff_swing",
     "sounds": [

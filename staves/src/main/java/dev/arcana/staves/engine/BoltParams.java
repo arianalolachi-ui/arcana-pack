@@ -1,5 +1,7 @@
 package dev.arcana.staves.engine;
 
+import java.util.function.UnaryOperator;
+
 /**
  * Base numbers for a bolt-style projectile. Pure data: the Minecraft side turns these into a
  * server-simulated bolt drawn with particles (no custom entity or renderer).
@@ -17,10 +19,11 @@ package dev.arcana.staves.engine;
  * @param effectPower     strength of the effect (for DIG: radius in blocks)
  * @param blastHurtsCaster its explosion, one added by a modifier included, also hurts and pushes its caster (as in
  *                        Noita, where each projectile decides this: bombs and fire bolts do, most bolts don't)
+ * @param flight          how it flies and touches things beyond that
  */
 public record BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
                          String particle, int bounces, double explosion, boolean explodeOnExpire, Effect effect,
-                         double effectPower, boolean blastHurtsCaster) {
+                         double effectPower, boolean blastHurtsCaster, Flight flight) {
 
     /** Something a bolt does besides damage. */
     public enum Effect {
@@ -33,27 +36,34 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
                       String particle) {
-        this(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, 0, 0.0, false, Effect.NONE, 0.0, false);
+        this(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, 0, 0.0, false, Effect.NONE, 0.0, false,
+                Flight.PLAIN);
     }
 
     public BoltParams bounce(int n) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, n, explosion,
-                explodeOnExpire, effect, effectPower, blastHurtsCaster);
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight);
     }
 
     public BoltParams explode(double radius, boolean onExpire) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, radius,
-                onExpire, effect, effectPower, blastHurtsCaster);
+                onExpire, effect, effectPower, blastHurtsCaster, flight);
     }
 
     public BoltParams effect(Effect e, double power) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, e, power, blastHurtsCaster);
+                explodeOnExpire, e, power, blastHurtsCaster, flight);
     }
 
     /** Its explosion hurts its caster too. */
     public BoltParams hurtsCaster() {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, effect, effectPower, true);
+                explodeOnExpire, effect, effectPower, true, flight);
+    }
+
+    /** Changes how it flies: {@code flight(f -> f.accel(0.9).knockback(0.5))}. */
+    public BoltParams flight(UnaryOperator<Flight> change) {
+        return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, change.apply(flight));
     }
 }

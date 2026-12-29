@@ -19,6 +19,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `tools/generate_assets.py` | Regenerates the 5 tier models, textures, item definitions, lang file, `docs/staff_preview.png` |
 | `tools/drawing_to_model.py` | Turns your front + side drawings into a 3D staff skin |
 | `drawings/` | Your drawings go here |
+| `docs/SPELLS.md` | Noita's projectile spells and ours: done, to do, waiting |
 | `docs/DESIGN.md` | Staff rules, tiers, spells, roadmap, Noita-check list |
 | `docs/PHASE1_PLAN.md` | Phase 1 goal, milestones, exit criteria |
 | `docs/PERKS.md` | Every Noita perk, how a run offers them, and where ours stand |

@@ -24,6 +24,8 @@ public final class ModSounds {
     public static final SoundEvent FIRE_IMPACT = register("spell.fire_impact");
     public static final SoundEvent ARCANE_CAST = register("spell.arcane_cast");
     public static final SoundEvent ARCANE_IMPACT = register("spell.arcane_impact");
+    public static final SoundEvent AIR_CAST = register("spell.air_cast");
+    public static final SoundEvent AIR_IMPACT = register("spell.air_impact");
     /** The staff's swing on each cast; played quietly on each client (client/StaffSwing). */
     public static final SoundEvent STAFF_SWING = register("spell.staff_swing");
 
@@ -46,7 +48,8 @@ public final class ModSounds {
     public static SoundEvent cast(String particleKey) {
         return switch (particleKey) {
             case "flame", "bomb" -> FIRE_CAST;
-            case "arcane", "arrow", "dig", "teleport" -> ARCANE_CAST;
+            case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance" -> ARCANE_CAST;
+            case "gust", "bubble", "seed", "quarrel" -> AIR_CAST;
             default -> SPARK_CAST;
         };
     }
@@ -54,7 +57,8 @@ public final class ModSounds {
     public static SoundEvent impact(String particleKey) {
         return switch (particleKey) {
             case "flame", "bomb" -> FIRE_IMPACT;
-            case "arcane", "arrow", "dig", "teleport" -> ARCANE_IMPACT;
+            case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance" -> ARCANE_IMPACT;
+            case "gust", "bubble", "seed", "quarrel" -> AIR_IMPACT;
             default -> SPARK_IMPACT;
         };
     }

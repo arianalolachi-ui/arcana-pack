@@ -44,6 +44,12 @@ public record SpellDef(String id, String displayName, SpellKind kind, int manaCo
                 TriggerKind.NONE, UNLIMITED, false);
     }
 
+    /** The same projectile under another id, casting the next {@code draws} spells when {@code when} says. */
+    public SpellDef with(TriggerKind when, int draws, String id, String name, int mana) {
+        return new SpellDef(id, name, kind, mana, castDelayDelta, rechargeDelta, draws, modifier, when, bolt,
+                resetsCastDelay, description, addedTrigger, maxUses, staysLimited);
+    }
+
     /** Changes every projectile of its shot (a modifier always draws one more spell after itself). */
     public static SpellDef modifier(String id, String name, int mana, UnaryOperator<Mods> fn) {
         return new SpellDef(id, name, SpellKind.MODIFIER, mana, 0, 0, 1, fn, TriggerKind.NONE, null, false, "",

@@ -120,6 +120,11 @@ public final class CastManager {
         return true;
     }
 
+    /** Live bolts this player has cast. */
+    public static int countOf(ServerPlayer caster) {
+        return (int) BOLTS.stream().filter(b -> b.castBy(caster)).count();
+    }
+
     /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
     public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell) {
         List<Bolt> fresh = new ArrayList<>();
@@ -212,6 +217,4 @@ public final class CastManager {
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }
-
-    /** Sparkles around a held high-tier staff. Every 6 ticks, a handful of particles per player. */
 }

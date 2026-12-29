@@ -31,8 +31,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -54,8 +55,6 @@ final class Bolt {
     private static final double HOMING_RANGE = 10.0;
     /** Share of the way a homing bolt turns toward its target each tick, per point of homing. */
     private static final double HOMING_TURN = 0.18;
-    /** Energy a bolt keeps when it bounces. */
-    private static final double BOUNCE_KEEP = 0.85;
     /** A critical hit's damage multiplier. */
     private static final double CRIT_MULT = 5.0;
     /** Hardest block (destroy time) a digging bolt breaks: deepslate is 3, obsidian 50. */
@@ -65,12 +64,14 @@ final class Bolt {
     private final ServerLevel level;
     private final UUID casterId;
     private final BoltParams params;
+    private final BoltLook look;
     private final double damage;
     private final TriggerKind trigger;
     private final List<Emission> payload;
-    private final Set<UUID> alreadyHit = new HashSet<>();
+    /** Creatures it has hurt, and how old it was then. */
+    private final Map<UUID, Integer> alreadyHit = new HashMap<>();
+    private final Mods mods;
     private final double homing;
-    private final double accel;
     private final double explosion;
     private final double blastMult;
     private final double critChance;
@@ -95,39 +96,39 @@ final class Bolt {
         this.ticksLeft = lifetime;
         this.damage = damage;
         this.params = params;
+        this.look = BoltLook.of(params.particle());
         this.trigger = trigger;
         this.payload = payload;
-        this.pierceLeft = m.pierce();
-        this.bouncesLeft = params.bounces() + m.bounces();
-        this.homing = m.homing();
-        this.accel = m.accel();
+        this.mods = m;
+        this.pierceLeft = params.flight().pierce() + m.pierce();
+        this.bouncesLeft = BoltMotion.bounces(params, m);
+        this.homing = params.flight().homing() + m.homing();
         this.explosion = BoltMotion.blastRadius(params, m);
         // The game's blast damage grows with the radius, so a wider blast already has part of the multiplier.
         double plain = params.explosion() + m.explosionAdd();
         this.blastMult = plain > 0 ? m.damageMult() * plain / explosion : 1.0;
         this.critChance = m.critChance();
         this.fireTrail = m.fireTrail();
-        this.knockback = m.knockback();
+        this.knockback = params.flight().knockback() + m.knockback();
         this.returning = m.returning();
     }
 
-    /** Creates a bolt for one emission and adds it to {@code out} (unless the global cap is reached). */
+    /** Creates the bolts of one emission and adds them to {@code out}, as far as the global cap allows. */
     static void spawn(ServerLevel level, Entity caster, Vec3 origin, Vec3 dir, Emission e,
                       double staffSpreadDeg, List<Bolt> out) {
         BoltParams p = e.spell().bolt();
         if (p == null) {
             return; // not a bolt spell: utility, area and summon spells arrive in later phases
         }
-        if (!CastManager.hasRoom(out.size())) {
-            return;
-        }
         Mods m = e.mods();
         double spread = Math.max(0.0, staffSpreadDeg + m.spreadAddDeg());
-        Vec3 d = withSpread(dir, spread);
         double speed = BoltMotion.speed(p, m);
         int life = BoltMotion.lifetime(p, m);
         double dmg = Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
-        out.add(new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(), e.payload(), m));
+        for (int i = 0; i < p.flight().count() && CastManager.hasRoom(out.size()); i++) {
+            Vec3 d = withSpread(withSpread(dir, spread), p.flight().fanDeg());
+            out.add(new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(), e.payload(), m));
+        }
     }
 
     /** A random direction inside a cone of the given total angle around {@code dir}. */
@@ -169,9 +170,10 @@ final class Bolt {
         Entity target = null;
         Vec3 targetPoint = null;
         double best = Double.MAX_VALUE;
-        AABB sweep = new AABB(from, end).inflate(0.5);
+        double reach = 0.3 + params.flight().size();
+        AABB sweep = new AABB(from, end).inflate(reach + 0.2);
         for (Entity e : level.getEntities(caster, sweep, this::canHit)) {
-            Optional<Vec3> p = e.getBoundingBox().inflate(0.3).clip(from, end);
+            Optional<Vec3> p = e.getBoundingBox().inflate(reach).clip(from, end);
             if (p.isPresent()) {
                 double d = from.distanceToSqr(p.get());
                 if (d < best) {
@@ -189,11 +191,13 @@ final class Bolt {
 
         if (target != null) {
             hurt(caster, target, targetPoint);
-            alreadyHit.add(target.getUUID());
+            alreadyHit.put(target.getUUID(), age);
             if (pierceLeft > 0) {
                 pierceLeft--;
                 impact(targetPoint);
-                firePayload(caster, targetPoint, spawned);
+                if (trigger != TriggerKind.END) {
+                    firePayload(caster, targetPoint, spawned);
+                }
             } else {
                 land(caster, targetPoint, null, spawned);
                 return true;
@@ -208,13 +212,7 @@ final class Bolt {
         }
 
         pos = end;
-        vel = vel.add(0.0, -params.gravity(), 0.0);
-        if (accel != 1.0) {
-            vel = vel.scale(accel);
-            if (vel.length() > BoltMotion.MAX_SPEED) {
-                vel = vel.normalize().scale(BoltMotion.MAX_SPEED);
-            }
-        }
+        vel = BoltMotion.advance(vel, params, mods);
         if (returning > 0) {
             vel = BoltMotion.pullBack(vel, pos, caster.getBoundingBox().getCenter(), returning);
         }
@@ -232,7 +230,7 @@ final class Bolt {
         if (params.effect() == BoltParams.Effect.TELEPORT) {
             teleport(caster, pos);
         }
-        if (trigger == TriggerKind.TIMER) {
+        if (trigger == TriggerKind.TIMER || trigger == TriggerKind.END) {
             firePayload(caster, pos, spawned);
         }
         return true;
@@ -256,13 +254,17 @@ final class Bolt {
     private void bounce(BlockHitResult hit) {
         Direction face = hit.getDirection();
         Vec3 n = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
-        vel = vel.subtract(n.scale(2.0 * vel.dot(n))).scale(BOUNCE_KEEP);
+        vel = BoltMotion.bounce(vel, n);
         pos = hit.getLocation().add(n.scale(0.05));
         bouncesLeft--;
         if (vel.lengthSqr() > 0.04) {
-            level.sendParticles(McUtil.particle(params.particle()), McUtil.x(pos), McUtil.y(pos), McUtil.z(pos),
+            level.sendParticles(look.trail(), McUtil.x(pos), McUtil.y(pos), McUtil.z(pos),
                     3, 0.05, 0.05, 0.05, 0.02);
         }
+    }
+
+    boolean castBy(Entity who) {
+        return casterId.equals(who.getUUID());
     }
 
     /** Kicked away: only a bomb on a fuse is solid enough. Its fuse keeps burning. */
@@ -304,7 +306,11 @@ final class Bolt {
     }
 
     private boolean canHit(Entity e) {
-        if (!(e instanceof LivingEntity) || !e.isAlive() || e.isSpectator() || alreadyHit.contains(e.getUUID())) {
+        if (!(e instanceof LivingEntity) || !e.isAlive() || e.isSpectator()) {
+            return false;
+        }
+        Integer hitAt = alreadyHit.get(e.getUUID());
+        if (hitAt != null && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
             return false;
         }
         return CastManager.FRIENDLY_FIRE || !(e instanceof Player);
@@ -465,10 +471,10 @@ final class Bolt {
             SparkArcPayload.send(level, from, to, false);
             return;
         }
-        ParticleOptions particle = McUtil.particle(params.particle());
-        ParticleOptions accent = McUtil.accent(params.particle());
+        ParticleOptions particle = look.trail();
+        ParticleOptions accent = look.accent();
         Vec3 seg = to.subtract(from);
-        int steps = Math.max(1, (int) Math.ceil(seg.length() / McUtil.trailSpacing(params.particle())));
+        int steps = Math.max(1, (int) Math.ceil(seg.length() / look.spacing()));
         // From 1: the start point was this bolt's end point last tick, already drawn.
         for (int i = 1; i <= steps; i++) {
             Vec3 pt = from.add(seg.scale(i / (double) steps));
@@ -485,9 +491,8 @@ final class Bolt {
             SparkArcPayload.send(level, at, at, true);
             return;
         }
-        level.sendParticles(McUtil.particle(params.particle()),
-                McUtil.x(at), McUtil.y(at), McUtil.z(at), McUtil.impactCount(params.particle()), 0.2, 0.2, 0.2, 0.06);
-        ParticleOptions accent = McUtil.accent(params.particle());
+        level.sendParticles(look.trail(), McUtil.x(at), McUtil.y(at), McUtil.z(at), look.burst(), 0.2, 0.2, 0.2, 0.06);
+        ParticleOptions accent = look.accent();
         if (accent != null) {
             level.sendParticles(accent, McUtil.x(at), McUtil.y(at), McUtil.z(at), 8, 0.25, 0.25, 0.25, 0.15);
         }

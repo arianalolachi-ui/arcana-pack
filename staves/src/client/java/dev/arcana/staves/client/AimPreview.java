@@ -71,24 +71,25 @@ public final class AimPreview {
             Mods m = e.mods();
             double speed = BoltMotion.speed(p, m);
             int life = BoltMotion.lifetime(p, m);
-            String key = speed + "/" + life + "/" + p.gravity() + "/" + m.returning();
+            String key = speed + "/" + life + "/" + p.gravity() + "/" + p.flight().accel() + "/" + BoltMotion.bounces(p, m);
             if (drawn.contains(key)) {
                 continue; // a multicast of the same bolt follows the same line
             }
             drawn.add(key);
             int rgb = McUtil.releaseColour(p.particle());
-            path(level, player, origin, aim.scale(speed), life, p.gravity(), m.returning(), alpha << 24 | rgb, dots);
+            path(level, player, origin, aim.scale(speed), life, p, m, alpha << 24 | rgb, dots);
             if (drawn.size() >= MAX_PATHS) {
                 break;
             }
         }
     }
 
-    private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, double gravity,
-                             double returning, int argb, int[] dots) {
+    private static void path(ClientLevel level, Player player, Vec3 origin, Vec3 vel, int life, BoltParams p,
+                             Mods m, int argb, int[] dots) {
         ColorParticleOption dot = ColorParticleOption.create(ModParticles.AIM_DOT, argb);
         Vec3 pos = origin;
         double untilNext = FIRST_DOT;
+        int bounces = BoltMotion.bounces(p, m);
         for (int t = 0; t < life && dots[0] < MAX_DOTS; t++) {
             Vec3 to = pos.add(vel);
             BlockHitResult hit = level.clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER,
@@ -108,6 +109,13 @@ public final class AimPreview {
                 }
                 untilNext = along - len;
             }
+            if (blocked && bounces > 0) {
+                Vec3 n = hit.getDirection().getUnitVec3();
+                vel = BoltMotion.bounce(vel, n);
+                pos = end.add(n.scale(0.05));
+                bounces--;
+                continue;
+            }
             if (blocked) {
                 Vec3 mark = end.subtract(vel.normalize().scale(0.05));
                 level.addAlwaysVisibleParticle(ColorParticleOption.create(ModParticles.AIM_MARK, argb),
@@ -115,9 +123,9 @@ public final class AimPreview {
                 return;
             }
             pos = end;
-            vel = vel.add(0.0, -gravity, 0.0);
-            if (returning > 0) {
-                vel = BoltMotion.pullBack(vel, pos, player.getBoundingBox().getCenter(), returning);
+            vel = BoltMotion.advance(vel, p, m);
+            if (m.returning() > 0) {
+                vel = BoltMotion.pullBack(vel, pos, player.getBoundingBox().getCenter(), m.returning());
             }
         }
     }

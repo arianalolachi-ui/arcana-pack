@@ -291,8 +291,8 @@ public final class EngineSelfTest {
 
     /** Spells with limited uses (Noita: uses_remaining in draw_action and move_hand_to_discarded). */
     private static void limitedUses() {
-        check(Spells.BOMB.maxUses() == 4 && Spells.all().stream().filter(SpellDef::limited).toList()
-                .equals(List.of(Spells.BOMB)), "uses: the bomb is the only limited spell so far, with 4");
+        check(Spells.BOMB.maxUses() == 4 && Spells.BOMB.limited() && !Spells.SPARK_BOLT.limited(),
+                "uses: a bomb has 4, a spark bolt any number");
         SpellDef changed = Spells.BOMB.desc("x").delays(1, 1).changes(m -> m).resetCastDelay();
         check(changed.maxUses() == 4 && Spells.BOMB.alwaysLimited().delays(1, 1).staysLimited(),
                 "uses: changing a spell's other numbers keeps its uses");
@@ -870,7 +870,7 @@ public final class EngineSelfTest {
         {
             List<String> hurts = Spells.all().stream().filter(d -> d.bolt() != null && d.bolt().blastHurtsCaster())
                     .map(SpellDef::id).toList();
-            check(hurts.equals(List.of("fire_bolt", "bomb", "fire_bolt_trigger")), "p1: blasts that hurt you: " + hurts);
+            check(hurts.equals(SpellListSelfTest.HURT_THEIR_CASTER), "p1: blasts that hurt you: " + hurts);
             BoltParams b = Spells.BOMB.bolt().bounce(1).explode(2.0, false).effect(BoltParams.Effect.DIG, 1.0);
             check(b.blastHurtsCaster(), "p1: changing a bolt's numbers keeps the setting");
         }
@@ -973,6 +973,7 @@ public final class EngineSelfTest {
         shuffle();
         alwaysCast();
         limitedUses();
+        SpellListSelfTest.run(EngineSelfTest::check);
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

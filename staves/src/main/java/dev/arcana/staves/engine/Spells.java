@@ -53,6 +53,67 @@ public final class Spells {
     public static final SpellDef SPARK_BOLT_TIMER = reg(SpellDef.timerBolt("spark_bolt_timer",
             "Spark Bolt with Timer", 10, new BoltParams(1.6, 20, 3.0, 0.0, 0, "spark")));
 
+    // ---- More projectiles, first batch (docs/SPELLS.md says which Noita spell each one stands for) ----
+    public static final SpellDef HAMMER_BOLT = reg(SpellDef.bolt("hammer_bolt", "Hammer Bolt", 28,
+            new BoltParams(1.5, 16, 13.0, 0.0, 0, "hammer").flight(f -> f.knockback(0.6))).delays(4, 0)
+            .changes(m -> m.addSpread(3.0)).desc("Hits hard and shoves what it hits"));
+    public static final SpellDef HAMMER_BOLT_TRIGGER = reg(HAMMER_BOLT.with(TriggerKind.HIT, 1,
+            "hammer_bolt_trigger", "Hammer Bolt with Trigger", 38));
+    public static final SpellDef HAMMER_BOLT_TIMER = reg(HAMMER_BOLT.with(TriggerKind.TIMER, 1,
+            "hammer_bolt_timer", "Hammer Bolt with Timer", 38));
+    public static final SpellDef CRACKLE = reg(SpellDef.bolt("crackle", "Crackle", 4,
+            new BoltParams(1.0, 9, 7.0, 0.0, 0, "crackle").bounce(6).flight(f -> f.accel(0.88).knockback(0.1)))
+            .delays(-1, 0).changes(m -> m.addSpread(5.0)).desc("Quick and strong, but it dies out close by"));
+    public static final SpellDef CRACKLE_TIMER = reg(CRACKLE.with(TriggerKind.TIMER, 1,
+            "crackle_timer", "Crackle with Timer", 9));
+    public static final SpellDef BIG_CRACKLE = reg(SpellDef.bolt("big_crackle", "Big Crackle", 22,
+            new BoltParams(1.4, 11, 12.0, 0.0, 0, "crackle").bounce(6)
+                    .flight(f -> f.accel(0.88).size(0.1).knockback(0.15)))
+            .delays(-1, 0).changes(m -> m.addSpread(6.0)).desc("A Crackle that reaches further and hits harder"));
+    public static final SpellDef BIG_CRACKLE_TIMER = reg(BIG_CRACKLE.with(TriggerKind.TIMER, 1,
+            "big_crackle_timer", "Big Crackle with Timer", 27));
+    public static final SpellDef WILD_CRACKLE = reg(SpellDef.bolt("wild_crackle", "Wild Crackle", 36,
+            new BoltParams(1.8, 13, 16.0, 0.0, 0, "crackle").bounce(6)
+                    .flight(f -> f.accel(0.88).size(0.2).knockback(0.2)))
+            .delays(-2, 0).changes(m -> m.addSpread(8.0)).desc("The strongest Crackle, and the least precise"));
+    public static final SpellDef WILD_CRACKLE_TIMER = reg(WILD_CRACKLE.with(TriggerKind.TIMER, 1,
+            "wild_crackle_timer", "Wild Crackle with Timer", 41));
+    public static final SpellDef DRIFT_BUBBLE = reg(SpellDef.bolt("drift_bubble", "Drift Bubble", 5,
+            new BoltParams(0.55, 36, 5.0, 0.0, 0, "bubble").bounce(12).flight(f -> f.accel(0.985).size(0.1)))
+            .delays(-2, 0).desc("A slow bubble that bounces off everything"));
+    public static final SpellDef DRIFT_BUBBLE_TRIGGER = reg(DRIFT_BUBBLE.with(TriggerKind.HIT, 1,
+            "drift_bubble_trigger", "Drift Bubble with Trigger", 15));
+    public static final SpellDef SKIPPING_ORB = reg(SpellDef.bolt("skipping_orb", "Skipping Orb", 20,
+            new BoltParams(1.0, 140, 9.0, 0.0, 0, "skip").bounce(5).flight(f -> f.accel(0.995).size(0.1).knockback(0.3)))
+            .delays(4, 0).desc("Flies on and on, off up to five walls"));
+    public static final SpellDef SKIPPING_ORB_TIMER = reg(SKIPPING_ORB.with(TriggerKind.TIMER, 1,
+            "skipping_orb_timer", "Skipping Orb with Timer", 45));
+    public static final SpellDef SPLINTER_VOLLEY = reg(SpellDef.bolt("splinter_volley", "Splinter Volley", 25,
+            new BoltParams(1.2, 30, 5.0, 0.0, 0, "splinter").bounce(1).flight(f -> f.accel(0.98).volley(3, 14.0)))
+            .delays(3, 0).desc("Three splinters at once"));
+    public static final SpellDef GUST = reg(SpellDef.bolt("gust", "Gust", 5,
+            new BoltParams(0.9, 16, 5.0, 0.0, 0, "gust").flight(f -> f.accel(0.95).size(0.3).knockback(1.8)))
+            .delays(1, 0).desc("A push of air that throws creatures back"));
+    public static final SpellDef QUARREL = reg(SpellDef.bolt("quarrel", "Quarrel", 14,
+            new BoltParams(1.3, 120, 10.0, 0.012, 0, "quarrel").bounce(1).flight(f -> f.accel(0.995).knockback(0.3)))
+            .delays(4, 0).changes(m -> m.addSpread(-10.0)).desc("A plain arrow that flies far and true"));
+    public static final SpellDef SUN_LANCE = reg(SpellDef.bolt("sun_lance", "Sun Lance", 32,
+            new BoltParams(0.7, 80, 35.0, 0.0, 0, "lance").flight(f -> f.accel(1.03).size(0.15).knockback(0.5)))
+            .delays(8, 0).changes(m -> m.addSpread(-10.0)).desc("A heavy spear of light that picks up speed"));
+    public static final SpellDef DRIFTING_SEED = reg(SpellDef.bolt("drifting_seed", "Drifting Seed", 9,
+            new BoltParams(0.6, 120, 5.0, 0.0, 0, "seed").bounce(1).flight(f -> f.accel(0.97).homing(0.8)))
+            .delays(1, 0).changes(m -> m.addSpread(15.0)).desc("Floats about until it finds a foe"));
+    public static final SpellDef SPARK_BOLT_TWIN = reg(SPARK_BOLT_TRIGGER.with(TriggerKind.HIT, 2,
+            "spark_bolt_twin", "Spark Bolt with Twin Trigger", 15).delays(1, 0).desc("Casts the next two spells"));
+    public static final SpellDef MAGIC_ARROW_TRIGGER = reg(MAGIC_ARROW.with(TriggerKind.HIT, 1,
+            "magic_arrow_trigger", "Magic Arrow with Trigger", 26));
+    public static final SpellDef MAGIC_ARROW_TIMER = reg(MAGIC_ARROW.with(TriggerKind.TIMER, 1,
+            "magic_arrow_timer", "Magic Arrow with Timer", 26));
+    public static final SpellDef ARCANE_ORB_TRIGGER = reg(ARCANE_ORB.with(TriggerKind.HIT, 1,
+            "arcane_orb_trigger", "Arcane Orb with Trigger", 48));
+    public static final SpellDef ARCANE_ORB_TIMER = reg(ARCANE_ORB.with(TriggerKind.TIMER, 1,
+            "arcane_orb_timer", "Arcane Orb with Timer", 48));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));

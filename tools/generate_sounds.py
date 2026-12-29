@@ -180,6 +180,24 @@ def arcane_impact(rng):
     return finish(thud + knock + fizzle, 0.8)
 
 
+def air_cast(rng):
+    """A short puff of air: a breath of noise that opens and closes. No tones."""
+    d = 0.3
+    n = int(RATE * d)
+    puff = np.sin(np.linspace(0, np.pi, n)) ** 1.6 * np.linspace(1.0, 0.6, n)
+    air = highpass(lowpass(rng.standard_normal(n), np.linspace(2600, 700, n)), 180)
+    return finish(air * puff, 0.65)
+
+
+def air_impact(rng):
+    """The puff spreading out on a surface: a soft pat and a breath that thins away."""
+    d = 0.35
+    n = int(RATE * d)
+    pat = lowpass(rng.standard_normal(n), 500) * decay(n, 0.025) * 2.0
+    breath = bandpass(rng.standard_normal(n), 700, 4000) * decay(n, 0.09) * 0.5
+    return finish(pat + breath, 0.65)
+
+
 def staff_swing(rng):
     """A soft, airy swish: band-limited noise that rises and falls, for the staff's swing (played quietly)."""
     d = 0.28
@@ -197,6 +215,8 @@ SOUNDS = {
     "fire_impact": fire_impact,
     "arcane_cast": arcane_cast,
     "arcane_impact": arcane_impact,
+    "air_cast": air_cast,
+    "air_impact": air_impact,
     "staff_swing": staff_swing,
 }
 

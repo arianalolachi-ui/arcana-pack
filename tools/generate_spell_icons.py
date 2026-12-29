@@ -12,6 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell"
+PARTICLES = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/particle"
 # Hand-made icons dropped here (art/spell_icons/<spell id>.png) win over the generated ones.
 CUSTOM = ROOT / "art/spell_icons"
 N = 16
@@ -397,8 +398,154 @@ def triple_scatter(img):
     fan(img, 3)
 
 
+# ---- more projectiles ----
+
+def variant(name, base, *marks):
+    """An icon that is another one with a mark in its bottom-right corner (a trigger, a timer...)."""
+    def draw(img):
+        base(img)
+        for x in range(10, N):
+            for y in range(9, N):
+                img.putpixel((x, y), (0, 0, 0, 0))
+        for mark in marks:
+            mark(img)
+    ICONS[name] = draw
+
+
+def end_mark(img):
+    """A small red cross in the bottom-right corner: 'casts the next spell where it ends'."""
+    for i in range(4):
+        put(img, [(11 + i, 11 + i), (14 - i, 11 + i)], rgb(0xFF8A7A))
+
+
+def twin_mark(img):
+    trigger_mark(img)
+    put(img, [(14, 9), (15, 10)], rgb(0xB8FF7A))
+    put(img, [(9, 14), (10, 15)], rgb(0xB8FF7A))
+
+
+variant("spark_bolt_twin", spark_bolt, twin_mark)
+variant("magic_arrow_trigger", magic_arrow, trigger_mark)
+variant("magic_arrow_timer", magic_arrow, timer_mark)
+variant("arcane_orb_trigger", arcane_orb, trigger_mark)
+variant("arcane_orb_timer", arcane_orb, timer_mark)
+
+
+@icon
+def hammer_bolt(img):
+    line(img, 1, 13, 6, 8, rgb(0xB8792E), 2)
+    disc(img, 9.5, 5.5, 4.4, rgb(0xE59A3C))
+    disc(img, 9.8, 5.2, 3, rgb(0xFFC46A))
+    disc(img, 10.2, 4.6, 1.4, rgb(0xFFF3D6))
+
+
+variant("hammer_bolt_trigger", hammer_bolt, trigger_mark)
+variant("hammer_bolt_timer", hammer_bolt, timer_mark)
+
+
+def crackles(img, sparks):
+    for x, y, r in sparks:
+        for d in range(1, r + 1):
+            put(img, [(x + d, y), (x - d, y), (x, y + d), (x, y - d)], rgb(0xFFE84D if d < r else 0xD89A20))
+        put(img, [(x, y)], rgb(0xFFFFFF))
+
+
+@icon
+def crackle(img):
+    crackles(img, [(8, 7, 3), (4, 12, 1), (12, 3, 1)])
+
+
+@icon
+def big_crackle(img):
+    crackles(img, [(7, 8, 4), (12, 3, 2), (3, 3, 1), (13, 12, 1)])
+
+
+@icon
+def wild_crackle(img):
+    crackles(img, [(7, 8, 6), (12, 3, 2), (2, 2, 1), (13, 13, 2), (3, 13, 1)])
+
+
+variant("crackle_timer", crackle, timer_mark)
+variant("big_crackle_timer", big_crackle, timer_mark)
+variant("wild_crackle_timer", wild_crackle, timer_mark)
+
+
+@icon
+def drift_bubble(img):
+    import math
+    for cx, cy, r in ((7, 8, 5), (13, 3, 1.6)):
+        for i in range(48):
+            a = math.tau * i / 48
+            put(img, [(round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))], rgb(0x7FF0E4))
+    disc(img, 7, 8, 4, rgb(0x2E8C94))
+    put(img, [(5, 5), (6, 5), (4, 6), (5, 6)], rgb(0xFFFFFF))
+
+
+variant("drift_bubble_trigger", drift_bubble, trigger_mark)
+
+
+@icon
+def skipping_orb(img):
+    for x, y in [(1, 8), (2, 10), (3, 12), (4, 13), (5, 12), (6, 10)]:
+        put(img, [(x, y)], rgb(0x2E9A5E))
+    disc(img, 9.5, 6, 4.4, rgb(0x1E8A50))
+    disc(img, 9.5, 6, 3.2, rgb(0x46F09A))
+    put(img, [(8, 4), (9, 4), (8, 5)], rgb(0xFFFFFF))
+
+
+variant("skipping_orb_timer", skipping_orb, timer_mark)
+
+
+@icon
+def splinter_volley(img):
+    for y1 in (2, 8, 13):
+        line(img, 3, 8, 13, y1, rgb(0x9A6AC8))
+        put(img, [(12, round(8 + (y1 - 8) * 0.9)), (13, y1), (14, y1)], rgb(0xFFFFFF))
+    disc(img, 2.5, 8, 1.6, rgb(0xE6B8FF))
+
+
+@icon
+def gust(img):
+    for y, x0, x1 in ((4, 3, 11), (8, 1, 13), (12, 4, 10)):
+        line(img, x0, y, x1, y, rgb(0xDDE8EE))
+        put(img, [(x1 + 1, y - 1), (x1 + 1, y - 2), (x1, y - 3), (x1 - 1, y - 2)], rgb(0xA8C4D2))
+
+
+@icon
+def quarrel(img):
+    line(img, 3, 12, 11, 4, rgb(0xB08850), 1)
+    put(img, [(13, 2), (12, 2), (13, 3), (12, 3), (11, 3), (12, 4), (11, 2), (13, 4)], rgb(0xC8CCD8))
+    put(img, [(2, 10), (3, 11), (1, 11), (4, 13), (5, 12), (4, 14)], rgb(0xE8E8F0))
+
+
+@icon
+def sun_lance(img):
+    line(img, 1, 14, 10, 5, rgb(0xD8A830), 2)
+    line(img, 2, 13, 13, 2, rgb(0xFFF0A0), 1)
+    put(img, [(14, 1), (13, 1), (14, 2), (12, 2), (13, 3), (11, 2), (13, 4)], rgb(0xFFFFFF))
+    put(img, [(8, 3), (12, 7), (9, 2), (13, 6)], rgb(0xFFD860))
+
+
+@icon
+def drifting_seed(img):
+    disc(img, 8, 11, 2.2, rgb(0x9A5A3A))
+    line(img, 8, 5, 8, 9, rgb(0xE8D0C0))
+    for x, y in [(8, 2), (5, 3), (11, 3), (3, 5), (13, 5), (6, 4), (10, 4), (7, 3), (9, 3)]:
+        put(img, [(x, y)], rgb(0xFF9CCB))
+    put(img, [(8, 1), (3, 4), (13, 4)], rgb(0xFFFFFF))
+
+
+def glow_particle():
+    """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
+    img = canvas()
+    for r, a in ((7.6, 70), (6.2, 130), (4.6, 205), (3.0, 255)):
+        disc(img, 7.5, 7.5, r, (255, 255, 255, a))
+    return img
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    glow_particle().save(PARTICLES / "glow.png")
     custom = {p.stem: p for p in CUSTOM.glob("*.png")} if CUSTOM.is_dir() else {}
     for name, fn in ICONS.items():
         if name in custom:
