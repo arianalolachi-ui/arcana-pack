@@ -433,6 +433,10 @@ public final class EngineSelfTest {
         ShotResult encore = shot("double_spell", "fire_bolt", "copy_shot", "spark_bolt", "arcane_orb", "arcane_orb");
         check(fired(encore).equals(List.of("fire_bolt", "spark_bolt", "arcane_orb", "fire_bolt", "arcane_orb")),
                 "encore: the copied double draws two, then the fire bolt again, then its own draw: " + fired(encore));
+        String place = Spells.all().stream().filter(d -> d.kind() == SpellKind.AREA && d.draw() == 0).findFirst().get().id();
+        ShotResult places = shot("copy_standing", "fire_bolt", place);
+        check(fired(places).equals(List.of(place, "fire_bolt")) && places.usesSpent().isEmpty()
+                && places.waitTicks() == 10 + 10 + 3, "copy: standing spells only, then the next spell");
         List<SpellDef> other = deck("arcane_orb");
         check(fired(shot(new Situation(false, false, false, other, 100, 0, 5), WandState.START, "copy_borrowed", "spark_bolt"))
                 .equals(List.of("arcane_orb", "spark_bolt"))
@@ -514,6 +518,8 @@ public final class EngineSelfTest {
         }
         for (int seed = 1; seed <= 400; seed++) {
             own.addAll(fired(shot(luck(seed, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt")));
+            same &= shot(luck(seed, 100), WandState.START, "random_standing").emissions().getFirst().spell().kind()
+                    == SpellKind.AREA;
             ShotResult m = shot(luck(seed, 100), WandState.START, "random_modifier", "spark_bolt");
             modified |= !m.emissions().isEmpty() && !m.emissions().get(0).mods().equals(Mods.NONE);
             List<String> thrice = fired(shot(luck(seed, 100), WandState.START, "copy_random_thrice", "spark_bolt",
@@ -525,7 +531,7 @@ public final class EngineSelfTest {
         long projectiles = Spells.all().stream().filter(d -> d.kind() == SpellKind.PROJECTILE).count();
         check(any.size() == projectiles, "random: every projectile comes up, " + any.size() + " of " + projectiles);
         check(own.equals(java.util.Set.of("spark_bolt", "fire_bolt")), "random: from the row " + own);
-        check(modified && same && mostActs <= Shot.MAX_ACTS, "random: a modifier; one spell three times");
+        check(modified && same && mostActs <= Shot.MAX_ACTS, "random: a modifier; a standing spell; one spell three times");
         check(fired(shot(luck(9, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt")).equals(
                 fired(shot(luck(9, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt"))),
                 "random: the same luck, the same shot");
@@ -614,7 +620,7 @@ public final class EngineSelfTest {
         }
         check(mods("homing_caster", "spark_bolt").returning() > 0, "homecoming pulls back");
         Emission e = shot("add_expire_trigger", "path_ping_pong", "spark_bolt", "fire_bolt").emissions().get(0);
-        check(e.trigger() == TriggerKind.END && e.payload().size() == 1
+        check(e.trigger() == TriggerKind.EXPIRE && e.payload().size() == 1
                 && e.mods().paths().contains(Path.PING_PONG), "expiry trigger: like the other two, modifiers included");
         check(shot("add_trigger", "add_expire_trigger", "spark_bolt", "fire_bolt").emissions().get(0).trigger()
                 == TriggerKind.HIT, "expiry trigger: skipped by another one, as they all are");

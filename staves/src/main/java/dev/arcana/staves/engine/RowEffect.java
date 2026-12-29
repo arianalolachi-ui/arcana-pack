@@ -21,6 +21,8 @@ public enum RowEffect {
     COPY_ALL,
     COPY_MODIFIERS,
     COPY_PROJECTILES,
+    /** ... of the spells that stay where they are cast. */
+    COPY_STANDING,
     /** Casts a random spell from another staff the caster carries. */
     COPY_BORROWED,
     /** Casts everything already played in this shot again. */
@@ -34,6 +36,7 @@ public enum RowEffect {
     /** Casts any spell there is. */
     RANDOM_SPELL,
     RANDOM_PROJECTILE,
+    RANDOM_STANDING,
     RANDOM_MODIFIER,
     /** Casts a random spell of the staff's row, taking one of its uses. */
     COPY_RANDOM,
@@ -72,9 +75,9 @@ public enum RowEffect {
     /** Whether it can only be copied by another copying spell a few levels deep. Splits are bounded by the row. */
     boolean copies() {
         return switch (this) {
-            case COPY_FIRST, COPY_LAST, COPY_NEXT_TWO, COPY_ALL, COPY_MODIFIERS, COPY_PROJECTILES, COPY_BORROWED,
-                 COPY_SHOT, REFRESH, RANDOM_SPELL, RANDOM_PROJECTILE, RANDOM_MODIFIER, COPY_RANDOM,
-                 COPY_RANDOM_THREE_TIMES, COPY_THREE_RANDOM -> true;
+            case COPY_FIRST, COPY_LAST, COPY_NEXT_TWO, COPY_ALL, COPY_MODIFIERS, COPY_PROJECTILES, COPY_STANDING,
+                 COPY_BORROWED, COPY_SHOT, REFRESH, RANDOM_SPELL, RANDOM_PROJECTILE, RANDOM_STANDING, RANDOM_MODIFIER,
+                 COPY_RANDOM, COPY_RANDOM_THREE_TIMES, COPY_THREE_RANDOM -> true;
             default -> false;
         };
     }
@@ -83,7 +86,7 @@ public enum RowEffect {
     boolean drawsOne() {
         return switch (this) {
             case IF_FOES, IF_PROJECTILES, IF_WOUNDED, IF_OTHER_TIME, ELSE, END_IF, COPY_SHOT, COPY_MODIFIERS,
-                 COPY_BORROWED, MORE_OF_NEXT, RANDOM_DAMAGE, MANA_TO_DAMAGE, HEALTH_TO_DAMAGE, GOLD_TO_DAMAGE,
+                 COPY_STANDING, COPY_BORROWED, MORE_OF_NEXT, RANDOM_DAMAGE, MANA_TO_DAMAGE, HEALTH_TO_DAMAGE, GOLD_TO_DAMAGE,
                  HEALTH_TO_MANA -> true;
             default -> false;
         };

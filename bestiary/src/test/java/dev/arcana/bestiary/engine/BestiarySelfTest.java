@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 5, "stats: five enemies");
+        check(EnemyType.values().length == 10, "stats: ten enemies");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -206,7 +206,7 @@ public final class BestiarySelfTest {
             }
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
-        int[] hits = {2, 1, 4, 3, 25};
+        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -320,7 +320,8 @@ public final class BestiarySelfTest {
             check(shortest == a.cooldownTicks(), "timing: " + t + " swings every " + a.cooldownTicks() + " ticks, got " + shortest);
         }
         // Shots at a distance: one volley per cooldown.
-        for (EnemyType t : List.of(EnemyType.SAPPER, EnemyType.SCATTERGUNNER, EnemyType.CINDER_ADEPT)) {
+        for (EnemyType t : List.of(EnemyType.SAPPER, EnemyType.SCATTERGUNNER, EnemyType.CINDER_ADEPT, EnemyType.BLIGHT_BLOAT,
+                EnemyType.CAUSTIC_BLOAT, EnemyType.CINDERFLY)) {
             Attack a = attack(t, Attack.Kind.SHOOT);
             List<Integer> starts = sim(t).run(at(12), 400).windups(Attack.Kind.SHOOT);
             boolean even = starts.size() > 5;
@@ -537,6 +538,15 @@ public final class BestiarySelfTest {
             }
         }
 
+        // Splashes: a bit of damage beside what was hit, for the poison only, and something left by each.
+        check(near(EnemyShot.SLUDGE.splashDamage(0), 6) && near(EnemyShot.SLUDGE.splashDamage(0.6), 3)
+                && near(EnemyShot.SLUDGE.splashDamage(1.2), 0), "shots: a splash of poison fades with distance");
+        check(near(EnemyShot.ACID.splashDamage(0), 0) && near(EnemyShot.PELLET.splashDamage(0), 0), "shots: others don't splash");
+        for (EnemyShot s : List.of(EnemyShot.SLUDGE, EnemyShot.ACID, EnemyShot.EMBER)) {
+            check(s.splash().cells() > 0 && s.blast() == null, "shots: " + s + " leaves something and does not explode");
+            check(s.flight().speed() < EnemyShot.FIREBALL.flight().speed(), "shots: " + s + " can be dodged more easily than a fireball");
+        }
+
         // Bounces.
         EnemyShot.Velocity slant = new EnemyShot.Velocity(1, -0.2, 0);
         EnemyShot.Velocity steep = new EnemyShot.Velocity(0.2, -1, 0);
@@ -600,6 +610,8 @@ public final class BestiarySelfTest {
             check(GoldRules.nuggets(amount).stream().mapToInt(i -> i).sum() == amount, "gold: nuggets add up to " + amount);
         }
         check(GoldRules.nuggets(1_000_000).size() < 60, "gold: even a fortune is only a few nuggets");
+        check(GoldRules.nuggets(330, true).equals(List.of(200, 50, 50, 10, 10, 10)), "gold: blood money falls big ones first");
+        check(GoldRules.bloodHeals(10) == 2.0 && GoldRules.bloodHeals(1_000_000) == 20.0, "gold: what blood money heals");
         check(GoldRules.add(Integer.MAX_VALUE - 5, 10) == Integer.MAX_VALUE, "gold: a purse never runs over");
         check(GoldRules.canPay(50, 50) && !GoldRules.canPay(49, 50), "gold: you need the whole price");
         boolean refused = false;
@@ -630,5 +642,9 @@ public final class BestiarySelfTest {
             check(!a.attacks(a), "herds: " + a + " leaves its own alone");
         }
         check(Herd.RAIDERS.attacks(Herd.DEAD) && !Herd.DEAD.attacks(Herd.RAIDERS), "herds: raiders hunt the dead, not the other way round");
+        check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
+                && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
+        check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 4, "herds: four of them fly");
     }
 }

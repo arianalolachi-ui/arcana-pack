@@ -1,11 +1,13 @@
 package dev.arcana.perks;
 
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.perks.command.PerkCommands;
 import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.registry.PerkEntities;
 import dev.arcana.perks.state.FarGrasp;
+import dev.arcana.perks.state.GoldPerks;
 import dev.arcana.perks.state.PerkEffects;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.perks.state.PerkTicker;
@@ -50,6 +52,7 @@ public class ArcanaPerks implements ModInitializer {
         CasterRules.onFired(CopycatSpirit::repeatFor);
         Kick.setStrength(player -> Collections.frequency(PerkManager.taken(player), Perks.HEAVY_BOOTS.id()));
         Kick.setInstead(FarGrasp::kick);
+        Gold.setHooks(new GoldPerks());
         LOGGER.info("Arcana: Perks loaded");
     }
 }

@@ -24,6 +24,7 @@ public record Reaction(Material active, Material other, int chance, Material act
             new Reaction(Material.LAVA, Material.SAND, 200, Material.SMOKE, Material.LAVA),
 
             eats(Material.EARTH), eats(Material.ROCK), eats(Material.TAINTED_ROCK), eats(Material.SAND),
+            eats(Material.LOOSE_EARTH), eats(Material.RUBBLE),
             eats(Material.GUNPOWDER), eats(Material.WATER), eats(Material.BLOOD), eats(Material.SLUDGE),
             eats(Material.SLIME),
             // About one block of acid lost to the air for every five it eats.

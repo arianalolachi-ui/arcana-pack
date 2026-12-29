@@ -4,6 +4,7 @@ import dev.arcana.staves.engine.SpellKind;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.Path;
 import dev.arcana.staves.engine.Shot;
 import dev.arcana.staves.engine.ShotResult;
 import dev.arcana.staves.engine.ShotRules;
@@ -63,6 +64,7 @@ public final class PerkSelfTest {
         saving();
         shots();
         body();
+        gold();
         staves();
         flight();
         System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
@@ -253,7 +255,8 @@ public final class PerkSelfTest {
                 "g6: Swift Spells, Sightline and Steady Focus together");
         check(fire(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false, false), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + 1, "g6: Steady Focus costs a tick");
-        check(near(first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").homing(), PerkShots.HOMING), "g7: Seeking Spells");
+        check(near(first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").homing(), PerkShots.HOMING)
+                && first(List.of(Perks.SEEKING_SPELLS.id()), "spark_bolt").paths().contains(Path.SEEK_CLOSE), "g7: Seeking Spells");
 
         List<Emission> tails = fire(PerkShots.rules(List.of(echo, echo), false, false), "spark_bolt").emissions();
         List<Emission> heads = fire(PerkShots.rules(List.of(echo, echo), true, false), "spark_bolt").emissions();
@@ -276,6 +279,18 @@ public final class PerkSelfTest {
         check(fire(PerkShots.rules(List.of(ray, ray), false, false), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + PerkShots.RAY_DELAY,
                 "g10: Searing Ray slows the staff, once however many copies");
+    }
+
+    private static void gold() {
+        check(GoldTuning.touched(10, 0) == 10 && GoldTuning.touched(10, 3) == 80, "k1: every Golden Touch doubles a nugget");
+        check(GoldTuning.touched(200_000, 40) == Integer.MAX_VALUE, "k1: without running over");
+        check(GoldTuning.trickFactor(2, 0) == 2 && GoldTuning.trickFactor(2, 1) == 4 && GoldTuning.trickFactor(2, 2) == 8,
+                "k2: a trick kill pays 2x, 4x, 8x");
+        check(GoldTuning.lureRange(1) == 7.0 && GoldTuning.lureRange(6) == 19.5, "k3: how far Gold Lure reaches");
+        check(near(GoldTuning.burstRadius(10, 1), 1.8) && GoldTuning.burstRadius(1000, 1) > 2.5
+                && GoldTuning.burstRadius(Integer.MAX_VALUE, 6) < 5.4, "k4: Volatile Gold bursts wider when worth more, up to a limit");
+        check(near(GoldTuning.burstDamage(10, 3), 40.0), "k4: and harder with every copy");
+        check(new PerkRun(1).rerollPrice() == PerkRun.REROLL_BASE_PRICE, "k5: the first reroll");
     }
 
     private static void staves() {

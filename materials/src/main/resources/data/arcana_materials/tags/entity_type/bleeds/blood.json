@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:player",
+    {
+      "id": "arcana_bestiary:shambler",
+      "required": false
+    },
+    {
+      "id": "arcana_bestiary:skitterling",
+      "required": false
+    },
+    {
+      "id": "arcana_bestiary:sapper",
+      "required": false
+    },
+    {
+      "id": "arcana_bestiary:scattergunner",
+      "required": false
+    }
+  ]
+}

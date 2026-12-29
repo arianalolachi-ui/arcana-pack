@@ -179,8 +179,7 @@ public final class Pickup extends Entity {
         } else {
             player.getInventory().add(thing);
         }
-        player.sendOverlayMessage(Component.empty().append(title(stack()))
-                .append(price > 0 && !Purse.HAS_GOLD ? ". Free until there is gold." : ""));
+        player.sendOverlayMessage(Component.empty().append(title(stack())));
         level().playSound(null, blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
         discard();
         return true;

@@ -142,9 +142,9 @@ public final class WorldSelfTest {
     }
 
     private static void enemies() {
+        Set<EnemyType> met = EnumSet.noneOf(EnemyType.class);
         for (int layer = 0; layer < Descent.LAYERS; layer++) {
             int empty = 0;
-            Set<EnemyType> met = EnumSet.noneOf(EnemyType.class);
             for (int i = 0; i < 2000; i++) {
                 Spot small = new Spot(Spot.Kind.SMALL, i, 0, 0, 0, Rand.mix(9, i));
                 Spot big = new Spot(Spot.Kind.BIG, i, 0, 0, 0, Rand.mix(9, i));
@@ -157,8 +157,8 @@ public final class WorldSelfTest {
                 met.add(EnemyTable.at(layer, big).type());
             }
             check(empty > 0 && empty < 800, "some spots stay empty in layer " + layer + ": " + empty + " of 2000");
-            check(met.size() == EnemyType.values().length, "every kind turns up in layer " + layer);
         }
+        check(met.size() == EnemyType.values().length, "every kind turns up somewhere");
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");
     }
 

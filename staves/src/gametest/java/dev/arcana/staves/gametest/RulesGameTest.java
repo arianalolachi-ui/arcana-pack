@@ -53,11 +53,13 @@ public class RulesGameTest {
         t.succeed();
     }
 
+    /** Creative mining never drops anything, so the ore is mined with Minecraft's features on. */
     @GameTest
     public void minedOreGivesNothing(GameTestHelper t) {
         t.setBlock(POS, Blocks.COAL_ORE);
         ServerPlayer player = player(t, GameType.SURVIVAL, new ItemStack(Items.DIAMOND_PICKAXE));
-        t.assertTrue(player.gameMode.destroyBlock(t.absolutePos(POS)), "a pickaxe still mines");
+        MinecraftFeaturesGameTest.withTheRuleOn(t, () ->
+                t.assertTrue(player.gameMode.destroyBlock(t.absolutePos(POS)), "a pickaxe mines with the rule on"));
         t.assertBlockPresent(Blocks.AIR, POS);
         t.assertEntityNotPresent(EntityTypes.ITEM);
         t.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
@@ -94,16 +96,18 @@ public class RulesGameTest {
         });
     }
 
-    // --- An empty hand doesn't dig ---
+    // --- Nobody digs by hand ---
 
     @GameTest
-    public void anEmptyHandBreaksBlocksOnlyInCreative(GameTestHelper t) {
+    public void handsAndToolsBreakBlocksOnlyInCreative(GameTestHelper t) {
         t.setBlock(POS, Blocks.DIRT);
-        player(t, GameType.SURVIVAL, ItemStack.EMPTY).gameMode.destroyBlock(t.absolutePos(POS));
+        for (Item held : new Item[] {Items.AIR, Items.STICK, Items.DIAMOND_SHOVEL}) {
+            player(t, GameType.SURVIVAL, new ItemStack(held)).gameMode.destroyBlock(t.absolutePos(POS));
+            t.assertBlockPresent(Blocks.DIRT, POS);
+        }
+        MinecraftFeaturesGameTest.withTheRuleOn(t, () -> player(t, GameType.SURVIVAL, ItemStack.EMPTY).gameMode
+                .destroyBlock(t.absolutePos(POS)));
         t.assertBlockPresent(Blocks.DIRT, POS);
-        player(t, GameType.SURVIVAL, new ItemStack(Items.STICK)).gameMode.destroyBlock(t.absolutePos(POS));
-        t.assertBlockPresent(Blocks.AIR, POS);
-        t.setBlock(POS, Blocks.DIRT);
         player(t, GameType.CREATIVE, ItemStack.EMPTY).gameMode.destroyBlock(t.absolutePos(POS));
         t.assertBlockPresent(Blocks.AIR, POS);
         t.succeed();

@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -35,9 +36,10 @@ final class Bodies {
     /** Creatures bigger than this many blocks on a side are only looked at up to there. */
     private static final int MOST_BLOCKS = 6;
 
-    private static final float BURNS_SECONDS = 4.0F;
-    /** While there is oil on a burning creature, at least this much burning is left. */
-    private static final int OIL_KEEPS_BURNING = 30;
+    /** As in Minecraft's own fire. The bestiary makes it a quarter for players. */
+    private static final double BURNS_SECONDS = 8.0;
+    /** Minecraft hurts a burning creature whenever its burning time left can be divided by this. */
+    private static final int BURN_BEAT = 20;
     private static final double MOVED = 0.05;
 
     private static final Material[] MATERIALS = Material.values();
@@ -148,15 +150,15 @@ final class Bodies {
             }
             return;
         }
-        if (inFire) {
-            creature.igniteForSeconds(BURNS_SECONDS);
+        if (inFire && Bleeding.of(creature) != Material.LAVA) {
+            keepBurning(creature, (int) (BURNS_SECONDS * 20 * creature.getAttributeValue(Attributes.BURNING_TIME)));
         }
         if (!creature.isOnFire()) {
             return;
         }
         if (stains.has(Stain.OILY)) {
             stains.burnOil(SECONDS);
-            creature.setRemainingFireTicks(Math.max(creature.getRemainingFireTicks(), OIL_KEEPS_BURNING));
+            keepBurning(creature, BURN_BEAT);
         }
         // Someone on fire lights what they walk through.
         AABB body = creature.getBoundingBox();
@@ -168,14 +170,25 @@ final class Bodies {
         }
     }
 
+    /** Adds whole beats until this much is left, so the hits keep their rhythm instead of never or always coming. */
+    private static void keepBurning(LivingEntity creature, int ticks) {
+        int left = Math.max(0, creature.getRemainingFireTicks());
+        if (left <= ticks - BURN_BEAT || left == 0) {
+            creature.setRemainingFireTicks(left + Math.max(1, (ticks - left) / BURN_BEAT) * BURN_BEAT);
+        } else if (left < BURN_BEAT) {
+            creature.setRemainingFireTicks(left + BURN_BEAT);
+        }
+    }
+
     private static void hurt(ServerLevel level, LivingEntity creature, Stains stains) {
         double seconds = SECONDS * HIT_EVERY;
-        hit(level, creature, ModDamage.ACID, Contact.perSecond(Material.ACID, SHARE[Material.ACID.id()]) * seconds);
-        hit(level, creature, ModDamage.MOLTEN_ROCK, Contact.perSecond(Material.LAVA, SHARE[Material.LAVA.id()]) * seconds);
+        Material blood = Bleeding.of(creature); // what is in its veins doesn't hurt it
+        hit(level, creature, ModDamage.ACID, blood == Material.ACID ? 0 : Contact.perSecond(Material.ACID, SHARE[Material.ACID.id()]) * seconds);
+        hit(level, creature, ModDamage.MOLTEN_ROCK, blood == Material.LAVA ? 0 : Contact.perSecond(Material.LAVA, SHARE[Material.LAVA.id()]) * seconds);
         double blight = Contact.perSecond(Material.TOXIC_GAS, SHARE[Material.TOXIC_GAS.id()])
                 + Contact.perSecond(Material.TAINTED_ROCK, SHARE[Material.TAINTED_ROCK.id()])
                 + (stains.has(Stain.BLIGHTED) ? Contact.BLIGHT : 0);
-        hit(level, creature, ModDamage.BLIGHT, blight * seconds);
+        hit(level, creature, ModDamage.BLIGHT, blood == Material.SLUDGE || blood == Material.TOXIC_GAS ? 0 : blight * seconds);
     }
 
     private static void hit(ServerLevel level, LivingEntity creature, ResourceKey<DamageType> type, double points) {

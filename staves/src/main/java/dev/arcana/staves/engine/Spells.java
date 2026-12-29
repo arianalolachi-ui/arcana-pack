@@ -127,13 +127,13 @@ public final class Spells {
             new BoltParams(0.6, 1200, 0.0, 0.04, 0, "crystal").explode(3.0, true).hurtsCaster().flight(Flight::resting)
                     .area(Area.Kind.TRIP, 2.2, 4, 0.0)).delays(8, 0).uses(14)
             .desc("Lies in wait and explodes when anyone comes near, you too"));
-    public static final SpellDef PRESSURE_CRYSTAL_END = reg(PRESSURE_CRYSTAL.with(TriggerKind.END, 1,
+    public static final SpellDef PRESSURE_CRYSTAL_END = reg(PRESSURE_CRYSTAL.with(TriggerKind.EXPIRE, 1,
             "pressure_crystal_end", "Pressure Crystal with End Trigger", 24));
     public static final SpellDef SLEEPING_CRYSTAL = reg(SpellDef.bolt("sleeping_crystal", "Sleeping Crystal", 20,
             new BoltParams(0.6, 2400, 0.0, 0.04, 0, "sleeper").explode(3.3, true).hurtsCaster().flight(Flight::resting)
                     .area(Area.Kind.DORMANT, 0.0, 4, 0.0)).delays(8, 0).uses(18)
             .desc("Explodes only when another blast or a Wake-up Call reaches it"));
-    public static final SpellDef SLEEPING_CRYSTAL_END = reg(SLEEPING_CRYSTAL.with(TriggerKind.END, 1,
+    public static final SpellDef SLEEPING_CRYSTAL_END = reg(SLEEPING_CRYSTAL.with(TriggerKind.EXPIRE, 1,
             "sleeping_crystal_end", "Sleeping Crystal with End Trigger", 24));
     public static final SpellDef WAKE_UP_CALL = reg(SpellDef.bolt("wake_up_call", "Wake-up Call", 40,
             new BoltParams(0.0, 2, 0.0, 0.0, 0, "glimmer").effect(BoltParams.Effect.DETONATE, 24.0)
@@ -185,7 +185,7 @@ public final class Spells {
             new BoltParams(0.09, 40, 0.0, 0.0, 0, "void").area(Area.Kind.PULL, 16.0, 2, 0.16).eats(1.4, 2)
                     .flight(Flight::ghostly)).delays(26, 0).uses(3).alwaysLimited()
             .desc("Drifts through anything, swallows the ground and drags everyone in"));
-    public static final SpellDef HUNGRY_VOID_END = reg(HUNGRY_VOID.with(TriggerKind.END, 1,
+    public static final SpellDef HUNGRY_VOID_END = reg(HUNGRY_VOID.with(TriggerKind.EXPIRE, 1,
             "hungry_void_end", "Hungry Void with End Trigger", 190));
     public static final SpellDef OVERFLOWING_STAR = reg(SpellDef.bolt("overflowing_star", "Overflowing Star", 170,
             new BoltParams(0.09, 40, 0.0, 0.0, 0, "overflow").area(Area.Kind.PUSH, 16.0, 2, 0.16).eats(1.4, 2)
@@ -298,6 +298,128 @@ public final class Spells {
             new BoltParams(1.6, 14, 0.0, 0.0, 0, "teleport").effect(BoltParams.Effect.FETCH, 0.0))
             .desc("Brings what it hits to you"));
 
+    // ---- Fourth batch: fields that stay where they are cast, blasts, and casting from elsewhere ----
+    public static final SpellDef RIME_FIELD = reg(SpellDef.bolt("rime_field", "Rime Field", 50,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "rime").area(Area.Kind.FREEZE, 3.2, 5, 30.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Foes inside it barely move"));
+    public static final SpellDef MENDING_FIELD = reg(SpellDef.bolt("mending_field", "Mending Field", 80,
+            new BoltParams(0.0, 88, 0.0, 0.0, 0, "mend").area(Area.Kind.HEAL, 3.2, 4, 2.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(2).alwaysLimited().desc("Heals everyone inside it, foes too"));
+    public static final SpellDef STORM_FIELD = reg(SpellDef.bolt("storm_field", "Storm Field", 60,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "leap").area(Area.Kind.SHOCK, 3.2, 8, 6.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Shocks everyone inside it. Get out first"));
+    public static final SpellDef LIFTING_FIELD = reg(SpellDef.bolt("lifting_field", "Lifting Field", 10,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "lift").area(Area.Kind.LIFT, 3.2, 1, 0.13).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Carries everyone inside it upward"));
+    public static final SpellDef STRAY_FIELD = reg(SpellDef.bolt("stray_field", "Stray Field", 30,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "teleport").area(Area.Kind.WARP, 3.2, 10, 16.0)
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(5, 0).uses(15)
+            .desc("Whoever steps in is somewhere else, nobody knows where"));
+    public static final SpellDef GATHERING = reg(SpellDef.bolt("gathering", "Gathering", 50,
+            new BoltParams(0.0, 7, 0.0, 0.0, 0, "void").area(Area.Kind.GATHER, 7.0, 1, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(3, 0).uses(20).desc("Everything nearby is suddenly here, bolts too"));
+    public static final SpellDef VIOLET_BARRAGE = reg(SpellDef.bolt("violet_barrage", "Violet Barrage", 90,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "glimmer").area(Area.Kind.BLASTS, 6.0, 8, 0.0)
+                    .shards(1, new BoltParams(0.0, 1, 0.0, 0.0, 0, "glimmer").explode(1.4, true).hurtsCaster())
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(3, 0).uses(20)
+            .desc("Small blasts all around for ten seconds"));
+    public static final SpellDef THUNDERHEAD = reg(SpellDef.bolt("thunderhead", "Thunderhead", 90,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "cloud").area(Area.Kind.RAIN, 3.5, 7, 5.0)
+                    .shards(1, new BoltParams(2.0, 10, 14.0, 0.0, 0, "storm").flight(Flight::atOnce))
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(10, 0).uses(5)
+            .desc("A cloud that strikes whatever is under it"));
+    public static final SpellDef FALLING_SKY = reg(SpellDef.bolt("falling_sky", "Falling Sky", 225,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "star").area(Area.Kind.RAIN, 13.0, 6, 18.0)
+                    .shards(1, new BoltParams(1.6, 40, 20.0, 0.01, 6, "star").explode(2.2, true).hurtsCaster()
+                            .flight(f -> f.size(0.3))).flight(Flight::ghostly)).as(SpellKind.AREA).delays(33, 20).uses(2)
+            .alwaysLimited().desc("Burning rock rains down for ten seconds. Find a roof"));
+    public static final SpellDef PLAIN_BURST = reg(SpellDef.bolt("plain_burst", "Plain Burst", 80,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "bomb").explode(2.2, true).hurtsCaster()).as(SpellKind.AREA)
+            .delays(1, 0).desc("Explodes right where it's cast. Best cast by something else"));
+    public static final SpellDef PALE_BURST = reg(SpellDef.bolt("pale_burst", "Pale Burst", 80,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "hallowed").explode(2.7, true).hurtsCaster()).as(SpellKind.AREA)
+            .delays(1, 0).desc("A wider, brighter Plain Burst"));
+    public static final SpellDef FLAME_BURST = reg(SpellDef.bolt("flame_burst", "Flame Burst", 10,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(1.0, true).hurtsCaster()
+                    .shards(8, new BoltParams(0.7, 6, 4.0, 0.01, 4, "flame"))).as(SpellKind.AREA).delays(1, 0)
+            .desc("A cheap ring of fire"));
+    public static final SpellDef THUNDER_BURST = reg(SpellDef.bolt("thunder_burst", "Thunder Burst", 110,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "storm").explode(2.6, true).hurtsCaster()
+                    .shards(6, new BoltParams(1.2, 5, 12.0, 0.0, 0, "storm"))).as(SpellKind.AREA).delays(5, 0)
+            .desc("A blast that throws lightning"));
+    public static final SpellDef LOOSE_EARTH = reg(SpellDef.bolt("loose_earth", "Loose Earth", 240,
+            new BoltParams(0.4, 30, 0.0, 0.0, 0, "dig").effect(BoltParams.Effect.CRUMBLE, 4.0)).uses(3)
+            .desc("The ground it touches comes down"));
+    public static final SpellDef FAR_CAST = reg(SpellDef.triggerBolt("far_cast", "Far Cast", 0,
+            new BoltParams(2.6, 5, 0.0, 0.0, 0, "splinter").flight(f -> f.atOnce().pierce(Flight.ENDLESS)))
+            .with(TriggerKind.EXPIRE, 1, "far_cast", "Far Cast", 0).as(SpellKind.UTILITY).delays(-2, 0)
+            .desc("As if you stood 13 blocks further on"));
+    public static final SpellDef FARTHER_CAST = reg(FAR_CAST.with(TriggerKind.EXPIRE, 1, "farther_cast",
+            "Farther Cast", 20).lasting(10).delays(3, 0).changes(m -> m.addSpread(-6.0))
+            .desc("As if you stood 26 blocks further on"));
+    public static final SpellDef FOE_CAST = reg(SpellDef.triggerBolt("foe_cast", "Foe Cast", 100,
+            new BoltParams(0.1, 1, 0.0, 0.0, 0, "teleport").effect(BoltParams.Effect.SEEK, 11.0).flight(Flight::ghostly))
+            .with(TriggerKind.EXPIRE, 1, "foe_cast", "Foe Cast", 100).as(SpellKind.UTILITY).delays(7, 0)
+            .changes(m -> m.addSpread(24.0)).desc("Right at one of the foes near you"));
+    public static final SpellDef PATIENT_CAST = reg(SpellDef.triggerBolt("patient_cast", "Patient Cast", 20,
+            new BoltParams(0.0, 34, 0.0, 0.0, 0, "hex").flight(Flight::ghostly))
+            .with(TriggerKind.EXPIRE, 3, "patient_cast", "Patient Cast", 20).as(SpellKind.AREA).delays(3, 0)
+            .desc("Waits here a moment and a half first"));
+
+    // ---- Fifth batch: what was left of the earlier groups, and crates ----
+    public static final SpellDef FESTIVAL_COMET = reg(SpellDef.bolt("festival_comet", "Festival Comet", 70,
+            new BoltParams(0.3, 40, 20.0, 0.0, 0, "comet").explode(1.8, true).hurtsCaster().flight(f -> f.accel(1.06))
+                    .shards(14, new BoltParams(0.7, 18, 5.0, 0.02, 2, "glimmer").flight(f -> f.accel(0.93)))).delays(18, 0)
+            .uses(25).desc("Ends in a shower of light"));
+    public static final SpellDef GREAT_HUNGRY_VOID = reg(SpellDef.bolt("great_hungry_void", "Great Hungry Void", 240,
+            new BoltParams(0.0, 166, 0.0, 0.0, 0, "void").area(Area.Kind.PULL, 16.0, 2, 0.2).eats(2.4, 2)
+                    .flight(Flight::ghostly)).as(SpellKind.AREA).delays(26, 0).uses(6)
+            .desc("Stays where it's cast and lets nobody go"));
+    public static final SpellDef GREAT_OVERFLOWING_STAR = reg(SpellDef.bolt("great_overflowing_star",
+            "Great Overflowing Star", 240, new BoltParams(0.0, 166, 0.0, 0.0, 0, "overflow")
+                    .area(Area.Kind.PUSH, 16.0, 2, 0.2).eats(2.4, 2).flight(Flight::ghostly)).as(SpellKind.AREA)
+            .delays(26, 0).uses(6).desc("Stays where it's cast and lets nobody near"));
+    public static final SpellDef SKITTERING_SWARM = reg(SpellDef.bolt("skittering_swarm", "Skittering Swarm", 40,
+            new BoltParams(0.8, 90, 2.0, 0.0, 0, "seed").bounce(20).flight(f -> f.volley(8, 60).accel(0.995).knockback(0.1)))
+            .delays(-1, 0).changes(m -> m.addSpread(20.0)).desc("Small biting things that bounce about for a while"));
+    public static final SpellDef LASHING_VINE = reg(SpellDef.bolt("lashing_vine", "Lashing Vine", 20,
+            new BoltParams(0.9, 5, 20.0, 0.0, 0, "mend").flight(f -> f.size(0.4).pierce(Flight.ENDLESS).knockback(1.0)))
+            .delays(13, 0).desc("Short, wide and strong"));
+    public static final SpellDef BURROWER = reg(SpellDef.bolt("burrower", "Burrower", 150,
+            new BoltParams(0.6, 50, 10.0, 0.0, 0, "disc").bounce(10).explode(2.6, true).eats(1.2, 1)
+                    .flight(f -> f.size(0.5).pierce(Flight.ENDLESS).rehit(5).homing(0.5))).delays(26, 13)
+            .changes(m -> m.addSpread(20.0)).uses(10).alwaysLimited().desc("Digs its own way to the nearest foe"));
+    public static final SpellDef BEAM_LANTERN = reg(SpellDef.bolt("beam_lantern", "Beam Lantern", 60,
+            new BoltParams(0.12, 34, 0.0, 0.0, 0, "great_ray").area(Area.Kind.EMIT, 0.0, 4, 0.0)
+                    .shards(1, new BoltParams(2.0, 6, 7.0, 0.0, 0, "ray").flight(Flight::atOnce)).flight(Flight::ghostly))
+            .delays(2, 0).desc("Floats off and shines a cutting ray ahead"));
+    public static final SpellDef CROSS_LANTERN = reg(SpellDef.bolt("cross_lantern", "Cross Lantern", 80,
+            new BoltParams(0.12, 34, 0.0, 0.0, 0, "great_ray").area(Area.Kind.EMIT, 0.0, 4, 0.0)
+                    .shards(4, new BoltParams(2.0, 6, 7.0, 0.0, 0, "ray").flight(Flight::atOnce)).flight(Flight::ghostly))
+            .delays(5, 0).desc("A Beam Lantern with four rays. One of them points at you, harmlessly"));
+    public static final SpellDef CUTTING_LANTERN = reg(SpellDef.bolt("cutting_lantern", "Cutting Lantern", 40,
+            new BoltParams(0.12, 20, 0.0, 0.0, 0, "great_ray").area(Area.Kind.EMIT, 0.0, 4, 0.0)
+                    .shards(1, new BoltParams(1.5, 3, 5.0, 0.0, 0, "ray").effect(BoltParams.Effect.DIG, 0.8)
+                            .flight(Flight::atOnce)).flight(Flight::ghostly)).delays(0, 3)
+            .desc("Its short ray cuts through soft ground"));
+    public static final SpellDef SEEKING_COMET = reg(SpellDef.bolt("seeking_comet", "Seeking Comet", 60,
+            new BoltParams(0.5, 90, 20.0, 0.0, 0, "comet").explode(2.0, true).hurtsCaster()
+                    .flight(f -> f.accel(1.02).homing(0.7).knockback(0.4))).delays(0, 10).changes(m -> m.addSpread(3.0))
+            .uses(20).desc("A comet that picks its own target"));
+    public static final SpellDef POWDER_CRATE = reg(SpellDef.bolt("powder_crate", "Powder Crate", 40,
+            new BoltParams(0.35, 2400, 0.0, 0.05, 0, "crate").explode(3.4, true).hurtsCaster().flight(Flight::resting)
+                    .area(Area.Kind.DORMANT, 0.0, 4, 0.0)).delays(10, 0).uses(15)
+            .desc("Harmless until a blast reaches it"));
+    public static final SpellDef GREAT_POWDER_CRATE = reg(SpellDef.bolt("great_powder_crate", "Great Powder Crate", 40,
+            new BoltParams(0.3, 2400, 0.0, 0.05, 0, "crate").explode(4.8, true).hurtsCaster().flight(Flight::resting)
+                    .area(Area.Kind.DORMANT, 0.0, 4, 0.0)).delays(10, 0).uses(15)
+            .desc("Harmless until a blast reaches it. Then not at all"));
+    public static final SpellDef FIRE_KEG = reg(SpellDef.bolt("fire_keg", "Fire Keg", 75,
+            new BoltParams(0.35, 2400, 0.0, 0.05, 0, "crate").explode(4.4, true).hurtsCaster().flight(Flight::resting)
+                    .area(Area.Kind.DORMANT, 0.0, 4, 0.0)
+                    .shards(12, new BoltParams(0.8, 24, 6.0, 0.03, 6, "flame"))).delays(33, 0).uses(10)
+            .desc("A crate that spits fire everywhere when it goes"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));
@@ -369,7 +491,7 @@ public final class Spells {
             .desc("Explosions are much smaller and twice as strong"));
 
     public static final SpellDef ADD_EXPIRE_TRIGGER = reg(SpellDef.addTrigger("add_expire_trigger", "Add Last Word", 20,
-            TriggerKind.END).desc("The next projectile is free and casts the spell after it wherever it ends"));
+            TriggerKind.EXPIRE).desc("The next projectile is free and casts the spell after it wherever it ends"));
 
     // Paths: how projectiles fly (Path, cast/BoltPath).
     public static final SpellDef PATH_WEAVE = reg(SpellDef.modifier("path_weave", "Serpent's Path", 0,
@@ -569,6 +691,9 @@ public final class Spells {
             .desc("Applies every modifier on the staff"));
     public static final SpellDef COPY_PROJECTILES = reg(SpellDef.row("copy_projectiles", "Echo of Force", 110, RowEffect.COPY_PROJECTILES).delays(17, 0)
             .desc("Casts a copy of every projectile on the staff"));
+    public static final SpellDef COPY_STANDING = reg(SpellDef.row("copy_standing", "Echo of Place", 110,
+            RowEffect.COPY_STANDING).delays(10, 0)
+            .desc("Casts a copy of every spell on the staff that stays in place"));
     public static final SpellDef COPY_BORROWED = reg(SpellDef.row("copy_borrowed", "Borrowed Echo", 10, RowEffect.COPY_BORROWED)
             .desc("Casts a random spell from another staff you carry"));
     public static final SpellDef COPY_SHOT = reg(SpellDef.row("copy_shot", "Encore", 220, RowEffect.COPY_SHOT).delays(7, 7)
@@ -592,6 +717,9 @@ public final class Spells {
             .desc("Casts any spell at all"));
     public static final SpellDef RANDOM_PROJECTILE = reg(SpellDef.row("random_projectile", "Wild Shot", 20, RowEffect.RANDOM_PROJECTILE)
             .desc("Casts any projectile"));
+    public static final SpellDef RANDOM_STANDING = reg(SpellDef.row("random_standing", "Wild Place", 20,
+            RowEffect.RANDOM_STANDING)
+            .desc("Casts any spell that stays in place"));
     public static final SpellDef RANDOM_MODIFIER = reg(SpellDef.row("random_modifier", "Wild Change", 20, RowEffect.RANDOM_MODIFIER)
             .desc("Applies any modifier to the next spell"));
     public static final SpellDef COPY_RANDOM = reg(SpellDef.row("copy_random", "Stray Echo", 20, RowEffect.COPY_RANDOM)
