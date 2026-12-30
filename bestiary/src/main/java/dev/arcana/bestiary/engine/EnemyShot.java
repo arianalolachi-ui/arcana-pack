@@ -165,6 +165,11 @@ public enum EnemyShot {
         return this == ICE_SHARD ? 20 : 0;
     }
 
+    /** Whether being hit by it is a shock (its explosion isn't). */
+    public boolean electric() {
+        return this == STORM_ORB;
+    }
+
     /** What it spills, or null if nothing. */
     public Splash splash() {
         return splash;

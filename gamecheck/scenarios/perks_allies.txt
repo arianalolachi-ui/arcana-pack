@@ -81,7 +81,9 @@ cmd kill @e[type=!player]
 cmd fill ~-3 ~ ~3 ~3 ~12 ~3 minecraft:stone
 look 0 0
 hold forward
-wait 45
+wait 10
+key jump 4
+wait 35
 shot 14_on_the_wall
 release forward
 view third

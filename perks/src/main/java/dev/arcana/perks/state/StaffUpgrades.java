@@ -3,11 +3,14 @@ package dev.arcana.perks.state;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.engine.StaffTuning;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.registry.ModComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
 
 /**
  * Perks that change staves: the one in hand or all that are carried, at the moment the perk is taken. As in Noita, a
@@ -39,19 +41,30 @@ final class StaffUpgrades {
             if (staff.isEmpty()) {
                 player.sendOverlayMessage(Component.literal(perk.name() + " found no staff in your hand."));
             } else if (perk == Perks.DEEP_WELL) {
-                // There are no loose spells in the game yet that could drop: they are only named.
-                List<String> out = StaffStack.setStats(staff, StaffTuning.deepWell(StaffStack.stats(staff), random));
-                if (!out.isEmpty()) {
-                    player.sendOverlayMessage(Component.literal("No room left for " + out.stream()
-                            .map(id -> Spells.get(id) == null ? id : Spells.get(id).displayName())
-                            .collect(Collectors.joining(", "))));
-                }
+                StaffData before = StaffStack.data(staff);
+                StaffStack.setStats(staff, StaffTuning.deepWell(StaffStack.stats(staff), random));
+                drop(player, before, StaffStack.stats(staff).capacity());
             } else {
                 SpellDef spell = StaffTuning.constantSpell(random);
                 player.sendOverlayMessage(Component.literal(StaffStack.addAlwaysCast(staff, spell.id())
                         ? "Your staff now always casts " + spell.displayName()
                         : "Your staff can't hold another constant spell."));
             }
+        }
+    }
+
+    /** The spells from this slot on no longer fit: they fall at the player's feet, with the uses they had. */
+    private static void drop(ServerPlayer player, StaffData row, int from) {
+        for (int slot : row.filledSlots()) {
+            SpellDef spell = Spells.get(row.spells().get(slot));
+            if (slot < from || spell == null) {
+                continue;
+            }
+            ItemStack loose = SpellStack.of(spell.id());
+            if (spell.limited() && row.usesLeft(slot) != spell.maxUses()) {
+                loose.set(ModComponents.SPELL_USES, row.usesLeft(slot));
+            }
+            player.spawnAtLocation(player.level(), loose);
         }
     }
 
