@@ -20,18 +20,22 @@ public record Reaction(Material active, Material other, int chance, Material act
             new Reaction(Material.LAVA, Material.BLOOD, CERTAIN, Material.ROCK, Material.STEAM),
             new Reaction(Material.LAVA, Material.SLUDGE, CERTAIN, Material.TAINTED_ROCK, Material.TOXIC_GAS),
             new Reaction(Material.LAVA, Material.SLIME, CERTAIN, Material.ROCK, Material.ROCK),
+            new Reaction(Material.LAVA, Material.VENOM, CERTAIN, Material.TAINTED_ROCK, Material.TOXIC_GAS),
+            new Reaction(Material.LAVA, Material.SNOW, 400, Material.LAVA, Material.WATER),
             // Sand melts, and the heat that took is gone: the pool moves on, it doesn't grow.
             new Reaction(Material.LAVA, Material.SAND, 200, Material.SMOKE, Material.LAVA),
 
             eats(Material.EARTH), eats(Material.ROCK), eats(Material.TAINTED_ROCK), eats(Material.SAND),
             eats(Material.LOOSE_EARTH), eats(Material.RUBBLE),
             eats(Material.GUNPOWDER), eats(Material.WATER), eats(Material.BLOOD), eats(Material.SLUDGE),
-            eats(Material.SLIME),
+            eats(Material.SLIME), eats(Material.VENOM), eats(Material.COAL), eats(Material.SNOW),
             // About one block of acid lost to the air for every five it eats.
             new Reaction(Material.ACID, Material.AIR, ACID_EATS / 5, Material.FUMES, Material.AIR),
             new Reaction(Material.ACID, Material.FUMES, ACID_EATS / 4, Material.FUMES, Material.AIR),
 
             new Reaction(Material.SLUDGE, Material.WATER, 20, Material.WATER, Material.WATER),
+            new Reaction(Material.SPIRITS, Material.SLIME, 40, Material.SPIRITS, Material.SMOKE),
+            new Reaction(Material.VENOM, Material.BLOOD, 20, Material.SMOKE, Material.SLIME),
             new Reaction(Material.SLIME, Material.WATER, 30, Material.AIR, Material.WATER),
     };
 

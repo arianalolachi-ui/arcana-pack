@@ -48,6 +48,9 @@ public final class MaterialSim {
     private static final int GUNPOWDER = Material.GUNPOWDER.id();
     private static final int EARTH = Material.EARTH.id();
     private static final int LAVA = Material.LAVA.id();
+    private static final int VENOM = Material.VENOM.id();
+    private static final int SNOW = Material.SNOW.id();
+    private static final int COAL = Material.COAL.id();
     private static final int SMOKE = Material.SMOKE.id();
     private static final int STEAM = Material.STEAM.id();
     private static final int FLAME = Material.FLAME.id();
@@ -99,6 +102,8 @@ public final class MaterialSim {
     // How many of their own updates (2 steps) flames last on average.
     private static final int FLAME_LASTS = 6;
     private static final int FED_FLAME_LASTS = 12;
+    /** Next to coal: they stay where they are, and glow for long. */
+    private static final int EMBERS_LAST = 40;
     /** One in this many steam cells turns back into water; the rest is gone. */
     private static final int STEAM_TO_WATER = 3;
     /** Burning powder cracks one in this many of the earth blocks it touches. */
@@ -476,26 +481,29 @@ public final class MaterialSim {
     /** Lights what burns next to it, dies in wet things, flickers upwards and burns out, sometimes into smoke. */
     private void flame(Section s, int i, int x, int y, int z) {
         boolean fed = false;
+        boolean embers = false;
         for (int n = 0; n < 6; n++) {
             int other = MAT[look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n])];
-            if (other == WATER || other == BLOOD || other == SLUDGE) {
-                become(s, i, x, y, z, other != SLUDGE && (next() & 3) == 0 ? STEAM : AIR);
+            if (other == WATER || other == BLOOD || other == SLUDGE || other == VENOM) {
+                become(s, i, x, y, z, (other == WATER || other == BLOOD) && (next() & 3) == 0 ? STEAM : AIR);
                 return;
             }
-            if (other == SLIME) {
-                become(at, atIndex, x + NEXT_X[n] & 15, y + NEXT_Y[n] & 15, z + NEXT_Z[n] & 15, AIR);
+            if (other == SLIME || other == SNOW) {
+                become(at, atIndex, x + NEXT_X[n] & 15, y + NEXT_Y[n] & 15, z + NEXT_Z[n] & 15,
+                        other == SNOW ? WATER : AIR);
                 become(s, i, x, y, z, AIR);
                 return;
             }
             if (FLAMMABILITY[other] > 0) {
                 fed = true;
+                embers |= other == COAL;
                 ignite(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n], other);
             }
         }
         int r = next();
-        if ((r & 0xFFFF) % (fed ? FED_FLAME_LASTS : FLAME_LASTS) == 0) {
+        if ((r & 0xFFFF) % (embers ? EMBERS_LAST : fed ? FED_FLAME_LASTS : FLAME_LASTS) == 0) {
             become(s, i, x, y, z, (r >>> 16 & 1) == 0 ? SMOKE : AIR);
-        } else if ((r >>> 17 & 1) == 0 && look(s, x, y + 1, z) == AIR) {
+        } else if (!embers && (r >>> 17 & 1) == 0 && look(s, x, y + 1, z) == AIR) {
             drift(s, i, x, y, z, FLAME, x, y + 1, z);
         } else {
             stayAwake(s, x, y, z, FLAME);

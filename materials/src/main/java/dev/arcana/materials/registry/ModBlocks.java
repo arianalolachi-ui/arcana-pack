@@ -56,6 +56,10 @@ public final class ModBlocks {
                 base().strength(1.5F, 6.0F).sound(BlockSoundSets.STONE).mapColor(MapColor.TERRACOTTA_GREEN));
         register("loose_earth", Material.LOOSE_EARTH, powder().mapColor(MapColor.DIRT));
         register("rubble", Material.RUBBLE, powder().mapColor(MapColor.STONE));
+        register("spirits", Material.SPIRITS, fluid().mapColor(MapColor.COLOR_YELLOW));
+        register("venom", Material.VENOM, fluid().mapColor(MapColor.COLOR_MAGENTA).emissiveRendering(state -> true));
+        register("loose_coal", Material.COAL, powder().mapColor(MapColor.COLOR_BLACK));
+        register("loose_snow", Material.SNOW, powder().mapColor(MapColor.SNOW));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }

@@ -10,7 +10,11 @@ public enum Stain {
     /** Slow on foot. */
     OOZY("oozy", Material.SLIME, true),
     /** Health drains away. */
-    BLIGHTED("blighted", Material.SLUDGE, true);
+    BLIGHTED("blighted", Material.SLUDGE, true),
+    /** Sways. */
+    TIPSY("tipsy", Material.SPIRITS, false),
+    /** Health drains away faster. */
+    ENVENOMED("envenomed", Material.VENOM, true);
 
     private final String id;
     private final Material from;

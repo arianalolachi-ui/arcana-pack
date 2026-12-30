@@ -16,6 +16,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -41,6 +43,7 @@ public final class StainEffects {
     private static final AttachmentType<Long> WORN = AttachmentRegistry.create(ArcanaMaterials.id("stains"),
             b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
 
+    private static final int SWAYS = 80;
     private static final Identifier OOZY_SPEED = ArcanaMaterials.id("oozy");
     private static final double OOZY_SLOWS = 0.35;
     private static final Identifier OILY_FRICTION = ArcanaMaterials.id("oily");
@@ -91,6 +94,11 @@ public final class StainEffects {
                 stains.has(Stain.OOZY) ? -OOZY_SLOWS * stains.cover(Stain.OOZY) : 0);
         set(creature, Attributes.FRICTION_MODIFIER, OILY_FRICTION,
                 stains.has(Stain.OILY) ? -OILY_SLIPS * stains.cover(Stain.OILY) : 0);
+    }
+
+    /** Strong drink, on the skin or in the stomach: the world sways for a moment. */
+    static void sway(LivingEntity creature) {
+        creature.addEffect(new MobEffectInstance(MobEffects.NAUSEA, SWAYS, 0, true, false, false));
     }
 
     private static void set(LivingEntity creature, Holder<Attribute> attribute, Identifier id, double share) {

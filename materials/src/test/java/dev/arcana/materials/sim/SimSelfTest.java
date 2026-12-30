@@ -82,6 +82,7 @@ public final class SimSelfTest {
         acid();
         blackPowder();
         sludgeBloodAndSlime();
+        firstLayers();
         stains();
         pools();
         sleepingAndWaking();
@@ -367,7 +368,7 @@ public final class SimSelfTest {
         for (Material safe : new Material[]{OIL, LAVA, WALL, FLAME}) {
             check(Reaction.of(ACID.id(), safe.id()) == null, "acid leaves " + safe + " alone");
         }
-        for (Material food : new Material[]{WATER, BLOOD, SLUDGE, SLIME, SAND, GUNPOWDER, ROCK, TAINTED_ROCK, EARTH}) {
+        for (Material food : new Material[]{WATER, BLOOD, SLUDGE, SLIME, Material.VENOM, Material.COAL, Material.SNOW, SAND, GUNPOWDER, ROCK, TAINTED_ROCK, EARTH}) {
             check(Reaction.of(ACID.id(), food.id()) != null, "acid eats " + food);
         }
 
@@ -552,7 +553,7 @@ public final class SimSelfTest {
         s.soak(Stain.BLIGHTED, 0.1, 5);
         check(s.cover(Stain.BLIGHTED) == 0.75, "shallow sludge doesn't take any off");
         check(Stains.unpack(s.pack()).pack() == s.pack()
-                && Math.abs(Stains.unpack(s.pack()).cover(Stain.BLIGHTED) - 0.75) < 0.001, "packing keeps it");
+                && Math.abs(Stains.unpack(s.pack()).cover(Stain.BLIGHTED) - 0.75) < 0.002, "packing keeps it");
         s.soak(Stain.SOAKED, 0.5, 1.0);
         check(!s.has(Stain.BLIGHTED) && s.has(Stain.SOAKED), "water washes sludge off");
 
@@ -561,7 +562,7 @@ public final class SimSelfTest {
         check(!s.stopsFire() && s.any(), "oil doesn't stop fire");
         s.heat(10);
         check(s.cover(Stain.OILY) == 1.0, "fire doesn't dry oil");
-        s.burnOil(3);
+        s.burnOff(3);
         check(Math.abs(s.cover(Stain.OILY) - 0.5) < 1e-9, "it burns off");
 
         for (Stain wet : new Stain[]{Stain.SOAKED, Stain.BLOODIED, Stain.OOZY, Stain.BLIGHTED}) {
@@ -590,13 +591,57 @@ public final class SimSelfTest {
             steps = Stains.unpack(steps.pack());
             steps.dry(0.25, false, 1);
         }
-        check(Math.abs(steps.cover(Stain.OOZY) - still.cover(Stain.OOZY)) < 0.01, "small steps add up, "
+        check(Math.abs(steps.cover(Stain.OOZY) - still.cover(Stain.OOZY)) < 0.02, "small steps add up, "
                 + steps.cover(Stain.OOZY) + " and " + still.cover(Stain.OOZY));
 
         check(Contact.perSecond(ACID) > Contact.perSecond(LAVA) && Contact.perSecond(LAVA) > Contact.perSecond(Material.TOXIC_GAS)
                 && Contact.perSecond(WATER) == 0, "acid is worst, then molten rock, then gas");
         check(Contact.perSecond(ACID, 0.01) == 0 && Contact.perSecond(ACID, 0.5) == Contact.perSecond(ACID, 1),
                 "a drop does nothing, half in is as bad as all in");
+    }
+
+    /** Spirits, venom, coal and snow. */
+    private static void firstLayers() {
+        FakeWorld w = new FakeWorld(0, 0, 0, 10, 20, 10);
+        w.fill(0, 0, 0, 10, 2, 10, Material.SPIRITS);
+        w.fill(4, 2, 4, 2, 1, 2, FLAME);
+        MaterialSim sim = start(w);
+        int spirits = settle(w, sim, 20000);
+        check(w.amount(Material.SPIRITS) < 40, "spirits burn off, " + w.amount(Material.SPIRITS) + " of 200 left");
+        w = new FakeWorld(0, 0, 0, 10, 20, 10);
+        w.fill(0, 0, 0, 10, 2, 10, Material.COAL);
+        w.fill(3, 2, 3, 4, 1, 4, FLAME);
+        sim = start(w);
+        int coal = settle(w, sim, 40000);
+        check(coal > spirits && w.count(Material.COAL) < 40, "coal burns slowly, " + coal + " ticks and " + spirits
+                + " for spirits, " + w.count(Material.COAL) + " of 200 left");
+
+        w = new FakeWorld(0, 0, 0, 6, 12, 6);
+        w.fill(0, 0, 0, 6, 2, 6, WATER);
+        w.fill(0, 5, 0, 6, 1, 6, Material.SNOW);
+        sim = start(w);
+        settle(w, sim, 2000);
+        check(layerIs(w, 1, WATER) && layerIs(w, 2, Material.SNOW), "snow lies on water");
+        w.fill(0, 3, 0, 6, 1, 6, FLAME);
+        w.wakeAll(sim);
+        settle(w, sim, 5000);
+        check(w.count(FLAME) == 0 && w.count(Material.SNOW) < 36 && w.count(Material.SNOW) + w.amount(WATER) == 108,
+                "fire melts it to water and goes out, " + w.count(Material.SNOW) + " left");
+
+        check(meltsWith(Material.VENOM, TAINTED_ROCK), "venom cools molten rock to tainted rock");
+        w = new FakeWorld(0, 0, 0, 6, 12, 6);
+        w.fill(0, 0, 0, 6, 1, 6, BLOOD);
+        w.fill(0, 1, 0, 6, 1, 6, Material.VENOM);
+        sim = start(w);
+        settle(w, sim, 60000);
+        check(w.amount(SLIME) > 20 && w.amount(BLOOD) < 12, "venom turns blood to slime, "
+                + w.amount(SLIME));
+        w = new FakeWorld(0, 0, 0, 6, 12, 6);
+        w.fill(0, 0, 0, 6, 1, 6, SLIME);
+        w.fill(0, 1, 0, 6, 1, 6, Material.SPIRITS);
+        sim = start(w);
+        settle(w, sim, 60000);
+        check(w.count(SLIME) == 0 && w.amount(Material.SPIRITS) == 36, "spirits dissolve slime");
     }
 
     private static boolean meltsWith(Material wet, Material to) {

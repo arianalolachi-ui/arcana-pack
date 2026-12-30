@@ -90,6 +90,9 @@ final class Bodies {
         if (hits) {
             hurt(level, creature, stains);
         }
+        if (stains.has(Stain.TIPSY)) {
+            StainEffects.sway(creature);
+        }
         if (stains.any()) {
             drip(level, creature, stains);
         }
@@ -159,8 +162,8 @@ final class Bodies {
         if (!creature.isOnFire()) {
             return;
         }
+        stains.burnOff(SECONDS);
         if (stains.has(Stain.OILY)) {
-            stains.burnOil(SECONDS);
             keepBurning(creature, BURN_BEAT);
         }
         // Someone on fire lights what they walk through.
@@ -191,6 +194,7 @@ final class Bodies {
         double blight = Contact.perSecond(Material.TOXIC_GAS, SHARE[Material.TOXIC_GAS.id()])
                 + Contact.perSecond(Material.TAINTED_ROCK, SHARE[Material.TAINTED_ROCK.id()])
                 + (stains.has(Stain.BLIGHTED) ? Contact.BLIGHT : 0);
+        hit(level, creature, ModDamage.VENOM, blood == Material.VENOM || !stains.has(Stain.ENVENOMED) ? 0 : Contact.VENOM * seconds);
         hit(level, creature, ModDamage.BLIGHT, blood == Material.SLUDGE || blood == Material.TOXIC_GAS ? 0 : blight * seconds);
     }
 

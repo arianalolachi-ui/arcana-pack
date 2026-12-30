@@ -38,10 +38,15 @@ MATERIALS = {
     "blighted_rock": ("Blighted Rock", (70, 80, 64), 14, 255, 0.0),
     "loose_earth": ("Loose Earth", (118, 86, 58), 18, 255, 0.0),
     "rubble": ("Rubble", (112, 110, 108), 24, 255, 0.0),
+    "spirits": ("Spirits", (214, 158, 70), 7, 140, 0.0),
+    "venom": ("Venom", (196, 62, 150), 14, 222, 0.0),
+    "loose_coal": ("Loose Coal", (34, 33, 36), 16, 255, 0.0),
+    "loose_snow": ("Loose Snow", (236, 242, 248), 7, 255, 0.0),
 }
 
 # Shown as high as their cell is full.
-LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze"}
+LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze",
+           "spirits", "venom"}
 
 # What dying of each damage type says.
 DEATHS = {
@@ -49,6 +54,7 @@ DEATHS = {
     "acid": "%1$s was eaten away by acid",
     "molten_rock": "%1$s sank into molten rock",
     "blight": "%1$s withered from blight",
+    "venom": "%1$s had too much venom on their skin",
 }
 
 # Stains: name in the readout, drop colour.
@@ -58,6 +64,8 @@ STAINS = {
     "bloodied": ("Bloodied", (186, 24, 30)),
     "oozy": ("Oozy", (168, 118, 200)),
     "blighted": ("Blighted", (108, 200, 58)),
+    "tipsy": ("Tipsy", (226, 172, 84)),
+    "envenomed": ("Envenomed", (212, 76, 164)),
 }
 DROP = ("....#....", "....#....", "...###...", "...###...", "..#####..", ".#######.", ".#######.", ".#######.", "..#####..")
 
