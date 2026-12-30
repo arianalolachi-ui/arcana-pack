@@ -88,14 +88,22 @@ public class ModifierGameTest {
         });
     }
 
-    @GameTest(maxTicks = 60)
+    /**
+     * Straight up from far above the other tests, also above the one that turns every bolt. Walls would use the chain up
+     * at once, and it would hit the other tests' creatures.
+     */
+    @GameTest(maxTicks = 120)
     public void aChainIsFiveBoltsOneAfterAnother(GameTestHelper t) {
         ServerPlayer player = SpellGameTest.join(t);
-        // A spark lives 20 ticks; this one 5, and the others their own time.
-        cast(t, player, Spells.SPARK_BOLT, with(Extra.CHAIN).addLifetime(-15).scaleSpeed(0.2));
-        // Soon after: the next one is fast, and would reach the test next door.
-        t.runAfterDelay(8, () -> {
-            t.assertValueEqual(CastManager.countOf(player), 1, "bolts after the first has ended");
+        // A spark lives 20 ticks; this one 5, and the four others their own time: 85 in all.
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 205.0, 3.5)), new Vec3(0.0, 1.0, 0.0), Spells.SPARK_BOLT,
+                with(Extra.CHAIN).addLifetime(-15).scaleSpeed(0.2));
+        for (int i = 1; i < 78; i++) {
+            int tick = i;
+            t.runAfterDelay(i, () -> t.assertValueEqual(CastManager.countOf(player), 1, "bolts at tick " + tick));
+        }
+        t.runAfterDelay(95, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 0, "bolts after the fifth");
             SpellGameTest.leave(t, player);
         });
     }
@@ -210,17 +218,17 @@ public class ModifierGameTest {
         });
     }
 
+    /** On a floor far above the other tests: it may end up a dozen blocks away, in their water or in their way. */
     @GameTest(maxTicks = 30)
     public void begoneSendsAwayAndKindlingBurns(GameTestHelper t) {
         ServerPlayer player = SpellGameTest.join(t);
-        for (int x = -14; x < 20; x++) {
-            for (int z = -10; z < 20; z++) {
-                t.setBlock(x, 1, z, Blocks.STONE);
-            }
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-11, 101, -10), new BlockPos(18, 101, 19))) {
+            t.setBlock(p, Blocks.STONE);
         }
-        Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
+        Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 102.0, 4.5));
         Vec3 was = husk.position();
-        cast(t, player, Spells.SPARK_BOLT, with(Extra.SEND_AWAY).addIgnite(4));
+        CastManager.fireFrom(player, t.absoluteVec(FROM.add(0.0, 100.0, 0.0)), AHEAD, Spells.SPARK_BOLT,
+                with(Extra.SEND_AWAY).addIgnite(4));
         t.runAfterDelay(8, () -> {
             t.assertTrue(husk.isOnFire(), "it burns");
             t.assertTrue(husk.position().distanceTo(was) > 1.0, "moved " + husk.position().distanceTo(was));

@@ -372,8 +372,8 @@ final class BoltExtras {
                 case CRACKERS -> {
                     // One after another: each has a fuse a little longer than the last.
                     for (int i = 0; i < 6; i++) {
-                        launch(self, new BoltParams(0.0, 2 + 3 * i, 0.0, 0.0, 0, "flame").explode(0.9, true)
-                                .flight(Flight::ghostly), at.add(anywhere().scale(0.9)), Vec3.ZERO, out);
+                        launch(self, new BoltParams(0.0, 2 + 3 * i, 0.0, 0.0, 0, "flame").explode(1.2, true)
+                                .flight(Flight::ghostly), at.add(anywhere().scale(0.6)), Vec3.ZERO, out);
                     }
                 }
                 case CRUMBLE -> self.crumble(self.caster(), at, CRUMBLES);
