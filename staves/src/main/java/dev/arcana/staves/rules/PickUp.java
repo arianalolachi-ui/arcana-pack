@@ -1,6 +1,8 @@
 package dev.arcana.staves.rules;
 
 import dev.arcana.staves.ArcanaStaves;
+import dev.arcana.staves.component.SpellStock;
+import dev.arcana.staves.item.SpellItem;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.mixin.ItemEntityAccessor;
 import dev.arcana.staves.network.PickUpPayload;
@@ -51,15 +53,21 @@ public final class PickUp {
         return !player.isCreative() && !player.isSpectator() && !MinecraftFeatures.areOn(player) && !stack.is(BY_TOUCH);
     }
 
+    /** Loose spells have a stock of their own size: a full one takes no more, and nothing is swapped. */
+    public static boolean noRoom(Player player, ItemStack stack) {
+        return stack.getItem() instanceof SpellItem && !SpellStock.hasRoom(player);
+    }
+
     /** Whether taking this means giving up what is in the hand. */
     public static boolean swaps(Player player, ItemStack stack) {
-        return player.getInventory().getFreeSlot() < 0 && player.getInventory().getSlotWithRemainingSpace(stack) < 0;
+        return !(stack.getItem() instanceof SpellItem) && player.getInventory().getFreeSlot() < 0 && player.getInventory().getSlotWithRemainingSpace(stack) < 0;
     }
 
     /** The player asks for an item on the ground. Returns whether they got it. */
     public static boolean take(ServerPlayer player, ItemEntity item) {
         ItemStack stack = item.getItem();
         if (!item.isAlive() || !player.isAlive() || item.level() != player.level() || !needsKey(player, stack)
+                || noRoom(player, stack)
                 || ((ItemEntityAccessor) item).arcana$pickupDelay() == NEVER
                 || item.getBoundingBox().distanceToSqr(player.getEyePosition()) > (RANGE + LAG) * (RANGE + LAG)) {
             return false;
@@ -67,7 +75,10 @@ public final class PickUp {
         Item kind = stack.getItem();
         int count = stack.getCount();
         ItemStack rest = stack.copy();
-        if (swaps(player, stack)) {
+        if (stack.getItem() instanceof SpellItem) {
+            SpellStock.give(player, rest);
+            rest = ItemStack.EMPTY;
+        } else if (swaps(player, stack)) {
             player.stopUsingItem();
             ItemStack held = player.getMainHandItem();
             player.setItemInHand(InteractionHand.MAIN_HAND, rest);

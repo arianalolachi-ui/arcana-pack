@@ -58,7 +58,9 @@ public final class PickUpControls {
         }
         Component what = describe(item.getItem());
         MutableComponent how = Component.empty().append(mc.options.keyUse.getTranslatedKeyMessage());
-        if (PickUp.swaps(mc.player, item.getItem())) {
+        if (PickUp.noRoom(mc.player, item.getItem())) {
+            how = Component.literal("No room for another spell");
+        } else if (PickUp.swaps(mc.player, item.getItem())) {
             how.append(" to swap your ").append(mc.player.getMainHandItem().getHoverName()).append(" for it");
         } else {
             how.append(" to pick it up");
