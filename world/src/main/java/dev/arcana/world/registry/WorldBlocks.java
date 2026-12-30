@@ -39,6 +39,7 @@ public final class WorldBlocks {
 
     static {
         STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
+        STATES.put(Mat.LID, Blocks.BARRIER.defaultBlockState());
         plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
         // Harder than anything digs, but for the spells that get through hard_rock. No blast opens it.
         register(Mat.CURSED, CursedRockBlock::new, BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
@@ -108,7 +109,7 @@ public final class WorldBlocks {
 
     public static void init() {
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
-            if (mat != Mat.AIR) {
+            if (mat != Mat.AIR && mat != Mat.LID) {
                 output.accept(state.getBlock());
             }
         }));

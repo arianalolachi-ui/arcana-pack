@@ -1,5 +1,11 @@
 package dev.arcana.bestiary.gametest;
 
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.Brain;
@@ -324,6 +330,57 @@ public class EnemiesGameTest {
             t.assertBlockPresent(Blocks.AIR, new BlockPos(5, 2, 3));
             t.succeed();
         });
+    }
+
+    /** Deeper down it has more health, also after a save, and whoever it calls comes from the same layer. */
+    @GameTest(maxTicks = 40)
+    public void deeperEnemiesAreTougher(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy leader = still(t, EnemyType.WARCALLER);
+        leader.fromLayer(4);
+        ShotsGameTest.near(t, leader.getHealth(), 200, "health in the fifth layer");
+        leader.hurtServer(t.getLevel(), EnemyDamage.blow(t.getLevel(), player), 1);
+        ArcanaEnemy called = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds(),
+                e -> e.kind() == EnemyType.LOBBER).getFirst();
+        ShotsGameTest.near(t, called.getHealth(), 50, "health of the Lobber it calls");
+        TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, t.getLevel().registryAccess());
+        leader.saveWithoutId(saved);
+        ArcanaEnemy again = put(t, EnemyType.WARCALLER, HERE);
+        again.load(TagValueInput.create(ProblemReporter.DISCARDING, t.getLevel().registryAccess(), saved.buildResult()));
+        ShotsGameTest.near(t, again.getHealth(), 199, "health after loading");
+        ShotsGameTest.near(t, again.getMaxHealth(), 200, "full health after loading");
+        t.assertTrue(again.layer() == 4, "its layer after loading: " + again.layer());
+        again.discard();
+        ShotsGameTest.end(t, player, () -> { });
+    }
+
+    /** The materials mod's blocks: what is mostly water becomes ice, molten rock rock, oil stays, flames go out. */
+    @GameTest(maxTicks = 40)
+    public void aFrostAdeptFreezesMaterials(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        String[] all = {"flowing_water", "blood", "acid", "molten_rock", "oil", "flame"};
+        Block[] become = {Blocks.ICE, Blocks.ICE, Blocks.ICE, Blocks.BLACKSTONE, material("oil"), Blocks.AIR};
+        for (int i = 0; i < all.length; i++) {
+            // Each in a hole of its own, so that they stay apart.
+            t.setBlock(pool(i), material(all[i]));
+        }
+        ArcanaEnemy adept = still(t, EnemyType.FROST_ADEPT);
+        adept.tickCount = 9;
+        t.runAfterDelay(3, () -> {
+            for (int i = 0; i < all.length; i++) {
+                t.assertTrue(t.getBlockState(pool(i)).is(become[i]), all[i] + " became " + t.getBlockState(pool(i)));
+            }
+            t.succeed();
+        });
+    }
+
+    private static BlockPos pool(int i) {
+        return new BlockPos(1 + i % 2 * 2, 1, 1 + i / 2 * 2);
+    }
+
+    private static Block material(String name) {
+        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("arcana_materials", name));
     }
 
     /** Its seeds fly off in every direction, and still find you. It never moves, not even when hit. */

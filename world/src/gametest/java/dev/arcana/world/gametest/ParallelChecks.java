@@ -2,6 +2,7 @@ package dev.arcana.world.gametest;
 
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.materials.flask.FlaskItem;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.SpellDef;
@@ -13,6 +14,7 @@ import dev.arcana.world.engine.RunPlan;
 import dev.arcana.world.engine.Spot;
 import dev.arcana.world.engine.Stock;
 import dev.arcana.world.registry.WorldBlocks;
+import dev.arcana.world.rest.Pickup;
 import dev.arcana.world.rest.RestRooms;
 import dev.arcana.world.rest.StaffEditing;
 import dev.arcana.world.run.RunState;
@@ -23,6 +25,8 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -41,6 +45,7 @@ final class ParallelChecks {
     private final ServerPlayer ben;
     private final RestRoom rest = new RestRoom(0);
     private Spot find;
+    private Lying flask;
     private Vec3 edge;
     private ArcanaEnemy enemy;
 
@@ -69,7 +74,19 @@ final class ParallelChecks {
                 .thenWaitUntil(() -> t.assertTrue(state().isUsed(EAST, 0, find.index()), "what lies there is there"))
                 .thenExecute(() -> {
                     t.assertTrue(!state().isUsed(MAIN, 0, find.index()), "and only there");
-                    // Its way down leads to the main world's rest room.
+                    flask = java.util.stream.IntStream.range(1, 40).mapToObj(world -> spotOf(world, Spot.Kind.FLASK))
+                            .filter(java.util.Objects::nonNull).findFirst().orElseThrow();
+                    DescentGameTest.keepAwake(level, Runs.block(server, flask.world(), flask.spot().x(), flask.spot().y(), flask.spot().z()));
+                    Runs.move(ann, flask.world(), flask.spot().x() - 2, flask.spot().y() - 1, flask.spot().z());
+                })
+                .thenWaitUntil(() -> t.assertTrue(state().isUsed(flask.world(), 0, flask.spot().index()), "a flask is put there"))
+                .thenExecute(() -> {
+                    Vec3 at = Runs.at(server, flask.world(), flask.spot().x(), flask.spot().y(), flask.spot().z());
+                    Pickup lying = level.getEntitiesOfClass(Pickup.class, AABB.ofSize(at, 2, 2, 2)).getFirst();
+                    t.assertTrue(!FlaskItem.contents(lying.stack()).isEmpty(), "with something in it");
+                    lying.interact(ann, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                    t.assertTrue(lying.isRemoved() && ann.getInventory().contains(s -> s.getItem() instanceof FlaskItem), "and taken");
+                    // The way down leads to the main world's rest room.
                     Spot portal = Runs.plan(server, EAST).layer(0).portals().getFirst();
                     Runs.move(ann, EAST, portal.x(), portal.y(), portal.z());
                 })
@@ -165,6 +182,14 @@ final class ParallelChecks {
         ann.teleportTo(edge.x, edge.y, edge.z);
         ann.hasChangedDimension();
         enemy = DescentGameTest.enemy(level, EnemyType.CRAGBACK, edge.add(0, 0, 2));
+    }
+
+    private record Lying(int world, Spot spot) {
+    }
+
+    private Lying spotOf(int world, Spot.Kind kind) {
+        return Runs.plan(server, world).layer(0).spots().stream().filter(s -> s.kind() == kind).findFirst()
+                .map(s -> new Lying(world, s)).orElse(null);
     }
 
     private RunState state() {
