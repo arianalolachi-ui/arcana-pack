@@ -33,7 +33,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
@@ -135,7 +134,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         this.xpReward = 0;
         if (airborne()) {
             this.moveControl = new FlyControl(this);
-            this.navigation = new FlyingPathNavigation(this, level);
+            this.navigation = new AirNavigation(this, level);
             setNoGravity(true);
         }
         getNavigation().setCanFloat(true);

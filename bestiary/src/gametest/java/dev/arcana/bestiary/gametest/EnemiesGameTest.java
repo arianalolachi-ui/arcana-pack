@@ -265,8 +265,18 @@ public class EnemiesGameTest {
     /** A jetpack gets it up to someone out of reach, and down again when it has nowhere to go. */
     @GameTest(maxTicks = 200)
     public void aJetpackLiftsAndLands(GameTestHelper t) {
+        liftAndLand(t, new Vec3(3.5, 5, 3.5));
+    }
+
+    /** Straight up is the hard case: Minecraft's own navigation takes the goal for reached from the ground. */
+    @GameTest(maxTicks = 200)
+    public void aJetpackLiftsStraightUp(GameTestHelper t) {
+        liftAndLand(t, new Vec3(5.79, 2, 5.8));
+    }
+
+    private static void liftAndLand(GameTestHelper t, Vec3 from) {
         ShotsGameTest.room(t, Blocks.BEDROCK);
-        ArcanaEnemy rattler = put(t, EnemyType.RATTLER, new Vec3(3.5, 5, 3.5));
+        ArcanaEnemy rattler = put(t, EnemyType.RATTLER, from);
         Vec3 up = t.absoluteVec(new Vec3(5.5, 4.5, 5.5));
         double[] low = {Double.NaN};
         t.onEachTick(() -> {

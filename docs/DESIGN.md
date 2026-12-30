@@ -244,7 +244,8 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 - **The fourth five** come from Noita's next two biomes, snow caves and the raiders' base. A Rimeskull's splinters leave
   you nearly stuck for a second, and each hit on it sends twelve more out in a ring. A Longshot fires one heavy bullet
   from up to 48 blocks; a red line shows where it aims, and lags a little behind someone who runs. Rattlers and Lobbers
-  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. A Lobber's grenade hurts whoever
+  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. (`entity/AirNavigation`
+  sees to it that they arrive.) A Lobber's grenade hurts whoever
   it hits and skips off walls; it has no blast to speak of. A Storm Adept's orb goes off three blocks wide, its caster
   included. Noita has lightning and ice as kinds of damage of their own; ours count as projectile and explosion for now.
 - **The fifth five** give every layer of the descent something of its own. A Cragback (snow caves) throws rocks in an
