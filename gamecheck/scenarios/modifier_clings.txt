@@ -97,7 +97,7 @@ cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:air
 cmd kill @e[type=husk]
 cmd staff clear
 cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:glass
-cmd setblock ~ ~ ~5 minecraft:water
+cmd setblock ~ ~ ~5 arcana_materials:flowing_water
 cmd summon minecraft:husk ~0 ~ ~5 {NoAI:0b,Tags:["t"],attributes:[{id:"minecraft:movement_speed",base:0.0}]}
 cmd staff set 1 spark_bolt
 cmd staff refill

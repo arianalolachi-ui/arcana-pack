@@ -24,10 +24,12 @@ cmd staff set 1 charm_blighted
 cmd staff set 2 spark_bolt
 cmd staff refill
 look 0 5
-cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b,Tags:["c"]}
+cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:glass
+cmd setblock ~0 ~ ~6 minecraft:air
+cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b,Tags:["c"],Health:60.0f,attributes:[{id:"minecraft:max_health",base:60.0}]}
 cmd setblock ~0 ~ ~6 arcana_materials:blight_sludge
-wait 10
-cmd fill ~-2 ~ ~4 ~2 ~1 ~8 minecraft:air replace arcana_materials:blight_sludge
+wait 45
+cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:air
 wait 12
 key use 1
 wait 10
@@ -36,6 +38,7 @@ cmd summon arcana_bestiary:shambler ~4 ~ ~8
 cmd data merge entity @e[tag=c,limit=1] {NoAI:0b}
 wait 40
 shot charmed_fights
+cmd tellraw @s ["charmed: ",{"nbt":"charmed_for","entity":"@e[tag=c,limit=1]"}," ticks left, health ",{"nbt":"Health","entity":"@e[tag=c,limit=1]"}]
 cmd kill @e[type=arcana_bestiary:shambler]
 cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:air
 # Seen again: the beams at a bounce, moment by moment, and the wards by day
