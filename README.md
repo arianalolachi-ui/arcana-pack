@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: twenty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: thirty enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -102,9 +102,10 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Twenty-five enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Thirty enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
 Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp, Squib, Rimeskull, Longshot,
-Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer and Gravegnaw. The first fifteen live in the
+Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer, Gravegnaw,
+Warcaller, Mender, Treadhulk, Torchframe and Frost Adept. The first fifteen live in the
 descent, the others are not placed in it yet. To meet them elsewhere use their spawn eggs in Creative, or
 `/bestiary spawn <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
@@ -362,9 +363,13 @@ Thornbell's seeds spreading and some finding the player; a Pyrebearer's fireball
 Gravegnaws flying up, and the health they take (`bites`; the dash carries them out of view); a hurt Rattler taking off on
 its jetpack, fleeing through the air and landing.
 
+**Enemies 26 to 30, seen the same day** (scenario `raiders`): how all five look, by day, at night and three from behind; a
+Warcaller's shells, and the Lobber that comes when it is hurt; a Mender healing a Warcaller; a Treadhulk's gun; a
+Torchframe's flames; a Frost Adept's ice ball, the frost on the screen, and a pool freezing under it.
+
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
-- Enemies 16 to 25 in a run: the descent does not place them yet.
+- Enemies 16 to 30 in a run: the descent does not place them yet.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.

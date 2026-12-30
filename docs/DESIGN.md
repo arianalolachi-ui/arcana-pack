@@ -253,8 +253,16 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   never moves: it lets ten seeds go in every direction, and each then turns towards you a little (`EnemyShot.turnDeg`).
   A Pyrebearer (the works) throws fireballs and leaps; like Noita's, it can pick up a staff. Gravegnaws (the halls)
   hunt in packs, through the air. The last four have the health Noita gives them in the one biome they live in.
+- **The sixth five** are the rest of the raiders' camp and two that go with it. A Warcaller throws two shells at a time,
+  and a Lobber appears beside it at the first scratch and for every fifth of its health it loses (`Brood.calls`); no more
+  come with six Lobbers around, a limit of ours. A Mender has no weapon: it goes to whichever raider or Mender is hurt and
+  shoots health at them, 5 points at a time, and at you if you step in the way. A Treadhulk's gun comes round slowly and
+  then doesn't stop; close to it, it drops grenades. A Torchframe's flames reach under five blocks and set you alight.
+  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`; the liquids of
+  the materials mod don't freeze yet).
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
-  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber) takes a staff that lies in its
+  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
+  Adept) takes a staff that lies in its
   way, holds it, and fires it in place of its own shot, with its own timing and the staff's mana and waits. One that has
   nothing left to cast is only carried. They leave it when they die, and drop it when kicked; then they need 3 s before
   they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
@@ -891,8 +899,8 @@ place. This is what the engine and item now do (section 3).
   | Storm Adept (`thundermage`) | 125 | ball of lightning: 37 on contact, 45 and more within 50 px, digs, spares nobody; every 2.3 s | half damage from explosions; lightning heals it |
 
   Three of the numbers are lower in ours (Rattler, Rimeskull, Storm Adept). `ice` and `orcs` tolerate each other.
-  Still without a version of ours from these two biomes: tanks, the raiders' leader, medic and coward, the glue
-  thrower, laser and shield drones, thunder skull, ice mage, worms, and the rare wizards.
+  Still without a version of ours from these two biomes: the rocket tanks, the raiders' coward, the
+  glue thrower, laser and shield drones, thunder skull, worms, and the rare wizards.
 - [x] **One or two enemies for each of the deeper biomes** (2026-12-29, `snowcave.lua`, `rainforest.lua`, `vault.lua`,
   `crypt.lua`, `data/entities/animals/*.xml`, the biome versions beside them, `pebble_spawn.lua`; from the files).
 
@@ -910,6 +918,20 @@ place. This is what the engine and item now do (section 3).
   enemies have a version per biome with more health: Longshot 45, 90 in the jungle, 155 in the vault; Rattler and Lobber
   25 and 50 in the jungle; Cinder Adept 125 and 375 in the vault; Storm Adept 125, 375 in the vault, 425 in the crypt;
   Caustic Bloat 25, 100, 150. Ours have one health each, wherever they are.
+- [x] **The raiders' leader, medic and tank, the flamethrower machine, the ice mage** (2026-12-29,
+  `data/entities/animals/*.xml` and their projectiles, `leader_damage.lua`, `genome_relations.csv`; from the files).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Warcaller (`scavenger_leader`) | 100, 200 in the jungle, 300 in the vault | two grenades every 0.8 s, 12.5 on contact and 12.5 in the blast | jetpack; a grenade raider appears for every fifth of its health, starting with the first hit; flees from 60 % |
+  | Mender (`scavenger_heal`) | 17.5, 50 in the jungle | heals 5 a shot, every half second | jetpack; aims at friends; always flees when hurt; a herd of its own that only rats dislike |
+  | Treadhulk (`tank`) | 112.5, 337 in the vault | machine gun, a bullet every 3 frames, 3.75 + 10; grenades below 40 px | slow turning aim; half damage from projectiles, a tenth from fire; never flees |
+  | Torchframe (`flamer`) | 50, 100 in the jungle, 150 in the vault | flames every other frame from 10 to 70 px, 11 + 12 | flies; machines and ice are at war |
+  | Frost Adept (`icemage`) | 125 | ice ball, 9 + 50 and frozen for a moment, every 2.3 s | freezes liquids and puts out fires within 72 px; weak to fire, a third of the damage from explosions, healed by ice |
+
+  **Different in ours:** the gun and the flames do far less a second (about 20 points; the files add up to several
+  times that). The Mender leaves staffs alone, as it would fire them at its friends. **Needs an in-game test:** whom the
+  medic counts as a friend besides raiders, and whether its shot also heals the player.
 - [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
   sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
