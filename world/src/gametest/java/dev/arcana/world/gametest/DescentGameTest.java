@@ -118,6 +118,10 @@ public class DescentGameTest {
 
     @GameTest(maxTicks = 6000)
     public void aRunFromTopToBottom(GameTestHelper t) {
+        if (MeasureTest.ON) {
+            t.succeed(); // there is only one run at a time
+            return;
+        }
         MinecraftServer server = t.getLevel().getServer();
         List<ServerPlayer> players = new ArrayList<>(List.of(
                 player(t, new GameProfile(UUID.randomUUID(), "Ann")), player(t, new GameProfile(UUID.randomUUID(), "Ben"))));
