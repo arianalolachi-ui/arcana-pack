@@ -1,4 +1,4 @@
-# Batch 10 of the modifiers: passive spells by night, a lamp, vines, beams, notes and homing to a staff.
+# Batches 10 and 12 of the modifiers: passive spells by night, a lamp, vines, beams, notes and homing to a staff.
 cmd time set midnight
 cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
 cmd staff stat mana_max 5000
@@ -103,4 +103,16 @@ wait 25
 key use 1
 wait 2
 shot note
+wait 10
+# Batch 12: powder that crackles where it ends
+cmd fill ~-5 ~ ~8 ~5 ~5 ~8 minecraft:bedrock
+cmd staff clear
+cmd staff set 1 crackers
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 0 0
+wait 25
+key use 1
+wait 12
+shot crackers
 wait 10
