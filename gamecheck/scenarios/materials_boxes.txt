@@ -32,7 +32,7 @@ cmd tp @s ~ ~ ~-34
 look 0 -25
 wait 70
 shot 15_layers64_running
-wait 290
+wait 620
 shot 16_layers64_end
 cmd arcana testbox remove
 wait 10
