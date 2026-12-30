@@ -291,6 +291,7 @@ The host's Quit to menu (scenario `quit`)
 asks Minecraft for the menu and closes and saves the world; the menu itself can't be seen in a scripted game. Parallel worlds
 (scenario `parallel`): the wall from above and beside it, being hurt by it, digging in with Light Chisel, layers on both sides,
 a way down to the main rest room and the rest room next door. Taking a flask in the third layer (scenario `world`).
+The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
 The **perks mod** (100 perks on 2026-12-29, `docs/PERKS.md`) has 131 self-test checks (`:perks:perkSelfTest`) and 54

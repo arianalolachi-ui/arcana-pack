@@ -40,10 +40,10 @@ import java.util.Arrays;
  * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
  * /descent portal &lt;n&gt;       beside a layer's way down
  * /descent rest &lt;n&gt;         into the rest room below a layer
- * /descent enemy &lt;n&gt;        four blocks from the first enemies of a layer
+ * /descent enemy &lt;n&gt;        a few blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
  * /descent flask &lt;n&gt;        beside the first flask lying in a layer
- * /descent find &lt;enemy&gt;     four blocks from where such an enemy waits, in the main world or one to the right
+ * /descent find &lt;enemy&gt;     a few blocks from where such an enemy waits, in the main world or one to the right
  * /descent heart &lt;n&gt;        beside the first heart lying in a layer
  * /descent wake             what the Waking Stone does, from anywhere
  * </pre>
@@ -149,6 +149,25 @@ public final class DescentCommands {
                         () -> player.sendSystemMessage(Component.literal("There is no flask in this layer.")));
     }
 
+    /** Up to four blocks from a spot, where there is room to stand and nothing in between. */
+    private static void beside(ServerPlayer player, int world, int index, Spot s) {
+        LayerPlan layer = Runs.plan(player.level().getServer(), world).layer(index);
+        int[] best = {0, 0};
+        int far = 0;
+        for (int[] way : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+            int free = 0;
+            while (free < 4 && layer.open(s.x() + way[0] * (free + 1), s.y(), s.z() + way[1] * (free + 1))
+                    && layer.open(s.x() + way[0] * (free + 1), s.y() + 1, s.z() + way[1] * (free + 1))) {
+                free++;
+            }
+            if (free > far) {
+                far = free;
+                best = way;
+            }
+        }
+        Runs.move(player, world, s.x() + best[0] * far, s.y(), s.z() + best[1] * far);
+    }
+
     /** To the nearest place where this enemy waits: in the main world, or else in one to the right. */
     private static int find(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -163,7 +182,7 @@ public final class DescentCommands {
                 for (Spot s : Runs.plan(server, world).layer(i).spots()) {
                     EnemyTable.Group group = EnemyTable.at(i, s);
                     if (group != null && group.type().id().equals(id)) {
-                        Runs.move(player, world, s.x() - 4, s.y(), s.z());
+                        beside(player, world, i, s);
                         return i + 1;
                     }
                 }
@@ -176,7 +195,7 @@ public final class DescentCommands {
     private static void toEnemy(ServerPlayer player, int index) {
         Runs.plan(player.level().getServer(), Runs.worldOf(player)).layer(index).spots().stream()
                 .filter(s -> EnemyTable.at(index, s) != null).findFirst()
-                .ifPresent(s -> Runs.move(player, Runs.worldOf(player), s.x() - 4, s.y(), s.z()));
+                .ifPresent(s -> beside(player, Runs.worldOf(player), index, s));
     }
 
     private static int startNew(CommandContext<CommandSourceStack> ctx) {
