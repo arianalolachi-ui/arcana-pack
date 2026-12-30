@@ -57,6 +57,8 @@ wait 14
 shot bounce_pull
 wait 60
 cmd kill @e[type=pig]
+# What comes out may be a giant blast, which hurts its caster as in Noita
+cmd gamemode creative
 cmd staff clear
 cmd staff set 1 surprise
 cmd staff set 2 arcane_orb
@@ -68,6 +70,7 @@ wait 20
 shot surprise_{X}
 wait 70
 end
+cmd gamemode survival
 cmd fill ~-6 ~ ~8 ~6 ~6 ~8 minecraft:air
 # Critical on a stain: a husk in a pit with oil, and one in water
 cmd kill @e[type=husk]

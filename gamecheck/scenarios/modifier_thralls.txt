@@ -18,19 +18,24 @@ wait 40
 shot raise_follows
 cmd kill @e[type=arcana_bestiary:shambler]
 wait 25
-# Sludge on it makes it blighted; then the shot charms it
-cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:glass
-cmd setblock ~0 ~ ~6 arcana_materials:blight_sludge
-cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b}
+# Sludge on it makes it blighted; then the shot charms it, and it goes for its own kind
 cmd staff clear
 cmd staff set 1 charm_blighted
 cmd staff set 2 spark_bolt
 cmd staff refill
-look 0 0
-wait 45
+look 0 5
+cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b,Tags:["c"]}
+cmd setblock ~0 ~ ~6 arcana_materials:blight_sludge
+wait 10
+cmd fill ~-2 ~ ~4 ~2 ~1 ~8 minecraft:air replace arcana_materials:blight_sludge
+wait 12
 key use 1
-wait 20
+wait 10
 shot charmed
+cmd summon arcana_bestiary:shambler ~4 ~ ~8
+cmd data merge entity @e[tag=c,limit=1] {NoAI:0b}
+wait 40
+shot charmed_fights
 cmd kill @e[type=arcana_bestiary:shambler]
 cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:air
 # Seen again: the beams at a bounce, moment by moment, and the wards by day

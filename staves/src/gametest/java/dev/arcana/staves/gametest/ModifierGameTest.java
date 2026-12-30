@@ -156,8 +156,7 @@ public class ModifierGameTest {
         }
         t.runAfterDelay(41, () -> {
             t.assertTrue(most[0] >= 2 && most[0] <= 5, "one thrower and its sparks: " + most[0]);
-            // The flames themselves leave it alone; a fire they lit on the floor may still burn it a little.
-            t.assertTrue(husk.getHealth() >= after[0] - 4.0f, "the one they cling to had " + after[0] + " and has "
+            t.assertTrue(husk.getHealth() == after[0], "the one they cling to had " + after[0] + " and has "
                     + husk.getHealth() + ", last hurt by " + husk.getLastDamageSource());
             husk.discard();
             t.runAfterDelay(12, () -> {
@@ -310,8 +309,7 @@ public class ModifierGameTest {
         float[] after = {0};
         t.runAfterDelay(6, () -> after[0] = husk.getHealth());
         t.runAfterDelay(80, () -> {
-            // The flames themselves leave it alone; a fire they lit on the floor may still burn it a little.
-            t.assertTrue(husk.getHealth() >= after[0] - 4.0f, "the one they cling to had " + after[0] + " and has "
+            t.assertTrue(husk.getHealth() == after[0], "the one they cling to had " + after[0] + " and has "
                     + husk.getHealth() + ", last hurt by " + husk.getLastDamageSource());
             SpellGameTest.leave(t, player);
         });

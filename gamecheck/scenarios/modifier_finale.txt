@@ -4,7 +4,7 @@ cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
 cmd staff stat mana_max 5000
 cmd staff stat recharge 0
 cmd staff clear
-cmd staff set 1 lifetime_up
+cmd staff set 1 long_life
 cmd staff set 2 nowhere
 cmd staff refill
 wait 25
