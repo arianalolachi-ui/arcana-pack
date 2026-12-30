@@ -59,6 +59,8 @@ shot 09_spores_later
 cmd kill @e[type=!player]
 cmd perk clear
 # Legs, from outside and along a wall
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+wait 20
 cmd bestiary health 100
 cmd perk give many_legs 2
 view front
@@ -91,15 +93,16 @@ wait 30
 release sneak
 cmd tellraw @s ["height after letting go ",{"nbt":"Pos[1]","entity":"@s"}]
 view first
-cmd fill ~-4 ~ ~-1 ~4 ~14 ~4 minecraft:air
 cmd perk clear
 # First Impressions: a staff nobody has changed
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+wait 20
 cmd bestiary health 20
 cmd perk give first_impressions
 cmd give @s arcana_staves:apprentice_staff[arcana_staves:staff_data={spells:["spark_bolt"]}]
-wait 5
-key use
-wait 6
+wait 30
+key use 4
+wait 8
 shot 16_first_shot
 cmd tellraw @s ["health after one shot ",{"nbt":"Health","entity":"@s"}]
 cmd perk clear
@@ -108,15 +111,15 @@ cmd clear @s
 cmd bestiary health 100
 cmd perk give skyfall_stone
 wait 5
-look 0 70
+look 0 45
 shot 17_stone
 cmd perk clear
-cmd fill ~-4 ~14 ~-4 ~4 ~15 ~4 minecraft:stone
+cmd fill ~-5 ~14 ~-5 ~5 ~15 ~5 minecraft:stone
 key kick
 wait 10
 shot 18_called
 cmd tp @s ~ ~ ~-14
-look 0 -15
+look 0 -12
 wait 25
 shot 19_warning
 wait 45

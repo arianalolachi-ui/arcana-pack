@@ -79,7 +79,8 @@ public final class Spores {
             pod.level.sendParticles(POD, pod.at.x, pod.at.y, pod.at.z, 3, size, size, size, 0.0);
             if (left <= 0) {
                 it.remove();
-                PerkBlasts.add(pod.level, pod.owner, pod.at, AllyRules.POD_RADIUS, AllyRules.POD_DAMAGE);
+                // It breaks nothing, or it would dig the ground from under your feet.
+                PerkBlasts.add(pod.level, pod.owner, pod.at, AllyRules.POD_RADIUS, AllyRules.POD_DAMAGE, false);
                 spines(pod.owner, pod.at, AllyRules.SPINES_FROM_POD);
                 pod.level.playSound(null, pod.at.x, pod.at.y, pod.at.z, SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS,
                         1.0F, 0.7F);

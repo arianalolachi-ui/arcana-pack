@@ -146,19 +146,19 @@ public final class Perks {
     public static final Perk FIRST_IMPRESSIONS = reg(Perk.rare("first_impressions", "First Impressions",
             "The first few shots of a staff heal you, as long as you have never changed its spells."));
     public static final Perk VENGEFUL_VERMIN = reg(Perk.single("vengeful_vermin", "Vengeful Vermin",
-            "When you are hurt, rats may jump out and fight for you. Other rats leave you alone."));
+            "When you are hurt, rats may jump out and take your side. Wild rats don't bother you."));
     public static final Perk TEEMING_CARCASSES = reg(Perk.rare("teeming_carcasses", "Teeming Carcasses",
-            "Rats that fight for you may crawl out of dead enemies. Other rats leave you alone.").upTo(5));
+            "Rats may crawl out of dead enemies and take your side. Wild rats don't bother you.").upTo(5));
     public static final Perk SPROUTING_DEAD = reg(Perk.single("sprouting_dead", "Sprouting Dead",
-            "Mushrooms that fight for you may grow out of dead enemies."));
+            "Friendly mushrooms may sprout from dead enemies and join the fight."));
     public static final Perk OOZE_GARDEN = reg(Perk.single("ooze_garden", "Ooze Garden",
-            "Ooze near you grows into mushrooms that fight for you. Here is some to begin with."));
+            "Ooze near you sprouts into friendly mushrooms. Here is some to begin with."));
     public static final Perk RESTLESS_SPORES = reg(Perk.rare("restless_spores", "Restless Spores",
             "While enemies are close, spines and bursting pods shoot out of you.").upTo(3));
     public static final Perk WEAVERS_COMPANY = reg(Perk.single("weavers_company", "Weaver's Company",
             "A spider keeps you company and bites what comes near you."));
     public static final Perk LITTLE_HELPERS = reg(Perk.stacking("little_helpers", "Little Helpers",
-            "Each time you leave a rest room, a small creature joins you.").upTo(10));
+            "A small creature joins you after every rest room.").upTo(10));
     public static final Perk SKYFALL_STONE = reg(Perk.stacking("skyfall_stone", "Skyfall Stone",
             "A stone drops at your feet. Kick it and get away: a beam comes down on it from the sky.").once());
     public static final Perk MANY_LEGS = reg(Perk.rare("many_legs", "Many Legs",
@@ -198,7 +198,7 @@ public final class Perks {
     public static final Perk RED_TIDE = reg(Perk.stacking("red_tide", "Red Tide",
             "Everything bleeds five times as much.").listed(1).forEveryone());
     public static final Perk BLOOD_DRINKER = reg(Perk.single("blood_drinker", "Blood Drinker",
-            "Crouch in blood to drink it and heal. Your maximum health is a quarter lower."));
+            "Crouch in blood to drink it and heal. You have a quarter less health at most."));
     public static final Perk FROST_STEP = reg(Perk.single("frost_step", "Frost Step",
             "Liquids around you freeze and flames go out. Fire doesn't hurt you."));
     public static final Perk DUSTBANE = reg(Perk.single("dustbane", "Dustbane",

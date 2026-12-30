@@ -69,13 +69,18 @@ public final class SkyBeam {
         FLYING.clear();
     }
 
-    /** What the perk gives: the stone, at the player's feet. */
+    /** What the perk gives: the stone, lying still a step in front of the player. */
     static void give(ServerPlayer player) {
-        ItemEntity stone = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(),
+        ServerLevel level = player.level();
+        Vec3 at = player.position().add(0.0, 0.3, 0.0);
+        Vec3 ahead = at.add(Vec3.directionFromRotation(0.0F, player.getYRot()));
+        boolean free = level.noCollision(AABB.ofSize(ahead, 0.3, 0.3, 0.3));
+        ItemEntity stone = new ItemEntity(level, free ? ahead.x : at.x, at.y, free ? ahead.z : at.z,
                 new ItemStack(PerkItems.SKYFALL_STONE));
+        stone.setDeltaMovement(Vec3.ZERO);
         stone.setPickUpDelay(20);
         stone.setUnlimitedLifetime();
-        player.level().addFreshEntity(stone);
+        level.addFreshEntity(stone);
     }
 
     /** A kick reaches this far around {@code foot}: wakes the stones lying there. */

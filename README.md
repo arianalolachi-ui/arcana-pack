@@ -138,8 +138,8 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
-perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left, and what you just got is spelled out for a few
-seconds. All 41 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
+perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
+and what you just got is spelled out for a few seconds. All 95 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -248,11 +248,12 @@ staff's own blast included; three staff hits in one tick all count, on a player 
 protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
 `/kill`; and the game rule that switches it all off and on.
 
-The **perks mod** (41 perks on 2026-12-28, `docs/PERKS.md`) has 77 self-test checks (`:perks:perkSelfTest`) and 29
+The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
 all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
-Far Grasp with an item and with a bomb.
+Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
+mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -288,6 +289,14 @@ Hasty Flight, the sparks of Stinging Wake, Battle Lift filling the flight bar; F
 and a bomb; Returning Spells, Ricochet and Echoing Spells in flight. Measured: two Fleet Feet run 8.6 blocks a second
 instead of 4.3; a spark shoves a husk 4.1 blocks with Forceful Spells, 2.0 without; a kick with two Heavy Boots kills it.
 
+**More perks, seen on 2026-12-29** (scenarios `perks_gold`, `perks_foes`, `perks_matter`, `perks_descent`): gold doubled by
+Golden Touch and drawn in by Gold Lure, red gold healing, Volatile Gold's craters, a reroll for 100 gold with the next at
+200; Foe Sense's marks; a Scattergunner that takes 28 health from a player without perks takes none through three Arcane
+Bubbles or two of each Warding perk, and kills itself on Return to Sender and Lashing Grudge; Bursting Foes and Restless
+Dead; Frost Step over water, Dustbane in a sand heap, Kindled Air in poisonous gas; all changed veins and Red Tide; Blood
+Drinker (10 health to 22); a shop with ten columns, staves changed outside a rest room, and not at all with Sealed Staves.
+Seeking Spells now hits the husk it used to miss.
+
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
@@ -322,8 +331,7 @@ Still unverified (needs a game run):
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
-- How perks feel to play, and with two people on one server: all their numbers are first guesses. Seeking Spells: in
-  `perks_shots` the shot bent toward the husk but missed it (health stayed at 20), so it may be too weak. How much Swift
+- How perks feel to play, and with two people on one server: all their numbers are first guesses. How much Swift
   Spells gains was not measured. What Stinging Wake does to an enemy has only been tested headless.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the

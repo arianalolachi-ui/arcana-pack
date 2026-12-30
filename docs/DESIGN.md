@@ -753,6 +753,15 @@ place. This is what the engine and item now do (section 3).
   Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
   puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
   what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
+- [x] **Perks about enemies, gold, materials and helpers** (2026-12-28 and 29, `perk_list.lua`, the scripts it names in
+  `data/scripts/perks/` and their entities in `data/entities/misc/perks/`; confirmed from the scripts unless noted). The
+  two relation perks move how all creature groups feel about each other by a fixed step for the whole world. Ghosts of
+  dead enemies, retaliation and the shot-eating ghost each run on their own timer. Rat perks add up: every one is another
+  throw of the dice each time, and with one of them wild rats turn friendly. The mushroom perks work the same way. The
+  helper perk counts how often you walk out of a rest room. The extra legs make you faster only the first time; the
+  second kind is never in the shuffled list and shows up only once that has nothing left, or from a rare chest. A staff's
+  healing first shots stop for good once you edit it. Changed blood comes with the protection that belongs to it.
+  *Compiled engine, so still a guess:* how climbing with legs feels, and when an invisible player is noticed.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
