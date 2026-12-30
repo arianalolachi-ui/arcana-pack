@@ -47,6 +47,8 @@ loom {
 			source sourceSets.gametest
 			name "Load check (game-test server)"
 			vmArg "-Dfabric-api.gametest"
+			// The tests start their runs themselves.
+			vmArg "-Darcana.autostart=false"
 			// -Parcana.measure measures what parallel worlds cost instead, and logs it.
 			if (project.hasProperty('arcana.measure')) {
 				vmArg "-Darcana.measure=true"

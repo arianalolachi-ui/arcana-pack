@@ -270,7 +270,7 @@ public class DescentGameTest {
                     t.assertTrue(Descent.slotAt(ann.blockPosition().getZ()) == state.slot()
                             && Descent.worldAt(ann.blockPosition().getX()) == Descent.MAIN_WORLD, "and everyone is in it");
                 });
-        new DeathChecks(t, ann, ben).play(new ParallelChecks(t, ann, ben).play(sequence)).thenSucceed();
+        new EndingChecks(t).play(new DeathChecks(t, ann, ben).play(new ParallelChecks(t, ann, ben).play(sequence))).thenSucceed();
     }
 
     private static void empty(ServerPlayer p) {

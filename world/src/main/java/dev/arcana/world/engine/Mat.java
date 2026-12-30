@@ -23,6 +23,8 @@ public enum Mat {
     WORKS_ROCK, WORKS_BRASS, WORKS_VAT,
     // Seventh, the Silent Halls.
     HALL_STONE, HALL_BRICK, HALL_GILT, HALL_LAMP,
+    // Below the last layer: the cave, what was built in it, the machine of the last chamber, and what it turns that into.
+    KILN_ROCK, KILN_STONE, LAVA, ATHANOR, WORK_GOLD,
     // Things people left in the layers.
     BEAM, LAMP, PEDESTAL,
     // Rest rooms and portals.

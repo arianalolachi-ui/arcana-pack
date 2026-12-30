@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-/** Nobody is left alive: what the run came to, and what now. Only a new run or leaving the game closes it. */
+/** Nobody is left alive, or the run is won: what it came to, and what now. Only a new run or leaving the game closes it. */
 public final class RunOverScreen extends Screen {
 
     private static final int BUTTON_WIDTH = 150;
@@ -25,19 +25,25 @@ public final class RunOverScreen extends Screen {
     private static final int TOP = 0xE0100A18;
     private static final int BOTTOM = 0xF0301018;
     private static final int TITLE = 0xFFFFC9A8;
+    private static final int WON_TOP = 0xC0402A08;
+    private static final int WON_BOTTOM = 0xE0A8741C;
+    private static final int WON_TITLE = 0xFFFFF0B0;
+    private static final int WON_GREY = 0xFFF0D8A0;
     private static final int GREY = 0xFFA8A0B4;
     private static final int WHITE = 0xFFFFFFFF;
 
     private record Row(String what, String howMuch) {
     }
 
+    private final boolean won;
     private final List<Row> rows;
     private int age;
     private Button newRun;
     private Button quit;
 
-    private RunOverScreen(Tally tally) {
-        super(Component.literal("Every player has perished"));
+    private RunOverScreen(boolean won, Tally tally) {
+        super(Component.literal(won ? "The Work is complete" : "Every player has perished"));
+        this.won = won;
         rows = List.of(new Row("Deepest", tally.area().name() + ", " + tally.depth() + " blocks down"),
                 new Row("Time", tally.time()),
                 new Row("Enemies killed", String.valueOf(tally.kills())),
@@ -49,7 +55,7 @@ public final class RunOverScreen extends Screen {
             Minecraft mc = context.client();
             boolean open = mc.gui.screen() instanceof RunOverScreen;
             if (payload.over() && !open) {
-                mc.gui.setScreen(new RunOverScreen(payload.tally()));
+                mc.gui.setScreen(new RunOverScreen(payload.won(), payload.tally()));
             } else if (!payload.over() && open) {
                 mc.gui.setScreen(null);
             }
@@ -82,7 +88,7 @@ public final class RunOverScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g) {
-        g.fillGradient(0, 0, width, height, TOP, BOTTOM);
+        g.fillGradient(0, 0, width, height, won ? WON_TOP : TOP, won ? WON_BOTTOM : BOTTOM);
     }
 
     @Override
@@ -91,11 +97,11 @@ public final class RunOverScreen extends Screen {
         int y = top();
         g.pose().pushMatrix();
         g.pose().scale(TITLE_SCALE, TITLE_SCALE);
-        g.centeredText(font, title, width / 2 / TITLE_SCALE, y / TITLE_SCALE, TITLE);
+        g.centeredText(font, title, width / 2 / TITLE_SCALE, y / TITLE_SCALE, won ? WON_TITLE : TITLE);
         g.pose().popMatrix();
         y += 3 * LINE;
         for (Row row : rows) {
-            g.text(font, row.what, width / 2 - GAP - font.width(row.what), y, GREY);
+            g.text(font, row.what, width / 2 - GAP - font.width(row.what), y, won ? WON_GREY : GREY);
             g.text(font, row.howMuch, width / 2 + GAP, y, WHITE);
             y += LINE;
         }

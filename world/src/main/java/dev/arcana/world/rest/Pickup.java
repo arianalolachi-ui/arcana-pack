@@ -7,6 +7,7 @@ import dev.arcana.staves.item.SpellItem;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
+import dev.arcana.world.run.Ending;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -206,6 +207,9 @@ public final class Pickup extends Entity {
         player.sendOverlayMessage(title(stack()));
         level().playSound(null, blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
         discard();
+        if (thing.is(WorldItems.QUINTESSENCE)) {
+            Ending.taken(player);
+        }
         return true;
     }
 

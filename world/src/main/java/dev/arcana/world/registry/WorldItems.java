@@ -7,11 +7,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 
-/** The things of the rest rooms. The heart and the font are items only to have a look; nobody carries them. */
+/** The heart and the font of the rest rooms are items only to have a look; nobody carries them. */
 public final class WorldItems {
 
     public static final Item LIFE_HEART = register("life_heart");
     public static final Item SPELL_FONT = register("spell_font");
+    /** What lies at the bottom, and wins the run when it is brought to the machine of the last chamber. */
+    public static final Item QUINTESSENCE = register("quintessence");
 
     private WorldItems() {
     }
