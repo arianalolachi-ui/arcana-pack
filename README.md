@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: fifteen enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: twenty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -176,7 +176,8 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 ### The descent
 
 `./gradlew :world:runClient` starts the dev client with all mods. Make a new world with commands allowed
-(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers):
+(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers). Runs moved to other
+places on 2026-12-29: in a world with a run from before that, start another with `/descent new`; the old one is lost.
 
 ```
 /descent new            start a run with everyone who is online; takes everything they carry
@@ -261,8 +262,10 @@ two players (`:world:runLoadCheck`): a run from the start through a rest room, b
 enemies by the table and none in a rest room, the way closing; and since 2026-12-29 death: Second Wind first, watching and
 not getting away from it, being woken again and again, leaving and coming back dead, both dead, a new run, and the last
 living player leaving. **Seen in the running game on 2026-12-29** (scenario `world`): the gully, all seven layers with
-their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out. Not seen yet: buying
-something, and anything of death (scenario `death` is written for it). Never tried: two real clients in one run.
+their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out, taking a staff, stepping into
+the pool, being too poor for a spell, buying it and finding it in the staff screen; and (scenario `death`, with a second
+player nobody plays) waking a friend at the stone, watching one while dead, being woken, the end screen and its New run.
+Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
 
 The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
@@ -443,7 +446,7 @@ Still unverified (needs a game run):
 
 ## Known limits (Phase 1)
 
-- The staff screen offers every spell for free (no spell items yet).
+- Outside the descent the staff screen offers every spell for free, for testing.
 - All spell and tier numbers are placeholders.
 
 ## Verify against the real Noita (you own it)

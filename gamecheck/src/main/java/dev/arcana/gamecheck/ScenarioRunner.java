@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.HumanoidArm;
 
@@ -132,6 +133,20 @@ public final class ScenarioRunner implements FabricClientGameTest {
             // Run by the server for the player, at the player: always allowed.
             case "cmd" -> world.getServer().runCommand("execute as "
                     + context.computeOnClient(mc -> mc.player.getGameProfile().name()) + " at @s run " + rest);
+            case "check" -> { // a command that must succeed
+                String name = context.computeOnClient(mc -> mc.player.getGameProfile().name());
+                boolean ok = world.getServer().computeOnServer(server -> {
+                    ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+                    boolean[] done = {false};
+                    server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(player)
+                            .withPosition(player.position()).withRotation(player.getRotationVector())
+                            .withLevel(player.level()).withCallback((success, result) -> done[0] |= success && result > 0), rest);
+                    return done[0];
+                });
+                if (!ok) {
+                    throw new AssertionError("Not so: " + rest);
+                }
+            }
             case "dying" -> { // "dying allowed": this scenario is about it
             }
             case "friend" -> world.getServer().runOnServer(server -> Friend.join(server, args[0]));

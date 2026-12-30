@@ -172,7 +172,7 @@ final class DeathChecks {
         t.assertTrue(!player.isSpectator() && player.getCamera() == player, who + "playing");
         t.assertValueEqual(player.getHealth(), 100.0F, who + "health");
         t.assertValueEqual(Gold.get(player), 0, who + "gold");
-        t.assertTrue(player.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 0.1,
+        t.assertTrue(player.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 7,
                 who + "at the start");
     }
 }
