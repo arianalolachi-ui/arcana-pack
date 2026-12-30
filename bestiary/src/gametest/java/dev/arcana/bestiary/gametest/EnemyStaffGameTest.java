@@ -1,9 +1,13 @@
 package dev.arcana.bestiary.gametest;
 
+import dev.arcana.bestiary.combat.Shots;
+import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.item.StaffItem;
@@ -77,6 +81,22 @@ public class EnemyStaffGameTest {
             t.assertTrue(hasStaff(sapper), "and later it does");
             t.succeed();
         });
+    }
+
+    /** The staves' shields know an enemy's shots. */
+    @GameTest(maxTicks = 60)
+    public void aShieldFieldStopsAnEnemysShot(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, HERE);
+        sapper.setNoAi(true);
+        Vec3 middle = player.getBoundingBox().getCenter();
+        CastManager.fireFrom(player, middle, new Vec3(1.0, 0.0, 0.0), Spells.SHIELD_FIELD);
+        t.runAfterDelay(2, () -> Shots.fire(sapper, EnemyShot.PELLET, middle.add(-4.2, 0.0, 0.0), middle));
+        t.runAfterDelay(20, () -> ShotsGameTest.end(t, player, () -> {
+            t.assertTrue(player.getHealth() == 100, "the player's health is " + player.getHealth());
+            t.assertTrue(Shots.near(t.getLevel(), middle, 6).isEmpty(), "the shot is gone");
+        }));
     }
 
     @GameTest(maxTicks = 60)

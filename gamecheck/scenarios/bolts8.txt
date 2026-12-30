@@ -103,7 +103,7 @@ look 0 15
 wait 8
 shot 08_clod_of_earth
 wait 10
-cmd tp @s ~0 ~ ~ 0 0
+cmd tp @s ~ ~ ~5 0 0
 look 0 0
 wait 5
 cmd staff set 1 powder_vacuum
