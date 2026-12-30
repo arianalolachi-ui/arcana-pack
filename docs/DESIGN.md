@@ -235,6 +235,11 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 - **The second five** come from Noita's first two biomes (section 9). Bloats spit slow blobs: poison that splashes and
   leaves sludge, or acid that leaves acid (blocks of the materials mod, put there by name; without it nothing is left).
   A Cinderfly's ember leaves a flame. All of that needs `/gamerule mob_griefing`.
+- **The third five** are the bigger things of the same two biomes. A Brood Bloat has no shot: it drifts up, splits into
+  three Blight Bloats when a hit takes it to 8 health, and bursts into acid when it dies (`engine/Brood`,
+  `combat/Hatchlings`). A Scorchskull drops flames as it flies and sets alight whoever it touches. A Gloamwing spits
+  Duskwings; no more hatch with six around, a limit of ours for the frame rate. A Kilnwasp's flare hurts on contact and
+  its burst only burns. A Squib's glitterbomb is a weaker bomb on a shorter fuse, and can be kicked.
 - **Gold** (`gold/`, rules in `GoldRules`): every kill drops its worth, whoever made it; nuggets lie for 15 s and blink
   for the last 3; whoever touches one has it. Each player has a purse of their own, as Noita has a wallet per player.
   Other mods use `api/Gold` (`get`, `add`, `spend`); shops and perk rerolls do. **Ours, for co-op:** the purse outlives
@@ -453,7 +458,7 @@ liquid fill levels, coal that burns, corpses, and spells that put materials down
 - **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
   test, anywhere.
 - **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
-  seed, same shop. Paid with the gold enemies drop (`rest/Purse`), and so are perk rerolls.
+  seed, same shop. Paid with the gold enemies drop, and so are perk rerolls.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
@@ -691,7 +696,7 @@ place. This is what the engine and item now do (section 3).
   - **Spawns:** each spot rolls a weighted list. Small spots: Shambler 40%, Sapper 20%, Skitterling 16%, Scattergunner
     8%, a slime that spits toxic blobs 8%, nothing 8%. The fire mage is only in the separate "big" list (12% of rolls,
     against 41% for nothing), and with 7 to 30 times the health of the others it plays as a mini-boss. That list also
-    holds two bigger acid spitters, a burning skull, and a rare shaman and worm, which we have no version of yet.
+    holds two bigger acid spitters, a burning skull, and a rare shaman and worm, the last two without a version of ours yet.
   - **Player rules:** 100 health, no fall damage, and nothing in the player's files heals over time. Nor does the
     player starve: a stomach only punishes eating too much, and the one script that hurts a hungry player belongs to a
     perk (`scripts/perks/food_clock.lua`). The interface warns at 33 health (`UI_LOW_HP_THRESHOLD` in
@@ -717,8 +722,21 @@ place. This is what the engine and item now do (section 3).
 
   A dash comes at most every 2 s. Slimes and bats get on, `orcs` go for rats, and rats go for bats and flies. **Needs an
   in-game test:** the bite of the four flyers (their files leave it to the engine's default, 10 to 15), how fast they
-  fly, and whether shooters that fly keep a distance. Ours come right up to you. Still without a version of ours: the
-  big spitter, burning skull, worm, shaman, frogs, and the two miners with other bombs.
+  fly, and whether shooters that fly keep a distance. Ours come right up to you. Five more, added the same day:
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Brood Bloat (`giantshooter_weak`, `giantshooter_death.lua`) | 50 | none of its own; bursts when it dies (75, 30 px, acid) | flies; three small spitters fly out when a hit takes it below 7.5 |
+  | Scorchskull (`fireskull`) | 35 | dash 6 | flies, sheds real fire, hurt by water like the fire mage |
+  | Gloamwing (`bigbat`) | 87.5 | dash 12.5; every 4 s a bat that comes alive where it hits | flies |
+  | Kilnwasp (`bigfirebug`) | 25 | fireball 5 + 7.5 fire, its burst does no damage; dash 6 | flies, reaches further than the small one |
+  | Squib (`goblin_bomb`) | 25 | bomb 25 within 16 px on a fuse of under a second, one every 5 s; blow 10 to 17 | runs fast, flees from 70 % of hits |
+
+  The first two are rare in both biomes, the other three live in the second. `fire` and `rat` hate each other. **Needs an
+  in-game test:** whether the big spitter's burst kills its own young when one hit finishes it (ours spares them), and
+  whether the skull's blood, an unstable gunpowder, blows up in its own fire (ours doesn't). Still without a version of
+  ours from these biomes: the worm, shaman, the miner with fire bottles, the drone, the tank, the mine layer, the
+  spirit, and the mages of the big spots. Frogs live in the side cave of the first biome and in the fungus caves.
 - [ ] Enemy rosters of the other biomes, bosses and where they sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
 - [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;

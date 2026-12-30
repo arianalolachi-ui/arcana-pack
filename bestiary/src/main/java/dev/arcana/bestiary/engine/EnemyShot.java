@@ -21,18 +21,30 @@ public enum EnemyShot {
             new Flight(0.9, 0.03, 24, 2.0, 0, 0.0, 0.0, 0.0)),
     /** A slow blob of poison that splatters and leaves some behind. */
     SLUDGE(new Hit(8.0, DamageType.PROJECTILE, 0.2), null,
-            new Flight(0.55, 0.004, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash("sludge", 1, 6.0, 1.2)),
+            new Flight(0.55, 0.004, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash("blight_sludge", 1, 6.0, 1.2)),
     /** As slow, but what it leaves eats the ground. */
     ACID(new Hit(6.0, DamageType.PROJECTILE, 0.15), null,
             new Flight(0.55, 0.004, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 3, 0.0, 0.0)),
     /** A little flame that flies straight, goes out in water and sets alight what it hits. */
     EMBER(new Hit(5.0, DamageType.FIRE, 0.1), null,
-            new Flight(0.6, 0.0, 23, 3.0, 0, 0.0, 0.0, 0.0), new Splash("fire", 1, 0.0, 0.0));
+            new Flight(0.6, 0.0, 23, 3.0, 0, 0.0, 0.0, 0.0), new Splash("fire", 1, 0.0, 0.0)),
+    /** An ember's big sister: it hurts on contact and bursts into flames, a burst that burns rather than breaks. */
+    FLARE(new Hit(12.0, DamageType.FIRE, 0.3), new Blast(0.0, 1.2, 0.6, true, false),
+            new Flight(0.95, 0.0, 23, 3.0, 0, 0.0, 0.0, 0.0)),
+    /** A Duskwing on its way: where it runs into something, there it is. */
+    BROOD(new Hit(0.0, DamageType.PROJECTILE, 0.0), null,
+            new Flight(0.55, 0.0, 33, 2.0, 0, 0.0, 0.0, 0.0)),
+    /** Smaller than a {@link #BOMB}, thrown harder and sooner off. */
+    GLITTERBOMB(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(25.0, 1.8, 1.5, false, false),
+            new Flight(0.95, 0.05, 17, 3.0, -1, 90.0, 0.35, 0.4)),
+    /** Not fired at anyone: how a Brood Bloat ends. */
+    ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
+            new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 14, 0.0, 0.0));
 
     /**
      * What touching it does.
      *
-     * @param damage 0 = it doesn't hit anyone, it bounces off them like off a wall
+     * @param damage 0 = touching it doesn't hurt
      * @param push   knockback, where a Minecraft punch is 0.4
      */
     public record Hit(double damage, DamageType type, double push) {
@@ -53,7 +65,7 @@ public enum EnemyShot {
     /**
      * What it spills where it ends.
      *
-     * @param material a material of the materials mod by name, or "fire"
+     * @param material a block of the materials mod by name, or "fire"
      * @param cells    how many blocks of it
      * @param damage   to whoever stands close, at the centre; the one it hit is spared this
      * @param radius   how far that reaches, in blocks
@@ -115,6 +127,11 @@ public enum EnemyShot {
 
     public Flight flight() {
         return flight;
+    }
+
+    /** Whether it lies around until its fuse runs out, as bombs do. Nobody stops such a thing by standing in its way. */
+    public boolean rolls() {
+        return flight.bounces < 0;
     }
 
     /** What it spills, or null if nothing. */

@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: ten enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: fifteen enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -102,8 +102,8 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Ten enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer, Duskwing
-and Cinderfly. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or `/bestiary spawn
+Fifteen enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp and Squib. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or `/bestiary spawn
 <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
 
@@ -304,7 +304,7 @@ Cinder Adept's fireball, a Blight Bloat's spit, a Caustic Bloat's acid eating th
 the health bar above the staff's bars and its pale part after a hit; nuggets falling, lying, filling the count when
 walked over, and the bigger pieces of a bigger sum. 41 in-world tests (`:bestiary:runLoadCheck`) cover the rest: every
 kind finds and hurts a player, flyers stay up and drop when killed, gold vanishes after 15 s, and paying is all or
-nothing. Shops and rerolls taking gold is tested in `:world:runLoadCheck`.
+nothing.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials

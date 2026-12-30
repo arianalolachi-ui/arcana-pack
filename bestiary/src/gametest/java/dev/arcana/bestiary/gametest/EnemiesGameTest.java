@@ -3,6 +3,8 @@ package dev.arcana.bestiary.gametest;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.Brain;
+import dev.arcana.bestiary.engine.Brood;
+import dev.arcana.bestiary.engine.DamageType;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -39,7 +41,7 @@ public class EnemiesGameTest {
                 ArcanaEnemy enemy = BestiaryEntities.of(kind).spawn(t.getLevel(), t.absolutePos(new BlockPos(3, 2, 3)), reason);
                 t.assertTrue(enemy != null && !enemy.isRemoved(), kind + " by " + reason);
                 ShotsGameTest.near(t, enemy.getHealth(), kind.stats().maxHealth(), kind + "'s health");
-                t.assertTrue(enemy.fireImmune() == (kind == EnemyType.CINDER_ADEPT || kind == EnemyType.CINDERFLY), kind + " and fire");
+                t.assertTrue(enemy.fireImmune() == (kind.stats().resistances().factor(DamageType.FIRE) == 0.0), kind + " and fire");
                 enemy.discard();
             }
         }
@@ -94,6 +96,83 @@ public class EnemiesGameTest {
     @GameTest(maxTicks = 200)
     public void aCinderflyBurns(GameTestHelper t) {
         hunt(t, EnemyType.CINDERFLY, 15.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aBroodBloatDriftsUpAndHits(GameTestHelper t) {
+        hunt(t, EnemyType.BROOD_BLOAT, 15.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aScorchskullBurns(GameTestHelper t) {
+        hunt(t, EnemyType.SCORCHSKULL, 17.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aGloamwingSwoops(GameTestHelper t) {
+        hunt(t, EnemyType.GLOAMWING, 15.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aKilnwaspFlares(GameTestHelper t) {
+        hunt(t, EnemyType.KILNWASP, 17.01);
+    }
+
+    @GameTest(maxTicks = 200)
+    public void aSquibThrows(GameTestHelper t) {
+        hunt(t, EnemyType.SQUIB, 25.01);
+    }
+
+    /** Nearly dead it splits, once; dead it bursts, which hurts whoever is near but not the small ones it left. */
+    @GameTest(maxTicks = 60)
+    public void aBroodBloatSplitsAndBursts(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy mother = still(t, EnemyType.BROOD_BLOAT);
+        DamageSource hit = t.getLevel().damageSources().generic();
+        mother.hurtServer(t.getLevel(), mother.damageSources().genericKill(), 1);
+        t.assertTrue(count(t, EnemyType.BLIGHT_BLOAT) == 0, "whole after a scratch");
+        mother.setHealth((float) Brood.SPLIT_HEALTH + 1);
+        t.runAfterDelay(15, () -> {
+            mother.hurtServer(t.getLevel(), hit, 1);
+            t.assertTrue(mother.isAlive() && count(t, EnemyType.BLIGHT_BLOAT) == Brood.LITTER,
+                    count(t, EnemyType.BLIGHT_BLOAT) + " small ones, mother at " + mother.getHealth());
+            t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds(), e -> e.kind() == EnemyType.BLIGHT_BLOAT)
+                    .forEach(ArcanaEnemy::discard);
+        });
+        t.runAfterDelay(30, () -> {
+            ArcanaEnemy near = put(t, EnemyType.SCATTERGUNNER, new Vec3(5.1, 2, 3.5));
+            mother.hurtServer(t.getLevel(), hit, 1000);
+            t.assertTrue(!mother.isAlive() && !near.isAlive(), "the burst kills a gunner beside it: " + near.getHealth());
+            t.assertTrue(count(t, EnemyType.BLIGHT_BLOAT) == 0, "it doesn't split again");
+            t.succeed();
+        });
+    }
+
+    /** What a Gloamwing spits turns into a Duskwing where it hits. */
+    @GameTest(maxTicks = 60)
+    public void aGloamwingBringsDuskwings(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy mother = still(t, EnemyType.GLOAMWING);
+        t.assertTrue(Shots.fire(mother, EnemyShot.BROOD, mother.getEyePosition(), t.absoluteVec(new Vec3(3.5, 3, -5))), "fired");
+        t.succeedWhen(() -> t.assertTrue(count(t, EnemyType.DUSKWING) == 1, count(t, EnemyType.DUSKWING) + " Duskwings"));
+    }
+
+    /** Fire falls from a Scorchskull, and water kills it. */
+    @GameTest(maxTicks = 300)
+    public void aScorchskullLeavesFire(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        still(t, EnemyType.SCORCHSKULL);
+        t.succeedWhen(() -> {
+            boolean fire = false;
+            for (BlockPos at : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(7, 5, 7))) {
+                fire |= t.getBlockState(at).is(Blocks.FIRE);
+            }
+            t.assertTrue(fire, "no fire yet");
+        });
+    }
+
+    private static int count(GameTestHelper t, EnemyType kind) {
+        return t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds(), e -> e.kind() == kind && e.isAlive()).size();
     }
 
     /** Flyers hang in the air by themselves, and drop when they die. */
