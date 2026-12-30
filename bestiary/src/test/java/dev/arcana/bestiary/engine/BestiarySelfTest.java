@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 30, "stats: thirty enemies");
+        check(EnemyType.values().length == 35, "stats: thirty-five enemies");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -207,7 +207,7 @@ public final class BestiarySelfTest {
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
         int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
-                34, 6, 75, 34, 47};
+                34, 6, 75, 34, 47, 25, 167, 42, 17, 25};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -630,7 +630,10 @@ public final class BestiarySelfTest {
                 case CINDER_ADEPT, GLOAMWING -> 30;
                 case BROOD_BLOAT -> 20;
                 case MIREFLY -> 30;
-                case STORM_ADEPT, FROST_ADEPT -> 50;
+                case STORM_ADEPT, FROST_ADEPT, HEXER -> 50;
+                case GRITWORM, BREWER -> 30;
+                case DELVEWORM -> 200;
+                case STOKER -> 20;
                 case WARCALLER, TREADHULK, TORCHFRAME -> 40;
                 case CRAGBACK -> 60;
                 case THORNBELL, PYREBEARER -> 100;
@@ -720,6 +723,52 @@ public final class BestiarySelfTest {
 
         check(Brood.calls(EnemyType.WARCALLER, 300, 300, 250, 0) == 1 && Brood.calls(EnemyType.WARCALLER, 300, 250, 239, 0) == 1,
                 "calls: a fifth of what a deeper one has");
+
+        // Worms.
+        check(Herd.WORMS.attacks(Herd.RAIDERS) && Herd.RAIDERS.attacks(Herd.WORMS) && !Herd.WORMS.attacks(Herd.CASTERS)
+                && Herd.CASTERS.attacks(Herd.WORMS) && !Herd.BLOATS.attacks(Herd.WORMS) && Herd.WORMS.attacks(Herd.BLOATS),
+                "herds: a worm eats nearly everyone but mages");
+        check(!Burrow.stoppedBy(0.5) && !Burrow.stoppedBy(6.0) && Burrow.stoppedBy(30) && Burrow.stoppedBy(-1),
+                "worms: through all rock, but not into a rest room");
+        for (EnemyType t : EnemyType.values()) {
+            Burrow b = t.burrow();
+            if (b == null) {
+                continue;
+            }
+            EnemyShot.Velocity v = new EnemyShot.Velocity(0, 0, 0);
+            double x = 0;
+            double y = 0;
+            double z = 0;
+            double nearest = 99;
+            boolean bends = true;
+            for (int i = 0; i < 200; i++) {
+                EnemyShot.Velocity to = b.next(v, 9 - x, 4 - y, -5 - z, true, true);
+                if (v.length() > 1e-6) {
+                    double cos = (v.x() * to.x() + v.y() * to.y() + v.z() * to.z()) / v.length() / to.length();
+                    bends &= Math.toDegrees(Math.acos(Math.min(1, cos))) <= b.huntTurnDeg() + 1e-6;
+                }
+                v = to;
+                x += v.x();
+                y += v.y();
+                z += v.z();
+                nearest = Math.min(nearest, Math.sqrt((9 - x) * (9 - x) + (4 - y) * (4 - y) + (-5 - z) * (-5 - z)));
+            }
+            check(nearest < 0.3 && bends, "worms: " + t + " gets to its prey and never turns on the spot, " + nearest);
+            check(near(v.length(), b.hunt()), "worms: " + t + " hunts at its speed, " + v.length());
+            // Straight up out of the floor: a leap of a few blocks, and down again.
+            v = new EnemyShot.Velocity(0, b.hunt(), 0);
+            double high = 0;
+            double h = 0;
+            for (int i = 0; i < 100 && h >= 0; i++) {
+                v = b.next(v, 0, 9, 0, false, true);
+                h += v.y();
+                high = Math.max(high, h);
+            }
+            check(h < 0 && high > 1 && high < 5, "worms: " + t + " leaps " + high + " blocks and falls back");
+            EnemyShot.Velocity behind = b.next(new EnemyShot.Velocity(b.hunt(), 0, 0), -5, 0, 0, true, true);
+            check(behind.x() > 0 && Math.abs(behind.z()) + Math.abs(behind.y()) > 0, "worms: it can turn round for what is right behind it");
+        }
+        check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1, "worms: only the big one digs");
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {

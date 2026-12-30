@@ -78,7 +78,7 @@ public final class BestiaryEntities {
                     .add(Attributes.MOVEMENT_SPEED, movementSpeed(stats.speed()))
                     .add(Attributes.FOLLOW_RANGE, stats.sightRange() * 1.25)
                     .add(Attributes.BURNING_TIME, PlayerRules.BURNING_TIME)
-                    .add(Attributes.KNOCKBACK_RESISTANCE, kind.rooted() ? 1.0 : stats.maxHealth() >= 50 ? 0.5 : 0.0));
+                    .add(Attributes.KNOCKBACK_RESISTANCE, kind.rooted() || kind.burrow() != null ? 1.0 : stats.maxHealth() >= 50 ? 0.5 : 0.0));
             EGGS.put(kind, egg(kind, type));
         }
         CreativeModeTabEvents.modifyOutputEvent(EGG_TAB).register(output -> EGGS.values().forEach(output::accept));
@@ -116,6 +116,11 @@ public final class BestiaryEntities {
             case MENDER -> builder.sized(0.6f, 1.7f).eyeHeight(1.45f);
             case TREADHULK -> builder.sized(1.4f, 1.3f).eyeHeight(1.0f);
             case FROST_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
+            case GRITWORM -> builder.sized(0.5f, 0.5f).eyeHeight(0.25f);
+            case DELVEWORM -> builder.sized(1.1f, 1.1f).eyeHeight(0.55f);
+            case HEXER -> builder.sized(0.7f, 1.95f).eyeHeight(1.7f);
+            case STOKER -> builder.sized(0.6f, 1.75f).eyeHeight(1.5f);
+            case BREWER -> builder.sized(0.6f, 1.8f).eyeHeight(1.5f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
             builder.fireImmune();

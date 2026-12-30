@@ -43,6 +43,7 @@ public final class Shots {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             SHOTS.clear();
             SHOWN.clear();
+            RainClouds.clear();
         });
     }
 
@@ -110,6 +111,7 @@ public final class Shots {
             }
         }
         SHOTS.removeAll(over);
+        RainClouds.tick();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             show(player);
         }

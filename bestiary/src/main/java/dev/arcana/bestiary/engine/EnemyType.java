@@ -3,7 +3,7 @@ package dev.arcana.bestiary.engine;
 import java.util.List;
 
 /**
- * The enemies, after the rosters of Noita's biomes in their order: fifteen from the first two, fifteen from
+ * The enemies, after the rosters of Noita's biomes in their order: twenty from the first two, fifteen from
  * those below (docs/DESIGN.md section 9). The roles and the order
  * of the numbers follow Noita; the numbers themselves are ours and are waiting for play-testing, speeds most of all.
  */
@@ -194,7 +194,37 @@ public enum EnemyType {
             Resistances.BASE.with(DamageType.PROJECTILE, 0.9).with(DamageType.EXPLOSION, 0.3).with(DamageType.FIRE, 1.5), 1.0, 0.0,
             30, 90, 0, 0.3, List.of(
             Attack.melee(1.6, 4, 11, 12, 10, 16),
-            Attack.shoot(EnemyShot.FROST_BALL, 1, 1, 1.6, 18, 10, 18, 47))));
+            Attack.shoot(EnemyShot.FROST_BALL, 1, 1, 1.6, 18, 10, 18, 47)))),
+
+    /** A young worm. It slips through rock without a trace, and bites. */
+    GRITWORM("gritworm", "Gritworm", Herd.WORMS, new EnemyStats(75, 0.8, Resistances.BASE, 1.0, 0.0,
+            26, 90, 0, 0.0, List.of(
+            Attack.melee(1.2, 1, 3, 20, 7, 9)))),
+
+    /** A grown one: no wall keeps it out, and where it has been is a tunnel. Better not be in its way. */
+    DELVEWORM("delveworm", "Delveworm", Herd.WORMS, new EnemyStats(500, 0.9, Resistances.BASE, 1.0, 0.0,
+            26, 90, 0, 0.0, List.of(
+            Attack.melee(1.6, 1, 3, 20, 20, 24)))),
+
+    /** A shaman with a lantern. Its curses start slowly, bounce, and bring rain. */
+    HEXER("hexer", "Hexer", Herd.CASTERS, new EnemyStats(125, 0.35, Resistances.BASE, 1.0, 0.0,
+            28, 90, 4, 0.35, List.of(
+            Attack.shoot(EnemyShot.CURSE, 2, 2, 1.3, 13, 8, 30, 50)))),
+
+    /** Throws bottles of fire, and minds neither fire nor blasts much. */
+    STOKER("stoker", "Stoker", Herd.RAIDERS, new EnemyStats(50, 0.45,
+            Resistances.BASE.with(DamageType.EXPLOSION, 0.4).with(DamageType.FIRE, 0.2), 1.0, 0.0,
+            30, 90, 4, 0.4, List.of(
+            Attack.shoot(EnemyShot.COCKTAIL, 1, 1, 0, 18, 8, 16, 40)))),
+
+    /** Throws whatever it has brewed, without a second thought about who stands where. */
+    BREWER("brewer", "Brewer", Herd.RAIDERS, new EnemyStats(75, 0.45,
+            Resistances.BASE.with(DamageType.EXPLOSION, 0.2).with(DamageType.FIRE, 0.1), 1.0, 0.0,
+            30, 90, 4, 0.04, List.of(
+            Attack.shoot(EnemyShot.FLASK, 1, 1, 0, 16, 8, 16, 27))));
+
+    private static final Burrow SMALL_WORM = new Burrow(0.16, 0.28, 2.0, 7.0, 0.0, 0.4);
+    private static final Burrow WORM = new Burrow(0.18, 0.34, 2.0, 8.0, 1.3, 0.85);
 
     private final String id;
     private final String displayName;
@@ -231,6 +261,11 @@ public enum EnemyType {
         return this == THORNBELL;
     }
 
+    /** How it moves through the ground, or null if it doesn't. */
+    public Burrow burrow() {
+        return this == GRITWORM ? SMALL_WORM : this == DELVEWORM ? WORM : null;
+    }
+
     /** Whether it looks for hurt friends rather than for someone to hurt. */
     public boolean mends() {
         return this == MENDER;
@@ -253,7 +288,7 @@ public enum EnemyType {
     public boolean takesStaffs() {
         return switch (this) {
             case SAPPER, SCATTERGUNNER, CINDER_ADEPT, LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, PYREBEARER,
-                 WARCALLER, TORCHFRAME, FROST_ADEPT -> true;
+                 WARCALLER, TORCHFRAME, FROST_ADEPT, HEXER, STOKER, BREWER -> true;
             default -> false;
         };
     }

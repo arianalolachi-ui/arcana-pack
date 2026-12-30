@@ -74,5 +74,15 @@
   "entity.arcana_bestiary.torchframe": "Torchframe",
   "item.arcana_bestiary.torchframe_spawn_egg": "Torchframe Spawn Egg",
   "entity.arcana_bestiary.frost_adept": "Frost Adept",
-  "item.arcana_bestiary.frost_adept_spawn_egg": "Frost Adept Spawn Egg"
+  "item.arcana_bestiary.frost_adept_spawn_egg": "Frost Adept Spawn Egg",
+  "entity.arcana_bestiary.gritworm": "Gritworm",
+  "item.arcana_bestiary.gritworm_spawn_egg": "Gritworm Spawn Egg",
+  "entity.arcana_bestiary.delveworm": "Delveworm",
+  "item.arcana_bestiary.delveworm_spawn_egg": "Delveworm Spawn Egg",
+  "entity.arcana_bestiary.hexer": "Hexer",
+  "item.arcana_bestiary.hexer_spawn_egg": "Hexer Spawn Egg",
+  "entity.arcana_bestiary.stoker": "Stoker",
+  "item.arcana_bestiary.stoker_spawn_egg": "Stoker Spawn Egg",
+  "entity.arcana_bestiary.brewer": "Brewer",
+  "item.arcana_bestiary.brewer_spawn_egg": "Brewer Spawn Egg"
 }

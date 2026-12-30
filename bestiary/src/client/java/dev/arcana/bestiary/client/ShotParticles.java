@@ -33,6 +33,7 @@ public final class ShotParticles {
     private static final ParticleOptions GLITTER_TRAIL = new DustParticleOptions(0xD96BFF, 0.5f);
     private static final ParticleOptions SEED_TRAIL = new DustParticleOptions(0xFF7AC8, 0.4f);
     private static final ParticleOptions HEAL_TRAIL = new DustParticleOptions(0x7CFFB0, 0.5f);
+    private static final ParticleOptions CURSE_TRAIL = new DustParticleOptions(0xFF3040, 0.6f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -97,6 +98,8 @@ public final class ShotParticles {
                 case HEAL -> 0.16f;
                 case FLAME -> 0.1f;
                 case FROST_BALL -> 0.3f;
+                case CURSE -> 0.22f;
+                case COCKTAIL, FLASK -> 0.2f;
                 case FLARE -> 0.26f;
                 case BROOD -> 0.3f;
                 case PELLET -> 0.09f;
@@ -167,6 +170,12 @@ public final class ShotParticles {
                     roll += 0.3f;
                     along(from, target, 0.25, ParticleTypes.SNOWFLAKE);
                 }
+                case CURSE -> along(from, target, 0.25, CURSE_TRAIL);
+                case COCKTAIL -> {
+                    roll += 0.35f;
+                    along(from, target, 0.4, ParticleTypes.SMALL_FLAME);
+                }
+                case FLASK -> roll += 0.35f;
                 case SEED -> along(from, target, 0.3, SEED_TRAIL);
                 case STORM_ORB -> {
                     roll = age * 0.7f;
@@ -198,7 +207,7 @@ public final class ShotParticles {
         @Override
         public int getLightCoords(float partialTick) {
             return kind == EnemyShot.BOMB || kind == EnemyShot.BROOD || kind == EnemyShot.GRENADE || kind == EnemyShot.BOULDER
-                    || kind == EnemyShot.SHELL ? super.getLightCoords(partialTick) : FULL_BRIGHT;
+                    || kind == EnemyShot.SHELL || kind == EnemyShot.FLASK ? super.getLightCoords(partialTick) : FULL_BRIGHT;
         }
     }
 }

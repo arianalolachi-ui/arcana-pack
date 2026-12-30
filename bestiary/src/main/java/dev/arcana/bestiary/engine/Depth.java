@@ -43,6 +43,7 @@ public final class Depth {
             case WARCALLER -> new double[] {4, 200, 5, 300};
             case TREADHULK -> new double[] {5, 337};
             case TORCHFRAME -> new double[] {5, 150};
+            case DELVEWORM -> new double[] {6, 3000};
             default -> new double[0];
         };
     }

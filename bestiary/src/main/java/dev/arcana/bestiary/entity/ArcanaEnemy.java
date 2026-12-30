@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.engine.Burrow;
 import dev.arcana.bestiary.engine.Depth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -128,6 +129,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private final SplittableRandom dice;
     private final Brain mind;
 
+    /** Null for all but the worms. */
+    private final Burrowing burrowing;
+    /** Client: the way a worm has come. */
+    private final Trail trail = new Trail();
+
     /** Ticks a friend still has, 0 = no end. */
     private int friendFor;
     /** Ticks a charm still holds, 0 = it isn't charmed. */
@@ -162,6 +168,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (airborne()) {
             this.moveControl = new FlyControl(this);
             this.navigation = new AirNavigation(this, level);
+            setNoGravity(true);
+        }
+        burrowing = kind.burrow() == null ? null : new Burrowing(this, kind.burrow(), dice);
+        if (burrowing != null) {
+            noPhysics = true;
             setNoGravity(true);
         }
         getNavigation().setCanFloat(true);
@@ -267,6 +278,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        if (burrowing != null) {
+            burrowing.tick(level);
+            return;
+        }
         if (isInWater() || isInLava()) {
             getJumpControl().jump();
         }
@@ -356,8 +371,24 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         return false;
     }
 
+    /** Whether it goes for this one by itself. */
+    boolean hunts(ServerLevel level, LivingEntity other) {
+        if (!fair(other)) {
+            return false;
+        }
+        if (other instanceof Player) {
+            return !isFriend() && !EnemyHooks.isTame(level, herd());
+        }
+        return other instanceof ArcanaEnemy enemy && herd().attacks(enemy.herd(), EnemyHooks.mood(level));
+    }
+
+    /** Client: where the parts of a worm's body are, behind a head at {@code head}. */
+    public Vec3[] bodyBehind(Vec3 head, Vec3 back) {
+        return trail.parts(head, back, Burrow.PARTS, kind.burrow().spacing());
+    }
+
     /** Whether it may go for someone at all: alive, here, and not in Creative or Spectator. */
-    private boolean fair(LivingEntity other) {
+    boolean fair(LivingEntity other) {
         return other.isAlive() && !other.isRemoved() && other.level() == level() && other.canBeSeenAsEnemy()
                 && !(isFriend() && other instanceof Player);
     }
@@ -465,6 +496,13 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Flyers glide on their own speed; {@link FlyControl} sets it. A dead one drops. */
     @Override
     public void travel(Vec3 input) {
+        if (burrowing != null) {
+            // Dead, it stays where it died: nothing holds up what passes through the ground.
+            if (!isDeadOrDying()) {
+                move(MoverType.SELF, getDeltaMovement());
+            }
+            return;
+        }
         if (!airborne() || isDeadOrDying()) {
             setNoGravity(false);
             super.travel(input);
@@ -696,6 +734,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             wasHurt = true;
             lastSeen = hurtFrom = attacker.position();
             boolean outsider = !(attacker instanceof HerdMember other) || other.herd() != herd();
+            if (outsider && burrowing != null && fair(attacker)) {
+                burrowing.provoke(attacker);
+            }
             if (outsider && !kind.mends() && fair(attacker) && (prey == null || !(prey instanceof Player))) {
                 prey = attacker;
             }
@@ -723,6 +764,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         }
         if (kind == EnemyType.FROST_ADEPT && isAlive() && tickCount % FROST_EVERY == 0) {
             freezeAround();
+        }
+        if (burrowing != null && level().isClientSide()) {
+            trail.add(getBoundingBox().getCenter());
         }
         if (level().isClientSide() && isAlive()) {
             showGear();
