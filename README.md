@@ -108,8 +108,8 @@ Thirty-five enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept,
 Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp, Squib, Rimeskull, Longshot,
 Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer, Gravegnaw,
 Warcaller, Mender, Treadhulk, Torchframe, Frost Adept, Gritworm,
-Delveworm, Hexer, Stoker and Brewer. The first fifteen live in the
-descent, the others are not placed in it yet. To meet them elsewhere use their spawn eggs in Creative, or
+Delveworm, Hexer, Stoker and Brewer. All of them live in the
+descent, each in the layers it has in Noita. To meet them elsewhere use their spawn eggs in Creative, or
 `/bestiary spawn <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
 
@@ -398,7 +398,7 @@ flasks of slime, fire, blood and water.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
-- Enemies 16 to 35 in a run: the descent does not place them yet.
+- Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.
