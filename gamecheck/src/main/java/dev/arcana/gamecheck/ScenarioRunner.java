@@ -240,9 +240,11 @@ public final class ScenarioRunner implements FabricClientGameTest {
             // A button that leaves the world. Minecraft closes the world and then shows the title screen. The test API puts
             // the closing off until after that, so here "Saving world" stays on the screen: no use in taking a picture.
             case "quit" -> {
+                Thread server = context.computeOnClient(mc -> mc.getSingleplayerServer().getRunningThread());
                 context.clickScreenButton(rest);
                 context.waitForScreen(TitleScreen.class);
-                context.waitFor(mc -> mc.level == null && mc.getSingleplayerServer() == null, 1200);
+                // The client lets go of the world at once. It is saved when the server has ended.
+                context.waitFor(mc -> mc.level == null && !server.isAlive(), 1200);
             }
             case "view" -> context.runOnClient(mc -> mc.options.setCameraType(switch (args[0]) {
                 case "third" -> CameraType.THIRD_PERSON_BACK;
