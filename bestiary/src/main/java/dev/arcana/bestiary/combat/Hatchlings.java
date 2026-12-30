@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -83,6 +84,13 @@ public final class Hatchlings {
             level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 30, 0.3, 0.6, 0.3, 0.4);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7f, 1.3f);
         }
+    }
+
+    /** A helper the Deepwright has put together. */
+    public static void wrightling(ServerLevel level, LivingEntity maker, Vec3 at) {
+        double way = maker.getRandom().nextDouble() * Math.PI * 2;
+        hatch(level, EnemyType.WRIGHTLING, 0, at.add(Math.cos(way) * 1.5, 0.0, Math.sin(way) * 1.5),
+                new Vec3(Math.cos(way) * 0.3, 0.2, Math.sin(way) * 0.3));
     }
 
     private static ArcanaEnemy hatch(ServerLevel level, EnemyType kind, int layer, Vec3 at, Vec3 push) {

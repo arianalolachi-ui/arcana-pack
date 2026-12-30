@@ -7,6 +7,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.GoldRules;
 import dev.arcana.bestiary.engine.PlayerRules;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.gold.GoldNugget;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -40,6 +41,12 @@ public final class BestiaryEntities {
     public static final EntityType<GoldNugget> GOLD = Registry.register(BuiltInRegistries.ENTITY_TYPE, GOLD_KEY,
             EntityType.Builder.<GoldNugget>of(GoldNugget::new, MobCategory.MISC).sized(0.25f, 0.25f).fireImmune()
                     .noLootTable().clientTrackingRange(4).updateInterval(10).build(GOLD_KEY));
+    private static final ResourceKey<EntityType<?>> DEEPWRIGHT_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, ArcanaBestiary.id("deepwright"));
+    /** The boss at the bottom ({@link dev.arcana.bestiary.api.BossFight}). */
+    public static final EntityType<Deepwright> DEEPWRIGHT = Registry.register(BuiltInRegistries.ENTITY_TYPE, DEEPWRIGHT_KEY,
+            EntityType.Builder.<Deepwright>of(Deepwright::new, MobCategory.MONSTER).sized(2.9f, 2.9f).eyeHeight(1.45f).fireImmune()
+                    .noLootTable().clientTrackingRange(8).updateInterval(1).build(DEEPWRIGHT_KEY));
     // Only pictures for the entity above: nobody gets these as items.
     private static final Item GOLD_SMALL = goldItem("gold_nugget");
     private static final Item GOLD_MEDIUM = goldItem("gold_lump");
@@ -81,6 +88,10 @@ public final class BestiaryEntities {
                     .add(Attributes.KNOCKBACK_RESISTANCE, kind.rooted() || kind.burrow() != null ? 1.0 : stats.maxHealth() >= 50 ? 0.5 : 0.0));
             EGGS.put(kind, egg(kind, type));
         }
+        FabricDefaultAttributeRegistry.register(DEEPWRIGHT, Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, Deepwright.SHARES)
+                .add(Attributes.FOLLOW_RANGE, 128.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0));
         CreativeModeTabEvents.modifyOutputEvent(EGG_TAB).register(output -> EGGS.values().forEach(output::accept));
     }
 
@@ -120,6 +131,7 @@ public final class BestiaryEntities {
             case DELVEWORM -> builder.sized(1.1f, 1.1f).eyeHeight(0.55f);
             case HEXER -> builder.sized(0.7f, 1.95f).eyeHeight(1.7f);
             case STOKER -> builder.sized(0.6f, 1.75f).eyeHeight(1.5f);
+            case WRIGHTLING -> builder.sized(0.8f, 0.8f).eyeHeight(0.4f);
             case BREWER -> builder.sized(0.6f, 1.8f).eyeHeight(1.5f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {

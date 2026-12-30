@@ -80,6 +80,25 @@ public enum EnemyShot {
     /** A flask, and nobody knows what is in it. The glass hardly hurts. */
     FLASK(new Hit(3.0, DamageType.PROJECTILE, 0.1), null,
             new Flight(0.7, 0.04, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash(EnemyShot.ANY_BREW, 6, 0.0, 0.0)),
+    /** A Wrightling's torch: no reach at all, and plenty of it. */
+    WELD(new Hit(10.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(0.5, 0.0, 9, 10.0, 0, 0.0, 0.0, 0.0)),
+    /** The Deepwright's, in rings. Slow, and no wall stops it. */
+    ORB(new Hit(16.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(0.27, 0.0, 83, 0.0, 0, 0.0, 0.0, 0.0)),
+    /** The Deepwright's: a lump of fire that goes up, comes down, and sends two {@link #SPOUT}s up from there. */
+    EMBERFALL(new Hit(18.0, DamageType.FIRE, 0.2), null,
+            new Flight(0.6, 0.04, 100, 0.0, 0, 0.0, 0.0, 0.0), new Splash("fire", 1, 0.0, 0.0)),
+    SPOUT(new Hit(18.0, DamageType.FIRE, 0.2), null,
+            new Flight(0.45, 0.04, 60, 0.0, 0, 0.0, 0.0, 0.0), new Splash("fire", 1, 0.0, 0.0)),
+    /** The Deepwright's: it finds its way round corners, and falls into four {@link #SPARKLET}s. */
+    SEEKER(new Hit(4.0, DamageType.PROJECTILE, 0.2), new Blast(6.0, 1.2, 0.6, false, true),
+            new Flight(0.35, 0.0, 133, 0.0, 20, 90.0, 1.0, 1.0)),
+    SPARKLET(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(12.0, 1.0, 0.0, false, true),
+            new Flight(0.3, 0.0, 20, 0.0, 0, 0.0, 0.0, 0.0)),
+    /** The Deepwright's blow. It hangs where it was made and gathers; then get out of there. A ring of {@link #ORB}s follows. */
+    SLAM(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(180.0, 4.0, 3.0, false, true),
+            new Flight(0.01, 0.0, 27, 0.0, 0, 0.0, 0.0, 0.0)),
     /** Not fired at anyone: how a Brood Bloat ends. */
     ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
             new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 10, 0.0, 0.0));
@@ -185,7 +204,17 @@ public enum EnemyShot {
 
     /** How far it turns towards whoever its shooter is after, in degrees per tick. */
     public double turnDeg() {
-        return this == SEED ? 2.6 : 0.0;
+        return this == SEED ? 2.6 : this == SEEKER ? 5.0 : 0.0;
+    }
+
+    /** Whether walls are nothing to it. */
+    public boolean ghostly() {
+        return this == ORB || this == SLAM;
+    }
+
+    /** Whether it can hit someone on its way at all. */
+    public boolean touches() {
+        return !rolls() && this != SLAM;
     }
 
     /** For how many ticks whoever it hits can hardly move. */

@@ -229,7 +229,39 @@ def bottle(glass, fill, rag):
     return img
 
 
+def ring_orb():
+    """The Deepwright's orb: a bright rim around the dark, like an eye that is looking at you."""
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if d <= 7.6:
+                colour = ((255, 244, 255) if d < 1.6 else (44, 14, 84) if d < 4.0 else (206, 150, 255) if d < 5.8 else (112, 60, 220))
+                img.putpixel((x, y), colour + (255 if d < 6.6 else 150,))
+    return img
+
+
+def warning():
+    """What is about to go off: broken rings, one inside the other."""
+    img = Image.new("RGBA", (24, 24))
+    for y in range(24):
+        for x in range(24):
+            dx, dy = x - 11.5, y - 11.5
+            d, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            if d < 3:
+                img.putpixel((x, y), (255, 236, 200, 255))
+            elif 5 <= d < 7 and math.sin(a * 3) > -0.4:
+                img.putpixel((x, y), (255, 120, 70, 230))
+            elif 9 <= d < 11.6 and math.sin(a * 5 + 1) > -0.2:
+                img.putpixel((x, y), (255, 64, 50, 220))
+    return img
+
+
 def shots():
+    save(ring_orb(), "particle", "shot_orb")
+    save(warning(), "particle", "shot_slam")
+    save(ball((255, 255, 255), (96, 200, 255), 8, 67), "particle", "shot_weld")
+    save(ball((255, 255, 236), (120, 240, 210), 10, 68), "particle", "shot_seeker")
     save(ball((255, 214, 204), (214, 24, 48), 10, 66), "particle", "shot_curse")
     save(bottle((70, 96, 60), (206, 120, 40), (255, 150, 40)), "particle", "shot_cocktail")
     save(bottle((196, 214, 224), (150, 92, 206), (150, 108, 66)), "particle", "shot_flask")
@@ -266,10 +298,10 @@ class Skin:
 
     LIGHT = {"top": 1.12, "front": 1.0, "left": 0.88, "right": 0.88, "back": 0.82, "bottom": 0.6}
 
-    def __init__(self, name, height, seed):
+    def __init__(self, name, height, seed, width=64):
         self.name = name
-        self.img = Image.new("RGBA", (64, height))
-        self.glow = Image.new("RGBA", (64, height))
+        self.img = Image.new("RGBA", (width, height))
+        self.glow = Image.new("RGBA", (width, height))
         self.rnd = random.Random(seed)
 
     @staticmethod
@@ -642,6 +674,77 @@ def scorchskull():
             h = tongues[x if face == "front" else 9 - x]
             for y in range(8 - h, 8):
                 s.dot(flame, face, x, y, mix(ember, hot, (y - 8 + h) / 6.0), True)
+    s.save()
+
+
+def wrightling():
+    """A lantern that got up and went to work: brass lid, a blue flame behind glass, four thin arms."""
+    s = Skin("wrightling", 32, 321)
+    lamp, lid, knob, arm, tip = (0, 0, 6, 7, 6), (0, 13, 8, 2, 8), (32, 13, 2, 2, 2), (24, 0, 1, 5, 1), (28, 0, 1, 5, 1)
+    brass, dark, blue, white = (158, 116, 54), (62, 46, 36), (74, 168, 255), (222, 246, 255)
+    s.box(lamp, dark, 8)
+    for face in ("front", "back", "left", "right"):
+        for y in range(1, 6):
+            for x in range(1, 5):
+                k = math.hypot(x - 2.5, (y - 3.5) * 0.8) / 2.4
+                s.dot(lamp, face, x, y, mix(white, blue, min(1.0, k)), True)
+    # Two slits for eyes in front.
+    for x in (1, 4):
+        s.dot(lamp, "front", x, 2, (20, 26, 40), h=2)
+        s.glow.putpixel((6 + x, 8), (0, 0, 0, 0))
+        s.glow.putpixel((6 + x, 9), (0, 0, 0, 0))
+    s.box(lid, brass, 12)
+    s.box(knob, brass, 10)
+    s.box(arm, brass, 14)
+    s.box(tip, (112, 116, 124), 12)
+    s.dot(tip, "front", 0, 4, blue, True)
+    s.save()
+
+
+def deepwright():
+    """Old brass gone green, rivets, and behind the shutters one violet eye."""
+    s = Skin("deepwright", 64, 331, 128)
+    core, shell, crown = (0, 0, 14, 14, 14), (56, 0, 18, 16, 10), (80, 28, 8, 4, 8)
+    upper, lower = (0, 28, 16, 8, 4), (40, 28, 16, 8, 4)
+    leg, shin, link = (0, 40, 3, 15, 3), (12, 40, 2, 17, 2), (28, 40, 6, 6, 6)
+    brass, verdigris, iron, dark = (150, 108, 52), (74, 132, 112), (72, 70, 78), (34, 26, 40)
+    violet, pale = (166, 82, 255), (246, 224, 255)
+    s.box(core, iron, 10)
+    for y in range(14):
+        for x in range(14):
+            d = math.hypot(x - 6.5, y - 6.5)
+            if d < 6.6:
+                if d < 1.7:
+                    s.dot(core, "front", x, y, (18, 8, 30))
+                elif d < 4.6:
+                    streak = 0.25 * math.sin(math.atan2(y - 6.5, x - 6.5) * 9)
+                    s.dot(core, "front", x, y, mix(pale, violet, min(1.0, max(0.0, (d - 1.6) / 3 + streak))), True)
+                else:
+                    s.dot(core, "front", x, y, mix((226, 206, 214), (150, 70, 110), (d - 4.6) / 2.4))
+    s.dot(core, "front", 4, 4, (255, 255, 255), True)
+    for part in (shell, crown, upper, lower, link):
+        s.box(part, brass, 12, 0.18)
+        for name, (fx, fy, fw, fh) in s.faces(*part).items():
+            for _ in range(fw * fh // 9):
+                x, y = s.rnd.randrange(fw), s.rnd.randrange(fh)
+                s.dot(part, name, x, y, mix(verdigris, brass, s.rnd.uniform(0, 0.6)), w=s.rnd.randint(1, 2))
+            if fw > 6 and fh > 3:
+                for x, y in ((0, 0), (fw - 1, 0), (0, fh - 1), (fw - 1, fh - 1)):
+                    s.dot(part, name, x, y, (218, 178, 98))
+    # Seams that shine, on the back.
+    for x in (5, 12):
+        s.dot(shell, "back", x, 2, violet, True, h=11)
+    for x in (4, 13):
+        s.dot(shell, "top", x, 1, violet, True, h=8)
+    # Teeth where the shutters meet.
+    for x in range(16):
+        s.dot(upper, "front", x, 7, dark if x % 4 < 2 else (218, 178, 98))
+        s.dot(lower, "front", x, 0, (218, 178, 98) if x % 4 < 2 else dark)
+    s.box(leg, iron, 14)
+    s.rows(leg, 0, 3, brass)
+    s.rows(leg, 12, 15, brass)
+    s.box(shin, iron, 14)
+    s.rows(shin, 13, 17, (176, 180, 190))
     s.save()
 
 
@@ -1282,11 +1385,14 @@ def enemies():
     frost_adept()
     worm("gritworm", 311, (196, 142, 110), (226, 190, 156), (214, 90, 90))
     worm("delveworm", 312, (142, 74, 66), (196, 142, 110), (255, 92, 60))
+    wrightling()
+    deepwright()
     hexer()
     stoker()
     brewer()
     egg("gritworm", (196, 142, 110), (226, 190, 156), (90, 30, 30))
     egg("delveworm", (142, 74, 66), (84, 40, 40), (238, 226, 196))
+    egg("wrightling", (158, 116, 54), (62, 46, 36), (74, 168, 255))
     egg("hexer", (74, 92, 58), (214, 202, 172), (110, 255, 120))
     egg("stoker", (112, 74, 48), (170, 84, 36), (255, 150, 40))
     egg("brewer", (88, 62, 116), (206, 162, 72), (190, 255, 140))

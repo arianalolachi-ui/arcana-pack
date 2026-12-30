@@ -203,6 +203,7 @@ public final class WorldSelfTest {
             check(here.size() >= 3, "only a few kinds in layer " + layer + ": " + here);
             all.addAll(here);
         }
+        all.addAll(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).toList());
         check(all.equals(EnumSet.allOf(EnemyType.class)), "every enemy lives somewhere, missing: "
                 + EnumSet.complementOf(all));
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");

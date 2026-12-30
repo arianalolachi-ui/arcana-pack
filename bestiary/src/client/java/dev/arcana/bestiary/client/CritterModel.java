@@ -92,6 +92,17 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                             PartPose.offsetAndRotation(right ? -1.5f : 1.5f, 1.8f, i / 2 * 1.3f - 1.3f, 0.3f, 0, right ? 0.4f : -0.4f));
                 }
             }
+            case WRIGHTLING -> {
+                // A lantern with a lid, and four jointed arms that hang from it.
+                PartDefinition lamp = root.addOrReplaceChild("body", box(0, 0, -3, -4, -3, 6, 7, 6)
+                        .texOffs(0, 13).addBox(-4, -6, -4, 8, 2, 8).texOffs(32, 13).addBox(-1, -8, -1, 2, 2, 2), PartPose.offset(0, 16, 0));
+                for (int i = 0; i < 4; i++) {
+                    float turn = (i + 0.5f) * Mth.HALF_PI;
+                    lamp.addOrReplaceChild("limb" + i, box(24, 0, -0.5f, 0, -0.5f, 1, 5, 1),
+                                    PartPose.offsetAndRotation(Mth.sin(turn) * 3, 2, Mth.cos(turn) * 3, 0.7f, turn, 0))
+                            .addOrReplaceChild("tip", box(28, 0, -0.5f, 0, -0.5f, 1, 5, 1), PartPose.offsetAndRotation(0, 5, 0, -1.2f, 0, 0));
+                }
+            }
             case SCORCHSKULL -> {
                 PartDefinition skull = root.addOrReplaceChild("body", box(0, 0, -4, -5, -4, 8, 7, 8), PartPose.offset(0, 17, 0));
                 skull.addOrReplaceChild("jaw", box(0, 15, -3, 0, -6, 6, 2, 6), PartPose.offset(0, 2, 2));
@@ -176,6 +187,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
             case TREADHULK -> roll(s);
             case GRITWORM, DELVEWORM -> crawl(s);
             case SCORCHSKULL, RIMESKULL -> hover(s);
+            case WRIGHTLING -> tinker(s);
             default -> drift(s);
         }
     }
@@ -237,6 +249,20 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         for (int i = 0; i < 2 && s.kind == EnemyType.SCORCHSKULL; i++) {
             body.getChild("flame" + i).yScale = 1.0f + 0.22f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
         }
+    }
+
+    /** Its arms never rest, and all four reach forward for what it welds. */
+    private void tinker(EnemyRenderState s) {
+        body.yRot = Math.clamp(s.yRot, -50.0f, 50.0f) * DOWN;
+        body.y += Mth.sin(s.ageInTicks * 0.2f) * 0.7f;
+        body.zRot = Mth.sin(s.ageInTicks * 0.13f) * 0.1f;
+        float work = s.attack == null ? 0.0f : 1.0f;
+        for (int i = 0; i < limbs.size(); i++) {
+            ModelPart arm = limbs.get(i);
+            arm.xRot += Mth.sin(s.ageInTicks * (0.25f + work) + i * 1.9f) * 0.3f;
+            arm.getChild("tip").xRot += Mth.cos(s.ageInTicks * (0.3f + work) + i * 2.3f) * 0.4f;
+        }
+        body.xRot = Math.clamp(s.xRot, -40.0f, 40.0f) * DOWN - 0.5f * work;
     }
 
     /** Its petals fold up before the seeds fly, and spring open with them. */

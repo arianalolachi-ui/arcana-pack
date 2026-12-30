@@ -69,7 +69,7 @@ public final class EnemyRenderers {
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
                  BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
-                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK, GRITWORM, DELVEWORM -> Shape.CRITTER;
+                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK, GRITWORM, DELVEWORM, WRIGHTLING -> Shape.CRITTER;
         };
     }
 
@@ -109,6 +109,7 @@ public final class EnemyRenderers {
             case GLOAMWING -> 1.9f;
             case KILNWASP -> 1.75f;
             case SQUIB -> 0.6f;
+            case WRIGHTLING -> 1.2f;
         };
     }
 
