@@ -1441,23 +1441,6 @@ def boulder(img):
     line(img, 9, 11, 7, 13, rgb(0x4A4A54))
 
 
-def all_is(inner):
-    """Three small bolts around the thing they all become."""
-    def draw(img):
-        small = Image.new("RGBA", img.size)
-        ICONS[inner](small)
-        small = small.resize((10, 10), Image.NEAREST)
-        img.paste(small, (3, 3), small)
-        for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
-            put(img, [(x, y)], rgb(0xFFFFFF))
-            put(img, [(x + (1 if x < 8 else -1), y + (1 if y < 8 else -1))], rgb(0xFFE070))
-    return draw
-
-
-ICONS.update({"all_is_acid": all_is("acid_ball"), "all_is_ruin": all_is("cataclysm"), "all_is_saws": all_is("great_saw_disc"),
-              "all_is_comets": all_is("comet"), "all_is_graves": all_is("grave_mark"), "all_is_hunger": all_is("hungry_void")})
-
-
 # Tenth batch: dark fire, and what stops or bends shots.
 
 @icon
@@ -1526,6 +1509,67 @@ def staff_specks():
             a = min(1.0, 0.28 * soft ** 2 + rays)
             star.putpixel((x, y), (255, 255, 255, round(255 * a)))
     return speck, star
+
+
+# Eleventh batch: spirits, swarms and what comes out of things.
+
+def recoloured(inner, colour):
+    """Another icon of the same shape, in shades of one colour."""
+    def draw(img):
+        ICONS[inner](img)
+        for y in range(16):
+            for x in range(16):
+                r, g, b, a = img.getpixel((x, y))
+                if a:
+                    k = max(r, g, b) / 255
+                    c = rgb(colour)
+                    img.putpixel((x, y), (int(c[0] * k), int(c[1] * k), int(c[2] * k), a))
+    return draw
+
+
+ICONS.update({"spirit_mist": recoloured("blood_mist", 0xFFDC90), "spirit_burst": recoloured("blight_burst", 0xFFDC90),
+              "turn_to_spirits": recoloured("turn_to_oil", 0xFFDC90), "sea_of_spirits": recoloured("sea_of_water", 0xFFDC90)})
+
+
+def insects(places, body, wing):
+    def draw(img):
+        for x, y in places:
+            put(img, [(x, y), (x + 1, y), (x + 2, y)], rgb(body))
+            put(img, [(x + 1, y + 1)], rgb(body))
+            put(img, [(x, y - 1), (x + 2, y - 1)], rgb(wing))
+    return draw
+
+
+ICONS.update({"fly_swarm": insects(((2, 4), (10, 3), (4, 10), (11, 11)), 0x6A7A6A, 0xD0E0E8),
+              "ember_swarm": insects(((2, 5), (10, 4), (6, 11)), 0xFF6A2A, 0xFFD060),
+              "wasp_swarm": insects(((1, 3), (11, 3), (6, 7), (1, 12), (11, 12)), 0xF0C020, 0xE8F0F8)})
+
+
+@icon
+def faithful_fly(img):
+    disc(img, 7.5, 9, 3, rgb(0x6A7A6A))
+    disc(img, 7.5, 5.5, 2, rgb(0x8A9A8A))
+    put(img, [(6, 5), (9, 5)], rgb(0xFF5A4A))
+    for x0, x1 in ((4, 1), (11, 14)):
+        line(img, x0, 8, x1, 4, rgb(0xD0E0E8))
+        line(img, x0, 9, x1, 7, rgb(0xD0E0E8))
+
+
+@icon
+def vine_gate(img):
+    ring(img, 7.5, 7.5, 5, 0x9B5CFF)
+    disc(img, 7.5, 7.5, 4, rgb(0x1A0A30))
+    for x0, y0, x1, y1 in ((7, 7, 2, 1), (8, 8, 14, 5), (7, 8, 5, 14)):
+        line(img, x0, y0, x1, y1, rgb(0x4CC85A))
+        put(img, [(x1, y1)], rgb(0xB8FFB0))
+
+
+@icon
+def strange_egg(img):
+    disc(img, 7.5, 9, 4.8, rgb(0xE8E0C8))
+    disc(img, 7.5, 6, 3.6, rgb(0xE8E0C8))
+    put(img, [(6, 4), (5, 5)], rgb(0xFFFFFF))
+    put(img, [(9, 6), (6, 9), (10, 10), (8, 12), (5, 11)], rgb(0x9A6AC8))
 
 
 def glow_particle():
