@@ -44,7 +44,7 @@ final class StainHud {
             g.blitSprite(GuiPipeline.TEXTURED, ArcanaMaterials.id("stain/" + s.id()), x, y, ICON, ICON);
             Component text = Component.translatable("stain.arcana_materials." + s.id(),
                     Math.round(stains.cover(s) * 100));
-            g.text(mc.font, text, x - 4 - mc.font.width(text), y + 1, s == Stain.BLIGHTED ? HARMFUL : TEXT, true);
+            g.text(mc.font, text, x - 4 - mc.font.width(text), y + 1, s == Stain.BLIGHTED || s == Stain.ENVENOMED ? HARMFUL : TEXT, true);
             y += ROW;
         }
     }

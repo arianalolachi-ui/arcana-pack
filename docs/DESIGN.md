@@ -388,6 +388,20 @@ speed the materials kept; the limits slow them down, not the server.
 | lava 64 | 0.43 / 1.44 / 2.01 | 0.03 / 0.09 / 0.45 | 529 / 4106 | 99% |
 | layers 64 cube | 0.63 / 2.00 / 2.45 | 0.12 / 0.18 / 4.51 | 3846 / 4127 | 16% |
 
+With fill levels, measured again the same way on 2026-12-29 (30 s each). Water stays awake about twice as long, because it
+goes on levelling out; everything stays within the limits:
+
+| Box | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Speed |
+|---|---|---|---|---|
+| layers 24 | 0.03 / 0.16 / 1.34 | 0.02 / 0.07 / 0.96 | 60 / 2793 | 100% |
+| layers 48 | 0.28 / 1.09 / 16.62 | 0.06 / 0.20 / 1.33 | 583 / 4109 | 97% |
+| layers 64 | 0.38 / 1.45 / 2.82 | 0.07 / 0.20 / 2.38 | 1035 / 4126 | 88% |
+| water 64 | 0.87 / 1.94 / 17.11 | 0.06 / 0.12 / 3.80 | 449 / 4115 | 99% |
+| fire 64 | 0.39 / 1.37 / 3.48 | 0.09 / 0.22 / 4.77 | 1058 / 4107 | 98% |
+| lava 64 | 0.78 / 2.03 / 11.80 | 0.14 / 0.17 / 41.31 | 554 / 4113 | 98% |
+| layers 64 cube | 0.80 / 2.02 / 6.17 | 0.16 / 0.28 / 6.01 | 3843 / 4127 | 14% |
+| water 64 cube | 1.74 / 2.39 / 28.30 | 0.19 / 0.41 / 9.10 | 1589 / 4121 | 45% |
+
 So the write cap, not the simulation, is what slows big scenes. Full cubes gave single slow ticks (up to 134 ms) in one
 run out of two; in the second run the only slow tick inside a run was a garbage collection pause (13 ms).
 
@@ -402,12 +416,11 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 4. All of step 1 again with a second player in the world, standing next to you.
 5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
 
-Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; nothing gives off
-light; blocks that aren't full cubes (slabs, plants) count as walls.
+Keep in mind when judging: nothing gives off light; blocks that aren't full cubes (slabs, plants) count as walls.
 
 ### Materials and stains as built (2026-12-28, `materials/`)
 
-What Noita does is in section 9; this is ours. Fifteen materials, with the pairs that react in one table
+What Noita does is in section 9; this is ours. Twenty-one materials, with the pairs that react in one table
 (`sim/Reaction`): each pair has a chance and what both sides become, as in Noita's material file.
 
 | Ours | In Noita | What it does here |
@@ -418,6 +431,17 @@ What Noita does is in section 9; this is ours. Fifteen materials, with the pairs
 | Acid Fumes | flammable gas | harmless, but burns |
 | Black Powder | gunpowder | always catches; goes off cell by cell, hurts and pushes who is within 2.5 blocks, cracks a little of the ground |
 | Ooze | slime | thick and slow; puts out fire and goes with it; water washes it away |
+| Spirits | whiskey (`alcohol`) | burns off fast; dissolves ooze; goes to the head |
+| Venom | poison | puts out fire; turns blood to ooze; molten rock makes the same of it as of sludge |
+| Loose Coal | coal | catches slowly, and embers creep through a heap of it for long |
+| Loose Snow | snow | lies on water; fire melts it to water and goes out |
+
+**Fill levels** (2026-12-29, `sim/Cells`, block property `fill`). A cell of a liquid holds one to eight eighths of a
+block. Liquid tops up the same liquid below it, then shares with emptier cells beside it until they differ by an eighth
+at most: pools end flat, and one block on open floor is a puddle an eighth high. There is no pressure, as in Noita, so
+it doesn't rise on the other side of a wall. Reactions go by how much there is: a thin film of acid or molten rock does
+only its share of what a full block would, and every second block acid eats costs it an eighth, so a level pool of it eats
+about as much as a heap: five to seven blocks for each of its own. `ModBlocks.cell(state)` says how full a block is.
 
 **Touching materials** (`sim/Contact`, points a second for a body at least half in it; players have 100): acid 30, molten rock
 20 and it sets you alight, Blight Gas 6, Blighted Rock 5, sludge in your clothes 2.5. Damage types
@@ -433,6 +457,8 @@ count from 20% cover on, wash each other off, drop off in 15 s on the move and 4
 | Bloodied | blood | can't burn; 5% more critical hits (**not connected yet**: `staves` has to add `BLOODIED_CRIT_CHANCE`) |
 | Oozy | ooze | can't burn; up to 35% slower on foot |
 | Blighted | sludge | can't burn; loses health |
+| Tipsy | spirits | the view sways; burns off in no time |
+| Envenomed | venom | can't burn; loses health twice as fast as from sludge |
 
 Whoever burns also lights the oil, powder or fumes they walk through. The icons are on the right (`client/StainHud`).
 `/arcana stain <stain> [percent]` and `/arcana stain clean` are for trying it.
@@ -442,10 +468,11 @@ Whoever burns also lights the oil, powder or fumes they walk through. The icons 
 `StainEffects.splash` and `clean`.
 
 **Bleeding** (`world/Bleeding`). A hurt creature drops what it bleeds: mostly drops that fade, a little of it real
-(about one and a half blocks over the whole life of a body as big as yours, half as much again when it dies), and it
+(drops of one to three eighths, about one and a half blocks over the whole life of a body as big as yours, half as much again when it dies), and it
 stains whoever is within 1.5 blocks. What a kind bleeds is an entity type tag, `arcana_materials:bleeds/<block>`: blood for
 players and four of the first five enemies, molten rock for the Cinder Adept. What is in its veins doesn't hurt a
-creature from outside either. Fire, poison and the like draw no blood (damage type tag `draws_no_blood`).
+creature from outside either, and cooled rock that would smother someone breaks instead (our own rule; what Noita does
+with a creature caught in cooling lava is not checked). Fire, poison and the like draw no blood (damage type tag `draws_no_blood`).
 `Bleeding.change` is for perks such as Slime Blood.
 
 **Loose ground** (`world/Loose`). Holds for every explosion and every block a spell breaks, whichever mod it comes from.
@@ -455,11 +482,29 @@ creature from outside either. Fire, poison and the like draw no blood (damage ty
 - What burns catches fire in a blast. `Loose.light` does the same for a fire bolt; no spell calls it yet.
 
 **Pools:** `Pools.pour(level, at, Material.WATER, 60)` pours a liquid out at a free block. It runs down to the lowest
-ground near there and fills the hollow with full layers, lying still from the start. It returns how many blocks it
+ground near there and fills the hollow layer by layer, flat and lying still from the start. It returns how many blocks it
 used, 0 on open ground. It works while chunks are being made as well. To try it: `/arcana pool <liquid> [blocks]`.
 
-**Not in yet:** liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita has it besides sludge),
-liquid fill levels, coal that burns, corpses, and spells that put materials down.
+**Placing and spraying:** `Spray.place(level, at, material, blocks)` puts down a ball of a material, `Spray.spray(level,
+from, way, spread, reach, material, blocks)` throws it along a direction. For spells, flasks and the like. Block tags
+`arcana_materials:liquids`, `powders` and `gases` say what is what.
+
+**Flasks** (2026-12-29, `flask/`, rules in `sim/Flask` and `sim/Stomach`). Used as in Noita:
+- **Fill:** held in a liquid, or lying in one, a flask takes it in by itself, up to ten blocks. Different liquids share
+  it, react in it, and come out in the proportion they are in.
+- **Attack button:** sprays, six blocks far; a full flask lasts four seconds. Creatures in the stream get stained.
+- **Use button:** throws it. It breaks where it lands, and everything in it is there.
+- **Sneak and use:** drinks, five eighths of a block a gulp. In Noita that is a click in the inventory; we have no
+  such screen while playing. A stomach holds seven and a half flasks and empties by itself; more than that hurts.
+  Acid, venom, sludge and oil poison, oil and ooze make sick, spirits make drunk, molten rock burns from the inside.
+- **For other mods:** `FlaskItem.full(material)`, `FlaskItem.found(random)` (what lies about in the world),
+  `Drinking.onDrink(...)` (a perk that heals with blood), `Flasks.shatter`. By command:
+  `/give @s arcana_materials:flask[arcana_materials:contents={oil:80}]`.
+- **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock, powder
+  pouches, and Noita's magic liquids, which three out of four of its flasks hold.
+
+**Not in yet:** liquids don't slow or carry you, freezing, electricity, corpses, liquid fire, vapour over spirits and
+venom.
 
 ### The descent as built (2026-12-28, `world/`)
 
@@ -612,6 +657,20 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   alone. Bombs fill part of it with fire (chance 40 for the bomb, 10 to 30 for smaller ones); digging spells don't, and
   throw up to 7 bits of what they dug. Ours follows that, except that bombs only light what burns: the explosion hook
   can't tell which spell it came from. How far loose matter flies needs an in-game look.
+- **Flasks** (2026-12-29, `data/entities/items/pickup/potion.xml`, `data/scripts/items/potion*.lua`,
+  `component_documentation.txt`; confirmed from the files, except where noted). A flask holds a thousand cells, takes in up
+  to five a frame of any liquid it touches, in the hand and on the ground, and mixes them; what is inside reacts, and
+  such reactions can explode. In the hand it sprays; thrown it breaks when it hits hard enough, and spills all of it. Lava
+  hurts one lying in it. One found in the world holds one of twelve magic liquids three times out of four, else a plain
+  one. The run starts with one of water; after the first death it can be something else.
+- **Drinking** (2026-12-29, `player_base.xml` and the ingestion settings in `materials.xml` and `status_list.lua`). A stomach
+  holds 7,500 cells; after ten seconds one goes every five frames; each cell too many hurts a little. Each material names
+  the effects it has when swallowed and how strongly: alcohol makes drunk in stages, acid poisons most, then poison, toxic
+  sludge and oil; slime and oil give food poisoning; lava burns from the inside; blood only does something with the
+  vampire perk. **To test in game:** how long each lasts for a given amount, and how fast one drinks.
+- **What the first layers are made of** (2026-12-29, `coalmine.lua`, `coalmine.xml`, `excavationsite.xml`). Their tanks and
+  puddles hold oil, water, toxic sludge and alcohol most, then sand, blood, gunpowder, and now and then lava, poison
+  and slime; their walls soil, coal, gold and fungus, with snow from the second layer on.
 - **Stains** (2026-12-28, `status_list.lua`, `data/entities/misc/effect_*.xml`, the stain settings in `materials.xml`,
   the in-game descriptions). Wet, bloody, slimy and toxic clothes stop fire; oil makes you slippery and burn better
   (the list marks oil as stopping fire as well, its description says the opposite; ours follows the description);

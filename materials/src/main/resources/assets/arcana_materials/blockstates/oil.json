@@ -1,6 +1,27 @@
 {
   "variants": {
-    "": {
+    "fill=1": {
+      "model": "arcana_materials:block/oil_1"
+    },
+    "fill=2": {
+      "model": "arcana_materials:block/oil_2"
+    },
+    "fill=3": {
+      "model": "arcana_materials:block/oil_3"
+    },
+    "fill=4": {
+      "model": "arcana_materials:block/oil_4"
+    },
+    "fill=5": {
+      "model": "arcana_materials:block/oil_5"
+    },
+    "fill=6": {
+      "model": "arcana_materials:block/oil_6"
+    },
+    "fill=7": {
+      "model": "arcana_materials:block/oil_7"
+    },
+    "fill=8": {
       "model": "arcana_materials:block/oil"
     }
   }

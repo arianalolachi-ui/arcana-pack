@@ -10,6 +10,9 @@ public final class Contact {
     /** Points a second for wearing {@link Stain#BLIGHTED}. */
     public static final double BLIGHT = 2.5;
 
+    /** Points a second for wearing {@link Stain#ENVENOMED}. */
+    public static final double VENOM = 5.0;
+
     private Contact() {
     }
 

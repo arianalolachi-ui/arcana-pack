@@ -1,7 +1,9 @@
 package dev.arcana.materials.registry;
 
 import dev.arcana.materials.ArcanaMaterials;
+import dev.arcana.materials.block.LiquidBlock;
 import dev.arcana.materials.block.MaterialBlock;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -29,8 +31,8 @@ public final class ModBlocks {
     private static final ResourceKey<CreativeModeTab> NATURAL_TAB =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
 
-    /** Block state per material id; null for WALL and EARTH, which the simulation never writes. */
-    private static final BlockState[] STATES = new BlockState[Material.values().length];
+    /** Block state per cell ({@link Cells}); null for WALL and EARTH, which the simulation never writes. */
+    private static final BlockState[] STATES = new BlockState[256];
     private static final Map<String, MaterialBlock> BLOCKS = new LinkedHashMap<>();
     private static final List<Item> ITEMS = new ArrayList<>();
 
@@ -54,6 +56,10 @@ public final class ModBlocks {
                 base().strength(1.5F, 6.0F).sound(BlockSoundSets.STONE).mapColor(MapColor.TERRACOTTA_GREEN));
         register("loose_earth", Material.LOOSE_EARTH, powder().mapColor(MapColor.DIRT));
         register("rubble", Material.RUBBLE, powder().mapColor(MapColor.STONE));
+        register("spirits", Material.SPIRITS, fluid().mapColor(MapColor.COLOR_YELLOW));
+        register("venom", Material.VENOM, fluid().mapColor(MapColor.COLOR_MAGENTA).emissiveRendering(state -> true));
+        register("loose_coal", Material.COAL, powder().mapColor(MapColor.COLOR_BLACK));
+        register("loose_snow", Material.SNOW, powder().mapColor(MapColor.SNOW));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }
@@ -81,12 +87,16 @@ public final class ModBlocks {
 
     private static void register(String name, Material material, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ArcanaMaterials.id(name));
-        MaterialBlock block = Registry.register(BuiltInRegistries.BLOCK, key,
-                new MaterialBlock(properties.setId(key), material));
+        boolean liquid = material.kind() == Material.Kind.LIQUID;
+        MaterialBlock block = Registry.register(BuiltInRegistries.BLOCK, key, liquid
+                ? new LiquidBlock(properties.setId(key), material) : new MaterialBlock(properties.setId(key), material));
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, ArcanaMaterials.id(name));
         BlockItem item = Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey)));
         STATES[material.id()] = block.defaultBlockState();
+        for (int fill = 1; liquid && fill < Cells.FULL; fill++) {
+            STATES[Cells.of(material, fill) & 255] = block.defaultBlockState().setValue(LiquidBlock.FILL, fill);
+        }
         BLOCKS.put(name, block);
         ITEMS.add(item);
     }
@@ -96,14 +106,31 @@ public final class ModBlocks {
         return BLOCKS;
     }
 
-    public static BlockState state(byte materialId) {
-        return STATES[materialId];
+    /** The block for a cell of the grid. A material's own id is a full block of it. */
+    public static BlockState state(byte cell) {
+        return STATES[cell & 255];
+    }
+
+    /** What the simulation keeps for a block: its material, and how full it is. */
+    public static byte cell(BlockState state) {
+        return state.getBlock() instanceof LiquidBlock block ? Cells.of(block.material(), state.getValue(LiquidBlock.FILL))
+                : materialId(state);
     }
 
     /** The material whose block has this name, such as {@code flowing_water}, or null. */
     public static Material material(String blockName) {
         MaterialBlock block = BLOCKS.get(blockName);
         return block == null ? null : block.material();
+    }
+
+    /** The name of a material's block, or null if it has none. */
+    public static String name(Material material) {
+        for (Map.Entry<String, MaterialBlock> e : BLOCKS.entrySet()) {
+            if (e.getValue().material() == material) {
+                return e.getKey();
+            }
+        }
+        return null;
     }
 
     /** The material a block stands for: AIR, WALL or EARTH for what is not one of ours. */
@@ -116,7 +143,7 @@ public final class ModBlocks {
     }
 
     /**
-     * What the simulation sees in a block. Anything that is not air or ours is solid, whatever its shape. Full opaque
+     * The material the simulation sees in a block. Anything that is not air or ours is solid, whatever its shape. Full opaque
      * blocks are earth, which acid eats; glass, unbreakable blocks, blocks with contents and odd shapes are not.
      */
     public static byte materialId(BlockState state) {

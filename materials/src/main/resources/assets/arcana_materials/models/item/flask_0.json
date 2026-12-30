@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcana_materials:item/flask_liquid_0",
+    "layer1": "arcana_materials:item/flask"
+  }
+}

@@ -2,6 +2,7 @@ package dev.arcana.materials;
 
 import dev.arcana.materials.command.ArcanaCommands;
 import dev.arcana.materials.compat.StavesHooks;
+import dev.arcana.materials.flask.Flasks;
 import dev.arcana.materials.network.ClientFpsPayload;
 import dev.arcana.materials.network.SimHudPayload;
 import dev.arcana.materials.registry.ModBlocks;
@@ -30,6 +31,7 @@ public class ArcanaMaterials implements ModInitializer {
         Simulations.init();
         StainEffects.init();
         Bleeding.init();
+        Flasks.init();
         ArcanaCommands.init();
         if (FabricLoader.getInstance().isModLoaded("arcana_staves")) {
             StavesHooks.init();

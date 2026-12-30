@@ -250,7 +250,7 @@ public final class LevelSim implements MaterialSim.Source {
             BlockState state = section.getBlockState(i & 15, i >> 8, i >> 4 & 15);
             if (state != last) {
                 last = state;
-                lastId = ModBlocks.materialId(state);
+                lastId = ModBlocks.cell(state);
             }
             out[i] = lastId;
         }
@@ -323,7 +323,7 @@ public final class LevelSim implements MaterialSim.Source {
             LevelChunk chunk = care ? chunkNow(x >> 4, z >> 4) : null;
             if (chunk != null) {
                 LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(y >> 4));
-                sim.worldChanged(x, y, z, ModBlocks.materialId(section.getBlockState(x & 15, y & 15, z & 15)));
+                sim.worldChanged(x, y, z, ModBlocks.cell(section.getBlockState(x & 15, y & 15, z & 15)));
             }
         }
         gameChanges.clear();

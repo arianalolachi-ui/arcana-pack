@@ -9,6 +9,8 @@
     "minecraft:generic_kill",
     "arcana_materials:acid",
     "arcana_materials:molten_rock",
-    "arcana_materials:blight"
+    "arcana_materials:blight",
+    "arcana_materials:venom",
+    "arcana_materials:overfull"
   ]
 }

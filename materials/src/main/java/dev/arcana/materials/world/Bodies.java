@@ -1,7 +1,9 @@
 package dev.arcana.materials.world;
 
+import dev.arcana.materials.flask.Flasks;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.registry.ModDamage;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Contact;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
@@ -15,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -56,6 +59,8 @@ final class Bodies {
             if ((now + e.getId()) % EVERY == 0 && e instanceof LivingEntity creature && creature.isAlive()
                     && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
+            } else if ((now + e.getId()) % EVERY == 0 && e instanceof ItemEntity item) {
+                Flasks.lying(level, item, EVERY);
             }
         }
     }
@@ -88,6 +93,9 @@ final class Bodies {
         StainEffects.wear(creature, stains);
         if (hits) {
             hurt(level, creature, stains);
+        }
+        if (stains.has(Stain.TIPSY)) {
+            StainEffects.sway(creature);
         }
         if (stains.any()) {
             drip(level, creature, stains);
@@ -122,7 +130,9 @@ final class Bodies {
                     if (id == Material.TAINTED_ROCK.id()) {
                         SHARE[id] = 1.0; // touching it is enough
                     } else if (volume > 0) {
-                        SHARE[id] += overlap(body.minX, body.maxX, x) * overlap(body.minY, body.maxY, y)
+                        double high = Cells.amount(ModBlocks.cell(state)) / (double) Cells.FULL;
+                        SHARE[id] += overlap(body.minX, body.maxX, x)
+                                * Math.max(0.0, Math.min(body.maxY, y + high) - Math.max(body.minY, y))
                                 * overlap(body.minZ, body.maxZ, z) / volume;
                     }
                 }
@@ -156,8 +166,8 @@ final class Bodies {
         if (!creature.isOnFire()) {
             return;
         }
+        stains.burnOff(SECONDS);
         if (stains.has(Stain.OILY)) {
-            stains.burnOil(SECONDS);
             keepBurning(creature, BURN_BEAT);
         }
         // Someone on fire lights what they walk through.
@@ -188,6 +198,7 @@ final class Bodies {
         double blight = Contact.perSecond(Material.TOXIC_GAS, SHARE[Material.TOXIC_GAS.id()])
                 + Contact.perSecond(Material.TAINTED_ROCK, SHARE[Material.TAINTED_ROCK.id()])
                 + (stains.has(Stain.BLIGHTED) ? Contact.BLIGHT : 0);
+        hit(level, creature, ModDamage.VENOM, blood == Material.VENOM || !stains.has(Stain.ENVENOMED) ? 0 : Contact.VENOM * seconds);
         hit(level, creature, ModDamage.BLIGHT, blood == Material.SLUDGE || blood == Material.TOXIC_GAS ? 0 : blight * seconds);
     }
 

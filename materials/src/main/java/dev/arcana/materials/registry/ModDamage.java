@@ -18,6 +18,12 @@ public final class ModDamage {
     /** Blight gas, blighted rock, and sludge in your clothes: what a perk against poison should stop. */
     public static final ResourceKey<DamageType> BLIGHT = key("blight");
 
+    /** Venom on the skin or in the stomach. */
+    public static final ResourceKey<DamageType> VENOM = key("venom");
+
+    /** Drinking on a full stomach. */
+    public static final ResourceKey<DamageType> OVERFULL = key("overfull");
+
     private static final double PACK_HEALTH = 100.0;
 
     private ModDamage() {

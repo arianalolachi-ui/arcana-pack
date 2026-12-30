@@ -7,7 +7,7 @@ import java.util.Arrays;
  * cover on, liquids wash each other off, stains drop off by themselves (much faster on the move), and fire dries them.
  * How fast all that goes is our own guess: Noita decides it in its compiled engine.
  *
- * <p>Packs into one long, 12 bits a stain, which is what gets saved and sent to clients.
+ * <p>Packs into one long, 9 bits a stain, which is what gets saved and sent to clients.
  */
 public final class Stains {
     /** A stain counts from this cover on. */
@@ -23,8 +23,9 @@ public final class Stains {
     /** Seconds fire takes to dry a full stain, and to burn off a coat of oil. */
     private static final double FIRE_DRIES = 3.0;
     private static final double OIL_BURNS = 6.0;
+    private static final double SPIRITS_BURN = 1.5;
 
-    private static final int BITS = 12;
+    private static final int BITS = 9;
     private static final int FULL = (1 << BITS) - 1;
     private static final Stain[] ALL = Stain.values();
 
@@ -106,9 +107,10 @@ public final class Stains {
         drop(Stain.OILY, seconds / FIRE_DRIES);
     }
 
-    /** Time on fire: the oil burns away. */
-    public void burnOil(double seconds) {
+    /** Time on fire: oil burns away, spirits in no time. */
+    public void burnOff(double seconds) {
         cover[Stain.OILY.ordinal()] = Math.max(0.0, cover[Stain.OILY.ordinal()] - seconds / OIL_BURNS);
+        cover[Stain.TIPSY.ordinal()] = Math.max(0.0, cover[Stain.TIPSY.ordinal()] - seconds / SPIRITS_BURN);
     }
 
     private void drop(Stain except, double by) {

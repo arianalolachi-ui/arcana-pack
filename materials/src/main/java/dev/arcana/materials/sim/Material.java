@@ -37,7 +37,15 @@ public enum Material {
     TAINTED_ROCK(Kind.SOLID, 0, 1, 0, 0),
     /** What blasts and digging bolts leave of soft ground, and of stone. */
     LOOSE_EARTH(Kind.POWDER, 40, 1, 0, 0),
-    RUBBLE(Kind.POWDER, 44, 1, 0, 0);
+    RUBBLE(Kind.POWDER, 44, 1, 0, 0),
+    /** Strong drink. Burns off fast, dissolves slime, goes to the head. */
+    SPIRITS(Kind.LIQUID, 19, 2, 12, 60),
+    /** Clings to the skin and keeps hurting. Turns blood to slime. */
+    VENOM(Kind.LIQUID, 18, 2, 9, 0),
+    /** Catches slowly, so fire creeps through a heap of it. */
+    COAL(Kind.POWDER, 38, 1, 0, 14),
+    /** Lies on water. Heat melts it, and it puts out the flame that does. */
+    SNOW(Kind.POWDER, 5, 2, 0, 0);
 
     public enum Kind { EMPTY, SOLID, POWDER, LIQUID, GAS, FIRE }
 
