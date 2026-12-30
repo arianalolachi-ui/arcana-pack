@@ -870,7 +870,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 |---|---|---|
 | Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
 | Digging by hand and with tools | Nobody breaks blocks by hand outside Creative, whatever they hold: only spells dig | `rules/NoHandDigging` |
-| Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
+| Punching | A kick (section 9): F with anything in hand, or left click with anything but a staff in hand, so nothing you hold hits. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
 | Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
 | Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). An item on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
@@ -882,11 +882,12 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
-| Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
+| Loot: ore, food, seeds, blocks, tools, weapons, armour | Minecraft's loot tables give nothing of Minecraft's, wherever they are used, so its chests are empty. What a mod adds to them stays, and so do loot tables of our own mods, what already lies in a chest, and what spills from a broken container | `rules/NoMinecraftItems` |
+| Buckets, boats, and using tools, weapons and armour with a right click; gliding with elytra | They do nothing in survival; a bucket doesn't fill or empty a cauldron either. Food, potions and books work. Carrying liquids comes with the flasks of `materials` | `rules/NoMinecraftItems`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlocksMixin` |
 | Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
 | Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now; gold nuggets and hearts are not items here and always come by touch). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
 
-From crafting to gear, mining with tools and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
+From crafting to loot, mining and hitting with tools, and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
 brings them all back.
 
 ### What Minecraft still has: "Is this in Noita?"
@@ -902,8 +903,6 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
 | Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
-| Buckets, boats, and what is left in Minecraft's chests: ore, food, seeds, building blocks | No, apart from flasks that pour liquids | Chests get loot of ours with `world` and `materials` |
-| Hitting with whatever you hold | No. Only a kick, and what staffs do | Left click kicks, whatever is in your hand |
 | Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
 | Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
 | Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |

@@ -27,8 +27,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Minecraft's own progression, which Noita has nothing like (docs/DESIGN.md section 11): crafting and every block that
- * makes or improves items, beds, experience, advancements, building, mining ({@link NoHandDigging}) and gear
- * ({@link NoMinecraftGear}). All of it is off outside Creative, and one game rule brings it back:
+ * makes or improves items, beds, experience, advancements, building, mining and hitting
+ * ({@link NoHandDigging}), loot, gear, buckets and boats ({@link NoMinecraftItems}). All of it is off outside Creative, and one game rule brings it back:
  * {@code /gamerule arcana_staves:minecraft_features true}.
  *
  * <p>Only what is registered under {@code minecraft:} is off. Recipes, blocks and advancements of our own mods work.

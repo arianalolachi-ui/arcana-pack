@@ -73,13 +73,13 @@ left to top right. A smooth white line follows the staff's crystal. Other player
 Minecraft features that Noita doesn't have are being taken out (`docs/DESIGN.md` section 11). So far: destroyed blocks
 drop nothing (containers still spill), nobody digs by hand outside Creative, and only containers show an outline. **Items on
 the ground** are taken with the use key (right click): the one you aim at glows. With a full inventory it changes places
-with what you hold. Punching is replaced by a **kick**: press **F** with anything in hand, or
-left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
+with what you hold. Hitting is replaced by a **kick**: press **F** with anything in hand, or
+left click with anything but a staff. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
 Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. In
-survival nobody **places or mines blocks** by hand, and Minecraft's chests hold no **tools, weapons or armour**; Creative
-builds as before. To have all of it back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
+survival nobody **places or mines blocks** by hand, **buckets, boats, tools and armour** do nothing, and **Minecraft's
+chests are empty**; Creative builds as before. To have all of it back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
 in Noita, is listed in `docs/DESIGN.md` section 11.
 
 ### Levitation
@@ -296,7 +296,14 @@ tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks n
 
 **Picking up with the use key, seen the same day** (scenario `pick_up`): the glow and the line under the crosshair,
 walking over a staff without taking it, taking it with the key held and no shot fired, swapping with a full inventory,
-other items. 6 in-world tests check the server's side. Not tried: the swapped mouse buttons, two players at one item.
+other items. 9 in-world tests check the server's side.
+
+On 2026-12-29 the same was seen with the staff's mouse buttons swapped (scenario `pick_up_swapped`): the press that takes
+a staff neither aims nor casts, and the next one aims again. Two players reaching for the same item, swapping it and
+sharing a pile were tested with stand-in players on the server only: one gets it, nothing is lost or doubled. Also seen
+that day (scenario `minecraft_items`): a bucket and a boat that do nothing, a sword in hand that only kicks (a husk kept
+19 of 20 health), an empty chest at a village smith's, and the bucket and the loot back with the game rule. The boat, the
+sword and gear with the rule on are in-world tests.
 
 **Enemies and gold, seen the same day** (scenarios `enemies`, `critters`, `gold`): how all ten look, by day and with
 their glow at night; a Shambler's lunge, Skitterlings biting, a Sapper's bomb and its blast, a Scattergunner's volley, a
@@ -318,7 +325,7 @@ Still unverified (needs a game run):
   back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
-- The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
+- The rest of the kick (2026-12-27): left click kicks too, with no crack animation and no off-hand
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).

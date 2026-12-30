@@ -8,7 +8,7 @@
   "key.category.arcana_staves.main": "Arcana",
   "key.arcana_staves.open_staff": "Edit held staff",
   "gamerule.arcana_staves.minecraft_features": "Minecraft's crafting and progression",
-  "gamerule.arcana_staves.minecraft_features.description": "Recipes, workbenches, beds, experience, advancements, placing and mining blocks in survival, and tools, weapons and armour in loot. Off: as in Noita, which has none of them.",
+  "gamerule.arcana_staves.minecraft_features.description": "Recipes, workbenches, beds, experience, advancements, placing and mining blocks in survival, hitting with what you hold, buckets, boats, gear, picking items up by touch, and Minecraft's loot. Off: as in Noita, which has none of them.",
   "attribute.name.arcana_staves.levitation_time": "Levitation Time",
   "attribute.name.arcana_staves.levitation_speed": "Levitation Speed",
   "key.arcana_staves.kick": "Kick",
