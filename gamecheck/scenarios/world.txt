@@ -39,7 +39,7 @@ release forward
 wait 40
 look -90 0
 shot 05_rest_room
-cmd damage @s 12
+cmd bestiary health 40
 wait 15
 shot 05b_hurt
 hold forward

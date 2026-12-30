@@ -1,8 +1,10 @@
 package dev.arcana.staves.cast;
 
+import dev.arcana.staves.block.PassingBlock;
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.network.SparkArcPayload;
@@ -13,7 +15,6 @@ import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
@@ -54,7 +54,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * these is bounded: homing looks for a target every other tick within {@link #HOMING_RANGE}, digging breaks at most
  * {@link #DIG_MAX} blocks, and fire is placed at most once per block of travel.
  */
-final class Bolt {
+final class Bolt implements AirBolt {
 
     /** How far homing looks for a foe, in blocks. */
     private static final double HOMING_RANGE = 10.0;
@@ -71,6 +71,9 @@ final class Bolt {
     private static final int ARMING = 40;
     /** Widest area whose edge is shown. */
     private static final double DRAWN_RADIUS = 6.0;
+    /** How long a barrier leaves alone whoever it has just hurt, in ticks. */
+    private static final int BARRIER_REST = 10;
+    private static final int BARRIER_DOTS = 36;
     private static final int CRUMBLE_MAX = 48;
     /** How long a bolt that can hit its own caster still spares them, so that it can get away from the staff. */
     private static final int CASTER_SAFE_TICKS = 6;
@@ -79,7 +82,7 @@ final class Bolt {
     private final UUID casterId;
     private final BoltParams params;
     private final BoltLook look;
-    private final double damage;
+    private double damage;
     private final TriggerKind trigger;
     private final List<Emission> payload;
     /** Creatures it has hurt, and how old it was then. */
@@ -94,6 +97,7 @@ final class Bolt {
     private final double returning;
     private final boolean hitsCaster;
     private final BoltPath path;
+    private final BoltExtras extras;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -103,8 +107,12 @@ final class Bolt {
     private boolean payloadFired;
     /** Lies still on the ground. */
     private boolean resting;
+    /** On the ground and going on along it by {@link #stride} a tick (Flight.runs). */
+    private boolean running;
+    private Vec3 stride = Vec3.ZERO;
     /** A blast, a visitor or its caster has set it off. */
     private boolean setOff;
+    private boolean stopped;
     /** Where it was aimed: what a payload follows when the bolt itself doesn't move. */
     private Vec3 heading;
     private BlockPos lastFire;
@@ -126,6 +134,7 @@ final class Bolt {
         this.pierceLeft = params.flight().pierce() + m.pierce();
         this.bouncesLeft = BoltMotion.bounces(params, m);
         this.hitsCaster = params.flight().reckless() || m.hitsCaster();
+        this.extras = new BoltExtras(m);
         this.path = new BoltPath(m.paths(), pos, this::canHit);
         this.homing = params.flight().homing() + m.homing();
         this.explosion = BoltMotion.blastRadius(params, m);
@@ -180,7 +189,7 @@ final class Bolt {
     /** Advances one tick. Returns true when the bolt is finished. Trigger payload bolts go into {@code spawned}. */
     boolean tick(List<Bolt> spawned) {
         Entity caster = level.getEntity(casterId);
-        if (caster == null) {
+        if (caster == null || stopped) {
             return true;
         }
         boolean over = step(caster, spawned);
@@ -192,6 +201,9 @@ final class Bolt {
 
     private boolean step(Entity caster, List<Bolt> spawned) {
         age++;
+        if (extras.fly(this, level, caster, age, spawned)) {
+            return true;
+        }
         if (params.area().waits()) {
             watch();
         } else if (params.area() != Area.NONE && age % params.area().every() == 0) {
@@ -202,13 +214,22 @@ final class Bolt {
                 case EMIT -> emit(spawned);
                 case BLASTS -> barrage(caster, spawned);
                 case RAIN -> rain(caster, spawned);
+                case FLOOR, WALL, CAGE -> barrier(caster);
                 default -> Areas.act(level, this, caster, pos, params.area(), mods.harmless() ? 0.0 : mods.damageMult());
             }
         }
-        if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
+        if (params.area().barrier()) {
+            if (age % 2 == 0) {
+                sheet();
+            }
+        } else if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
             shell(pos, params.area().radius(), 14);
         } else if (params.area().eats() >= 1.0 && params.flight().ghost()) {
             shell(pos, params.area().eats(), 8);
+        }
+        if (running) {
+            run();
+            return --ticksLeft <= 0 && expire(caster, spawned);
         }
         if (resting) {
             if (age % REST_CHECK == 0) {
@@ -228,6 +249,10 @@ final class Bolt {
         BlockHitResult blockHit = params.flight().ghost() ? null : level.clip(
                 new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         boolean hitBlock = blockHit != null && blockHit.getType() != HitResult.Type.MISS && !path.throughBlocks();
+        if (hitBlock && mods.throughBlocks()) {
+            hitBlock = false;
+            vel = BoltMotion.inBlocks(vel);
+        }
         Vec3 end = hitBlock ? blockHit.getLocation() : to;
 
         Entity target = null;
@@ -258,6 +283,9 @@ final class Bolt {
         if (target != null) {
             hurt(caster, target, targetPoint);
             touch(caster, target);
+            if (mods.chill() > 0) {
+                Areas.chill((LivingEntity) target, caster, mods.chill());
+            }
             alreadyHit.put(target.getUUID(), age);
             if (pierceLeft > 0) {
                 pierceLeft--;
@@ -279,6 +307,7 @@ final class Bolt {
             }
             if (bouncesLeft > 0) {
                 bounce(blockHit);
+                extras.bounced(this, spawned);
                 return --ticksLeft <= 0 && expire(caster, spawned);
             }
             land(caster, end.subtract(vel.normalize().scale(0.1)), blockHit, spawned);
@@ -308,6 +337,7 @@ final class Bolt {
             scatter(pos, spawned);
         }
         moveCaster(caster, pos);
+        build(caster, pos);
         if (params.effect() == BoltParams.Effect.SEEK) {
             List<LivingEntity> foes = Areas.inside(level, pos, params.effectPower()).stream()
                     .filter(e -> e != caster && canHit(e)).toList();
@@ -318,6 +348,7 @@ final class Bolt {
         if (trigger == TriggerKind.TIMER || trigger == TriggerKind.EXPIRE) {
             firePayload(caster, pos, spawned);
         }
+        extras.ended(this, pos, null, spawned);
         return true;
     }
 
@@ -336,15 +367,79 @@ final class Bolt {
             crumble(caster, block.getLocation());
         }
         moveCaster(caster, at);
+        build(caster, at);
         firePayload(caster, at, spawned);
+        extras.ended(this, at, block == null ? null : block.getDirection().getUnitVec3(), spawned);
     }
 
     /** A thing with weight hits the ground or a wall: it bounces dully, slides a little and comes to rest. */
     private void tumble(BlockHitResult hit) {
         Vec3 n = hit.getDirection().getUnitVec3();
+        if (params.flight().runs() > 0 && n.y > 0.5) {
+            Vec3 way = new Vec3(vel.x, 0.0, vel.z);
+            stride = (way.lengthSqr() < 1.0e-6 ? facing() : way.normalize()).scale(params.flight().runs());
+            pos = hit.getLocation().add(n.scale(0.1));
+            running = true;
+            return;
+        }
         vel = BoltMotion.tumble(vel, n);
         pos = hit.getLocation().add(n.scale(0.1));
         resting = vel == Vec3.ZERO;
+    }
+
+    /**
+     * One tick along the ground. What is alive climbs a step of one block and turns round at a wall; anything else
+     * stops there. Past an edge it falls, and goes on where it lands.
+     */
+    private void run() {
+        Vec3 from = pos;
+        boolean alive = params.area().waits();
+        Vec3 ahead = stride.add(stride.normalize().scale(0.3));
+        if (free(pos.add(0.0, 0.3, 0.0), ahead)) {
+            pos = pos.add(stride);
+        } else if (alive && free(pos.add(0.0, 0.3, 0.0), new Vec3(0.0, 1.0, 0.0)) && free(pos.add(0.0, 1.3, 0.0), ahead)) {
+            pos = pos.add(stride).add(0.0, 1.0, 0.0);
+        } else if (alive) {
+            stride = stride.scale(-1.0);
+        }
+        BlockHitResult ground = level.clip(new ClipContext(pos.add(0.0, 0.3, 0.0), pos.add(0.0, -0.4, 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        if (ground.getType() == HitResult.Type.MISS) {
+            running = false;
+            vel = stride;
+        } else {
+            pos = ground.getLocation().add(0.0, 0.1, 0.0);
+        }
+        trail(from, pos);
+        if (age % 2 == 0) {
+            lie();
+        }
+    }
+
+    private boolean free(Vec3 from, Vec3 way) {
+        return level.clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                CollisionContext.empty())).getType() == HitResult.Type.MISS;
+    }
+
+    /** Puts up blocks that go away by themselves, wherever there is air and nobody stands. */
+    private void build(Entity caster, Vec3 at) {
+        boolean wall = params.effect() == BoltParams.Effect.WALL;
+        if (!wall && params.effect() != BoltParams.Effect.PLATFORM) {
+            return;
+        }
+        // Along the axis nearest to the way it was cast, so that the wall has no gaps.
+        boolean alongX = Math.abs(heading.x) > Math.abs(heading.z);
+        BlockPos centre = BlockPos.containing(at);
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= (wall ? 2 : 1); b++) {
+                BlockPos bp = !wall ? centre.offset(a, 0, b) : alongX ? centre.offset(0, b, a) : centre.offset(a, b, 0);
+                BlockState there = level.getBlockState(bp);
+                if (there.isAir() && level.isLoaded(bp) && level.mayInteract(caster, bp)
+                        && level.getEntitiesOfClass(LivingEntity.class, new AABB(bp), Entity::isAlive).isEmpty()) {
+                    level.setBlockAndUpdate(bp, PassingBlock.BLOCK.defaultBlockState());
+                }
+            }
+        }
     }
 
     private boolean supported() {
@@ -398,7 +493,11 @@ final class Bolt {
     }
 
     boolean castBy(Entity who) {
-        return casterId.equals(who.getUUID());
+        return castBy(who.getUUID());
+    }
+
+    private boolean castBy(UUID who) {
+        return casterId.equals(who);
     }
 
     /** Kicked away: only bombs and the like are solid enough. A burning fuse keeps burning. */
@@ -408,6 +507,7 @@ final class Bolt {
         }
         vel = velocity;
         resting = false;
+        running = false;
         return true;
     }
 
@@ -415,8 +515,76 @@ final class Bolt {
         return where == level && params.flight().rests();
     }
 
-    Vec3 pos() {
+    @Override
+    public Vec3 pos() {
         return pos;
+    }
+
+    @Override
+    public Vec3 velocity() {
+        return vel;
+    }
+
+    @Override
+    public void redirect(Vec3 to, Vec3 velocity) {
+        pos = to;
+        vel = velocity;
+    }
+
+    @Override
+    public void stop() {
+        stopped = true;
+    }
+
+    /** Whether something can still change its way: it flies, and it is there to be touched. */
+    boolean isLoose(ServerLevel where, Vec3 at, double radius) {
+        return where == level && !stopped && !resting && !params.flight().ghost() && !params.flight().instant()
+                && pos.distanceToSqr(at) <= radius * radius;
+    }
+
+    Vec3 vel() {
+        return vel;
+    }
+
+    /** Where it is going, or was aimed if it stands still; length 1. */
+    Vec3 way() {
+        return vel.lengthSqr() > 1.0e-8 ? vel.normalize() : heading.normalize();
+    }
+
+    BoltParams params() {
+        return params;
+    }
+
+    BoltExtras extras() {
+        return extras;
+    }
+
+    /** Another bolt of the same caster, without a trigger. Null if there are too many. */
+    Bolt launch(BoltParams p, Vec3 at, Vec3 velocity, Mods m, List<Bolt> out) {
+        if (!CastManager.hasRoom(out.size())) {
+            return null;
+        }
+        Bolt bolt = new Bolt(level, casterId, at, velocity, BoltMotion.lifetime(p, m), m.harmless() ? 0.0 : p.damage(),
+                p, TriggerKind.NONE, List.of(), m);
+        out.add(bolt);
+        return bolt;
+    }
+
+    void strengthen(double by) {
+        if (!mods.harmless()) {
+            damage += by;
+        }
+    }
+
+    /** Taken in by another bolt: gone, without a payload. Returns the damage it would have done, or 0 if it can't be. */
+    double devouredBy(Bolt other, double range) {
+        if (other == this || !castBy(other.casterId) || stopped || !isNear(other.level, other.pos, range)
+                || mods.extras().contains(Extra.DEVOUR)) {
+            return 0.0;
+        }
+        stopped = true;
+        level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y, pos.z, 8, 0.1, 0.1, 0.1, 0.1);
+        return damage;
     }
 
     /** Turns toward the nearest foe in front of the bolt, keeping its speed. */
@@ -453,12 +621,11 @@ final class Bolt {
             return false;
         }
         Integer hitAt = alreadyHit.get(e.getUUID());
-        if (hitAt != null && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
+        if (hitAt != null && !params.area().barrier() && (params.flight().rehit() == 0 || age - hitAt < params.flight().rehit())) {
             return false;
         }
-        // Players among the creatures it may touch: anyone for a kind effect, else only its own caster (hitsCaster).
-        return CastManager.FRIENDLY_FIRE || !(e instanceof Player) || e.getUUID().equals(casterId)
-                || params.effect() == BoltParams.Effect.HEAL || params.effect() == BoltParams.Effect.SWAP;
+        // A kind effect is for anyone; otherwise some are spared, but never its own caster (hitsCaster).
+        return !CastManager.spares(level.getEntity(casterId), e) || params.effect() == BoltParams.Effect.HEAL || params.effect() == BoltParams.Effect.SWAP;
     }
 
     private void hurt(Entity caster, Entity target, Vec3 at) {
@@ -498,8 +665,7 @@ final class Bolt {
         ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(Explosion e, Entity entity) {
-                return (CastManager.FRIENDLY_FIRE || !(entity instanceof Player) || entity == caster)
-                        && super.shouldDamageEntity(e, entity);
+                return !CastManager.blastSpares(caster, entity) && super.shouldDamageEntity(e, entity);
             }
 
             @Override
@@ -700,9 +866,9 @@ final class Bolt {
         }
     }
 
-    /** Moves the caster to where the bolt landed (a player only), feet just below the point. */
+    /** Moves the caster to where the bolt landed, feet just below the point. */
     private void teleport(Entity caster, Vec3 at) {
-        if (!(caster instanceof ServerPlayer player) || player.level() != level) {
+        if (caster.level() != level) {
             return;
         }
         Vec3 dest = at.subtract(0.0, 0.5, 0.0);
@@ -710,7 +876,7 @@ final class Bolt {
                 .isEmpty()) {
             dest = at; // landed on a floor: stand on it
         }
-        move(player, dest);
+        move(caster, dest);
     }
 
     /** Teleports an entity, facing as it did, with a sound at both ends. */
@@ -814,6 +980,63 @@ final class Bolt {
         for (int i = 0; i < dots; i++) {
             Vec3 p = at.add(withSpread(new Vec3(0.0, 1.0, 0.0), 360.0).scale(radius));
             level.sendParticles(look.trail(), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /** The level direction a barrier faces: the way it was cast. */
+    private Vec3 facing() {
+        Vec3 level = new Vec3(heading.x, 0.0, heading.z);
+        return level.lengthSqr() < 1.0e-6 ? new Vec3(1.0, 0.0, 0.0) : level.normalize();
+    }
+
+    /** Hurts whoever touches the barrier, but not its caster, and no one again before {@link #BARRIER_REST} ticks. */
+    private void barrier(Entity caster) {
+        Area area = params.area();
+        double dmg = mods.harmless() ? 0.0 : area.power() * mods.damageMult();
+        if (dmg <= 0.0) {
+            return;
+        }
+        Vec3 n = facing();
+        double reach = area.radius() * 1.5 + 1.0; // a wall cast at an angle reaches into the corners
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(pos, reach * 2, reach * 2, reach * 2),
+                e -> e != caster && !(e instanceof ArmorStand) && canHit(e))) {
+            Integer hitAt = alreadyHit.get(e.getUUID());
+            AABB box = e.getBoundingBox();
+            Vec3 c = box.getCenter().subtract(pos);
+            if ((hitAt == null || age - hitAt >= BARRIER_REST) && area.touches(c.x, c.y, c.z, box.getXsize() / 2,
+                    box.getYsize() / 2, box.getZsize() / 2, n.x, n.z)) {
+                alreadyHit.put(e.getUUID(), age);
+                e.hurtServer(level, level.damageSources().indirectMagic(caster, caster), (float) dmg);
+                impact(box.getCenter());
+            }
+        }
+    }
+
+    /** Dots of light all over a barrier, half of them on its edges. */
+    private void sheet() {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double size = params.area().radius();
+        Vec3 n = facing();
+        Vec3 side = new Vec3(-n.z, 0.0, n.x);
+        Vec3 up = new Vec3(0.0, 1.0, 0.0);
+        for (int i = 0; i < BARRIER_DOTS; i++) {
+            double a = r.nextDouble(-size, size);
+            double b = i % 2 == 0 ? r.nextDouble(-size, size) : r.nextBoolean() ? size : -size;
+            if (r.nextBoolean()) {
+                double swap = a;
+                a = b;
+                b = swap;
+            }
+            Vec3 p = switch (params.area().kind()) {
+                case FLOOR -> new Vec3(a, 0.0, b);
+                case WALL -> side.scale(a).add(up.scale(b));
+                default -> {
+                    double face = r.nextBoolean() ? size : -size;
+                    int axis = r.nextInt(3);
+                    yield axis == 0 ? new Vec3(face, a, b) : axis == 1 ? new Vec3(a, face, b) : new Vec3(a, b, face);
+                }
+            };
+            level.sendParticles(look.trail(), pos.x + p.x, pos.y + p.y, pos.z + p.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.combat;
 
+import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.Herd;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -49,17 +50,34 @@ public final class Shots {
      * the air.
      */
     public static boolean fire(Entity shooter, EnemyShot kind, Vec3 from, Vec3 at) {
+        return fire(shooter, kind, from, at, 1.0);
+    }
+
+    /** One that does {@code factor} times its damage. A player's (one sent back) never hurts players. */
+    public static boolean fire(Entity shooter, EnemyShot kind, Vec3 from, Vec3 at, double factor) {
         if (SHOTS.size() >= MAX_SHOTS || !(shooter.level() instanceof ServerLevel level)) {
             return false;
         }
         EnemyShot.Velocity v = kind.launch(at.x - from.x, at.y - from.y, at.z - from.z, RANDOM);
-        SHOTS.add(new FlyingShot(nextId++, level, kind, shooter, herdOf(shooter), from, new Vec3(v.x(), v.y(), v.z())));
+        SHOTS.add(new FlyingShot(nextId++, level, kind, shooter, herdOf(shooter), from, new Vec3(v.x(), v.y(), v.z()),
+                factor));
         return true;
+    }
+
+    /** Sets off a shot on the spot, as what is left of {@code source}. */
+    public static void burst(ServerLevel level, Entity source, EnemyShot kind, Vec3 at) {
+        new FlyingShot(-1, level, kind, source, herdOf(source), at, Vec3.ZERO, 1.0).end();
     }
 
     /** How many are in the air in this world. */
     public static int count(ServerLevel level) {
         return (int) SHOTS.stream().filter(s -> s.level == level).count();
+    }
+
+    /** Every shot in the air within {@code radius} of {@code at}. */
+    public static List<AirShot> near(ServerLevel level, Vec3 at, double radius) {
+        return SHOTS.stream().filter(s -> s.level == level && !s.isStopped() && s.pos().distanceToSqr(at) <= radius * radius)
+                .map(s -> (AirShot) s).toList();
     }
 
     /** A kick sends every bomb within {@code radius} of {@code foot} flying. Returns true if there was one. */

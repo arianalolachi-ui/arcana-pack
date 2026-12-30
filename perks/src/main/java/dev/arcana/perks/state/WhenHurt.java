@@ -1,8 +1,13 @@
 package dev.arcana.perks.state;
 
+import dev.arcana.bestiary.combat.EnemyDamage;
+import dev.arcana.bestiary.combat.Shots;
+import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.perks.engine.FoeRules;
 import dev.arcana.perks.engine.Perks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +18,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
@@ -20,8 +26,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -44,6 +52,15 @@ public final class WhenHurt {
     private static final Map<ServerPlayer, Integer> LAST_BLAST = new WeakHashMap<>();
     private static final Map<ServerPlayer, Integer> LAST_BLINK = new WeakHashMap<>();
 
+    /** Someone hurt a player. @param shot what with, or null if not with a shot of ours */
+    private record Grudge(ServerPlayer player, LivingEntity by, EnemyShot shot) {
+    }
+
+    private static final int MOST_GRUDGES = 40;
+    private static final List<Grudge> GRUDGES = new ArrayList<>();
+    private static final Map<ServerPlayer, Integer> LAST_LASH = new WeakHashMap<>();
+    private static final DustParticleOptions LASH = new DustParticleOptions(0x8A3FD1, 1.2F);
+
     private WhenHurt() {
     }
 
@@ -51,6 +68,10 @@ public final class WhenHurt {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (entity instanceof ServerPlayer player && taken > 0.0F) {
                 HURT.merge(player, source.getEntity() != player, Boolean::logicalOr);
+                FoePerks.giveAway(player);
+                if (source.getEntity() instanceof LivingEntity by && !(by instanceof Player) && GRUDGES.size() < MOST_GRUDGES) {
+                    GRUDGES.add(new Grudge(player, by, source instanceof EnemyDamage.FromShot shot ? shot.shot() : null));
+                }
             }
         });
     }
@@ -63,6 +84,9 @@ public final class WhenHurt {
         Map<ServerPlayer, Boolean> hurt = new LinkedHashMap<>(HURT);
         HURT.clear(); // a blast may hurt the next one
         int now = server.getTickCount();
+        List<Grudge> grudges = List.copyOf(GRUDGES);
+        GRUDGES.clear();
+        grudges.forEach(g -> settle(g, now));
         hurt.forEach((player, byOthers) -> {
             if (!player.isAlive() || player.isRemoved()) {
                 return;
@@ -75,6 +99,31 @@ public final class WhenHurt {
                 blink(player);
             }
         });
+    }
+
+    /** Lashing Grudge and Return to Sender. */
+    private static void settle(Grudge g, int now) {
+        ServerPlayer player = g.player;
+        if (!player.isAlive() || player.isRemoved() || !g.by.isAlive() || g.by.level() != player.level()) {
+            return;
+        }
+        Vec3 from = player.getEyePosition().add(0.0, -0.4, 0.0);
+        Vec3 to = g.by.getBoundingBox().getCenter();
+        int returned = Collections.frequency(PerkManager.taken(player), Perks.RETURN_TO_SENDER.id());
+        if (returned > 0 && g.shot != null) {
+            Shots.fire(player, g.shot, from, to, FoeRules.returned(returned));
+        }
+        int lashes = Collections.frequency(PerkManager.taken(player), Perks.LASHING_GRUDGE.id());
+        if (lashes > 0 && from.distanceTo(to) <= FoeRules.LASH_RANGE && player.hasLineOfSight(g.by)
+                && ready(LAST_LASH, player, now, FoeRules.LASH_WAIT)) {
+            ServerLevel level = player.level();
+            for (double t = 0.05; t < 1.0; t += 0.05) {
+                Vec3 at = from.lerp(to, t).add(0.0, Math.sin(t * Math.PI) * 0.8, 0.0);
+                level.sendParticles(LASH, at.x, at.y, at.z, 2, 0.04, 0.04, 0.04, 0.0);
+            }
+            level.playSound(null, to.x, to.y, to.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.6F);
+            g.by.hurtServer(level, level.damageSources().indirectMagic(player, player), (float) FoeRules.lash(lashes));
+        }
     }
 
     private static boolean ready(Map<ServerPlayer, Integer> last, ServerPlayer player, int now, int wait) {
@@ -114,7 +163,6 @@ public final class WhenHurt {
 
     /** Puts the player in a random free spot nearby, in the air if need be. Stays put if it finds none. */
     private static void blink(ServerPlayer player) {
-        ServerLevel level = player.level();
         RandomSource random = player.getRandom();
         Vec3 from = player.position();
         for (int i = 0; i < BLINK_TRIES; i++) {
@@ -122,20 +170,28 @@ public final class WhenHurt {
             if (way.lengthSqr() < 1.0E-4) {
                 continue;
             }
-            Vec3 to = from.add(way.normalize().scale(BLINK_MIN + (BLINK_MAX - BLINK_MIN) * random.nextDouble()));
-            BlockPos feet = BlockPos.containing(to);
-            AABB body = player.getBoundingBox().move(to.subtract(from));
-            if (!level.isInWorldBounds(feet) || !level.isLoaded(feet) || !level.noCollision(player, body)
-                    || level.containsAnyLiquid(body)) {
-                continue;
+            if (hop(player, from.add(way.normalize().scale(BLINK_MIN + (BLINK_MAX - BLINK_MIN) * random.nextDouble())))) {
+                return;
             }
-            player.teleportTo(level, to.x, to.y, to.z, Set.of(), player.getYRot(), player.getXRot(), true);
-            player.resetFallDistance();
-            for (Vec3 at : new Vec3[]{from, to}) {
-                level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 1.4F);
-                level.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 1.0, at.z, 30, 0.3, 0.6, 0.3, 0.4);
-            }
-            return;
         }
+    }
+
+    /** Puts the player there, if there is room for them. */
+    static boolean hop(ServerPlayer player, Vec3 to) {
+        ServerLevel level = player.level();
+        Vec3 from = player.position();
+        BlockPos feet = BlockPos.containing(to);
+        AABB body = player.getBoundingBox().move(to.subtract(from));
+        if (!level.isInWorldBounds(feet) || !level.isLoaded(feet) || !level.noCollision(player, body)
+                || level.containsAnyLiquid(body)) {
+            return false;
+        }
+        player.teleportTo(level, to.x, to.y, to.z, Set.of(), player.getYRot(), player.getXRot(), true);
+        player.resetFallDistance();
+        for (Vec3 at : new Vec3[]{from, to}) {
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 1.4F);
+            level.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 1.0, at.z, 30, 0.3, 0.6, 0.3, 0.4);
+        }
+        return true;
     }
 }

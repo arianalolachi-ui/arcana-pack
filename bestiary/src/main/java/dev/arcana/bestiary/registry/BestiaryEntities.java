@@ -78,7 +78,7 @@ public final class BestiaryEntities {
                     .add(Attributes.MOVEMENT_SPEED, movementSpeed(stats.speed()))
                     .add(Attributes.FOLLOW_RANGE, stats.sightRange() * 1.25)
                     .add(Attributes.BURNING_TIME, PlayerRules.BURNING_TIME)
-                    .add(Attributes.KNOCKBACK_RESISTANCE, kind == EnemyType.CINDER_ADEPT ? 0.5 : 0.0));
+                    .add(Attributes.KNOCKBACK_RESISTANCE, stats.maxHealth() >= 50 ? 0.5 : 0.0));
             EGGS.put(kind, egg(kind, type));
         }
         CreativeModeTabEvents.modifyOutputEvent(EGG_TAB).register(output -> EGGS.values().forEach(output::accept));
@@ -98,6 +98,11 @@ public final class BestiaryEntities {
             case GNAWER -> builder.sized(0.55f, 0.45f).eyeHeight(0.3f);
             case DUSKWING -> builder.sized(0.6f, 0.7f).eyeHeight(0.45f);
             case CINDERFLY -> builder.sized(0.6f, 0.55f).eyeHeight(0.35f);
+            case BROOD_BLOAT -> builder.sized(1.6f, 1.95f).eyeHeight(1.4f);
+            case SCORCHSKULL -> builder.sized(0.7f, 0.75f).eyeHeight(0.4f);
+            case GLOAMWING -> builder.sized(1.15f, 1.3f).eyeHeight(0.85f);
+            case KILNWASP -> builder.sized(1.0f, 0.95f).eyeHeight(0.6f);
+            case SQUIB -> builder.sized(0.5f, 1.15f).eyeHeight(0.95f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
             builder.fireImmune();

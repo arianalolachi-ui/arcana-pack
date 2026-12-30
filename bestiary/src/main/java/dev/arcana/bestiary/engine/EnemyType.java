@@ -3,7 +3,7 @@ package dev.arcana.bestiary.engine;
 import java.util.List;
 
 /**
- * The first ten enemies, after the rosters of Noita's first two biomes (docs/DESIGN.md section 9). The roles and the order
+ * The first fifteen enemies, after the rosters of Noita's first two biomes (docs/DESIGN.md section 9). The roles and the order
  * of the numbers follow Noita; the numbers themselves are ours and are waiting for play-testing, speeds most of all.
  */
 public enum EnemyType {
@@ -67,7 +67,40 @@ public enum EnemyType {
             30, 90, 4, 0.4, List.of(
             Attack.melee(1.3, 4, 9, 12, 8, 12),
             Attack.lunge(1.3, 4.5, 5, 12, 40, 6),
-            Attack.shoot(EnemyShot.EMBER, 1, 1, 1.3, 12, 6, 14, 28))));
+            Attack.shoot(EnemyShot.EMBER, 1, 1, 1.3, 12, 6, 14, 28)))),
+
+    /** A bloat grown huge. It has no spit left: it drifts up to you, splits when it is nearly dead, and bursts into acid. */
+    BROOD_BLOAT("brood_bloat", "Brood Bloat", Herd.BLOATS, new EnemyStats(50, 0.3, Resistances.BASE, 1.0, 0.0,
+            30, 90, 6, 0.1, List.of(
+            Attack.melee(2.2, 6, 11, 14, 10, 15)))),
+
+    /** A burning skull that drops fire wherever it goes. Water puts it out. */
+    SCORCHSKULL("scorchskull", "Scorchskull", Herd.FLAMES, new EnemyStats(35, 0.6,
+            Resistances.BASE.with(DamageType.FIRE, 0.0), 1.0, 25.0,
+            30, 90, 4, 0.3, List.of(
+            Attack.melee(1.4, 4, 9, 12, 8, 12),
+            Attack.lunge(1.4, 5.5, 6, 13, 40, 6)))),
+
+    /** The mother of all Duskwings, and she brings them along. */
+    GLOAMWING("gloamwing", "Gloamwing", Herd.BATS, new EnemyStats(85, 0.55, Resistances.BASE, 1.0, 0.0,
+            32, 90, 6, 0.2, List.of(
+            Attack.melee(2.0, 5, 10, 13, 10, 15),
+            Attack.lunge(2.0, 6.5, 8, 15, 40, 12),
+            Attack.shoot(EnemyShot.BROOD, 1, 1, 2.0, 16, 12, 20, 83)))),
+
+    /** A Cinderfly the size of a dog, with flares that burst. */
+    KILNWASP("kilnwasp", "Kilnwasp", Herd.FLIES, new EnemyStats(25, 0.55,
+            Resistances.BASE.with(DamageType.FIRE, 0.0), 1.0, 5.0,
+            32, 90, 4, 0.3, List.of(
+            Attack.melee(1.6, 4, 9, 12, 8, 12),
+            Attack.lunge(1.6, 5.0, 6, 13, 40, 6),
+            Attack.shoot(EnemyShot.FLARE, 1, 1, 1.6, 18, 8, 16, 28)))),
+
+    /** A quick little raider with one glittering bomb at a time. Hurt it and it usually runs. */
+    SQUIB("squib", "Squib", Herd.RAIDERS, new EnemyStats(25, 0.7, Resistances.BASE, 1.0, 0.0,
+            32, 90, 4, 0.7, List.of(
+            Attack.melee(1.4, 4, 8, 10, 10, 16),
+            Attack.shoot(EnemyShot.GLITTERBOMB, 1, 1, 1.4, 14, 9, 16, 100))));
 
     private final String id;
     private final String displayName;
@@ -93,7 +126,7 @@ public enum EnemyType {
     /** Whether it lives in the air and never walks. */
     public boolean flies() {
         return switch (this) {
-            case BLIGHT_BLOAT, CAUSTIC_BLOAT, DUSKWING, CINDERFLY -> true;
+            case BLIGHT_BLOAT, CAUSTIC_BLOAT, DUSKWING, CINDERFLY, BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP -> true;
             default -> false;
         };
     }

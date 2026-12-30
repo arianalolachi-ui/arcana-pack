@@ -1,0 +1,247 @@
+# Batch 5 of the modifiers: what a projectile does besides flying and hitting; and two paths from above.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff refill
+wait 25
+# Cast level, then look down on it from behind
+view third
+cmd staff set 2 arcane_orb
+cmd staff refill
+cmd staff set 1 path_circle
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 9
+shot 01_path_circle
+wait 45
+cmd staff refill
+cmd staff set 1 path_spiral
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 12
+shot 02_path_spiral
+wait 45
+cmd staff refill
+cmd staff set 1 throw_fire
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 12
+shot 03_throw_fire
+wait 45
+cmd staff refill
+cmd staff set 1 throw_zaps
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 10
+shot 04_throw_zaps
+wait 45
+cmd staff refill
+cmd staff set 1 throw_fire_sideways
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 12
+shot 05_throw_fire_sideways
+wait 45
+cmd staff refill
+cmd staff set 1 copies_anywhere
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 14
+shot 06_copies_anywhere
+wait 45
+cmd staff refill
+cmd staff set 1 copies_down
+cmd staff set 2 magic_arrow
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 10
+shot 07_copies_down
+wait 45
+cmd staff refill
+cmd staff set 1 copies_up
+cmd staff set 2 magic_arrow
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 12
+shot 08_copies_up
+wait 45
+cmd staff refill
+cmd staff set 1 copies_behind
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 16
+shot 09_copies_behind
+wait 45
+cmd staff refill
+cmd staff set 1 split_off
+cmd staff set 2 arcane_orb
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 8
+shot 10_split_off
+wait 45
+# At a wall
+view first
+look 0 0
+cmd fill ~-6 ~ ~8 ~6 ~6 ~8 minecraft:bedrock
+cmd staff refill
+cmd staff set 1 bounce_blast
+cmd staff set 2 spark_bolt
+wait 22
+key use 1
+wait 10
+shot 11_bounce_blast
+wait 45
+cmd staff refill
+cmd staff set 1 bounce_bubbles
+cmd staff set 2 spark_bolt
+wait 22
+key use 1
+wait 12
+shot 12_bounce_bubbles
+wait 45
+cmd staff refill
+cmd staff set 1 bounce_copies
+cmd staff set 2 arcane_orb
+wait 22
+key use 1
+wait 11
+shot 13_bounce_copies
+wait 45
+cmd staff refill
+cmd staff set 1 bounce_zap
+cmd staff set 2 magic_arrow
+wait 22
+key use 1
+wait 9
+shot 14_bounce_zap
+wait 45
+cmd staff refill
+cmd staff set 1 copies_at_end
+cmd staff set 2 arcane_orb
+wait 22
+key use 1
+wait 14
+shot 15_copies_at_end
+wait 45
+cmd staff refill
+cmd staff set 1 bomblets
+cmd staff set 2 arcane_orb
+wait 22
+key use 1
+wait 14
+shot 16_bomblets
+wait 45
+cmd staff refill
+cmd staff set 1 chain
+cmd staff set 2 arcane_orb
+wait 22
+key use 1
+wait 17
+shot 17_chain
+wait 45
+# Through the wall: the target stands behind it
+cmd summon minecraft:husk ~0 ~ ~11 {NoAI:1b,Tags:["t"]}
+cmd staff refill
+cmd staff set 1 through_blocks
+cmd staff set 2 arcane_orb
+wait 22
+key use 1
+wait 60
+cmd tellraw @s ["behind the wall ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd kill @e[tag=t]
+cmd fill ~-6 ~ ~8 ~6 ~6 ~8 minecraft:air
+# Falls apart when it falls, and when it is slow
+look 0 -35
+cmd staff set 1 rain
+cmd staff set 2 bomb
+cmd staff refill
+wait 22
+key use 1
+wait 16
+shot 18_rain
+wait 40
+look 0 0
+cmd staff set 1 star
+cmd staff set 2 bomb
+wait 22
+key use 1
+wait 22
+shot 19_star
+wait 40
+# Two orbs hang behind, then a third takes them in
+cmd staff clear
+cmd summon minecraft:husk ~2 ~ ~6 {NoAI:1b,Tags:["t"]}
+cmd staff set 1 sting
+cmd staff set 2 arcane_orb
+wait 22
+key use 1
+wait 30
+cmd tellraw @s ["stung in passing ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd staff set 1 chill
+cmd staff set 2 spark_bolt
+cmd kill @e[tag=t]
+wait 25
+cmd summon minecraft:husk ~0 ~ ~5 {NoAI:1b,Tags:["t"]}
+wait 5
+key use 1
+wait 6
+cmd tellraw @s ["chilled ",{"nbt":"active_effects[0].id","entity":"@e[tag=t,limit=1]"}]
+wait 3
+shot 20_chat
+cmd kill @e[tag=t]
+wait 20
+# Eight orbs hanging still, then one that takes them in
+cmd staff set 1 copies_behind
+cmd staff set 2 arcane_orb
+key use 1
+wait 28
+cmd summon minecraft:husk ~0 ~ ~12 {NoAI:1b,Tags:["t"]}
+cmd staff refill
+cmd staff set 1 devour
+cmd staff set 2 spark_bolt
+wait 2
+key use 1
+wait 1
+shot 21_devour
+wait 12
+cmd tellraw @s ["devoured, target ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 3
+shot 22_chat

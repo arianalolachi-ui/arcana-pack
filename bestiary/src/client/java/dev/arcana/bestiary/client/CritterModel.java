@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The enemies that don't stand on two legs: bloats, Gnawer, Duskwing and Cinderfly. All boxes are our own; their
+ * The enemies that don't stand on two legs: bloats, Gnawer, the bats, the burning insects and the skull. All boxes are our own; their
  * textures are laid out by tools/generate_bestiary_assets.py, which has the same ones.
  */
 public final class CritterModel extends EntityModel<EnemyRenderState> {
@@ -46,7 +46,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         switch (kind) {
-            case BLIGHT_BLOAT, CAUSTIC_BLOAT -> {
+            case BLIGHT_BLOAT, CAUSTIC_BLOAT, BROOD_BLOAT -> {
                 PartDefinition bell = root.addOrReplaceChild("body", box(0, 0, -5, -4, -5, 10, 8, 10)
                         .texOffs(0, 18).addBox(-6, 2, -6, 12, 2, 12), PartPose.offset(0, 12, 0));
                 for (int i = 0; i < TENTACLES; i++) {
@@ -67,7 +67,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                             PartPose.offset(i % 2 == 0 ? -1.8f : 1.8f, 1, i < 2 ? -2.5f : 3.5f));
                 }
             }
-            case DUSKWING -> {
+            case DUSKWING, GLOAMWING -> {
                 PartDefinition body = root.addOrReplaceChild("body", box(0, 0, -2, -1, -2, 4, 6, 4), PartPose.offset(0, 17, 0));
                 PartDefinition head = body.addOrReplaceChild("head", box(16, 0, -2.5f, -4, -2.5f, 5, 4, 4), PartPose.offset(0, -0.5f, 0));
                 CubeListBuilder ear = box(34, 0, -1, -3, -0.5f, 2, 3, 1);
@@ -78,7 +78,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                 body.addOrReplaceChild("left_wing", mirrored(0, 12, 0, -1, 0, 7, 8, 0), PartPose.offset(2, 0, 0.5f))
                         .addOrReplaceChild("tip", mirrored(16, 12, 0, -1, 0, 7, 8, 0), PartPose.offset(7, 0, 0));
             }
-            case CINDERFLY -> {
+            case CINDERFLY, KILNWASP -> {
                 PartDefinition body = root.addOrReplaceChild("body", box(24, 0, -2, -2, -2, 4, 4, 4), PartPose.offset(0, 18.5f, -1));
                 body.addOrReplaceChild("head", box(40, 0, -2, -1.5f, -3, 4, 3, 3), PartPose.offset(0, 0, -2));
                 body.addOrReplaceChild("abdomen", box(0, 0, -2.5f, -2, 0, 5, 5, 7), PartPose.offsetAndRotation(0, -0.5f, 1.5f, -0.35f, 0, 0));
@@ -89,6 +89,13 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                     body.addOrReplaceChild("limb" + i, box(56, 0, -0.5f, 0, -0.5f, 1, 3, 1),
                             PartPose.offsetAndRotation(right ? -1.5f : 1.5f, 1.8f, i / 2 * 1.3f - 1.3f, 0.3f, 0, right ? 0.4f : -0.4f));
                 }
+            }
+            case SCORCHSKULL -> {
+                PartDefinition skull = root.addOrReplaceChild("body", box(0, 0, -4, -5, -4, 8, 7, 8), PartPose.offset(0, 17, 0));
+                skull.addOrReplaceChild("jaw", box(0, 15, -3, 0, -6, 6, 2, 6), PartPose.offset(0, 2, 2));
+                // Two crossed sheets of flame on top, like a fire block.
+                skull.addOrReplaceChild("flame0", box(32, 0, -5, -8, 0, 10, 8, 0), PartPose.offsetAndRotation(0, -4, 0, 0, 0.785f, 0));
+                skull.addOrReplaceChild("flame1", box(32, 0, -5, -8, 0, 10, 8, 0), PartPose.offsetAndRotation(0, -4, 0, 0, -0.785f, 0));
             }
             default -> throw new IllegalArgumentException(kind + " is not one of these");
         }
@@ -108,8 +115,9 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         super.setupAnim(s);
         switch (s.kind) {
             case GNAWER -> run(s);
-            case DUSKWING -> flutter(s);
-            case CINDERFLY -> buzz(s);
+            case DUSKWING, GLOAMWING -> flutter(s);
+            case CINDERFLY, KILNWASP -> buzz(s);
+            case SCORCHSKULL -> hover(s);
             default -> drift(s);
         }
     }
@@ -159,6 +167,18 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         leftWing.zRot = -0.25f - beat;
         body.getChild("abdomen").xRot = -0.35f - 0.7f * bite(s) + Mth.sin(s.ageInTicks * 0.2f) * 0.08f;
         body.y += Mth.sin(s.ageInTicks * 0.2f) * 0.6f;
+    }
+
+    /** The skull itself turns to you; the jaw drops before it bites, and the flames never stand still. */
+    private void hover(EnemyRenderState s) {
+        body.yRot = Math.clamp(s.yRot, -50.0f, 50.0f) * DOWN;
+        body.xRot = Math.clamp(s.xRot, -40.0f, 40.0f) * DOWN - 0.25f * bite(s);
+        body.zRot = Mth.sin(s.ageInTicks * 0.13f) * 0.08f;
+        body.y += Mth.sin(s.ageInTicks * 0.17f) * 0.8f;
+        body.getChild("jaw").xRot = 0.12f + 0.06f * Mth.sin(s.ageInTicks * 0.4f) + 0.7f * bite(s);
+        for (int i = 0; i < 2; i++) {
+            body.getChild("flame" + i).yScale = 1.0f + 0.22f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
+        }
     }
 
     private void look(EnemyRenderState s) {

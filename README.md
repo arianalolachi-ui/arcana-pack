@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: ten enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: fifteen enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -61,8 +61,9 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 Hold a staff and press **I** for the staff screen. Its stats (slots, mana, mana charge, cast delay, recharge,
 spread) are on the left, its row of spell slots on the right, and every spell below. Click a spell and then a slot,
 or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
-it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. For
-now the spell list is unlimited; later phases limit it to spells you have found.
+it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. The list
+has a tab for each kind, a search box and a scroll bar (mouse wheel or drag). For now it is unlimited; later phases
+limit it to spells you have found.
 
 Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
 left to top right. A smooth white line follows the staff's crystal. Other players see the same swing and line.
@@ -70,8 +71,9 @@ left to top right. A smooth white line follows the staff's crystal. Other player
 ### Terrain rules and the kick
 
 Minecraft features that Noita doesn't have are being taken out (`docs/DESIGN.md` section 11). So far: destroyed blocks
-drop nothing (containers still spill), an empty hand can't dig outside Creative, only containers show an outline, and a
-staff on the ground glows when you aim at it. Punching is replaced by a **kick**: press **F** with anything in hand, or
+drop nothing (containers still spill), nobody digs by hand outside Creative, and only containers show an outline. **Items on
+the ground** are taken with the use key (right click): the one you aim at glows. With a full inventory it changes places
+with what you hold. Punching is replaced by a **kick**: press **F** with anything in hand, or
 left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
@@ -100,8 +102,8 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Ten enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer, Duskwing
-and Cinderfly. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or `/bestiary spawn
+Fifteen enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp and Squib. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or `/bestiary spawn
 <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
 
@@ -146,8 +148,8 @@ world.
 ### Materials prototype
 
 `./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
-Fifteen blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
-Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock. What the newer ones do, and the stains they
+Seventeen blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
+Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble. What the newer ones do, and the stains they
 leave on you, is in `docs/DESIGN.md` section 7. Sand piles up and
 sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
 steam rains back down.
@@ -158,6 +160,7 @@ steam rains back down.
 | `/arcana testbox remove` | Clears the room away |
 | `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
 | `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted` |
+| `/arcana pool <liquid> [blocks]` | Pours a liquid into the hollow you look at |
 | `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
 | `/arcana sim stats [reset]` | The same as numbers in chat |
 | `/arcana sim budget <ms>`, `writes <blocks>`, `radius <blocks>` | Limits per tick (2 ms, 4096, 48 by default; a restart resets them) |
@@ -220,7 +223,9 @@ left-handed and from the front (`docs/swing-line.jpg`; a second player watching 
 spells and use counts in the staff screen and the HUD.
 The same day `found_staffs.txt` showed staffs from the generator (`/staff find`): their stats, spells and always-cast
 spells in the screen and the HUD, the purple name of rare ones, one shot of each, and a second one going into the
-inventory. The engine self-test has 291 checks, `:staves:runLoadCheck` 31 in-world tests.
+inventory. `staff_screen.txt` showed the spell list with 148 spells: tabs by kind, search, the scroll bar dragged and
+the list at its end, tooltips that hide no spell, at GUI scales 1 to 3 and in the smallest window (320 x 240).
+The engine self-test has 371 checks, `:staves:runLoadCheck` 51 in-world tests (a husk firing a staff at a player among them).
 
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
@@ -260,6 +265,11 @@ strength feel, so those stay on the list below. The same day the scenario `mater
 and molten rock, oil burning away with smoke, water turning molten rock to blackstone and steam, the readout, and test
 boxes of 24, 48 and 64 sorting themselves into sand, water and oil in 5 to 14 seconds.
 
+**Stains, bleeding, blasts and pools, seen the same day** (scenarios `stains` and `matter`): the icons under the staff's
+bars, water washing sludge off, an oily player burning and losing health, a soaked one unhurt in flames; pools lying flat
+in their hollows, TNT splashing water without destroying it; a Shambler's blood and a Cinder Adept's molten rock on the
+floor. `:materials:runLoadCheck` has 9 in-world tests for these and the simulation, the self-test 137 checks.
+
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
 wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
@@ -285,19 +295,28 @@ an outline on a shulker box and none on concrete; the glow around a staff on the
 orbs, advancements, placing, mining, gear in loot and gliding, each off and most of them back with the rule, have in-world
 tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks nothing were seen too.
 
+**Picking up with the use key, seen the same day** (scenario `pick_up`): the glow and the line under the crosshair,
+walking over a staff without taking it, taking it with the key held and no shot fired, swapping with a full inventory,
+other items. 6 in-world tests check the server's side. Not tried: the swapped mouse buttons, two players at one item.
+
 **Enemies and gold, seen the same day** (scenarios `enemies`, `critters`, `gold`): how all ten look, by day and with
 their glow at night; a Shambler's lunge, Skitterlings biting, a Sapper's bomb and its blast, a Scattergunner's volley, a
 Cinder Adept's fireball, a Blight Bloat's spit, a Caustic Bloat's acid eating the ground, Cinderflies setting it alight;
 the health bar above the staff's bars and its pale part after a hit; nuggets falling, lying, filling the count when
 walked over, and the bigger pieces of a bigger sum. 41 in-world tests (`:bestiary:runLoadCheck`) cover the rest: every
 kind finds and hurts a player, flyers stay up and drop when killed, gold vanishes after 15 s, and paying is all or
-nothing. Shops and rerolls taking gold is tested in `:world:runLoadCheck`.
+nothing.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.
+- Materials: the frame rate in normal play with many changing sections, two players, walking through materials; how
+  slippery oil and how slow ooze feels, and whether bleeding and rubble are too much in a real fight
+- The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
+  lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
+  back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
 - The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand

@@ -1,5 +1,6 @@
 package dev.arcana.world.gametest;
 
+import com.mojang.authlib.GameProfile;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.state.PerkManager;
@@ -10,6 +11,7 @@ import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.rules.PickUp;
 import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
@@ -27,19 +29,24 @@ import dev.arcana.world.rest.StaffEditing;
 import dev.arcana.world.run.RunPerks;
 import dev.arcana.world.run.RunState;
 import dev.arcana.world.run.Runs;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,6 +55,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The descent in a real headless world: {@code ./gradlew :world:runLoadCheck}. There is one run per server, so
@@ -55,8 +63,15 @@ import java.util.Set;
  */
 public class DescentGameTest {
 
-    private static ServerPlayer player(GameTestHelper t) {
-        ServerPlayer p = t.makeMockServerPlayerInLevel();
+    /** Like Minecraft's own test player, except that one always says it is in Creative. */
+    static ServerPlayer player(GameTestHelper t, String name) {
+        MinecraftServer server = t.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+        ServerPlayer p = new ServerPlayer(server, t.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, p, cookie);
+        p.setGameMode(GameType.SURVIVAL);
         p.getAbilities().invulnerable = false;
         p.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         return p;
@@ -74,7 +89,7 @@ public class DescentGameTest {
     @GameTest(maxTicks = 6000)
     public void aRunFromTopToBottom(GameTestHelper t) {
         MinecraftServer server = t.getLevel().getServer();
-        List<ServerPlayer> players = new ArrayList<>(List.of(player(t), player(t)));
+        List<ServerPlayer> players = new ArrayList<>(List.of(player(t, "Ann"), player(t, "Ben")));
         ServerPlayer ann = players.get(0);
         ServerPlayer ben = players.get(1);
         Runs.start(server);
@@ -273,8 +288,7 @@ public class DescentGameTest {
         for (ServerPlayer taker : List.of(to, from)) {
             ItemEntity lying = level.getEntitiesOfClass(ItemEntity.class, from.getBoundingBox().inflate(4), ItemEntity::isAlive).getFirst();
             t.assertTrue(ItemStack.matches(lying.getItem(), staff), "the same staff lies there");
-            lying.setNoPickUpDelay();
-            lying.playerTouch(taker);
+            t.assertTrue(PickUp.take(taker, lying), "taken with the use key");
             // Both have their two starting staffs: the first free slot is Ben's third, and Ann's hand.
             int slot = taker == to ? 2 : 0;
             t.assertTrue(lying.isRemoved() && ItemStack.matches(taker.getInventory().getItem(slot), staff), "picked up");

@@ -3,6 +3,7 @@ package dev.arcana.staves.cast;
 import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Loadout;
 import dev.arcana.staves.engine.Mods;
@@ -25,6 +26,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -47,7 +51,7 @@ import java.util.UUID;
 public final class CastManager {
     /** Hard cap on live bolts across the whole server. Extra bolts are simply not created. */
     public static final int MAX_BOLTS = 300;
-    /** Bolts never hurt players unless this is switched on (co-op default). */
+    /** Players' bolts never hurt other players unless this is switched on (co-op default). */
     public static final boolean FRIENDLY_FIRE = false;
 
     private static final List<Bolt> BOLTS = new ArrayList<>();
@@ -63,6 +67,11 @@ public final class CastManager {
     /** How many bolts are in the air around a point. */
     static int boltsNear(Level level, Vec3 at, double range) {
         return (int) BOLTS.stream().filter(b -> b.isNear(level, at, range)).count();
+    }
+
+    /** Takes away the caster's other bolts near this one. Returns the damage they would have done. */
+    static double devour(Bolt self, double range) {
+        return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
     }
 
     static boolean hasRoom(int pending) {
@@ -112,12 +121,8 @@ public final class CastManager {
         // Bolts leave the staff's crystal and head for what the crosshair is on (StaffGeometry).
         Vec3 origin = StaffGeometry.castOrigin(player);
         Vec3 aim = StaffGeometry.aimFrom(player, origin);
-        List<Bolt> fresh = new ArrayList<>();
         List<Emission> shot = result.emissions();
-        for (int i = 0; i < shot.size(); i++) {
-            Bolt.spawn(level, player, origin, Aim.of(aim, shot, i), shot.get(i), stats.spreadDeg(), fresh);
-        }
-        BOLTS.addAll(fresh);
+        launch(level, player, origin, aim, stats, shot);
         double recoil = shot.getFirst().mods().recoil(); // the same for the whole shot
         if (recoil != 0) {
             player.setDeltaMovement(player.getDeltaMovement().add(aim.normalize().scale(-recoil)));
@@ -125,21 +130,68 @@ public final class CastManager {
         }
         CasterRules.fired(player, result.emissions(), aim);
 
-        // One cast sound per spell family in the shot (a multicast of three sparks zaps once).
-        List<String> families = new ArrayList<>();
-        for (Emission e : result.emissions()) {
-            if (e.spell().bolt() != null && !families.contains(e.spell().bolt().particle())) {
-                families.add(e.spell().bolt().particle());
-                ModSounds.play(level, origin, ModSounds.cast(e.spell().bolt().particle()), 0.8f);
-            }
-        }
-
         // The swing on each cast needs nothing here: afterShot() counts the cast and stamps its time on the
         // staff, the item component reaches every client, and the client plays the next of three swings
         // (client/StaffSwing).
 
         player.sendOverlayMessage(Component.literal(status(staff, result)));
         return true;
+    }
+
+    /**
+     * A creature pulls the trigger on a staff it carries, as Noita's enemies do with wands they pick up: the staff's own
+     * mana, waits and uses count, perks don't. Its bolts hurt players.
+     *
+     * @param origin where the bolts start: the staff's crystal
+     * @param target the point it aims at
+     * @return true if a shot was taken; false while the staff waits or has nothing left to cast
+     */
+    public static boolean tryFire(Mob caster, ItemStack stack, Vec3 origin, Vec3 target) {
+        if (!(caster.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        long now = level.getGameTime();
+        StaffStack.shuffleOnce(stack);
+        StaffData data = StaffStack.data(stack);
+        Loadout staff = StaffStack.loadout(stack);
+        if (!data.isReady(now) || !staff.canFire()) {
+            return false;
+        }
+        ShotResult result = Shot.fire(staff, data.wandState(), data.manaNow(staff.stats(), now), ShotRules.NONE,
+                Surroundings.of(caster, stack, staff, false));
+        StaffStack.setData(stack, data.afterShot(result, now));
+        Surroundings.pay(caster, result.healthSpent());
+        Vec3 aim = target.subtract(origin);
+        aim = aim.lengthSqr() < 1.0e-6 ? caster.getLookAngle() : aim.normalize();
+        if (!result.emissions().isEmpty()) {
+            launch(level, caster, origin, aim, staff.stats(), result.emissions());
+            Areas.shove(caster, aim.scale(-result.emissions().getFirst().mods().recoil()));
+        }
+        return true;
+    }
+
+    /** Sends a shot's bolts off, with one cast sound per spell family (a multicast of three sparks zaps once). */
+    private static void launch(ServerLevel level, Entity caster, Vec3 origin, Vec3 aim, StaffStats stats,
+                               List<Emission> shot) {
+        List<String> families = new ArrayList<>();
+        for (int i = 0; i < shot.size(); i++) {
+            Bolt.spawn(level, caster, origin, Aim.of(aim, shot, i), shot.get(i), stats.spreadDeg(), BOLTS);
+            BoltParams bolt = shot.get(i).spell().bolt();
+            if (bolt != null && !families.contains(bolt.particle())) {
+                families.add(bolt.particle());
+                ModSounds.play(level, origin, ModSounds.cast(bolt.particle()), 0.8f);
+            }
+        }
+    }
+
+    /** Whether a caster's blasts leave someone unhurt: players spare each other, unless friendly fire is on. */
+    static boolean blastSpares(Entity caster, Entity target) {
+        return caster != target && !FRIENDLY_FIRE && caster instanceof Player && target instanceof Player;
+    }
+
+    /** The same for bolts and areas, which also pass a creature's own kind ({@link CasterRules#sparing}). */
+    static boolean spares(Entity caster, Entity target) {
+        return blastSpares(caster, target) || caster != null && caster != target && CasterRules.spares(caster, target);
     }
 
     /** Live bolts this player has cast. */
@@ -185,7 +237,7 @@ public final class CastManager {
         String secs = String.format(java.util.Locale.ROOT, "%.1f s", (data.readyTick() - now) / 20.0);
         // After the last spell the staff goes back to its first slot and waits out the recharge; any other wait is
         // the cast delay between spells.
-        return data.pos() == 0 ? "Recharging: " + secs : "Cast delay: " + secs;
+        return data.recharging() ? "Recharging: " + secs : "Cast delay: " + secs;
     }
 
     /** A refused pull: a red line where the mana line shows, and a short dull click only this player hears. */
@@ -250,6 +302,12 @@ public final class CastManager {
                 bolt.drag(level, at, radius, strength);
             }
         }
+    }
+
+    /** This caster's bolts in the air within {@code radius} of {@code at}. */
+    public static List<AirBolt> near(ServerPlayer caster, Vec3 at, double radius) {
+        return BOLTS.stream().filter(b -> b.castBy(caster) && b.isLoose(caster.level(), at, radius))
+                .map(b -> (AirBolt) b).toList();
     }
 
     /** Where this world's bombs are: what {@link #kickBombs} can move. */

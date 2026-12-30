@@ -33,6 +33,12 @@ public final class BoltMotion {
         return accelerate(vel.add(0.0, -gravity(p, m), 0.0), p.flight().accel() * m.accel());
     }
 
+    /** A bolt that passes through blocks loses speed in them, but never gets stuck. */
+    public static Vec3 inBlocks(Vec3 vel) {
+        double speed = vel.length();
+        return speed < 1.0e-6 ? vel : vel.scale(Math.max(Math.min(speed, 0.2), speed * 0.7) / speed);
+    }
+
     public static int bounces(BoltParams p, Mods m) {
         return (m.noOwnBounces() ? 0 : p.bounces()) + m.bounces();
     }

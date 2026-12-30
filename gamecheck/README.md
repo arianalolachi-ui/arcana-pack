@@ -29,6 +29,10 @@ fresh flat world, in Creative (`cmd gamemode survival` for the health bar and da
 | `hand left\|right` | the player's main hand; put it back to `right` at the end, the setting is kept |
 | `for X in a b c` ... `end` | plays the steps between once for each word, with `{X}` replaced by it |
 | `cursor <x> <y>`, `click [right]` | mouse in a screen |
+| `scroll <notches>`, `type <text>` | mouse wheel (below 0 is down), typing into a screen |
+| `gui <scale>` | GUI scale, 0 for automatic |
+| `window <width> <height>` | size of the game window. Last step only: on this PC the graphics driver connection is lost when the window grows again (2026-12-28) |
+| `drag <x> <y>` | drags from where the mouse is |
 | `button <text>`, `escape` | presses a button of a screen, closes the screen |
 | `shot <name>` | saves a screenshot |
 

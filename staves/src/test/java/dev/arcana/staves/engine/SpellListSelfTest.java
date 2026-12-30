@@ -17,7 +17,8 @@ final class SpellListSelfTest {
             "hallowed_bomb", "cataclysm", "held_light", "dawn_lance",
             "blazing_ball", "rime_ball", "storm_ball", "thunder_strike", "loose_lightning", "grave_mark",
             "great_grave_mark", "plain_burst", "pale_burst", "flame_burst", "thunder_burst",
-            "festival_comet", "seeking_comet", "powder_crate", "great_powder_crate", "fire_keg");
+            "festival_comet", "seeking_comet", "powder_crate", "great_powder_crate", "fire_keg",
+            "burst_geese", "volatile_elk", "runaway_cart");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
@@ -26,6 +27,7 @@ final class SpellListSelfTest {
     }
 
     static void run(BiConsumer<Boolean, String> check) {
+        barriers(check);
         List<SpellDef> bolts = Spells.all().stream().filter(d -> d.bolt() != null).toList();
         List<String> wrong = new ArrayList<>();
         for (SpellDef d : bolts) {
@@ -35,7 +37,7 @@ final class SpellListSelfTest {
                     && b.flight().count() >= 1 && b.flight().count() <= 8 && b.flight().accel() > 0.5
                     && b.explosion() <= 7.0 && trigger == d.draw() > 0
                     && (trigger || !d.displayName().contains(" with "))
-                    && (d.kind() != SpellKind.PROJECTILE || trigger == d.displayName().contains(" with "));
+                    && (d.kind() != SpellKind.PROJECTILE || d == Spells.HOLLOW_SHELL || trigger == d.displayName().contains(" with "));
             if (!ok) {
                 wrong.add(d.id());
             }
@@ -84,9 +86,29 @@ final class SpellListSelfTest {
         // Changing one thing about a flight leaves the rest alone.
         Flight f = Flight.PLAIN.accel(0.9).pierce(2).size(0.4).volley(3, 9.0).rehit(5).knockback(1.0).homing(0.5)
                 .growth(0.1);
-        check.accept(f.equals(new Flight(0.9, 2, 0.4, 3, 9.0, 5, 1.0, 0.5, false, false, false, 0.1, false)), "list: every change to a flight sticks: " + f);
+        check.accept(f.equals(new Flight(0.9, 2, 0.4, 3, 9.0, 5, 1.0, 0.5, false, false, false, 0.1, false, 0.0)),
+                "list: every change to a flight sticks: " + f);
+        check.accept(Flight.PLAIN.running(0.3).growth(0.1).recklessly().equals(
+                new Flight(1.0, 0, 0.0, 1, 0.0, 0, 0.0, 0.0, true, false, false, 0.1, true, 0.3)), "list: a runner stays one");
         BoltParams b = Spells.SPLINTER_VOLLEY.bolt().bounce(4).explode(1.0, false).hurtsCaster()
                 .effect(BoltParams.Effect.DIG, 1.0);
         check.accept(b.flight().count() == 3 && b.bounces() == 4, "list: changing a bolt keeps its flight");
+    }
+
+    /** What a barrier touches: boxes of a person's size around it. */
+    private static void barriers(BiConsumer<Boolean, String> check) {
+        Area floor = new Area(Area.Kind.FLOOR, 5.0, 2, 20.0, 0.0);
+        check.accept(floor.touches(3, 0.5, -3, 0.3, 0.9, 0.3, 1, 0) && !floor.touches(3, 1.2, -3, 0.3, 0.9, 0.3, 1, 0)
+                && !floor.touches(5.5, 0, 0, 0.3, 0.9, 0.3, 1, 0), "barrier: a floor reaches its edge, not above");
+        Area wall = new Area(Area.Kind.WALL, 5.0, 2, 20.0, 0.0);
+        check.accept(wall.touches(0.3, 2, 4, 0.3, 0.9, 0.3, 1, 0) && !wall.touches(4, 2, 0.3, 0.3, 0.9, 0.3, 1, 0)
+                && wall.touches(4, 2, 0.3, 0.3, 0.9, 0.3, 0, 1), "barrier: a wall stands across the way it was cast");
+        double d = Math.sqrt(0.5);
+        check.accept(wall.touches(3, 0, -3, 0.3, 0.9, 0.3, d, d) && !wall.touches(3, 0, 3, 0.3, 0.9, 0.3, d, d),
+                "barrier: a slanted wall too");
+        Area cage = new Area(Area.Kind.CAGE, 4.4, 2, 20.0, 0.0);
+        check.accept(!cage.touches(0, 0, 0, 0.3, 0.9, 0.3, 1, 0) && cage.touches(4.2, 0, 0, 0.3, 0.9, 0.3, 1, 0)
+                && cage.touches(0, -3.8, 0, 0.3, 0.9, 0.3, 1, 0) && !cage.touches(6, 0, 0, 0.3, 0.9, 0.3, 1, 0),
+                "barrier: a cage hurts at its sides, not inside");
     }
 }

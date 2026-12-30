@@ -1,12 +1,15 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.api.GoldHooks;
 import dev.arcana.bestiary.combat.EnemyDamage;
+import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.Brain;
+import dev.arcana.bestiary.engine.Brood;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.GoldRules;
@@ -34,6 +37,9 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -60,6 +66,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** How many candidates one look around checks for a clear line, at most. */
     private static final int MAX_LOOKS = 4;
     private static final int WET_EVERY = 10;
+    /** A Scorchskull drops a flame this often, if there is a place for one, and burns whoever it touches for so long. */
+    private static final int FLAME_EVERY = 10;
+    private static final float TOUCH_BURNS = 2.0f;
     private static final int WANDER_CHANCE = 100;
     private static final double WANDER_SPEED = 0.6;
     /** Nothing here is hurt by falling, so it drops further after a target than Minecraft's mobs do. */
@@ -196,8 +205,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 near.add(player);
             }
         }
+        int mood = EnemyHooks.mood(level);
         for (Herd other : Herd.values()) {
-            if (herd().attacks(other)) {
+            if (herd().attacks(other, mood)) {
                 near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range),
                         e -> e.herd() == other && fair(e)));
             }
@@ -312,7 +322,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     // --------------------------------------------------------------------------------------------------------- attacks
 
     private void windUp(Attack attack) {
-        if (attack.shot() == EnemyShot.BOMB) {
+        if (attack.kind() == Attack.Kind.SHOOT && attack.shot().rolls()) {
             playSound(SoundEvents.TNT_PRIMED, 0.6f, 1.4f);
         } else if (attack.shot() == EnemyShot.PELLET) {
             playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 0.8f, 0.7f);
@@ -323,7 +333,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         switch (attack.kind()) {
             case MELEE -> {
                 if (prey != null && inReach && hasLineOfSight(prey)) {
-                    prey.hurtServer(level, EnemyDamage.blow(level, this), (float) attack.rollDamage(dice));
+                    blow(level, attack);
                 }
                 playSound(EnemySounds.blow(kind), 0.7f, getVoicePitch());
             }
@@ -342,7 +352,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             case SHOOT -> {
                 Vec3 from = muzzle(level);
                 Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0))
-                        : attack.shot() == EnemyShot.BOMB ? beforeFeet(prey) : middle(prey);
+                        : attack.shot().rolls() ? beforeFeet(prey) : middle(prey);
                 int shots = attack.rollShots(dice);
                 for (int i = 0; i < shots; i++) {
                     Shots.fire(this, attack.shot(), from, at);
@@ -356,13 +366,21 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         }
     }
 
+    /** It touches its prey, and whoever is made of fire sets it alight. */
+    private void blow(ServerLevel level, Attack attack) {
+        if (prey.hurtServer(level, EnemyDamage.blow(level, this), (float) attack.rollDamage(dice))
+                && kind == EnemyType.SCORCHSKULL) {
+            prey.igniteForSeconds(TOUCH_BURNS);
+        }
+    }
+
     /** While it leaps, the first touch hurts. */
     private void flyAtPrey(ServerLevel level) {
         if (lunge == null) {
             return;
         }
         if (prey != null && getBoundingBox().inflate(0.2).intersects(prey.getBoundingBox())) {
-            prey.hurtServer(level, EnemyDamage.blow(level, this), (float) lunge.rollDamage(dice));
+            blow(level, lunge);
             lunge = null;
         } else if (--lungeLeft <= 0 || lungeLeft < LUNGE_TICKS - 3 && onGround()) {
             lunge = null;
@@ -409,8 +427,13 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (amount > 0.0f && taken <= 0.0f) {
             return false;
         }
+        float before = getHealth();
         if (!super.hurtServer(level, source, taken)) {
             return false;
+        }
+        // After super, so that if this killed it, its own burst doesn't take the small ones along.
+        if (Brood.splits(kind, before, getHealth())) {
+            Hatchlings.litter(level, this);
         }
         bleed(level, at, head && kind.stats().headMultiplier() > 1.0);
         if (source.getEntity() instanceof LivingEntity attacker && attacker != this) {
@@ -436,12 +459,44 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (kind == EnemyType.SCORCHSKULL && isAlive()) {
+            smoulder();
+        }
         double wet = kind.stats().wetDamagePerSec();
         if (wet > 0.0 && level() instanceof ServerLevel level && isAlive() && tickCount % WET_EVERY == 0
                 && isInWaterOrRain()) {
             hurtServer(level, EnemyDamage.wet(level), (float) (wet * WET_EVERY / 20.0));
             level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + getBbHeight() * 0.6, getZ(), 6, 0.3, 0.4, 0.3, 0.02);
             playSound(SoundEvents.FIRE_EXTINGUISH, 0.4f, 1.3f);
+        }
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean first = !dead;
+        super.die(source);
+        if (first && kind == EnemyType.BROOD_BLOAT && level() instanceof ServerLevel level) {
+            Shots.burst(level, this, EnemyShot.ACID_BURST, middle(this));
+        }
+    }
+
+    /** Flames lick around a Scorchskull, and some stay behind. */
+    private void smoulder() {
+        if (level() instanceof ServerLevel level) {
+            if (tickCount % FLAME_EVERY == 0 && level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+                BlockPos at = blockPosition().offset(dice.nextInt(-1, 2), dice.nextInt(-1, 1), dice.nextInt(-1, 2));
+                if (level.getBlockState(at).isAir()) {
+                    BlockState flame = BaseFireBlock.getState(level, at);
+                    if (flame.canSurvive(level, at)) {
+                        level.setBlockAndUpdate(at, flame);
+                    }
+                }
+            }
+            return;
+        }
+        for (int i = 0; i < 2; i++) {
+            level().addParticle(i == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, getRandomX(0.6),
+                    getY() + getBbHeight() * (0.4 + 0.7 * random.nextDouble()), getRandomZ(0.6), 0.0, 0.03, 0.0);
         }
     }
 

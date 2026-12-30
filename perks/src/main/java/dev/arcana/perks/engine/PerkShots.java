@@ -34,17 +34,29 @@ public final class PerkShots {
     static final double FURY_DAMAGE = 5.0;
     static final double DESPERATE_DAMAGE = 3.0;
     static final int RAY_DELAY = 3;
+    static final double BOLD_CRIT = 0.40;
+    static final double FED_DAMAGE = 5.0;
 
     private PerkShots() {
+    }
+
+    /**
+     * What else counts at the moment of casting.
+     *
+     * @param nearlyDead {@link PerkBody#nearlyDead}
+     * @param foeClose   an enemy is within {@link FoeRules#BOLD_RADIUS}
+     * @param fed        a Famished Spirit ate a shot just now
+     */
+    public record Moment(boolean nearlyDead, boolean foeClose, boolean fed) {
+        public static final Moment CALM = new Moment(false, false, false);
     }
 
     /**
      * @param taken the player's perk ids, one entry per copy
      * @param echo  how the coin fell for this shot. One coin per pull of the trigger, not per projectile or copy: with
      *              two Echoing Spells a shot is fired three times or once
-     * @param nearlyDead {@link PerkBody#nearlyDead} at the moment of casting
      */
-    public static ShotRules rules(List<String> taken, boolean echo, boolean nearlyDead) {
+    public static ShotRules rules(List<String> taken, boolean echo, Moment moment) {
         int keen = PerkRun.count(taken, Perks.KEEN_STRIKES);
         int seeking = PerkRun.count(taken, Perks.SEEKING_SPELLS);
         int returning = PerkRun.count(taken, Perks.RETURNING_SPELLS);
@@ -58,9 +70,12 @@ public final class PerkShots {
         // One ray, however many copies: it slows the staff once.
         int delay = FOCUS_DELAY * focus + (taken.contains(Perks.SEARING_RAY.id()) ? RAY_DELAY : 0);
         double power = Math.pow(FURY_DAMAGE, PerkRun.count(taken, Perks.BRITTLE_FURY))
-                * (nearlyDead ? Math.pow(DESPERATE_DAMAGE, PerkRun.count(taken, Perks.DESPERATE_POWER)) : 1.0);
+                * (moment.nearlyDead ? Math.pow(DESPERATE_DAMAGE, PerkRun.count(taken, Perks.DESPERATE_POWER)) : 1.0);
 
-        Mods start = Mods.NONE.addCrit(CRIT * keen).addHoming(HOMING * seeking).scaleDamage(power);
+        Mods start = Mods.NONE.addCrit(CRIT * keen + (moment.foeClose ? BOLD_CRIT * PerkRun.count(taken, Perks.BOLD_STRIKES) : 0.0)).addHoming(HOMING * seeking).scaleDamage(power);
+        if (moment.fed) {
+            start = start.addDamage(FED_DAMAGE);
+        }
         if (seeking > 0) {
             start = start.addPath(Path.SEEK_CLOSE);
         }

@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 10, "stats: ten enemies");
+        check(EnemyType.values().length == 15, "stats: fifteen enemies");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -206,7 +206,7 @@ public final class BestiarySelfTest {
             }
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
-        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2};
+        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -321,9 +321,9 @@ public final class BestiarySelfTest {
         }
         // Shots at a distance: one volley per cooldown.
         for (EnemyType t : List.of(EnemyType.SAPPER, EnemyType.SCATTERGUNNER, EnemyType.CINDER_ADEPT, EnemyType.BLIGHT_BLOAT,
-                EnemyType.CAUSTIC_BLOAT, EnemyType.CINDERFLY)) {
+                EnemyType.CAUSTIC_BLOAT, EnemyType.CINDERFLY, EnemyType.GLOAMWING, EnemyType.KILNWASP, EnemyType.SQUIB)) {
             Attack a = attack(t, Attack.Kind.SHOOT);
-            List<Integer> starts = sim(t).run(at(12), 400).windups(Attack.Kind.SHOOT);
+            List<Integer> starts = sim(t).run(at(12), Math.max(400, a.cooldownTicks() * 7)).windups(Attack.Kind.SHOOT);
             boolean even = starts.size() > 5;
             for (int i = 1; i < starts.size(); i++) {
                 even &= starts.get(i) - starts.get(i - 1) == a.cooldownTicks();
@@ -562,7 +562,7 @@ public final class BestiarySelfTest {
         }
 
         // Blasts.
-        for (EnemyShot s : List.of(EnemyShot.BOMB, EnemyShot.FIREBALL)) {
+        for (EnemyShot s : List.of(EnemyShot.BOMB, EnemyShot.FIREBALL, EnemyShot.GLITTERBOMB, EnemyShot.ACID_BURST)) {
             double r0 = s.blast().radius();
             check(near(s.blastDamage(0, 1), s.blast().damage()) && near(s.blastDamage(r0, 1), 0) && near(s.blastDamage(r0 + 5, 1), 0),
                     "blast: " + s + " all of it at the centre, nothing at the edge");
@@ -570,6 +570,14 @@ public final class BestiarySelfTest {
             check(near(s.blastDamage(0, 0.5), s.blast().damage() / 2) && near(s.blastDamage(0, 0), 0), "blast: " + s + " walls protect");
         }
         check(near(EnemyShot.PELLET.blastDamage(0, 1), 0), "blast: pellets have none");
+        check(near(EnemyShot.FLARE.blastDamage(0, 1), 0) && EnemyShot.FLARE.blast().leavesFire(), "blast: a flare's burst only burns");
+        check(EnemyShot.GLITTERBOMB.blast().damage() < EnemyShot.BOMB.blast().damage()
+                && EnemyShot.GLITTERBOMB.flight().lifeTicks() < EnemyShot.BOMB.flight().lifeTicks(), "blast: a glitterbomb is weaker but sooner off");
+        for (EnemyShot s : EnemyShot.values()) {
+            check(s.rolls() == (s == EnemyShot.BOMB || s == EnemyShot.GLITTERBOMB), "shots: only bombs lie around: " + s);
+        }
+        check(PlayerRules.damageTaken(DamageType.EXPLOSION, EnemyShot.ACID_BURST.blastDamage(0, 1), false) < PlayerRules.MAX_HEALTH / 2,
+                "blast: a Brood Bloat's end takes less than half of a player");
         check(EnemyShot.FIREBALL.blast().sparesSource() && !EnemyShot.BOMB.blast().sparesSource(),
                 "blast: a Cinder Adept is safe from its own fireball, a Sapper not from its own bomb");
         // A fireball that hits a player squarely, and a whole volley.
@@ -601,7 +609,11 @@ public final class BestiarySelfTest {
 
     private static void gold() {
         for (EnemyType t : EnemyType.values()) {
-            check(GoldRules.worth(t.stats().maxHealth()) == (t == EnemyType.CINDER_ADEPT ? 30 : 10), "gold: what a " + t + " is worth");
+            check(GoldRules.worth(t.stats().maxHealth()) == switch (t) {
+                case CINDER_ADEPT, GLOAMWING -> 30;
+                case BROOD_BLOAT -> 20;
+                default -> 10;
+            }, "gold: what a " + t + " is worth");
         }
         check(GoldRules.worth(49.9) == 10 && GoldRules.worth(50) == 20, "gold: one more nugget every 25 health");
         check(GoldRules.nuggets(30).equals(List.of(10, 10, 10)), "gold: 30 falls as three nuggets");
@@ -641,10 +653,24 @@ public final class BestiarySelfTest {
         for (Herd a : Herd.values()) {
             check(!a.attacks(a), "herds: " + a + " leaves its own alone");
         }
+        check(!Herd.RAIDERS.attacks(Herd.DEAD, 1), "herds: one step of love makes peace");
+        check(Herd.DEAD.attacks(Herd.RAIDERS, -1) && !Herd.VERMIN.attacks(Herd.DEAD, -1) && Herd.VERMIN.attacks(Herd.DEAD, -2)
+                && !Herd.CASTERS.attacks(Herd.DEAD, -2) && Herd.CASTERS.attacks(Herd.DEAD, -3), "herds: hatred spreads step by step");
+        check(!Herd.DEAD.attacks(Herd.DEAD, -9), "herds: never within one");
         check(Herd.RAIDERS.attacks(Herd.DEAD) && !Herd.DEAD.attacks(Herd.RAIDERS), "herds: raiders hunt the dead, not the other way round");
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 4, "herds: four of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 8, "herds: eight of them fly");
+        check(Herd.RODENTS.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.RODENTS), "herds: rats and burning skulls hate each other");
+
+        // Broods.
+        double full = EnemyType.BROOD_BLOAT.stats().maxHealth();
+        check(!Brood.splits(EnemyType.BROOD_BLOAT, full, Brood.SPLIT_HEALTH + 1), "brood: still whole");
+        check(Brood.splits(EnemyType.BROOD_BLOAT, Brood.SPLIT_HEALTH + 1, Brood.SPLIT_HEALTH), "brood: splits when nearly dead");
+        check(!Brood.splits(EnemyType.BROOD_BLOAT, Brood.SPLIT_HEALTH, 0), "brood: but only once");
+        check(Brood.splits(EnemyType.BROOD_BLOAT, full, 0), "brood: also when one hit kills it");
+        check(!Brood.splits(EnemyType.CAUSTIC_BLOAT, 10, 0), "brood: other bloats don't");
+        check(Brood.hatches(0) && !Brood.hatches(Brood.MOST_DUSKWINGS), "brood: only so many Duskwings");
     }
 }

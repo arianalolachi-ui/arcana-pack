@@ -5,11 +5,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockExperienceMixin",
+    "ItemEntityAccessor",
     "MinecraftAdvancementsMixin",
     "MinecraftBlockPlaceMixin",
     "MinecraftBlocksMixin",
     "MinecraftItemUseMixin",
     "MinecraftRecipesMixin",
+    "NoTouchPickupMixin",
     "PlayerLevitationMixin"
   ],
   "injectors": {

@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.combat;
 
+import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.engine.DamageType;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyShot.Velocity;
@@ -12,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -31,7 +33,7 @@ import java.util.Optional;
  * One enemy shot in the air. Like a staff's bolt it is simulated on the server and is not an entity; the rules of each
  * kind are in {@link EnemyShot}. It costs one block ray and one entity search a tick.
  */
-final class FlyingShot {
+final class FlyingShot implements AirShot {
 
     /** How much wider than itself a body is for a shot, in blocks. */
     private static final double HIT_MARGIN = 0.15;
@@ -47,8 +49,11 @@ final class FlyingShot {
     private Vec3 vel;
     private int age;
     private int bouncesLeft;
+    private final double factor;
+    private boolean stopped;
 
-    FlyingShot(int id, ServerLevel level, EnemyShot kind, Entity shooter, Herd herd, Vec3 pos, Vec3 vel) {
+    FlyingShot(int id, ServerLevel level, EnemyShot kind, Entity shooter, Herd herd, Vec3 pos, Vec3 vel,
+               double factor) {
         this.id = id;
         this.level = level;
         this.kind = kind;
@@ -57,14 +62,49 @@ final class FlyingShot {
         this.pos = pos;
         this.vel = vel;
         this.bouncesLeft = kind.flight().bounces();
+        this.factor = factor;
     }
 
-    Vec3 pos() {
+    @Override
+    public EnemyShot kind() {
+        return kind;
+    }
+
+    @Override
+    public Entity shooter() {
+        return shooter;
+    }
+
+    @Override
+    public Vec3 pos() {
         return pos;
+    }
+
+    @Override
+    public Vec3 velocity() {
+        return vel;
+    }
+
+    @Override
+    public void redirect(Vec3 to, Vec3 velocity) {
+        pos = to;
+        vel = velocity;
+    }
+
+    @Override
+    public void stop() {
+        stopped = true;
+    }
+
+    boolean isStopped() {
+        return stopped;
     }
 
     /** Advances one tick. Returns true when it is over. */
     boolean tick() {
+        if (stopped) {
+            return true;
+        }
         // The first tick only shows it where it left the shooter.
         if (age++ == 0) {
             return false;
@@ -78,10 +118,12 @@ final class FlyingShot {
         boolean hitBlock = block.getType() != HitResult.Type.MISS;
         Vec3 end = hitBlock ? block.getLocation() : to;
 
-        if (kind.hit().damage() > 0.0) {
+        if (!kind.rolls()) {
             Struck struck = firstStruck(from, end);
             if (struck != null) {
-                hit(struck.target);
+                if (kind.hit().damage() > 0.0) {
+                    hit(struck.target);
+                }
                 pos = struck.at;
                 finish(struck.target);
                 return true;
@@ -129,11 +171,16 @@ final class FlyingShot {
     /** Shots pass their own herd, as in Noita. */
     private boolean canHit(Entity e) {
         return e instanceof LivingEntity && e.isAlive() && !e.isSpectator()
-                && (herd == null || Shots.herdOf(e) != herd);
+                && (herd == null || Shots.herdOf(e) != herd) && !spares(e);
+    }
+
+    /** A player's own shot (one they sent back) is no danger to players. */
+    private boolean spares(Entity e) {
+        return shooter instanceof Player && e instanceof Player;
     }
 
     private void hit(LivingEntity target) {
-        if (target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) kind.hit().damage())
+        if (target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))
                 && kind.hit().push() > 0.0) {
             Vec3 way = vel.normalize();
             target.knockback(kind.hit().push(), -way.x, -way.z, EnemyDamage.hit(level, shooter, kind),
@@ -159,10 +206,15 @@ final class FlyingShot {
     private void finish(LivingEntity struck) {
         if (kind.blast() != null) {
             explode();
-            return;
         }
         if (kind.splash() != null) {
             Spill.at(level, pos, kind, shooter, struck);
+        }
+        if (kind.blast() != null || kind.splash() != null) {
+            return;
+        }
+        if (kind == EnemyShot.BROOD) {
+            Hatchlings.duskwing(level, pos);
             return;
         }
         level.sendParticles(ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);
@@ -170,11 +222,16 @@ final class FlyingShot {
 
     /** Kicked: only what bounces and rolls is an object that can be. Its fuse keeps burning. */
     boolean kick(ServerLevel where, Vec3 foot, double radius, Vec3 velocity) {
-        if (where != level || kind.flight().bounces() >= 0 || pos.distanceToSqr(foot) > radius * radius) {
+        if (where != level || !kind.rolls() || pos.distanceToSqr(foot) > radius * radius) {
             return false;
         }
         vel = velocity;
         return true;
+    }
+
+    /** Ends here and now, without having flown. */
+    void end() {
+        finish(null);
     }
 
     /**
@@ -186,12 +243,12 @@ final class FlyingShot {
         ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(Explosion e, Entity entity) {
-                return distance(entity) < blast.radius();
+                return blast.damage() > 0.0 && distance(entity) < blast.radius() && !spares(entity);
             }
 
             @Override
             public float getEntityDamageAmount(Explosion e, Entity entity, float seen) {
-                return (float) kind.blastDamage(distance(entity), seen);
+                return (float) (kind.blastDamage(distance(entity), seen) * factor);
             }
 
             @Override

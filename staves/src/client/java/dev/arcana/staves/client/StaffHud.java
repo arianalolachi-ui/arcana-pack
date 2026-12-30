@@ -88,7 +88,7 @@ public final class StaffHud {
         y += BAR_H + 4;
         double left = data.readyTick() - now;
         if (left > 0) {
-            boolean recharging = data.pos() == 0;
+            boolean recharging = data.recharging();
             double total = Math.max(1.0, data.readyTick() - data.manaTick());
             bar(g, x, y, 1.0 - Math.min(1.0, left / total), recharging ? RECHARGE : DELAY);
             String label = recharging ? "recharge" : "delay";

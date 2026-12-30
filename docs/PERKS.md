@@ -19,14 +19,14 @@ have yet:
 | 3 | recoil, bombs as items, staves found in the world | table B |
 | 28 | enemies, or a way to reach enemy shots (which exist) | table C |
 | 18 | materials as part of the game (so far a prototype) | table D |
-| 7 | one throwable stone; the six about gold can be built now (`bestiary`: `gold/`, `api/Gold`) | table E |
+| 7 | gold (6) and one throwable stone | table E |
 | 9 | more of the descent world; two can be built now | table F |
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
 
 **Next:** Healthy Exploration and Stronger Hearts can be built on the rest rooms and their hearts; both add to what the
 `world` mod saves for a run. The enemy shots are in the game (`bestiary`, `combat/Shots`), so the perks that push, slow, eat or return them
-can start as soon as Noita Enemies offers a hook for it. Rerolls cost gold since 2026-12-28 (`PerkAltars.payWith`, filled in by the world mod).
+can start as soon as Noita Enemies offers a hook for it. Rerolls stay free until gold is in.
 
 **Open questions:** what happens to perks when a player dies (kept for now).
 
