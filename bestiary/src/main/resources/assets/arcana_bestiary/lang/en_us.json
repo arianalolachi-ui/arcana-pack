@@ -84,5 +84,8 @@
   "entity.arcana_bestiary.stoker": "Stoker",
   "item.arcana_bestiary.stoker_spawn_egg": "Stoker Spawn Egg",
   "entity.arcana_bestiary.brewer": "Brewer",
-  "item.arcana_bestiary.brewer_spawn_egg": "Brewer Spawn Egg"
+  "item.arcana_bestiary.brewer_spawn_egg": "Brewer Spawn Egg",
+  "entity.arcana_bestiary.wrightling": "Wrightling",
+  "item.arcana_bestiary.wrightling_spawn_egg": "Wrightling Spawn Egg",
+  "entity.arcana_bestiary.deepwright": "Deepwright"
 }

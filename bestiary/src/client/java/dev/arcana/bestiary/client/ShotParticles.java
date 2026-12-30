@@ -34,6 +34,7 @@ public final class ShotParticles {
     private static final ParticleOptions SEED_TRAIL = new DustParticleOptions(0xFF7AC8, 0.4f);
     private static final ParticleOptions HEAL_TRAIL = new DustParticleOptions(0x7CFFB0, 0.5f);
     private static final ParticleOptions CURSE_TRAIL = new DustParticleOptions(0xFF3040, 0.6f);
+    private static final ParticleOptions ORB_TRAIL = new DustParticleOptions(0x8A5CFF, 0.7f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -106,6 +107,13 @@ public final class ShotParticles {
                 case FIREBALL -> 0.32f;
                 case SLUDGE, ACID, ACID_BURST -> 0.24f;
                 case EMBER -> 0.17f;
+                case WELD -> 0.13f;
+                case ORB -> 0.36f;
+                case EMBERFALL -> 0.34f;
+                case SPOUT -> 0.24f;
+                case SEEKER -> 0.24f;
+                case SPARKLET -> 0.12f;
+                case SLAM -> 0.3f;
             };
         }
 
@@ -183,6 +191,26 @@ public final class ShotParticles {
                     puff(ParticleTypes.ELECTRIC_SPARK, target, 0.5);
                 }
                 case EMBER -> along(from, target, 0.3, ParticleTypes.SMALL_FLAME);
+                case WELD -> along(from, target, 0.25, ParticleTypes.ELECTRIC_SPARK);
+                case ORB -> {
+                    roll += 0.15f;
+                    if (age % 2 == 0) {
+                        puff(ORB_TRAIL, target, 0.02);
+                    }
+                }
+                case EMBERFALL, SPOUT -> {
+                    setSprite(sprites.get(age % 8, 8));
+                    along(from, target, 0.4, ParticleTypes.FLAME);
+                }
+                case SEEKER, SPARKLET -> {
+                    roll += 0.5f;
+                    along(from, target, 0.4, ParticleTypes.ELECTRIC_SPARK);
+                }
+                // It swells until it goes off.
+                case SLAM -> {
+                    quadSize = 0.3f + age * 0.07f;
+                    roll += 0.2f + age * 0.02f;
+                }
             }
         }
 

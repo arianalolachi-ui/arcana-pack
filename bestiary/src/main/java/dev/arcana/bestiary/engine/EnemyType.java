@@ -221,7 +221,14 @@ public enum EnemyType {
     BREWER("brewer", "Brewer", Herd.RAIDERS, new EnemyStats(75, 0.45,
             Resistances.BASE.with(DamageType.EXPLOSION, 0.2).with(DamageType.FIRE, 0.1), 1.0, 0.0,
             30, 90, 4, 0.04, List.of(
-            Attack.shoot(EnemyShot.FLASK, 1, 1, 0, 16, 8, 16, 27))));
+            Attack.shoot(EnemyShot.FLASK, 1, 1, 0, 16, 8, 16, 27)))),
+
+    /** What the Deepwright makes for itself: a lantern with arms and a torch that works only up close, but fast. */
+    WRIGHTLING("wrightling", "Wrightling", Herd.BLOATS, new EnemyStats(200, 0.5,
+            Resistances.BASE.with(DamageType.MELEE, 0.3).with(DamageType.PROJECTILE, 0.3).with(DamageType.EXPLOSION, 0.8)
+                    .with(DamageType.FIRE, 0.0), 1.0, 0.0,
+            26, 90, 4, 0.0, List.of(
+            Attack.shoot(EnemyShot.WELD, 1, 1, 0, 4, 4, 6, 8))));
 
     private static final Burrow SMALL_WORM = new Burrow(0.16, 0.28, 2.0, 7.0, 0.0, 0.4);
     private static final Burrow WORM = new Burrow(0.18, 0.34, 2.0, 8.0, 1.3, 0.85);
@@ -251,9 +258,14 @@ public enum EnemyType {
     public boolean flies() {
         return switch (this) {
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, DUSKWING, CINDERFLY, BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP,
-                 RIMESKULL, MIREFLY, GRAVEGNAW -> true;
+                 RIMESKULL, MIREFLY, GRAVEGNAW, WRIGHTLING -> true;
             default -> false;
         };
+    }
+
+    /** Whether only the Deepwright brings it into the world. It lives in no layer and carries no gold. */
+    public boolean summoned() {
+        return this == WRIGHTLING;
     }
 
     /** Whether it grows where it is and never moves. */

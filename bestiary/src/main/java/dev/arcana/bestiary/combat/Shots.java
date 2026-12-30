@@ -66,6 +66,15 @@ public final class Shots {
         return true;
     }
 
+    /** One that leaves with a velocity of its own, in blocks per tick. */
+    public static boolean launch(Entity shooter, EnemyShot kind, Vec3 from, Vec3 velocity) {
+        if (SHOTS.size() >= MAX_SHOTS || !(shooter.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        SHOTS.add(new FlyingShot(nextId++, level, kind, shooter, herdOf(shooter), from, velocity, 1.0));
+        return true;
+    }
+
     /** Sets off a shot on the spot, as what is left of {@code source}. */
     public static void burst(ServerLevel level, Entity source, EnemyShot kind, Vec3 at) {
         new FlyingShot(-1, level, kind, source, herdOf(source), at, Vec3.ZERO, 1.0).end();

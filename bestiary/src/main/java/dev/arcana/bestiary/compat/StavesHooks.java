@@ -4,6 +4,7 @@ import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.combat.Hatchlings;
+import dev.arcana.bestiary.combat.Incoming;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -61,6 +62,9 @@ public final class StavesHooks {
                 && Shots.sameSide(caster, target));
         // Spells that stop or bend shots do so to an enemy's as well.
         OtherShots.set((level, at, radius) -> Shots.near(level, at, radius).stream().map(StavesHooks::seen).toList());
+        // The Deepwright's shield stops bolts.
+        Incoming.set((level, at, radius) -> level.players().stream().flatMap(player -> CastManager.near(player, at, radius).stream()
+                .map(bolt -> new Incoming.Bolt(player, bolt.pos(), bolt.velocity(), bolt::stop))).toList());
         // Spells that win enemies over.
         Thralls.set(new Thralls.Source() {
             @Override

@@ -8,6 +8,7 @@ public class ArcanaBestiaryClient implements ClientModInitializer {
         HealthHud.init();
         ShotParticles.init();
         EnemyRenderers.init();
+        DeepwrightRenderer.init();
         GoldHud.init();
     }
 }

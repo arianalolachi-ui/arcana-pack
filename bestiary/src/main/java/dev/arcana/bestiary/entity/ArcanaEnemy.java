@@ -762,6 +762,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (kind == EnemyType.SCORCHSKULL && isAlive()) {
             smoulder();
         }
+        if (kind == EnemyType.WRIGHTLING && level().isClientSide() && isAlive() && random.nextInt(3) == 0) {
+            level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.6), getY() + 0.2, getRandomZ(0.6), 0.0, -0.05, 0.0);
+        }
         if (kind == EnemyType.FROST_ADEPT && isAlive() && tickCount % FROST_EVERY == 0) {
             freezeAround();
         }
@@ -893,7 +896,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every kill pays, whoever made it. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
-        if (isFriend() && charmedFor == 0) {
+        if (isFriend() && charmedFor == 0 || kind.summoned()) {
             return;
         }
         boolean trick = GoldHooks.isTrick(source);

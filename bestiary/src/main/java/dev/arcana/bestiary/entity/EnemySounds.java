@@ -48,6 +48,7 @@ final class EnemySounds {
             case HEXER -> SoundEvents.WITCH_AMBIENT;
             case STOKER -> SoundEvents.PILLAGER_AMBIENT;
             case BREWER -> SoundEvents.WITCH_AMBIENT;
+            case WRIGHTLING -> SoundEvents.COPPER_BULB_TURN_ON;
         };
     }
 
@@ -89,6 +90,7 @@ final class EnemySounds {
             case HEXER -> SoundEvents.EVOKER_PREPARE_SUMMON;
             case STOKER -> SoundEvents.PILLAGER_CELEBRATE;
             case BREWER -> SoundEvents.WITCH_CELEBRATE;
+            case WRIGHTLING -> SoundEvents.VEX_CHARGE;
         };
     }
 
@@ -129,6 +131,7 @@ final class EnemySounds {
             case HEXER -> SoundEvents.WITCH_HURT;
             case STOKER -> SoundEvents.PILLAGER_HURT;
             case BREWER -> SoundEvents.WITCH_HURT;
+            case WRIGHTLING -> SoundEvents.VEX_HURT;
         };
     }
 
@@ -169,6 +172,7 @@ final class EnemySounds {
             case HEXER -> SoundEvents.WITCH_DEATH;
             case STOKER -> SoundEvents.PILLAGER_DEATH;
             case BREWER -> SoundEvents.WITCH_DEATH;
+            case WRIGHTLING -> SoundEvents.VEX_DEATH;
         };
     }
 
@@ -218,6 +222,7 @@ final class EnemySounds {
             case HEXER -> 0.65f;
             case STOKER -> 0.8f;
             case BREWER -> 1.2f;
+            case WRIGHTLING -> 0.8f;
         };
     }
 
@@ -234,6 +239,10 @@ final class EnemySounds {
             case RIFLE_ROUND -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
             case SLUG -> SoundEvents.FIREWORK_ROCKET_BLAST;
             case STORM_ORB -> SoundEvents.TRIDENT_RIPTIDE_1.value();
+            case WELD -> SoundEvents.FIRE_EXTINGUISH;
+            case ORB, SLAM -> SoundEvents.EVOKER_CAST_SPELL;
+            case EMBERFALL, SPOUT -> SoundEvents.BLAZE_SHOOT.value();
+            case SEEKER, SPARKLET -> SoundEvents.TRIDENT_RIPTIDE_1.value();
         };
     }
 
@@ -254,7 +263,9 @@ final class EnemySounds {
             case FLAME -> 0.6f;
             case BOULDER -> 0.4f;
             case SEED -> 1.3f;
-            case STORM_ORB -> 1.3f;
+            case STORM_ORB, SEEKER, SPARKLET -> 1.3f;
+            case WELD -> 1.8f;
+            case ORB, SLAM, EMBERFALL, SPOUT -> 1.0f;
         } + roll * 0.15f;
     }
 
@@ -282,6 +293,7 @@ final class EnemySounds {
             case GRITWORM, DELVEWORM -> 0xD8B030;
             case HEXER -> 0x4A6A3A;
             case STOKER, BREWER -> 0xA01822;
+            case WRIGHTLING -> 0x7FD8FF;
         };
     }
 }

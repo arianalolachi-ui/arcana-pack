@@ -4,9 +4,12 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.engine.BossMind;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -24,6 +27,7 @@ import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -40,6 +44,9 @@ import java.util.List;
  * /bestiary health &lt;points&gt;           sets your health
  * /bestiary gold &lt;amount&gt;             gives you gold
  * /bestiary drop &lt;amount&gt;             drops gold in front of you, as a kill would
+ * /bestiary boss [strength]           hangs the Deepwright up in front of you, asleep
+ * /bestiary boss wake                 wakes it
+ * /bestiary boss does &lt;what&gt;       makes it do that next: rings, fountain, helper, seekers, slam, cleanse, chase, follow
  * </pre>
  */
 public final class BestiaryCommands {
@@ -69,6 +76,13 @@ public final class BestiaryCommands {
                 .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_MODERATOR)))
                 .then(Commands.literal("list").executes(BestiaryCommands::list))
                 .then(Commands.literal("clear").executes(BestiaryCommands::clear))
+                .then(Commands.literal("boss").executes(ctx -> boss(ctx, 0))
+                        .then(Commands.argument("strength", IntegerArgument.integer(0, 33))
+                                .executes(ctx -> boss(ctx, IntegerArgument.getInteger(ctx, "strength"))))
+                        .then(Commands.literal("wake").executes(ctx ->
+                                BossFight.wake(ctx.getSource().getLevel(), ctx.getSource().getPosition()) ? 1 : 0))
+                        .then(Commands.literal("does").then(Commands.argument("what", StringArgument.word())
+                                .executes(BestiaryCommands::bossDoes))))
                 .then(Commands.literal("health")
                         .then(Commands.argument("points", IntegerArgument.integer(1)).executes(BestiaryCommands::health)))
                 .then(Commands.literal("gold")
@@ -142,8 +156,31 @@ public final class BestiaryCommands {
             }
         });
         all.forEach(ArcanaEnemy::discard);
-        say(ctx, "Removed " + all.size() + (all.size() == 1 ? " enemy" : " enemies"));
-        return all.size();
+        int removed = all.size() + BossFight.clear(ctx.getSource().getLevel());
+        say(ctx, "Removed " + removed + (removed == 1 ? " enemy" : " enemies"));
+        return removed;
+    }
+
+    private static int boss(CommandContext<CommandSourceStack> ctx, int strength) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        double yaw = Math.toRadians(player.getYRot());
+        BossFight.place(player.level(), player.position().add(-Math.sin(yaw) * 12.0, 7.0, Math.cos(yaw) * 12.0), strength);
+        say(ctx, "It hangs there. /bestiary boss wake");
+        return 1;
+    }
+
+    private static int bossDoes(CommandContext<CommandSourceStack> ctx) {
+        String name = StringArgument.getString(ctx, "what");
+        for (BossMind.Phase what : BossMind.Phase.values()) {
+            if (what.name().equalsIgnoreCase(name)) {
+                List<Deepwright> bosses = ctx.getSource().getLevel().getEntitiesOfClass(Deepwright.class,
+                        new AABB(BlockPos.containing(ctx.getSource().getPosition())).inflate(128.0));
+                bosses.forEach(b -> b.mind().insist(what));
+                return bosses.size();
+            }
+        }
+        ctx.getSource().sendFailure(Component.literal("It can't do " + name));
+        return 0;
     }
 
     private static int health(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
