@@ -7,6 +7,7 @@ by the spell's type, and the loose spell item shows it too (item models and defi
     python tools/generate_spell_icons.py        (needs Pillow)
 """
 import json
+import math
 from pathlib import Path
 
 from PIL import Image
@@ -1389,6 +1390,127 @@ def blight_burst(img):
     put(img, [(6, 6), (7, 6)], rgb(0xD8FFD8))
 
 
+# Ninth batch: the giants, and what changes everything in the air.
+
+@icon
+def last_dawn(img):
+    for i in range(16):
+        a = i * math.pi / 8
+        line(img, 7, 7, round(7.5 + 7 * math.cos(a)), round(7.5 + 7 * math.sin(a)), rgb(0xFF7A2A if i % 2 else 0xFFD060))
+    disc(img, 7.5, 7.5, 4.6, rgb(0xFFE8A0))
+    disc(img, 7.5, 7.5, 2.8, rgb(0xFFFFFF))
+
+
+@icon
+def hallowed_colossus(img):
+    ICONS["hallowed_bomb"](img)
+    ring(img, 7.5, 7.5, 7, 0xFFE8A0)
+    ring(img, 7.5, 7.5, 6, 0xFFFFFF, 12)
+
+
+@icon
+def endless_hunger(img):
+    disc(img, 7.5, 7.5, 7.4, rgb(0x5A2AD8))
+    disc(img, 7.5, 7.5, 6, rgb(0x08020F))
+    swirl(img, 0x8A5CFF, 0x3A1A7A)
+    disc(img, 7.5, 7.5, 2.4, rgb(0x000000))
+
+
+@icon
+def endless_overflow(img):
+    disc(img, 7.5, 7.5, 7.4, rgb(0x8CB8FF))
+    disc(img, 7.5, 7.5, 6, rgb(0xFFFFFF))
+    swirl(img, 0xA8C8FF, 0xD8E8FF)
+
+
+@icon
+def great_silence(img):
+    ring(img, 7.5, 7.5, 6.4, 0xE8E0FF)
+    for x, y in ((4, 5), (9, 5)):
+        line(img, x, y, x + 2, y + 2, rgb(0xFF5A7A))
+        line(img, x + 2, y, x, y + 2, rgb(0xFF5A7A))
+    line(img, 5, 11, 10, 11, rgb(0xFFFFFF))
+
+
+@icon
+def boulder(img):
+    disc(img, 7.5, 8.5, 5.8, rgb(0x6A6A76))
+    disc(img, 6.5, 7, 3.6, rgb(0x9A9AA6))
+    put(img, [(5, 5), (6, 5), (5, 6)], rgb(0xD0D0DA))
+    line(img, 9, 7, 11, 11, rgb(0x4A4A54))
+    line(img, 9, 11, 7, 13, rgb(0x4A4A54))
+
+
+def all_is(inner):
+    """Three small bolts around the thing they all become."""
+    def draw(img):
+        small = Image.new("RGBA", img.size)
+        ICONS[inner](small)
+        small = small.resize((10, 10), Image.NEAREST)
+        img.paste(small, (3, 3), small)
+        for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+            put(img, [(x, y)], rgb(0xFFFFFF))
+            put(img, [(x + (1 if x < 8 else -1), y + (1 if y < 8 else -1))], rgb(0xFFE070))
+    return draw
+
+
+ICONS.update({"all_is_acid": all_is("acid_ball"), "all_is_ruin": all_is("cataclysm"), "all_is_saws": all_is("great_saw_disc"),
+              "all_is_comets": all_is("comet"), "all_is_graves": all_is("grave_mark"), "all_is_hunger": all_is("hungry_void")})
+
+
+# Tenth batch: dark fire, and what stops or bends shots.
+
+@icon
+def dark_flame(img):
+    ICONS["flame_jet"](img)
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = img.getpixel((x, y))
+            if a:
+                light = (r + g + b) // 3
+                img.putpixel((x, y), (min(255, light // 2 + 30), light // 6, min(255, light * 3 // 4 + 40), a))
+
+
+@icon
+def shield_field(img):
+    disc(img, 7.5, 7.5, 7, (0x7A, 0xC8, 0xFF, 90))
+    ring(img, 7.5, 7.5, 7, 0x7AC8FF)
+    ring(img, 7.5, 7.5, 6, 0xD8F0FF, 14)
+    line(img, 1, 7, 4, 7, rgb(0xFFD060))
+
+
+def circling(count, far, size):
+    def draw(img):
+        for i in range(count):
+            a = math.tau * i / count + 0.4
+            x, y = 7.5 + far * math.cos(a), 7.5 + far * math.sin(a)
+            disc(img, x, y, size, rgb(0x7AC8FF))
+            put(img, [(round(x), round(y))], rgb(0xFFFFFF))
+        disc(img, 7.5, 7.5, 1.2, rgb(0xFFE070))
+    return draw
+
+
+ICONS.update({"circling_shields": circling(4, 4.6, 1.8), "great_circling_shields": circling(8, 6, 1.5)})
+
+
+@icon
+def shot_storm_field(img):
+    ring(img, 7.5, 7.5, 7, 0xFFE070)
+    for x0, y0, x1, y1, x2, y2 in ((8, 6, 11, 5, 13, 2), (6, 6, 4, 5, 2, 2), (8, 9, 9, 12, 12, 13), (6, 9, 4, 10, 3, 13)):
+        line(img, x0, y0, x1, y1, rgb(0xFFF8C0))
+        line(img, x1, y1, x2, y2, rgb(0xFFD040))
+    disc(img, 7.5, 7.5, 1.6, rgb(0xFFFFFF))
+
+
+@icon
+def shot_well(img):
+    disc(img, 7.5, 7.5, 3, rgb(0x2A1060))
+    disc(img, 7.5, 7.5, 1.6, rgb(0x08020F))
+    for x0, y0, x1, y1 in ((1, 1, 4, 4), (14, 1, 11, 4), (1, 14, 4, 11), (14, 14, 11, 11)):
+        line(img, x0, y0, x1, y1, rgb(0x8A5CFF))
+        put(img, [(x1, y1)], rgb(0xFFFFFF))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
@@ -2497,6 +2619,247 @@ def ooze_blast_great(img):
 @icon
 def turn_acid(img):
     becomes(img, lambda: (disc(img, 10, 10, 4.0, rgb(0x5AD03A)), disc(img, 9, 9, 1.4, rgb(0xE8FFD0))))
+
+
+def sheen(img, cols):
+    """A projectile with a coloured trail."""
+    for i in range(9):
+        c = cols[i * len(cols) // 9]
+        line(img, 1 + i, 12 - i, 2 + i, 11 - i, rgb(c), 2)
+    disc(img, 11, 3, 2.2, rgb(cols[-1]))
+    put(img, [(11, 2), (12, 3)], rgb(0xFFFFFF))
+
+
+RAINBOW = (0xFF3A3A, 0xFF9A2A, 0xFFEC4A, 0x4AFF6A, 0x4A8AFF, 0xB84AFF)
+for _name, _col in zip(("red", "orange", "yellow", "green", "blue", "purple"), RAINBOW):
+    ICONS["tint_" + _name] = lambda img, c=_col: sheen(img, (c,))
+ICONS["tint_rainbow"] = lambda img: sheen(img, RAINBOW)
+
+
+@icon
+def tint_none(img):
+    for i in range(0, 9, 3):
+        put(img, [(2 + i, 12 - i)], rgb(0x6A7A8A))
+    for (x0, y0), (x1, y1) in list(zip(ring_points(11, 3, 2.6, 2.6, 0, 360), ring_points(11, 3, 2.6, 2.6, 0, 360)[1:]))[::2]:
+        line(img, x0, y0, x1, y1, rgb(0x9AAABA))
+
+
+@icon
+def trail_rainbow(img):
+    for i, c in enumerate(RAINBOW):
+        line(img, 1, 4 + i, 10, 4 + i, rgb(c))
+    disc(img, 12, 7, 2.2, rgb(0xFFFFFF))
+
+
+@icon
+def charge(img):
+    disc(img, 7, 8, 3.0, rgb(0x8FD8FF))
+    for x0, y0, x1, y1, x2, y2 in ((7, 4, 5, 2, 8, 0), (11, 8, 13, 6, 14, 9), (7, 12, 9, 13, 6, 15), (3, 8, 1, 10, 0, 7)):
+        line(img, x0, y0, x1, y1, rgb(0xFFE070))
+        line(img, x1, y1, x2, y2, rgb(0xFFFFFF))
+
+
+@icon
+def crowd_power(img):
+    for x, y in ((3, 11), (7, 13), (11, 11)):
+        foe(img, x, y)
+    disc(img, 7, 4, 2.6, rgb(0x8FD8FF))
+    for x in (3, 7, 11):
+        put(img, [(x, 8)], rgb(0xFFE070))
+
+
+@icon
+def bounce_ray(img):
+    bounce_mark(img, lambda: line(img, 7, 11, 13, 3, rgb(0xFF6A8A), 2))
+
+
+@icon
+def throw_rays(img):
+    for x, y in ((1, 2), (13, 1), (14, 9), (2, 13), (9, 14)):
+        line(img, 7, 7, x, y, rgb(0xFF6A8A))
+    disc(img, 7, 7, 2.0, rgb(0xFFFFFF))
+
+
+@icon
+def orbit_rays(img):
+    line(img, 7, 0, 7, 14, rgb(0xFF6A8A))
+    line(img, 0, 7, 14, 7, rgb(0xFF6A8A))
+    line(img, 10, 1, 13, 4, rgb(0x5A6A7A))
+    disc(img, 7, 7, 2.0, rgb(0xFFFFFF))
+
+
+@icon
+def shielded(img):
+    disc(img, 4, 8, 2.0, rgb(0x8FD8FF))
+    pts = ring_points(3, 8, 7, 7, -55, 55)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(0x4AA8FF), 2)
+    disc(img, 13, 3, 1.2, rgb(0xE03A3A))
+
+
+@icon
+def steady(img):
+    disc(img, 7, 8, 5.4, rgb(0x3A4450))
+    disc(img, 7, 8, 4.4, rgb(0xE8ECF0))
+    line(img, 7, 8, 7, 5, rgb(0x2A3038))
+    line(img, 7, 8, 10, 8, rgb(0xE03A3A))
+    line(img, 6, 1, 9, 1, rgb(0x3A4450), 2)
+
+
+@icon
+def homing_staff(img):
+    line(img, 9, 14, 13, 4, rgb(0xB07A50), 2)
+    disc(img, 13, 3, 1.8, rgb(0x8FD8FF))
+    for (x0, y0), (x1, y1) in (((1, 3), (4, 3)), ((4, 3), (7, 6)), ((7, 6), (9, 9))):
+        line(img, x0, y0, x1, y1, rgb(0xFFE070))
+    put(img, [(8, 7), (9, 7), (9, 8), (7, 9), (8, 9)], rgb(0xFFFFFF))
+
+
+@icon
+def bounce_beams(img):
+    bounce_mark(img, lambda: (line(img, 0, 8, 15, 8, rgb(0xFF5A7A), 2), line(img, 0, 8, 15, 8, rgb(0xFFE0E8))))
+
+
+def vines(img, cx, cy):
+    for pts in (((0, -2), (2, -4), (1, -6)), ((2, 0), (4, 2), (6, 1)), ((0, 2), (-2, 4), (-1, 6)), ((-2, 0), (-4, -2), (-6, -1))):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            line(img, cx + x0, cy + y0, cx + x1, cy + y1, rgb(0x4FBF5A), 2)
+        put(img, [(cx + pts[-1][0], cy + pts[-1][1])], rgb(0xC8FF8A))
+
+
+@icon
+def throw_vines(img):
+    vines(img, 7, 7)
+    disc(img, 7, 7, 2.0, rgb(0x8FD8FF))
+
+
+@icon
+def cling_vines(img):
+    vines(img, 7, 7)
+    foe(img, 7, 7)
+
+
+@icon
+def wider_beams(img):
+    for x in range(4, 15):
+        h = 1 + (x - 4) // 3
+        line(img, x, 7 - h, x, 7 + h, rgb(0xFF6A8A))
+    line(img, 4, 7, 14, 7, rgb(0xFFE0E8))
+    disc(img, 3, 7, 2.6, rgb(0x9ACAE0))
+
+
+@icon
+def light(img):
+    for x, y in ((7, 0), (7, 14), (0, 7), (14, 7), (2, 2), (12, 2), (2, 12), (12, 12)):
+        line(img, 7 + (x - 7) * 5 // 7, 7 + (y - 7) * 5 // 7, x, y, rgb(0xFFE070))
+    disc(img, 7, 7, 3.2, rgb(0xFFF6C0))
+
+
+def held(img, col, light):
+    """A staff with something at its tip."""
+    line(img, 2, 14, 8, 6, rgb(0xB07A50), 2)
+    disc(img, 9, 5, 3.0, rgb(col))
+    disc(img, 9, 5, 1.4, rgb(light))
+
+
+@icon
+def torch(img):
+    held(img, 0xFF9A3C, 0xFFF0A0)
+    put(img, [(9, 0), (8, 1), (10, 1)], rgb(0xFFE070))
+
+
+@icon
+def spark_torch(img):
+    held(img, 0xB89AFF, 0xFFFFFF)
+    for x0, y0, x1, y1 in ((12, 3, 14, 1), (12, 7, 14, 9), (6, 2, 4, 0)):
+        line(img, x0, y0, x1, y1, rgb(0xFFE84D))
+
+
+def arc(img, cx, cy, r, a0, a1, col):
+    pts = ring_points(cx, cy, r, r, a0, a1)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(col), 2)
+
+
+@icon
+def ward(img):
+    arc(img, 7, 7, 6, 0, 360, 0x4AA8FF)
+    line(img, 5, 11, 9, 4, rgb(0xB07A50), 2)
+    put(img, [(9, 3), (10, 3)], rgb(0xFFFFFF))
+
+
+@icon
+def front_ward(img):
+    arc(img, 6, 7, 7, -80, 80, 0x4AA8FF)
+    line(img, 3, 11, 7, 4, rgb(0xB07A50), 2)
+    put(img, [(7, 3), (8, 3)], rgb(0xFFFFFF))
+
+
+@icon
+def wisp(img):
+    disc(img, 8, 6, 4.0, rgb(0xD8F4FF))
+    line(img, 6, 10, 3, 14, rgb(0x9AC8E0), 2)
+    put(img, [(7, 5), (10, 5)], rgb(0x2A3A50))
+
+
+NOTES = {"c": 0, "d": 1, "e": 2, "f": 3, "g": 4, "a": 5, "b": 6, "high_c": 7}
+
+
+def note(img, kind, step):
+    """A note on its line, higher the higher it sounds, over a pipe or a harp."""
+    col = 0x9AE07A if kind == "pipe" else 0xFFC46A
+    if kind == "pipe":
+        line(img, 1, 14, 14, 14, rgb(0xB07A50), 2)
+        put(img, [(x, 14) for x in range(4, 14, 3)], rgb(0x3A2A1A))
+    else:
+        line(img, 1, 4, 1, 14, rgb(0xB07A50), 2)
+        line(img, 1, 14, 7, 14, rgb(0xB07A50), 2)
+        for x in (3, 5):
+            line(img, x, 6 + x // 2, x, 13, rgb(0xF0E0C0))
+    y = 11 - step
+    disc(img, 9, y, 1.8, rgb(col))
+    line(img, 11, y, 11, max(0, y - 5), rgb(col))
+    line(img, 11, max(0, y - 5), 13, max(0, y - 5) + 2, rgb(col))
+
+
+for _kind, _notes in (("pipe", NOTES), ("harp", ("d", "e", "g", "a", "high_c"))):
+    for _note in _notes:
+        ICONS[f"{_kind}_{_note}"] = lambda img, k=_kind, n=NOTES[_note]: note(img, k, n)
+
+
+@icon
+def nowhere(img):
+    for i, (x, y) in enumerate(ring_points(7, 7, 6, 6, 0, 340)):
+        if i % 2 == 0:
+            put(img, [(x, y)], rgb(0x9B5CFF))
+    for x, y in ((7, 3), (7, 4), (6, 6), (8, 6), (7, 8), (6, 11), (8, 11)):
+        put(img, [(x, y)], rgb(0x5A6A7A))
+
+
+@icon
+def last_page(img):
+    for y in range(1, 15):
+        line(img, 3, y, 12 - (1 if y % 3 == 0 else 0), y, rgb(0xE8DCC0))
+    for y in (3, 5):
+        line(img, 5, y, 10, y, rgb(0x6A5A4A))
+    disc(img, 7, 10, 3.0, rgb(0xE03A3A))
+    disc(img, 7, 10, 1.4, rgb(0xFFE070))
+
+
+@icon
+def no_recoil(img):
+    line(img, 2, 14, 13, 14, rgb(0x6A7A8A))
+    line(img, 5, 3, 5, 10, rgb(0xB07A50), 3)
+    line(img, 5, 11, 10, 11, rgb(0xB07A50), 3)
+    line(img, 11, 3, 14, 6, rgb(0xE03A3A))
+    line(img, 14, 3, 11, 6, rgb(0xE03A3A))
+
+
+@icon
+def crackers(img):
+    for x, y, r in ((3, 10, 1.6), (7, 5, 2.2), (11, 10, 1.8), (13, 3, 1.2), (7, 13, 1.2)):
+        disc(img, x, y, r, rgb(0xFF9A3C))
+        put(img, [(x, y)], rgb(0xFFF6C0))
 
 
 def write_items():

@@ -72,10 +72,10 @@ public class RulesGameTest {
             t.setBlock(POS, block);
             Container box = (Container) t.getLevel().getBlockEntity(t.absolutePos(POS));
             box.setItem(0, new ItemStack(Items.DIAMOND, 5));
-            box.setItem(9, new ItemStack(Items.EMERALD, 2));
+            box.setItem(9, new ItemStack(Items.DIAMOND_SWORD));
             t.getLevel().destroyBlock(t.absolutePos(POS), true);
             t.assertValueEqual(count(t, Items.DIAMOND), 5, "diamonds spilled from " + block);
-            t.assertValueEqual(count(t, Items.EMERALD), 2, "emeralds spilled from " + block);
+            t.assertValueEqual(count(t, Items.DIAMOND_SWORD), 1, "the sword spilled from " + block);
             t.assertValueEqual(count(t, block.asItem()), 0, "the box itself from " + block);
             t.killAllEntities();
         }

@@ -22,6 +22,7 @@ import java.util.function.Predicate;
  */
 final class RowSpells {
 
+    private static final int STEADY_TICKS = 30;
     private static final int MAX_DEPTH = 2;
 
     // Ours, tunable. Damage in half-hearts, health in points of 100.
@@ -136,6 +137,10 @@ final class RowSpells {
                     shot.gold -= price;
                 }
             }
+            case STEADY -> {
+                shot.rechargeAcc = STEADY_TICKS - shot.baseRecharge();
+                st.mods = st.mods.addRecoil(-0.15);
+            }
             case HEALTH_TO_MANA -> shot.health = Math.min(shot.health, Math.max(1.0, shot.health - HEALTH_PRICE));
         }
         if (effect.drawsOne()) {
@@ -155,7 +160,7 @@ final class RowSpells {
 
     /** Copies any spell there is, whether the caster has ever seen it or not. */
     private void copyAny(Predicate<SpellDef> which, Shot.State st, int depth) {
-        List<SpellDef> all = Spells.all().stream().filter(which).filter(d -> deeper(d, depth) >= 0).toList();
+        List<SpellDef> all = Spells.all().stream().filter(SpellDepth::turnsUp).filter(which).filter(d -> deeper(d, depth) >= 0).toList();
         if (shot.lucky() && !all.isEmpty()) {
             copy(all.get(shot.roll(all.size())), st, depth);
         }

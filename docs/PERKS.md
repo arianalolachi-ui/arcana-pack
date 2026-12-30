@@ -10,25 +10,17 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-28):** 41 of the 106 are in the `perks` mod. The other 65 wait for something the pack doesn't
-have yet:
-
-| Perks | Wait for | Where |
-|---|---|---|
-| 41 | nothing: in the mod | table A |
-| 3 | recoil, bombs as items, staves found in the world | table B |
-| 28 | enemies, or a way to reach enemy shots (which exist) | table C |
-| 18 | materials as part of the game (so far a prototype) | table D |
-| 7 | gold (6) and one throwable stone | table E |
-| 9 | more of the descent world; two can be built now | table F |
+**Where it stands (2026-12-29):** 97 of the 106 are in the `perks` mod (table A). The other 9 need something the pack
+doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
+Rerolls cost gold: 100, and twice as much after every reroll of the run.
 
-**Next:** Healthy Exploration and Stronger Hearts can be built on the rest rooms and their hearts; both add to what the
-`world` mod saves for a run. The enemy shots are in the game (`bestiary`, `combat/Shots`), so the perks that push, slow, eat or return them
-can start as soon as Noita Enemies offers a hook for it. Rerolls stay free until gold is in.
+**Not checked yet:** how the numbers feel in play, and two people on one server. New Horizons and Hearty Finds work through
+the `world` mod (`run/RunPerks`), Little Helpers through one call in its `run/Runs`.
 
-**Open questions:** what happens to perks when a player dies (kept for now).
+**Death:** you keep your perks while you are dead and when you are woken; the next run starts without (`docs/DESIGN.md` section 7).
+Second Wind and Last Thread act before the death itself (Fabric's `ALLOW_DEATH`).
 
 ## How a run hands out perks (scripts)
 
@@ -88,6 +80,9 @@ give 10% speed. "Good" perks (Saving Grace, Extra Life, More Love, Peace with Go
 Corpses, More Blood, Vampirism, More Hatred) -1; at +3 or -3 you get a light or dark halo and 10% less fire and holy
 damage.
 
+Ours has them as far as they change numbers: speed for three rat or spider perks, less explosion damage for three mushroom
+perks, less fire damage for either halo. The looks (tail, hat, halo) and the faster refill of three ghost perks are missing.
+
 **World-wide in Noita, not tied to the player** (so in co-op they'd apply to both): gold lifetime, blood money,
 exploding gold, creature relations, peace with the gods, altar size, lottery, shop size, stronger hearts, unlimited
 spells, no shuffle.
@@ -108,7 +103,10 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
 - **Copies of Brittle Fury and Desperate Power multiply** (5x, then 25x). A guess: Noita's compiled part decides it.
 - **Short Fuse** never goes off by your own doing, so a bomb of yours can't chain with it.
 - **Deep Well and Constant Spell** work on the staff in your hand, and are wasted on an empty one, as in Noita. Spells
-  that no longer fit are gone: there are no loose spells in the game yet that could drop.
+  that no longer fit in the staff fall at your feet with the uses they had left, as in Noita.
+- **Pocket Bombs** covers Bomb, Blast Stick, Glimmer Charge, Hallowed Bomb and Fire Keg: ours of the seven spells whose card
+  Noita marks as a thing to throw (the other two are a rock and a knife). One with no uses left stays, to be refilled.
+  Endless Spells covers throws too, a guess.
 - **Orderly Staves and Endless Spells** change the whole world in Noita, so they hold for both players and one of each is
   enough.
 - **Hasty Flight** makes you heavier, so your jump is made stronger to match: it still has to clear a block.
@@ -117,17 +115,50 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
   boats, carts and the bombs of staves; enemy bombs need a hook in `bestiary`. What you throw does no damage by itself,
   like what you kick.
 
+Enemies and their shots:
+
+- **Fields around you** (Warding Aura and Gaze, Guarded Back, Thick Air) act on enemy shots and on your own, as in Noita.
+  Another player's shots are left alone. Guarded Back covers 40 degrees to each side of your back, more than Noita's: in
+  first person you can't see what is behind you.
+- **Unseen** comes back three seconds after you cast, kicked or were hurt, and not while you are wet or stained.
+- **Sown Discord and Common Cause:** Noita moves the relations of all groups by 25 of 100 points per copy; ours moves the
+  mood of the herds one step. Never within a herd, and players are always a target.
+- **Arcane Bubble:** Noita puts a wider shield around the first; ours counts layers. **Restless Dead:** more copies make the
+  ghost hurt more.
+- **A trick kill** is one where no player struck the last blow. Nobody can tell who earned it, so the most copies of Sly
+  Profit anyone near has count.
+
+Materials:
+
+- **Blood Drinker:** there is no drinking, so you crouch in blood. **Harvest** speeds up your staves directly; Noita lets a
+  liquid run out of you that does it.
+- **Kindled Air** leaves smoke and steam alone, which come from fire and would never end. **Frost Step** doesn't freeze oil
+  (nor does Noita's).
+- **Veins:** the last ones you took decide what you bleed. The protections of all of them stay.
+
+Friends and a changed body:
+
+- **Friends** are the bestiary's own creatures on the players' side. Every other herd attacks them; your spells and their
+  shots pass each other; they leave no gold and set nothing off when they die. They follow you, and turn up beside you when
+  lost. At most 12 rats and 8 mushrooms at a time. A green sparkle tells them from enemies.
+- **Little Helpers:** one more comes when a rest room closes behind everyone, up to 2 plus one per copy.
+- **Ooze Garden** pours some ooze around your feet, where Noita gives you a flask of it. There are no flasks yet.
+- **First Impressions** heals for the first seven shots a staff ever fired. A staff counts as changed from the first time its
+  row is edited.
+- **Skyfall Stone:** the beam comes three seconds after the kick, digs up to obsidian's hardness and spares nobody.
+- **Many Legs and Long Legs:** any wall is a ladder you don't slide down; crouch to let go. They make you faster only once.
+
 ## All 106 perks
 
-### A. In the `perks` mod (41)
+### A. In the `perks` mod (97)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
 | **Keen Strikes** | Critical Hit + (`CRITICAL_HIT`) | +10 points critical chance per copy | yes |
-| **Seeking Spells** | Homing Shots (`PROJECTILE_HOMING`) | a fifth of the Homing spell's pull | no |
+| **Seeking Spells** | Homing Shots (`PROJECTILE_HOMING`) | a gentle pull from afar, and a sharp turn close to an enemy it would just miss | no |
 | **Returning Spells** | Boomerang Spells (`PROJECTILE_HOMING_SHOOTER`) | 2x speed, +4 damage, +8 ticks of life, pulled back to you every tick | no |
 | **Forceful Spells** | Extra Knockback on Spells (`EXTRA_KNOCKBACK`) | +0.6 knockback per copy | yes, rare |
-| **Steady Focus** | Concentrated Spells (`LOWER_SPREAD`) | -2.5 degrees spread, +3.5 damage, +1 tick cast delay per copy; the recoil part waits for recoil | yes, rare |
+| **Steady Focus** | Concentrated Spells (`LOWER_SPREAD`) | -2.5 degrees spread, +3.5 damage, +1 tick cast delay and a small kick back per copy | yes, rare |
 | **Ricochet** | Bouncing Spells (`BOUNCE`) | +3 bounces, +20 ticks of life | no |
 | **Swift Spells** | Faster Projectiles (`FAST_PROJECTILES`) | 1.75x speed | no |
 | **Echoing Spells** | Projectile duplication (`DUPLICATE_PROJECTILE`) | one coin per shot; on heads the last spell fires again once per copy, free of mana. +25% projectile damage taken per copy | yes |
@@ -136,6 +167,8 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
 | **Unshaken** | No More Knockback (`NO_MORE_KNOCKBACK`) | full knockback resistance, explosions included | no |
 | **Fireproof** | Fire Immunity (`PROTECTION_FIRE`) | no fire damage; lava still hurts | no |
 | **Blastproof** | Explosion Immunity (`PROTECTION_EXPLOSION`) | no explosion damage, spell explosions included | no |
+| **Insulated** | Electricity Immunity (`PROTECTION_ELECTRICITY`) | no damage from lightning, a staff's or an enemy's; the blast it ends in still hurts | no |
+| **Pocket Bombs** | Bombs Materialized (`ABILITY_ACTIONS_MATERIALIZED`) | a loose bomb spell in your hand is thrown with the use button, without staff or mana; each throw costs a use | no |
 | **Wider Choice** | Extra Perk (`EXTRA_PERK`) | +1 perk at later altars, 5 copies for the whole run | yes, max 5 |
 | **Lucky Altars** | Perk Lottery (`PERKS_LOTTERY`) | halves the chance that the others vanish, 6 copies for the whole run | yes, max 6, rare |
 | **Blind Bargain** | Gamble (`GAMBLE`) | the next two perks of the run's list | yes, one-off |
@@ -164,103 +197,71 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
 | **Battle Lift** | Rage-fueled Levitation (`ANGRY_LEVITATION`) | an enemy that dies within 27 blocks gives a second of flight back, whoever killed it | no |
 | **Heavy Boots** | Never Skip Leg Day (`STRONG_KICK`) | +15 kick damage and 1.7x shove per copy. Cracking ice waits for the materials | yes |
 | **Far Grasp** | Telekinetic Kick (`TELEKINESIS`) | the kick picks up the loose thing you look at, up to 12 blocks away, and holds it; the next kick throws it. Heavy Boots throw harder | no |
+| **Iron Hide** | Melee Immunity (`PROTECTION_MELEE`) | blows, bites and lunges do nothing | no |
+| **Unseen** | Invisibility (`INVISIBILITY`) | enemies overlook you until you cast, kick, are hurt, wet or stained | no |
+| **Foe Sense** | Enemy Radar (`RADAR_ENEMY`) | red marks point to enemies within 44 blocks | no |
+| **Bold Strikes** | Close Call (`RISKY_CRITICAL`) | +40 points critical chance per copy while an enemy is close | yes, max 3, rare |
+| **Barbed Aura** | Contact Damage (`CONTACT_DAMAGE`) | enemies within 1.6 blocks take 8 to 30 damage twice a second, more the less health you have | no |
+| **Bursting Foes** | Exploding Corpses (`EXPLODING_CORPSES`) | enemies you kill blow up (2.8 blocks, 35 damage); no explosion damage for you | no |
+| **Restless Dead** | Mournful Spirit (`DEATH_GHOST`) | an enemy dying within 16 blocks leaves a ghost for 30 seconds: 6 damage per copy, twice a second | yes, rare |
+| **Sown Discord** | More Hatred (`GENOME_MORE_HATRED`) | herds fight each other more | yes, everyone |
+| **Common Cause** | More Love (`GENOME_MORE_LOVE`) | herds fight each other less | yes, everyone |
+| **Lashing Grudge** | Revenge Tentacle (`REVENGE_TENTACLE`) | whoever hurts you within 12 blocks is lashed for 14 per copy; 25% less projectile damage per copy | yes, rare |
+| **Return to Sender** | Revenge bullets (`REVENGE_BULLET`) | the shot that hit you flies back at twice its damage per copy; 20% less projectile and explosion damage per copy | yes, rare |
+| **Arcane Bubble** | Permanent Shield (`SHIELD`) | one layer per copy, each a little wider: stops 20 damage of shots, then has to refill | yes, max 5 |
+| **Warding Aura** | Projectile Repulsion Field (`PROJECTILE_REPULSION`) | pushes shots within 5 blocks away, your own too; +25% projectile damage taken per copy | yes, rare |
+| **Warding Gaze** | Projectile Repulsion Sector (`PROJECTILE_REPULSION_SECTOR`) | 2.5 times that push, but only within 15 degrees of your look | yes, rare |
+| **Guarded Back** | Projectile Eater (`PROJECTILE_EATER_SECTOR`) | shots within 2.4 blocks behind you vanish | no |
+| **Thick Air** | Projectile Slower (`PROJECTILE_SLOW_FIELD`) | shots within 6.5 blocks lose 12% of their speed every tick | yes, rare |
+| **Slipstream** | Phasing (`ORBIT`) | a shot about to hit jumps past you 7 times in 8; +33% projectile and explosion damage taken per copy | yes |
+| **Famished Spirit** | Hungry Ghost (`HUNGRY_GHOST`) | a spirit eats a shot every 2.6 seconds; +5 damage for your spells for 5 seconds | yes, max 5 |
+| **Sidestep** | Teleportitis Dodge (`TELEPORTITIS_DODGE`) | a shot about to hit moves you up to 9 blocks aside, then 2 seconds of rest | no |
+| **Golden Touch** | Greed (`EXTRA_MONEY`) | gold you take is worth twice as much per copy | yes |
+| **Sly Profit** | Trick Greed (`EXTRA_MONEY_TRICK_KILL`) | trick kills pay twice as much again per copy | yes |
+| **Lasting Gold** | Gold Is Forever (`GOLD_IS_FOREVER`) | gold never vanishes | no, everyone |
+| **Blood Price** | Trick Blood Money (`TRICK_BLOOD_MONEY`) | trick kills leave red gold, which heals | no, everyone |
+| **Volatile Gold** | Exploding Gold (`EXPLODING_GOLD`) | gold blows up when taken, touched by an enemy or gone; never hurts players | yes, max 6, rare, everyone |
+| **Gold Lure** | Attract Gold (`ATTRACT_ITEMS`) | gold within 7 blocks drifts to you, 2.5 more per copy | yes, max 6 |
+| **Shedding Cloak** | Repelling Cape (`REPELLING_CAPE`) | stains dry off one time faster per copy | yes, max 8, rare |
+| **Spotless Guard** | Stainless Armour (`STAINLESS_ARMOUR`) | half damage while no stain does anything to you | yes, rare |
+| **Blightproof** | Toxic Immunity (`PROTECTION_RADIOACTIVITY`) | no damage from blight | no |
+| **Ooze Veins** | Slime Blood (`BLEED_SLIME`) | you bleed ooze, three times as much; it doesn't slow you; 25% less projectile damage per copy | yes, rare |
+| **Oil Veins** | Oil Blood (`BLEED_OIL`) | you bleed oil, three times as much; no fire damage | no |
+| **Fume Veins** | Gas Blood (`BLEED_GAS`) | you bleed fumes that burn, three times as much; no blight damage; three quarters of the weight | no |
+| **Red Tide** | More Blood (`GLOBAL_GORE`) | everything bleeds 5 times as much, up to three copies count | yes, everyone |
+| **Blood Drinker** | Vampirism (`VAMPIRISM`) | crouching in blood heals 6 every 8 ticks and uses it up; a quarter less maximum health | no |
+| **Frost Step** | Freeze Field (`FREEZE_FIELD`) | liquids within 2.4 blocks freeze, lava sets, flames go out; no fire damage | no |
+| **Dustbane** | Dissolve Powders (`DISSOLVE_POWDERS`) | powders within 1.8 blocks vanish | no |
+| **Kindled Air** | Gas fire (`FIRE_GAS`) | fumes and poisonous gas within 4.8 blocks catch fire | no |
+| **Harvest** | Kills to mana (`MANA_FROM_KILLS`) | an enemy dying within 24 blocks: your staves refill three times faster on top for 5 seconds | no |
+| **Pocket Workshop** | Tinker With Wands Everywhere (`EDIT_WANDS_EVERYWHERE`) | staves can be changed outside rest rooms | no |
+| **Sealed Staves** | No Wand Tinkering (`NO_WAND_EDITING`) | staves can't be changed at all; a fifth of all kills leave red gold | no |
+| **Fuller Shelves** | Extra Item In Holy Mountain (`EXTRA_SHOP_ITEM`) | one more column in every later shop | yes, max 5, everyone |
+| **New Horizons** | Healthy Exploration (`ADVENTURER`) | you heal the first time you enter an area | no |
+| **Hearty Finds** | Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | hearts give more maximum health | yes, max 9, rare, everyone |
+| **Braced Stance** | Low Recoil (`LOW_RECOIL`) | less than half the push back of your shots; bolts fly at 0.8x speed | no |
+| **First Impressions** | Wand Experimenter (`WAND_EXPERIMENTER`) | the first 7 shots of a staff you never changed heal, 28 down to 2, more on shuffling staves | yes, rare |
+| **Vengeful Vermin** | Revenge Rats (`REVENGE_RATS`) | when others hurt you: chances of 1 in 3 for a friendly Gnawer that stays 13 seconds; wild Gnawers leave players alone | no |
+| **Teeming Carcasses** | Plague Rats (`PLAGUE_RATS`) | the same from enemies dying near you, chances of 1 in 2; one more chance per rat perk | yes, max 5, rare |
+| **Sprouting Dead** | Cordyceps (`CORDYCEPS`) | enemies dying within 16 blocks may leave a slow, tough mushroom on your side for a minute | no |
+| **Ooze Garden** | Fungal Colony (`MOLD`) | ooze within 2 blocks turns into such mushrooms; comes with some ooze | no |
+| **Restless Spores** | Fungal Disease (`FUNGAL_DISEASE`) | while an enemy is within 6.5 blocks: spines, and now and then a pod that bursts into 14 of them | yes, max 3, rare |
+| **Weaver's Company** | Lukki Minion (`LUKKI_MINION`) | a spider that can't be hurt goes for enemies within 5 blocks of you, 5 damage every 7 ticks | no |
+| **Little Helpers** | Homunculus (`HOMUNCULUS`) | after each rest room a small Bloat, Cinderfly or Scattergunner with twice your health joins you | yes, max 10 |
+| **Skyfall Stone** | Summon beam stone (`MEGA_BEAM_STONE`) | a stone; kicked, it calls down a beam 7 blocks wide | yes, one-off |
+| **Many Legs** | Lukki Mutation (`ATTACK_FOOT`) | 25% faster, holds on to walls, legs strike the nearest enemy for 8 per copy twice a second | yes, max 3, rare |
+| **Long Legs** | Leggy Mutation (`LEGGY_FEET`) | the same; only when an altar has nothing else left. Noita's rare walking chest doesn't exist here | yes, rare, never offered |
 
-### B. Needs a staff feature that doesn't exist yet (3)
+### B. Not in the game, and why (9)
 
-Owner: Staves / the two spell chats.
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| Low Recoil (`LOW_RECOIL`) | much less recoil, slightly slower shots | no | firing recoil on the player |
-| Bombs Materialized (`ABILITY_ACTIONS_MATERIALIZED`) | bomb spells can be carried and thrown as items | no | limited-use bomb spells and an item slot for them |
-| Wand Experimenter (`WAND_EXPERIMENTER`) | the first 7 shots of a found staff you haven't edited heal you | yes, rare | staves found in the world, an edit counter, player health |
-
-### C. Needs enemies (28)
-
-Owner of the base: Noita Enemies.
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| Melee Immunity (`PROTECTION_MELEE`) | no close-range damage | no | enemy attacks |
-| Invisibility (`INVISIBILITY`) | enemies can't see you until you act, get hit or get stained | no | enemy sight |
-| Enemy Radar (`RADAR_ENEMY`) | shows the direction of nearby enemies | no | enemies; same HUD as the other radars |
-| Close Call (`RISKY_CRITICAL`) | 40 points more critical chance while an enemy is close | yes, max 3, rare | enemies |
-| Contact Damage (`CONTACT_DAMAGE`) | standing close to an enemy hurts it, the more so the lower your health | no | enemies |
-| Exploding Corpses (`EXPLODING_CORPSES`) | enemies explode on death; you're immune to explosions | no | enemies; replaces the plain explosion immunity |
-| Mournful Spirit (`DEATH_GHOST`) | dying enemies leave a spirit that hurts an area | yes, rare | enemies |
-| Permanent Shield (`SHIELD`) | small bubble that blocks shots and recharges; each copy adds a wider one | yes, max 5 | enemy shots |
-| Projectile Repulsion Field (`PROJECTILE_REPULSION`) | pushes shots away all round, your own included; you take about 25% more projectile damage | yes, rare | enemy shots |
-| Projectile Repulsion Sector (`PROJECTILE_REPULSION_SECTOR`) | pushes shots away hard, but only straight ahead | yes, rare | enemy shots; cone in 3D |
-| Projectile Eater (`PROJECTILE_EATER_SECTOR`) | shots that come close behind your back are deleted, your own included | no | enemy shots; cone in 3D |
-| Projectile Slower (`PROJECTILE_SLOW_FIELD`) | slows every shot near you, your own included | yes, rare | enemy shots |
-| Phasing (`ORBIT`) | a shot right next to you has a 1 in 2 chance each tick to jump to your other side; you take a third more projectile and explosion damage | yes | enemy shots |
-| Hungry Ghost (`HUNGRY_GHOST`) | a ghost that eats an enemy shot every few seconds and boosts your damage | yes, max 5 | enemy shots |
-| Teleportitis Dodge (`TELEPORTITIS_DODGE`) | short sideways teleport when an enemy shot is close, then a cooldown | no | enemy shots |
-| Revenge Tentacle (`REVENGE_TENTACLE`) | a tentacle strikes whoever hurt you; 25% less projectile damage | yes, rare | damage with a source |
-| Revenge bullets (`REVENGE_BULLET`) | sends the shot that hit you back at double damage; 20% less projectile and explosion damage | yes, rare | enemy shots |
-| Revenge Rats (`REVENGE_RATS`) | being hurt may spawn friendly rats | no | a rat ally |
-| Plague Rats (`PLAGUE_RATS`) | dying enemies may release friendly rats; all rats like you | yes, max 5, rare | a rat ally |
-| Cordyceps (`CORDYCEPS`) | fungal creatures grow from enemies killed near you | no | a fungus ally |
-| Fungal Disease (`FUNGAL_DISEASE`) | spore pods and spikes burst from you while an enemy is near | yes, max 3, rare | enemies |
-| Lukki Minion (`LUKKI_MINION`) | a spider-like helper that fights for you | no | an ally creature |
-| Lukki Mutation (`ATTACK_FOOT`) | extra limbs that attack, let you climb walls, 25% faster | yes, max 3, rare | enemies, climbing, animated limbs; the biggest single one |
-| Leggy Mutation (`LEGGY_FEET`) | same idea, other limbs; from a rare walking chest, or when the offer list runs dry | yes, rare, never offered at altars | as above, plus that chest |
-| More Hatred (`GENOME_MORE_HATRED`) | creature groups fight each other more | yes | enemy factions |
-| More Love (`GENOME_MORE_LOVE`) | creature groups fight each other less | yes | enemy factions |
-| Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | yes, rare | worms |
-| Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee; worms and spiders stop digging tunnels | no | worms |
-
-### D. Needs materials (18)
-
-Owner of the base: Noita Material Physics.
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| Repelling Cape (`REPELLING_CAPE`) | stains wear off faster | yes, max 8, rare | stains |
-| Stainless Armour (`STAINLESS_ARMOUR`) | half damage while unstained | yes, rare | stains, health |
-| More Blood (`GLOBAL_GORE`) | 5x blood | yes | blood as a material, enemies |
-| Vampirism (`VAMPIRISM`) | 25% less max health, but blood heals you when drunk | no | drinking, blood, health |
-| Eat Your Vegetables (`FOOD_CLOCK`) | more damage the fuller you are; starving hurts | no | eating and fullness |
-| Iron Stomach (`IRON_STOMACH`) | no bad effects from eating | no | eating and fullness |
-| Toxic Immunity (`PROTECTION_RADIOACTIVITY`) | toxic materials can't hurt you | no | toxic materials |
-| Electricity Immunity (`PROTECTION_ELECTRICITY`) | no electric damage | no | electricity |
-| Electricity (`ELECTRICITY`) | you carry a charge that spreads into nearby metal and liquids, and shocks do nothing to you | no | electricity |
-| Freeze Field (`FREEZE_FIELD`) | liquids near you freeze; no fire damage | no | freezing reactions |
-| Gas fire (`FIRE_GAS`) | gases near you catch fire | no | gases, fire |
-| Dissolve Powders (`DISSOLVE_POWDERS`) | powders near you vanish | no | powders |
-| Slime Blood (`BLEED_SLIME`) | you bleed slime; slime doesn't slow you; 25% less projectile damage | yes, rare | slime, bleeding |
-| Oil Blood (`BLEED_OIL`) | you bleed oil; no fire damage | no | oil, bleeding |
-| Gas Blood (`BLEED_GAS`) | you bleed gas; no toxic damage; you fall slower | no | gas, bleeding |
-| Spontaneous Generation (`VOMIT_RATS`) | vomit near you turns into friendly rats; comes with a flask of it | no | vomit, rat ally |
-| Fungal Colony (`MOLD`) | slime near you turns into friendly fungus; comes with a flask of it | no | slime, fungus ally |
-| Kills to mana (`MANA_FROM_KILLS`) | enemies dying nearby make you give off a liquid that speeds up mana | no | that liquid, enemies |
-
-### E. Needs gold, or things to kick (7)
-
-Owner of the gold: Noita Enemies.
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| Summon beam stone (`MEGA_BEAM_STONE`) | gives a stone; kick it to call a huge beam from the sky | yes, one-off | kick, throwable items, bounded digging |
-| Greed (`EXTRA_MONEY`) | double gold per nugget, doubles again per copy | yes | gold |
-| Trick Greed (`EXTRA_MONEY_TRICK_KILL`) | the bonus for an indirect kill is twice as big (4x gold, normally 2x) | yes | gold, trick kills |
-| Gold Is Forever (`GOLD_IS_FOREVER`) | nuggets never vanish | no | gold |
-| Trick Blood Money (`TRICK_BLOOD_MONEY`) | indirect kills drop blood money, which heals | no | gold, trick kills, health |
-| Exploding Gold (`EXPLODING_GOLD`) | nuggets explode when taken, touched by enemies or timed out; spares you | yes, max 6, rare | gold, enemies |
-| Attract Gold (`ATTRACT_ITEMS`) | nuggets drift to you; each copy reaches further | yes, max 6 | gold |
-
-### F. Needs the descent world, rest rooms or shops (9)
-
-Owner of the base: Noita World.
-
-| Noita perk | What it does | Stacks | Needs / notes |
-|---|---|---|---|
-| Tinker With Wands Everywhere (`EDIT_WANDS_EVERYWHERE`) | edit staves outside rest rooms | no | editing limited to rest rooms first (today it works anywhere) |
-| No Wand Tinkering (`NO_WAND_EDITING`) | no editing at all; 20% chance of blood money per kill | no | rest rooms, gold, health (the lock itself works now) |
-| Extra Item In Holy Mountain (`EXTRA_SHOP_ITEM`) | one more item in every later shop | yes, max 5 | shops |
-| Peace with Gods (`PEACE_WITH_GODS`) | damaging a rest room no longer sends its guardian | no | rest rooms and their guardian |
-| Homunculus (`HOMUNCULUS`) | every rest room you walk out of adds a small helper; each copy raises how many you can have | yes, max 10 | rest rooms, an ally creature |
-| Healthy Exploration (`ADVENTURER`) | 60 health the first time you enter each area | no | **ready to build:** needs a list of visited layers in `world`, `run/RunState` |
-| Stronger Hearts (`HEARTS_MORE_EXTRA_HP`) | heart pickups give more max health | yes, max 9, rare | **ready to build:** `world`, `rest/Hearts` counts hearts, it would have to keep the amount |
-| Moon Radar (`MOON_RADAR`) | points to the moon | no, never offered at altars | a moon area; found in one special room |
-| Spatial Awareness (`MAP`) | stand still to see where you are on the world map | no, never offered at altars | the world layout; dropped by one boss |
+| Noita perk | What it does | What is missing |
+|---|---|---|
+| Eat Your Vegetables (`FOOD_CLOCK`) | more damage the fuller you are; starving hurts | eating and fullness |
+| Iron Stomach (`IRON_STOMACH`) | no bad effects from eating | eating |
+| Spontaneous Generation (`VOMIT_RATS`) | vomit near you turns into friendly rats | vomit, which comes from eating |
+| Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
+| Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | worms |
+| Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | worms |
+| Peace with Gods (`PEACE_WITH_GODS`) | damaging a rest room no longer sends its guardian | the guardian; our rest rooms can't be damaged yet |
+| Moon Radar (`MOON_RADAR`) | points to the moon | never at an altar: one special room holds it, which we don't have |
+| Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we have no bosses |

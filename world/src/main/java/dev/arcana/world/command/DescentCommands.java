@@ -5,8 +5,10 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.arcana.world.engine.Descent;
+import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
 import dev.arcana.world.engine.Spot;
+import dev.arcana.world.run.Fallen;
 import dev.arcana.world.run.RunState;
 import dev.arcana.world.run.Runs;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -28,7 +30,10 @@ import net.minecraft.server.permissions.Permissions;
  * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
  * /descent portal &lt;n&gt;       beside a layer's way down
  * /descent rest &lt;n&gt;         into the rest room below a layer
+ * /descent enemy &lt;n&gt;        four blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
+ * /descent heart &lt;n&gt;        beside the first heart lying in a layer
+ * /descent wake             what the Waking Stone does, from anywhere
  * </pre>
  */
 public final class DescentCommands {
@@ -46,10 +51,13 @@ public final class DescentCommands {
                 .then(Commands.literal("new").executes(DescentCommands::startNew))
                 .then(Commands.literal("join").executes(DescentCommands::join))
                 .then(Commands.literal("info").executes(DescentCommands::info))
+                .then(Commands.literal("wake").executes(DescentCommands::wake))
                 .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
                 .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
-                .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff)))));
+                .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff))))
+                .then(Commands.literal("heart").then(number().executes(ctx -> go(ctx, DescentCommands::toHeart))))
+                .then(Commands.literal("enemy").then(number().executes(ctx -> go(ctx, DescentCommands::toEnemy)))));
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> number() {
@@ -86,6 +94,19 @@ public final class DescentCommands {
                 .ifPresent(s -> Runs.move(player, s.x() - 2, s.y() - 1, s.z()));
     }
 
+    private static void toHeart(ServerPlayer player, int index) {
+        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+                .filter(s -> s.kind() == Spot.Kind.HEART).findFirst()
+                .ifPresentOrElse(s -> Runs.move(player, s.x() - 3, s.y(), s.z()),
+                        () -> player.sendSystemMessage(Component.literal("There is no heart in this layer.")));
+    }
+
+    private static void toEnemy(ServerPlayer player, int index) {
+        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+                .filter(s -> EnemyTable.at(index, s) != null).findFirst()
+                .ifPresent(s -> Runs.move(player, s.x() - 4, s.y(), s.z()));
+    }
+
     private static int startNew(CommandContext<CommandSourceStack> ctx) {
         MinecraftServer server = ctx.getSource().getServer();
         if (Runs.level(server) == null) {
@@ -104,6 +125,11 @@ public final class DescentCommands {
         }
         Runs.toLastStop(player);
         return 1;
+    }
+
+    private static int wake(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return Fallen.wakeAll(player, player.blockPosition());
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) {

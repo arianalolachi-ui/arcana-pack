@@ -1,6 +1,7 @@
 package dev.arcana.staves.cast;
 
 import dev.arcana.staves.registry.ModParticles;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 
@@ -21,6 +22,8 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
 
     private static final Map<String, BoltLook> LOOKS = new HashMap<>();
     private static final BoltLook OTHER = new BoltLook(ParticleTypes.CRIT, 0.6, 0xFFFFFF, null, 10);
+
+    private static final BoltLook NOTE = new BoltLook(ParticleTypes.NOTE, 2.0, 0xC8F0C8, null, 0);
 
     static {
         put("spark", glow(0x7FD8FF, 0.09f), 0.6, 0xB39CFF, ParticleTypes.ELECTRIC_SPARK, 10);
@@ -78,6 +81,9 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("smoke", glow(0xA0A0A8, 0.24f), 0.4, 0xA0A0A8, null, 14);
         put("lava", glow(0xFF7A2A, 0.24f), 0.4, 0xFF7A2A, null, 14);
         put("vacuum", glow(0xD8E8FF, 0.24f), 0.4, 0xD8E8FF, null, 14);
+        put("dark", glow(0x7A1AB8, 0.30f), 0.4, 0x7A1AB8, ParticleTypes.SMOKE, 10);
+        put("shield", glow(0x7AC8FF, 0.13f), 0.4, 0x7AC8FF, null, 10);
+        put("rock", new DustParticleOptions(0x6A6A76, 3.0f), 0.35, 0x6A6A76, null, 16);
         put("mend", glow(0x7CFF8C, 0.13f), 0.4, 0x7CFF8C, null, 12);
         put("bitter", glow(0xC8FF4A, 0.13f), 0.4, 0xC8FF4A, glow(0xB03AE0, 0.08f), 12);
         put("grapple", glow(0xD8A860, 0.10f), 0.2, 0xD8A860, null, 8);
@@ -88,7 +94,12 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
     }
 
     static BoltLook of(String key) {
-        return LOOKS.getOrDefault(key, OTHER);
+        return key.startsWith("note_") ? NOTE : LOOKS.getOrDefault(key, OTHER);
+    }
+
+    /** The same in another colour. */
+    static ParticleOptions coloured(int rgb) {
+        return glow(rgb, 0.14f);
     }
 
     private static void put(String key, ParticleOptions trail, double spacing, int colour, ParticleOptions accent,

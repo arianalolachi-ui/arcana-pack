@@ -5,6 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,32 +56,44 @@ public final class ModSounds {
 
     public static SoundEvent cast(String particleKey) {
         return switch (particleKey) {
-            case "flame", "bomb", "stick", "comet", "star", "lava" -> FIRE_CAST;
+            case "flame", "bomb", "stick", "comet", "star", "lava", "dark" -> FIRE_CAST;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_CAST;
             case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell", "water", "oil", "blood", "acid", "sludge",
-                 "ooze", "earth", "smoke", "vacuum" -> AIR_CAST;
+                 "ooze", "earth", "smoke", "vacuum", "rock" -> AIR_CAST;
             case "storm", "cloud", "barrier" -> THUNDER_CAST;
             case "void", "overflow" -> VOID_CAST;
             case "rime" -> FROST_CAST;
-            case "mend", "bitter" -> MEND_CAST;
+            case "mend", "bitter", "shield" -> MEND_CAST;
             default -> SPARK_CAST;
         };
     }
 
     public static SoundEvent impact(String particleKey) {
         return switch (particleKey) {
-            case "flame", "bomb", "stick", "comet", "star", "lava" -> FIRE_IMPACT;
+            case "flame", "bomb", "stick", "comet", "star", "lava", "dark" -> FIRE_IMPACT;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_IMPACT;
             case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell", "water", "oil", "blood", "acid", "sludge",
-                 "ooze", "earth", "smoke", "vacuum" -> AIR_IMPACT;
+                 "ooze", "earth", "smoke", "vacuum", "rock" -> AIR_IMPACT;
             case "storm", "cloud", "barrier" -> THUNDER_IMPACT;
             case "void", "overflow" -> VOID_IMPACT;
             case "rime" -> FROST_IMPACT;
-            case "mend", "bitter" -> MEND_IMPACT;
+            case "mend", "bitter", "shield" -> MEND_IMPACT;
             default -> SPARK_IMPACT;
         };
+    }
+
+    /** The sound of a spell with this particle key as it is cast. Notes have their own instrument and pitch. */
+    public static void playCast(ServerLevel level, Vec3 at, String key, float volume) {
+        if (!key.startsWith("note_")) {
+            play(level, at, cast(key), volume);
+            return;
+        }
+        int tone = Integer.parseInt(key.substring(key.lastIndexOf('_') + 1));
+        level.playSound(null, at.x, at.y, at.z,
+                (key.startsWith("note_pipe") ? SoundEvents.NOTE_BLOCK_FLUTE : SoundEvents.NOTE_BLOCK_HARP).value(),
+                SoundSource.PLAYERS, 2.0f, (float) Math.pow(2.0, (tone - 12) / 12.0));
     }
 
     /** Plays a spell sound for everyone nearby, with a little random pitch, within the per-tick budget. */

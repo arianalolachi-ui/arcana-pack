@@ -4,11 +4,13 @@ import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.materials.registry.ModDamage;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.ArcanaPerks;
+import dev.arcana.perks.engine.AllyRules;
 import dev.arcana.perks.engine.MatterRules;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkBody;
 import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
+import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.rules.Levitation;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
@@ -65,10 +67,11 @@ public final class PerkEffects {
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayer player) || !cheatsDeath(player, source));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof Enemy && entity.level() instanceof ServerLevel level) {
+            if (entity instanceof Enemy && !Allies.isFriend(entity) && entity.level() instanceof ServerLevel level) {
                 enemyDied(level, entity);
                 FoePerks.died(level, entity, source);
                 MatterPerks.died(level, entity);
+                Allies.died(level, entity);
             }
         });
     }
@@ -92,11 +95,20 @@ public final class PerkEffects {
                 || PerkManager.has(player, Perks.FUME_VEINS))) {
             return true;
         }
+        if (isLightning(source) && PerkManager.has(player, Perks.INSULATED)) {
+            return true;
+        }
         if (isBlow(source) && PerkManager.has(player, Perks.IRON_HIDE)) {
             return true;
         }
         return source.is(DamageTypeTags.IS_EXPLOSION)
                 && (PerkManager.has(player, Perks.BLASTPROOF) || PerkManager.has(player, Perks.BURSTING_FOES));
+    }
+
+    /** A staff's lightning or an enemy's, but not an explosion. */
+    private static boolean isLightning(DamageSource source) {
+        return source instanceof BoltHit bolt && bolt.electric()
+                || source.is(EnemyDamage.SHOT) && source instanceof EnemyDamage.FromShot shot && shot.shot().electric();
     }
 
     private static boolean isBlow(DamageSource source) {
@@ -112,6 +124,7 @@ public final class PerkEffects {
         HEALTH_BEFORE.put(player, player.getHealth());
         List<String> taken = PerkManager.taken(player);
         double share = MatterPerks.isClean(player) ? MatterRules.spotless(taken) : 1.0;
+        share *= source.is(DamageTypeTags.IS_FIRE) ? AllyRules.fire(taken) : 1.0;
         return (float) (amount * share * PerkBody.damageTaken(taken, source.is(DamageTypeTags.IS_PROJECTILE),
                 source.is(DamageTypeTags.IS_EXPLOSION)));
     }
@@ -181,6 +194,10 @@ public final class PerkEffects {
             }
         } else if (perk == Perks.BRITTLE_FURY) {
             player.setHealth(player.getMaxHealth());
+        } else if (perk == Perks.SKYFALL_STONE) {
+            SkyBeam.give(player);
+        } else if (perk == Perks.OOZE_GARDEN) {
+            Allies.pourOoze(player);
         } else {
             StaffUpgrades.onTaken(player, perk);
         }
@@ -196,6 +213,8 @@ public final class PerkEffects {
                 AttributeModifier.Operation.ADD_VALUE, true);
         set(player, Attributes.MOVEMENT_SPEED, Perks.FLEET_FEET,
                 SPEED_PER_COPY * Collections.frequency(taken, Perks.FLEET_FEET.id()),
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        set(player, Attributes.MOVEMENT_SPEED, Perks.MANY_LEGS, AllyRules.speed(taken),
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
         double steady = taken.contains(Perks.UNSHAKEN.id()) ? 1.0 : 0.0;
         set(player, Attributes.KNOCKBACK_RESISTANCE, Perks.UNSHAKEN, steady, AttributeModifier.Operation.ADD_VALUE, false);
@@ -216,6 +235,7 @@ public final class PerkEffects {
         set(player, StainEffects.DRYING, Perks.SHEDDING_CLOAK, Collections.frequency(taken, Perks.SHEDDING_CLOAK.id()),
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
         MatterPerks.refresh(player, taken);
+        Legs.refresh(player, taken);
         nightEyes(player, taken.contains(Perks.OWL_EYES.id()));
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());

@@ -13,6 +13,21 @@ import java.util.Map;
 public final class Spells {
     private static final Map<String, SpellDef> REGISTRY = new LinkedHashMap<>();
 
+    private static SpellDef passive(String id, String name, String text) {
+        return SpellDef.modifier(id, name, 0, m -> m).as(SpellKind.PASSIVE).desc(text);
+    }
+
+    /** @param tone half tones, 0 to 24, as Minecraft's note blocks count them */
+    private static SpellDef note(String kind, String word, String id, String name, int tone) {
+        return SpellDef.bolt(kind + "_" + id, word + ": " + name, 1,
+                new BoltParams(1.0, 4, 0.0, 0.0, 0, "note_" + kind + "_" + tone).flight(Flight::ghostly))
+                .as(SpellKind.OTHER).delays(5, 0).desc("A single note, and nothing else");
+    }
+
+    private static SpellDef tint(String id, String name, Tint tint, String text) {
+        return SpellDef.modifier(id, name, 0, m -> m.withTint(tint)).delays(-3, 0).desc(text);
+    }
+
     /** Turns every other bolt within 48 blocks into what another spell casts. */
     private static SpellDef turn(String id, String name, int mana, SpellDef into) {
         return SpellDef.bolt(id, name, mana, new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").area(Area.Kind.TURN, 48.0, 1, 0.0)
@@ -559,6 +574,76 @@ public final class Spells {
             new BoltParams(0.0, 100, 0.0, 0.0, 0, "vacuum").matter("liquid", Matter.How.SUCK, 16.0, 6.0, 4).flight(Flight::ghostly))
             .as(SpellKind.AREA).delays(3, 0).uses(20).desc("Gathers every liquid around it, then lets go"));
 
+    // ---- Ninth batch: the giants, and what changes everything in the air ----
+    public static final SpellDef LAST_DAWN = reg(SpellDef.bolt("last_dawn", "Last Dawn", 500,
+            new BoltParams(1.2, 120, 100.0, 0.0, 10, "star").effect(BoltParams.Effect.HUGE_BLAST, 14.0)
+                    .flight(f -> f.size(0.5).knockback(1.5))).delays(17, 267).uses(1).alwaysLimited()
+            .desc("There won't be another"));
+    public static final SpellDef HALLOWED_COLOSSUS = reg(SpellDef.bolt("hallowed_colossus", "Hallowed Colossus", 600,
+            new BoltParams(0.45, 87, 0.0, 0.04, 0, "hallowed").effect(BoltParams.Effect.HUGE_BLAST, 12.0)
+                    .flight(Flight::resting)).delays(40, 53).uses(2).alwaysLimited().desc("Run further"));
+    public static final SpellDef ENDLESS_HUNGER = reg(SpellDef.bolt("endless_hunger", "Endless Hunger", 500,
+            new BoltParams(0.2, 333, 8.0, 0.0, 0, "void").area(Area.Kind.PULL, 24.0, 2, 0.26).eats(4.0, 2)
+                    .flight(f -> f.ghostly().accel(0.995))).as(SpellKind.AREA).delays(40, 33).uses(6).alwaysLimited()
+            .desc("It was hungry before you cast it"));
+    public static final SpellDef ENDLESS_OVERFLOW = reg(SpellDef.bolt("endless_overflow", "Endless Overflow", 500,
+            new BoltParams(0.2, 333, 8.0, 0.0, 0, "overflow").area(Area.Kind.PUSH, 24.0, 2, 0.26).eats(4.0, 2)
+                    .flight(f -> f.ghostly().accel(0.995))).as(SpellKind.AREA).delays(40, 33).uses(6).alwaysLimited()
+            .desc("There is no standing near it"));
+    public static final SpellDef GREAT_SILENCE = reg(SpellDef.bolt("great_silence", "Great Silence", 240,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").effect(BoltParams.Effect.ERASE, 22.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(50, 80).uses(5).desc("Every foe around you is gone, and some of your health"));
+    public static final SpellDef BOULDER = reg(SpellDef.bolt("boulder", "Boulder", 100,
+            new BoltParams(0.3, 2400, 30.0, 0.06, 0, "rock").flight(f -> f.resting().size(0.4).pierce(Flight.ENDLESS)
+                    .rehit(10).knockback(1.0))).uses(3).desc("Hurts whoever it falls on. It can be kicked"));
+    public static final SpellDef ALL_IS_ACID = reg(SpellDef.bolt("all_is_acid", "All Is Acid", 200,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "acid").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, ACID_BALL.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33)
+            .desc("Every other bolt in the air turns into acid"));
+    public static final SpellDef ALL_IS_RUIN = reg(SpellDef.bolt("all_is_ruin", "All Is Ruin", 600,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "star").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, CATACLYSM.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33).uses(2).alwaysLimited()
+            .desc("Every other bolt in the air turns into a Cataclysm. Why"));
+    public static final SpellDef ALL_IS_SAWS = reg(SpellDef.bolt("all_is_saws", "All Is Saws", 100,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "disc").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, GREAT_SAW_DISC.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(17, 17)
+            .desc("Every other bolt in the air turns into a saw disc"));
+    public static final SpellDef ALL_IS_COMETS = reg(SpellDef.bolt("all_is_comets", "All Is Comets", 100,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "comet").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, COMET.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(17, 17).uses(10).alwaysLimited()
+            .desc("Every other bolt in the air turns into a comet"));
+    public static final SpellDef ALL_IS_GRAVES = reg(SpellDef.bolt("all_is_graves", "All Is Graves", 80,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "grave").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, GRAVE_MARK.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(13, 13).uses(15).alwaysLimited()
+            .desc("Every other bolt in the air turns into a Grave Mark"));
+    public static final SpellDef ALL_IS_HUNGER = reg(SpellDef.bolt("all_is_hunger", "All Is Hunger", 200,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "void").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, HUNGRY_VOID.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33).uses(10).alwaysLimited()
+            .desc("Every other bolt in the air turns into a Hungry Void"));
+
+    // ---- Tenth batch: dark fire, and what stops or bends shots ----
+    public static final SpellDef DARK_FLAME = reg(SpellDef.bolt("dark_flame", "Dark Flame", 85,
+            new BoltParams(0.5, 33, 0.0, 0.0, 0, "dark").area(Area.Kind.TRAIL, 0.9, 1, 0.0)
+                    .shards(1, new BoltParams(0.0, 30, 11.0, 0.0, 0, "dark").flight(f -> f.size(0.35)))).delays(7, 0).uses(60)
+            .desc("Passes by, and what it leaves behind burns"));
+    public static final SpellDef SHIELD_FIELD = reg(SpellDef.bolt("shield_field", "Shield Field", 20,
+            new BoltParams(0.0, 2400, 0.0, 0.0, 0, "shield").area(Area.Kind.SHIELD, 3.2, 1, 480.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(10).desc("Shots stay out, until it has had enough"));
+    public static final SpellDef CIRCLING_SHIELDS = reg(SpellDef.bolt("circling_shields", "Circling Shields", 40,
+            new BoltParams(0.0, 167, 0.0, 0.0, 0, "shield").area(Area.Kind.RING, 1.8, 1, 4.0).flight(Flight::ghostly))
+            .delays(7, 0).desc("Four small shields go round you"));
+    public static final SpellDef GREAT_CIRCLING_SHIELDS = reg(SpellDef.bolt("great_circling_shields",
+            "Great Circling Shields", 60, new BoltParams(0.0, 167, 0.0, 0.0, 0, "shield")
+                    .area(Area.Kind.RING, 4.4, 1, 8.0).flight(Flight::ghostly)).delays(10, 0)
+            .desc("Eight of them, further out"));
+    public static final SpellDef SHOT_STORM_FIELD = reg(SpellDef.bolt("shot_storm_field", "Shot Storm Field", 140,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "storm").area(Area.Kind.STRIKE, 5.3, 1, 0.0)
+                    .shards(1, THUNDER_STRIKE.bolt()).flight(Flight::ghostly)).as(SpellKind.AREA).delays(5, 0).uses(6)
+            .desc("Any shot in it becomes lightning, going out"));
+    public static final SpellDef SHOT_WELL = reg(SpellDef.bolt("shot_well", "Shot Well", 120,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "void").area(Area.Kind.BEND, 10.0, 1, 0.5).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(6).desc("Shots fall into it. People don't"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));
@@ -615,6 +700,8 @@ public final class Spells {
             m -> m.addKnockback(1.2)).desc("Hits push much harder"));
     public static final SpellDef RECOIL = reg(SpellDef.modifier("recoil", "Kickback", 5,
             m -> m.addRecoil(0.7)).desc("Casting throws you backward"));
+    public static final SpellDef NO_RECOIL = reg(SpellDef.modifier("no_recoil", "Firm Footing", 5,
+            m -> m.addRecoil(-1.0)).desc("Takes the kick out of casting"));
     public static final SpellDef BLOODTHIRST = reg(SpellDef.modifier("bloodthirst", "Bloodthirst", 2,
             m -> m.addDamage(7.0).addSpread(6.0).withSelfHits()).delays(3, 0)
             .desc("+7 damage, but it can hit you too"));
@@ -893,6 +980,91 @@ public final class Spells {
             .desc("Creatures covered in ooze explode when hit, and how"));
     public static final SpellDef TURN_ACID = reg(turn("turn_acid", "All to Acid", 200, ACID_BALL).delays(33, 33)
             .desc("Every projectile in the air becomes an Acid Ball"));
+
+    // Colours: free, and a little quicker to cast.
+    public static final SpellDef TINT_RED = reg(tint("tint_red", "Red Sheen", Tint.RED, "Makes a projectile red"));
+    public static final SpellDef TINT_ORANGE = reg(tint("tint_orange", "Orange Sheen", Tint.ORANGE, "Makes a projectile orange"));
+    public static final SpellDef TINT_YELLOW = reg(tint("tint_yellow", "Yellow Sheen", Tint.YELLOW, "Makes a projectile yellow"));
+    public static final SpellDef TINT_GREEN = reg(tint("tint_green", "Green Sheen", Tint.GREEN, "Makes a projectile green"));
+    public static final SpellDef TINT_BLUE = reg(tint("tint_blue", "Blue Sheen", Tint.BLUE, "Makes a projectile blue"));
+    public static final SpellDef TINT_PURPLE = reg(tint("tint_purple", "Purple Sheen", Tint.PURPLE, "Makes a projectile purple"));
+    public static final SpellDef TINT_RAINBOW = reg(tint("tint_rainbow", "Rainbow Sheen", Tint.RAINBOW,
+            "Makes a projectile every colour in turn"));
+    public static final SpellDef TINT_NONE = reg(tint("tint_none", "Unseen", Tint.INVISIBLE,
+            "Nobody sees the projectile until it hits"));
+    public static final SpellDef TRAIL_RAINBOW = reg(SpellDef.modifier("trail_rainbow", "Rainbow Trail", 0,
+            m -> m.addExtra(Extra.RAINBOW_TRAIL)).desc("Draws a rainbow behind it"));
+
+    public static final SpellDef CHARGE = reg(SpellDef.modifier("charge", "Live Wire", 8,
+            m -> m.addCharge(1))
+            .desc("Shocks what it hits, and one more creature nearby"));
+    public static final SpellDef CROWD_POWER = reg(SpellDef.modifier("crowd_power", "The More the Merrier", 110,
+            m -> m.addExtra(Extra.CROWD_POWER)).delays(7, 0)
+            .desc("More damage for every foe around you, the bigger the more"));
+    public static final SpellDef BOUNCE_RAY = reg(SpellDef.modifier("bounce_ray", "Mirror Light", 30,
+            m -> m.addExtra(Extra.BOUNCE_RAY).addBounces(1).addRecoil(0.02)).delays(4, 0)
+            .desc("Fires a light ray at each bounce; bounces once more"));
+    public static final SpellDef THROW_RAYS = reg(SpellDef.modifier("throw_rays", "Lighthouse", 110,
+            m -> m.addExtra(Extra.THROW_RAYS)).uses(16)
+            .desc("Fires light rays all around as it flies"));
+    public static final SpellDef ORBIT_RAYS = reg(SpellDef.modifier("orbit_rays", "Spokes of Light", 100,
+            m -> m.addExtra(Extra.ORBIT_RAYS))
+            .desc("Four light rays turn round it as it flies"));
+    public static final SpellDef SHIELDED = reg(SpellDef.modifier("shielded", "Spell Shield", 5,
+            m -> m.addExtra(Extra.SHIELD).scaleSpeed(0.4))
+            .desc("Slow, but turns away foes' shots that come at its front"));
+    public static final SpellDef STEADY = reg(SpellDef.row("steady", "Slow and Sure", SpellKind.MODIFIER, 0,
+            RowEffect.STEADY).desc("The staff recharges in exactly 1.5 seconds; less kick"));
+
+    public static final SpellDef HOMING_STAFF = reg(SpellDef.modifier("homing_staff", "Treasure Sense", 200,
+            m -> m.addPath(Path.SEEK_STAFF)).desc("Projectiles fly to the nearest staff that lies about"));
+    public static final SpellDef BOUNCE_BEAMS = reg(SpellDef.modifier("bounce_beams", "Glass Edge", 40,
+            m -> m.addExtra(Extra.BOUNCE_BEAMS).addBounces(1).addRecoil(0.02)).delays(4, 0)
+            .desc("Two beams stand at each bounce for a moment; bounces once more"));
+    public static final SpellDef THROW_VINES = reg(SpellDef.modifier("throw_vines", "Bramble Heart", 110,
+            m -> m.addExtra(Extra.THROW_VINES)).uses(16).desc("Vines lash out all around it as it flies"));
+    public static final SpellDef CLING_VINES = reg(SpellDef.modifier("cling_vines", "Bramble Host", 90,
+            m -> m.addExtra(Extra.CLING_VINES)).uses(20).desc("Vines lash out from who it hits, for 10 seconds"));
+    public static final SpellDef WIDER_BEAMS = reg(SpellDef.modifier("wider_beams", "Bigger Lens", 10,
+            Mods::widerBeams).desc("Rays of lanterns and beams are wider, longer and stronger"));
+    public static final SpellDef CRACKERS = reg(SpellDef.modifier("crackers", "Firecracker", 15,
+            m -> m.addExtra(Extra.CRACKERS)).desc("Crackling powder goes off where it ends"));
+    public static final SpellDef LIGHT = reg(SpellDef.modifier("light", "Lamplight", 1,
+            m -> m.addExtra(Extra.LIGHT)).desc("A projectile lights up what is around it"));
+
+    // At work as long as the staff is held (Passive).
+    public static final SpellDef TORCH = reg(passive("torch", "Staff Light", "Your staff shines while you hold it"));
+    public static final SpellDef SPARK_TORCH = reg(passive("spark_torch", "Crackling Light",
+            "Shines brighter, but shocks whoever comes close. Stay dry"));
+    public static final SpellDef WARD = reg(passive("ward", "Turning Ward",
+            "Turns away foes' shots while you hold the staff, a few at a time"));
+    public static final SpellDef FRONT_WARD = reg(passive("front_ward", "Turning Shield",
+            "Turns away foes' shots that come from ahead, a few at a time"));
+    public static final SpellDef WISP = reg(passive("wisp", "Loyal Wisp",
+            "A wisp shoots at foes while you hold the staff, harder the more you are hurt"));
+
+    // Notes: they do nothing but sound. A pipe has eight, a harp five.
+    public static final SpellDef PIPE_C = reg(note("pipe", "Pipe", "c", "C", 6));
+    public static final SpellDef PIPE_D = reg(note("pipe", "Pipe", "d", "D", 8));
+    public static final SpellDef PIPE_E = reg(note("pipe", "Pipe", "e", "E", 10));
+    public static final SpellDef PIPE_F = reg(note("pipe", "Pipe", "f", "F", 11));
+    public static final SpellDef PIPE_G = reg(note("pipe", "Pipe", "g", "G", 13));
+    public static final SpellDef PIPE_A = reg(note("pipe", "Pipe", "a", "A", 15));
+    public static final SpellDef PIPE_B = reg(note("pipe", "Pipe", "b", "B", 17));
+    public static final SpellDef PIPE_HIGH_C = reg(note("pipe", "Pipe", "high_c", "High C", 18));
+    public static final SpellDef HARP_D = reg(note("harp", "Harp", "d", "D", 8));
+    public static final SpellDef HARP_E = reg(note("harp", "Harp", "e", "E", 10));
+    public static final SpellDef HARP_G = reg(note("harp", "Harp", "g", "G", 13));
+    public static final SpellDef HARP_A = reg(note("harp", "Harp", "a", "A", 15));
+    public static final SpellDef HARP_HIGH_C = reg(note("harp", "Harp", "high_c", "High C", 18));
+
+    public static final SpellDef NOWHERE = reg(SpellDef.bolt("nowhere", "Nowhere", 0,
+            new BoltParams(0.0, 7, 0.0, 0.0, 0, "void").effect(BoltParams.Effect.VANISH, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.OTHER).delays(200, 200).uses(25)
+            .desc("For a moment you are not there. The staff needs long to get over it"));
+    public static final SpellDef LAST_PAGE = reg(SpellDef.bolt("last_page", "The Last Page", 600,
+            new BoltParams(0.0, 1400, 0.0, 0.0, 0, "overflow").effect(BoltParams.Effect.FINALE, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.OTHER).delays(33, 33).uses(1).alwaysLimited().desc("Don't"));
 
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,

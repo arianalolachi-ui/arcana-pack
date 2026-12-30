@@ -3,6 +3,7 @@ package dev.arcana.world.run;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.arcana.world.ArcanaWorld;
+import dev.arcana.world.engine.Tally;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -22,13 +23,26 @@ public final class RunState extends SavedData {
 
     private static final Codec<Set<Integer>> INTS = Codec.INT.listOf().xmap(HashSet::new, s -> s.stream().sorted().toList());
 
+    private static final Codec<Set<String>> STRINGS =
+            Codec.STRING.listOf().xmap(HashSet::new, s -> s.stream().sorted().toList());
+
+    private static final Codec<Tally> TALLY = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("ticks").forGetter(Tally::ticks), Codec.INT.fieldOf("kills").forGetter(Tally::kills),
+            Codec.INT.fieldOf("lowest").forGetter(Tally::lowest), Codec.INT.fieldOf("gold").forGetter(Tally::gold)
+    ).apply(i, Tally::new));
+
     public static final Codec<RunState> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("slot", NO_RUN).forGetter(s -> s.slot),
             Codec.INT.optionalFieldOf("deepest", -1).forGetter(s -> s.deepest),
             INTS.optionalFieldOf("closed", Set.of()).forGetter(s -> s.closed),
             INTS.optionalFieldOf("prepared", Set.of()).forGetter(s -> s.prepared),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("hearts", Map.of()).forGetter(s -> s.hearts),
-            INTS.optionalFieldOf("used", Set.of()).forGetter(s -> s.used)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.DOUBLE).optionalFieldOf("extra_health", Map.of())
+                    .forGetter(s -> s.extraHealth),
+            INTS.optionalFieldOf("used", Set.of()).forGetter(s -> s.used),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, STRINGS).optionalFieldOf("healed_in", Map.of()).forGetter(s -> s.healedIn),
+            UUIDUtil.CODEC_SET.optionalFieldOf("fallen", Set.of()).forGetter(s -> s.fallen),
+            TALLY.optionalFieldOf("tally", Tally.NONE).forGetter(s -> s.tally),
+            Codec.BOOL.optionalFieldOf("over", false).forGetter(s -> s.over)
     ).apply(i, RunState::new));
 
     /** The data fixer type is a formality: this data has no older vanilla format to be updated from. */
@@ -39,21 +53,33 @@ public final class RunState extends SavedData {
     private int deepest = -1;
     private final Set<Integer> closed = new HashSet<>();
     private final Set<Integer> prepared = new HashSet<>();
-    private final Map<UUID, Integer> hearts = new HashMap<>();
+    /** Maximum health gained from hearts, whatever each was worth when it was taken. */
+    private final Map<UUID, Double> extraHealth = new HashMap<>();
+    /** Areas in which a player has had the healing for entering a new one, see {@link RunPerks}. */
+    private final Map<UUID, Set<String>> healedIn = new HashMap<>();
     /** Spots of the layers that have been filled, see {@link #spot}. */
     private final Set<Integer> used = new HashSet<>();
+    /** The dead, see {@link Fallen}. */
+    private final Set<UUID> fallen = new HashSet<>();
+    private Tally tally = Tally.NONE;
+    /** Everyone was dead at once. Only the next run changes that. */
+    private boolean over;
 
     private RunState() {
     }
 
-    private RunState(int slot, int deepest, Set<Integer> closed, Set<Integer> prepared, Map<UUID, Integer> hearts,
-                     Set<Integer> used) {
+    private RunState(int slot, int deepest, Set<Integer> closed, Set<Integer> prepared, Map<UUID, Double> extraHealth,
+                     Set<Integer> used, Map<UUID, Set<String>> healedIn, Set<UUID> fallen, Tally tally, boolean over) {
         this.slot = slot;
         this.deepest = deepest;
         this.closed.addAll(closed);
         this.prepared.addAll(prepared);
-        this.hearts.putAll(hearts);
+        this.extraHealth.putAll(extraHealth);
         this.used.addAll(used);
+        healedIn.forEach((player, areas) -> this.healedIn.put(player, new HashSet<>(areas)));
+        this.fallen.addAll(fallen);
+        this.tally = tally;
+        this.over = over;
     }
 
     static RunState of(MinecraftServer server) {
@@ -79,8 +105,12 @@ public final class RunState extends SavedData {
         deepest = -1;
         closed.clear();
         prepared.clear();
-        hearts.clear();
+        extraHealth.clear();
+        healedIn.clear();
         used.clear();
+        fallen.clear();
+        tally = Tally.NONE;
+        over = false;
         setDirty();
     }
 
@@ -110,13 +140,56 @@ public final class RunState extends SavedData {
         setDirty();
     }
 
-    /** How many rest-room hearts a player has taken in this run. */
-    public int hearts(UUID player) {
-        return hearts.getOrDefault(player, 0);
+    /** What the hearts a player has taken in this run add to their maximum health. */
+    public double extraHealth(UUID player) {
+        return extraHealth.getOrDefault(player, 0.0);
     }
 
-    public void addHeart(UUID player) {
-        hearts.merge(player, 1, Integer::sum);
+    public void addExtraHealth(UUID player, double amount) {
+        extraHealth.merge(player, amount, Double::sum);
+        setDirty();
+    }
+
+    /** True the first time it is asked for a player and an area in this run. */
+    boolean healIn(UUID player, String area) {
+        setDirty();
+        return healedIn.computeIfAbsent(player, p -> new HashSet<>()).add(area);
+    }
+
+    public boolean isFallen(UUID player) {
+        return fallen.contains(player);
+    }
+
+    /** False if they were dead already. */
+    boolean fall(UUID player) {
+        setDirty();
+        return fallen.add(player);
+    }
+
+    void wake(UUID player) {
+        fallen.remove(player);
+        setDirty();
+    }
+
+    public Tally tally() {
+        return tally;
+    }
+
+    void count(Tally now) {
+        if (!over && !now.equals(tally)) {
+            tally = now;
+            setDirty();
+        }
+    }
+
+    /** Whether everyone in it has died. */
+    public boolean isOver() {
+        return over;
+    }
+
+    void end(Tally result) {
+        count(result);
+        over = true;
         setDirty();
     }
 

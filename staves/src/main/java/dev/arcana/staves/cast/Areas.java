@@ -46,8 +46,8 @@ final class Areas {
             case SHOCK -> {
                 for (LivingEntity e : inside(level, at, area.radius())) {
                     if (strength > 0 && !CastManager.spares(caster, e)) {
-                        e.hurtServer(level, level.damageSources().indirectMagic(caster, caster),
-                                (float) (area.power() * strength));
+                        e.hurtServer(level, new BoltHit(level.damageSources().indirectMagic(caster, caster),
+                                e.getBoundingBox().getCenter(), true), (float) (area.power() * strength));
                         SparkArcPayload.send(level, at, e.getBoundingBox().getCenter(), false);
                     }
                 }
@@ -106,6 +106,9 @@ final class Areas {
             Vec3 by = new Vec3(r.nextDouble(-range, range), r.nextDouble(-range / 2, range / 2),
                     r.nextDouble(-range, range));
             AABB there = e.getBoundingBox().move(by);
+            if (by.horizontalDistance() < range / 4) {
+                continue; // that is hardly away
+            }
             if (level.isLoaded(BlockPos.containing(there.getCenter())) && level.noCollision(e, there)
                     && !level.noCollision(e, there.move(0.0, -3.0, 0.0))) {
                 Vec3 to = e.position().add(by);

@@ -1,8 +1,12 @@
 package dev.arcana.world.rest;
 
-import dev.arcana.staves.component.StaffStack;
+import dev.arcana.bestiary.api.Gold;
+import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.component.SpellStock;
+import dev.arcana.staves.item.SpellItem;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.world.registry.WorldEntities;
+import dev.arcana.world.registry.WorldItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,6 +48,8 @@ public final class Pickup extends Entity {
     public enum Kind {
         /** Heals to full and raises the maximum a little. */
         HEART,
+        /** Lies in the caves: raises the maximum more, but doesn't heal. */
+        FOUND_HEART,
         /** Gives every spell with limited uses all of them back. */
         FONT,
         /** A staff or a spell, taken with the use key by whoever comes first; in a shop, for its price. */
@@ -71,6 +77,11 @@ public final class Pickup extends Entity {
         p.setPos(at.add(0, 0.25, 0));
         p.setCustomName(title(stack));
         return p;
+    }
+
+    /** A heart lying in the caves: one for each player, as in the rest rooms. */
+    public static Pickup heart(ServerLevel level, Vec3 at) {
+        return create(level, Kind.FOUND_HEART, new ItemStack(WorldItems.LIFE_HEART), at);
     }
 
     static Pickup forSale(ServerLevel level, ItemStack stack, int price, boolean sale, Vec3 at) {
@@ -137,11 +148,13 @@ public final class Pickup extends Entity {
     private void take(ServerPlayer player) {
         switch (kind) {
             case HEART -> {
-                Hearts.take(player);
+                Hearts.takeRest(player);
                 player.sendOverlayMessage(Component.literal("Healed, and you can take a little more from now on."));
             }
+            case FOUND_HEART -> player.sendOverlayMessage(Component.literal(
+                    "You can take " + Math.round(Hearts.takeFound(player)) + " more from now on."));
             case FONT -> {
-                refillSpells(player);
+                SpellStock.refresh(player);
                 player.sendOverlayMessage(Component.literal("Your spells have all their uses again."));
             }
             case THING -> throw new IllegalStateException();
@@ -154,16 +167,6 @@ public final class Pickup extends Entity {
         player.connection.send(new ClientboundRemoveEntitiesPacket(getId()));
     }
 
-    /** As Noita's spell refresher: uses only, not mana. */
-    private static void refillSpells(ServerPlayer player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof StaffItem) {
-                StaffStack.refreshSpells(stack);
-            }
-        }
-    }
-
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
         // The client doesn't know the kind, but only a thing can be aimed at.
@@ -173,24 +176,34 @@ public final class Pickup extends Entity {
         return InteractionResult.SUCCESS;
     }
 
-    /** Bought or picked up. With no room to spare it changes places with what the player holds, as in Noita. */
+    /**
+     * Bought or picked up. With no room to spare a staff changes places with what the player holds, as in Noita; a spell
+     * stays where it is.
+     */
     private boolean takeThing(ServerPlayer player) {
         if (isRemoved()) {
             return false;
         }
-        if (!Purse.pay(player, price)) {
-            player.sendOverlayMessage(Component.literal("You don't have " + price + " gold."));
+        boolean spell = stack().getItem() instanceof SpellItem;
+        if (spell && !SpellStock.hasRoom(player)) {
+            CastManager.refuse(player, "You have no room for another spell.");
+            return false;
+        }
+        if (!Gold.spend(player, price)) {
+            CastManager.refuse(player, "That costs " + price + " gold. You have " + Gold.get(player) + ".");
             return false;
         }
         ItemStack thing = stack().copy();
         ItemStack held = player.getMainHandItem();
-        if (player.getInventory().getFreeSlot() < 0) {
+        if (spell) {
+            SpellStock.give(player, thing);
+        } else if (player.getInventory().getFreeSlot() < 0) {
             level().addFreshEntity(found(player.level(), held.copy(), position().subtract(0, 0.25, 0)));
             player.setItemInHand(InteractionHand.MAIN_HAND, thing);
         } else {
             player.getInventory().add(thing);
         }
-        player.sendOverlayMessage(Component.empty().append(title(stack())));
+        player.sendOverlayMessage(title(stack()));
         level().playSound(null, blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
         discard();
         return true;

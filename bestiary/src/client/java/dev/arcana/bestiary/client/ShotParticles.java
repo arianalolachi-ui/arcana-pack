@@ -32,6 +32,7 @@ public final class ShotParticles {
     private static final ParticleOptions ACID_TRAIL = new DustParticleOptions(0xB8E03A, 0.6f);
     private static final ParticleOptions GLITTER_TRAIL = new DustParticleOptions(0xD96BFF, 0.5f);
     private static final ParticleOptions SEED_TRAIL = new DustParticleOptions(0xFF7AC8, 0.4f);
+    private static final ParticleOptions HEAL_TRAIL = new DustParticleOptions(0x7CFFB0, 0.5f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -92,6 +93,10 @@ public final class ShotParticles {
                 case STORM_ORB -> 0.34f;
                 case BOULDER -> 0.36f;
                 case SEED -> 0.13f;
+                case SHELL -> 0.17f;
+                case HEAL -> 0.16f;
+                case FLAME -> 0.1f;
+                case FROST_BALL -> 0.3f;
                 case FLARE -> 0.26f;
                 case BROOD -> 0.3f;
                 case PELLET -> 0.09f;
@@ -149,6 +154,19 @@ public final class ShotParticles {
                     puff(ParticleTypes.SMOKE, target, 0.02);
                 }
                 case BOULDER -> roll += 0.25f;
+                case SHELL -> {
+                    roll += (float) Math.min(0.8, moved);
+                    along(from, target, 0.4, ParticleTypes.SMOKE);
+                }
+                case HEAL -> along(from, target, 0.4, HEAL_TRAIL);
+                case FLAME -> {
+                    quadSize += 0.015f;
+                    along(from, target, 0.25, ParticleTypes.FLAME);
+                }
+                case FROST_BALL -> {
+                    roll += 0.3f;
+                    along(from, target, 0.25, ParticleTypes.SNOWFLAKE);
+                }
                 case SEED -> along(from, target, 0.3, SEED_TRAIL);
                 case STORM_ORB -> {
                     roll = age * 0.7f;
@@ -179,7 +197,8 @@ public final class ShotParticles {
 
         @Override
         public int getLightCoords(float partialTick) {
-            return kind == EnemyShot.BOMB || kind == EnemyShot.BROOD || kind == EnemyShot.GRENADE || kind == EnemyShot.BOULDER ? super.getLightCoords(partialTick) : FULL_BRIGHT;
+            return kind == EnemyShot.BOMB || kind == EnemyShot.BROOD || kind == EnemyShot.GRENADE || kind == EnemyShot.BOULDER
+                    || kind == EnemyShot.SHELL ? super.getLightCoords(partialTick) : FULL_BRIGHT;
         }
     }
 }

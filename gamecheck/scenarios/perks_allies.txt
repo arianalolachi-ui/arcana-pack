@@ -1,0 +1,130 @@
+# The perks that bring friends, change your body or drop something from the sky.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd bestiary health 100
+cmd tp @s ~ ~ ~ 0 0
+look 0 10
+# Weaver's Company and one enemy that stands still
+cmd perk give weavers_company
+cmd summon arcana_bestiary:shambler ~ ~ ~4 {NoAI:1b,Tags:["a"]}
+wait 30
+shot 01_weaver
+wait 60
+cmd execute if entity @e[tag=a] run tellraw @s "the shambler still stands"
+cmd kill @e[tag=a]
+cmd perk clear
+# Rats jump out when hurt
+cmd perk give vengeful_vermin
+cmd perk give teeming_carcasses 3
+cmd damage @s 1 minecraft:generic
+wait 12
+cmd damage @s 1 minecraft:generic
+wait 12
+cmd damage @s 1 minecraft:generic
+wait 6
+shot 02_rats
+cmd summon arcana_bestiary:shambler ~ ~ ~7 {Tags:["a"]}
+wait 30
+shot 03_rats_fight
+wait 60
+shot 04_rats_after
+cmd execute if entity @e[tag=a] run tellraw @s "the second shambler still stands"
+cmd kill @e[type=!player]
+cmd perk clear
+# Mushrooms
+cmd bestiary health 100
+cmd perk give ooze_garden
+wait 10
+shot 05_ooze
+wait 80
+look 0 20
+shot 06_sprouts
+cmd perk give sprouting_dead
+cmd summon arcana_bestiary:shambler ~ ~ ~7 {Tags:["a"]}
+wait 60
+shot 07_sprouts_fight
+cmd kill @e[type=!player]
+cmd perk clear
+# Restless Spores
+cmd bestiary health 100
+cmd summon arcana_bestiary:shambler ~ ~ ~5 {NoAI:1b,Tags:["a"]}
+cmd perk give restless_spores 3
+wait 25
+shot 08_spores
+wait 40
+shot 09_spores_later
+cmd kill @e[type=!player]
+cmd perk clear
+# Legs, from outside and along a wall
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+wait 20
+cmd bestiary health 100
+cmd perk give many_legs 2
+view front
+wait 20
+shot 10_legs_front
+view third
+hold forward
+wait 20
+shot 11_legs_walk
+release forward
+view first
+cmd summon arcana_bestiary:shambler ~ ~ ~3 {NoAI:1b,Tags:["a"]}
+wait 12
+shot 12_legs_strike
+wait 5
+shot 13_legs_strike_b
+cmd kill @e[type=!player]
+cmd fill ~-3 ~ ~3 ~3 ~12 ~3 minecraft:stone
+look 0 0
+hold forward
+wait 10
+key jump 4
+wait 35
+shot 14_on_the_wall
+release forward
+view third
+wait 40
+shot 15_still_there
+cmd tellraw @s ["height ",{"nbt":"Pos[1]","entity":"@s"}]
+hold sneak
+wait 30
+release sneak
+cmd tellraw @s ["height after letting go ",{"nbt":"Pos[1]","entity":"@s"}]
+view first
+cmd perk clear
+# First Impressions: a staff nobody has changed
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+wait 20
+cmd bestiary health 20
+cmd perk give first_impressions
+cmd give @s arcana_staves:apprentice_staff[arcana_staves:staff_data={spells:["spark_bolt"]}]
+wait 30
+key use 4
+wait 8
+shot 16_first_shot
+cmd tellraw @s ["health after one shot ",{"nbt":"Health","entity":"@s"}]
+cmd perk clear
+cmd clear @s
+# The Skyfall Stone, under a roof
+cmd bestiary health 100
+cmd perk give skyfall_stone
+wait 5
+look 0 45
+shot 17_stone
+cmd perk clear
+cmd fill ~-5 ~14 ~-5 ~5 ~15 ~5 minecraft:stone
+key kick
+wait 10
+shot 18_called
+cmd tp @s ~ ~ ~-14
+look 0 -12
+wait 25
+shot 19_warning
+wait 45
+shot 20_beam
+wait 60
+shot 21_after

@@ -318,6 +318,7 @@ public final class Shot {
                     draw(1, true, st);
                 }
             }
+            case PASSIVE -> draw(1, true, st);
             case MULTICAST -> {
                 draw(s.draw() == SpellDef.DRAW_ALL ? drawPile.size() : s.draw(), true, st);
                 changeMods(s, st); // after the draws, so that the outer one of two formations decides the shape
@@ -355,6 +356,10 @@ public final class Shot {
         }
         order.stream().filter(used::contains).forEach(drawPile::add);
         used.clear();
+    }
+
+    int baseRecharge() {
+        return staff.stats().rechargeTicks();
     }
 
     /** Whether random things can be decided, see {@link Situation#luck}. */
@@ -450,7 +455,8 @@ public final class Shot {
 
     /** Whether a spell does something by itself, rather than only changing or drawing others. */
     private static boolean castable(SpellDef s) {
-        return s.kind() != SpellKind.MODIFIER && s.kind() != SpellKind.MULTICAST && s.kind() != SpellKind.OTHER;
+        return s.kind() != SpellKind.MODIFIER && s.kind() != SpellKind.MULTICAST && s.kind() != SpellKind.OTHER
+                && s.kind() != SpellKind.PASSIVE;
     }
 
     private List<Emission> drawPayload(TriggerKind trigger, int count) {

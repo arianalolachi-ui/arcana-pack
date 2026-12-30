@@ -1,0 +1,28 @@
+# Batch 11: a moment out of this world, then the spell that ends everything, a picture of each scene.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat recharge 0
+cmd staff clear
+cmd staff set 1 lifetime_up
+cmd staff set 2 nowhere
+cmd staff refill
+wait 25
+view third
+key use 1
+wait 4
+shot nowhere
+wait 230
+cmd gamemode creative
+cmd summon minecraft:husk ~6 ~ ~10 {NoAI:1b}
+cmd staff clear
+cmd staff set 1 last_page
+cmd staff refill
+look 0 20
+wait 25
+key use 1
+for X in 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+wait 50
+shot scene_{X}
+wait 50
+end

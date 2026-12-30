@@ -14,6 +14,9 @@ public enum Extra {
     /** Pulls in what is near for a moment. */
     BOUNCE_PULL,
     BOUNCE_ZAP,
+    BOUNCE_RAY,
+    /** A pair of beams stands there for a moment. */
+    BOUNCE_BEAMS,
 
     // Again and again on its way.
     THROW_FIRE,
@@ -68,6 +71,18 @@ public enum Extra {
     /** Nothing is left of it. */
     EAT_GROUND,
 
+    THROW_RAYS,
+    THROW_VINES,
+    /** It lights up what is around it. */
+    LIGHT,
+    /** Four rays point away from it and turn. */
+    ORBIT_RAYS,
+    /** Stronger for every foe around where it is cast, the more health the more. */
+    CROWD_POWER,
+    /** Turns away a few shots of the other side that come near its front. */
+    SHIELD,
+    RAINBOW_TRAIL,
+
     // Four things that circle it as long as it flies.
     ORBIT_DISCS,
     ORBIT_FIRE,
@@ -77,6 +92,7 @@ public enum Extra {
     // On a creature it hits: something that clings to it for a while, one of each kind.
     CLING_FIRE,
     CLING_ZAPS,
+    CLING_VINES,
     CLING_PULL,
     /** The creature is suddenly somewhere else nearby. */
     SEND_AWAY,
@@ -89,6 +105,8 @@ public enum Extra {
     // Where it ends.
     COPIES_AT_END,
     BOMBLETS,
+    /** A crackling row of tiny blasts. */
+    CRACKERS,
     /** The ground around falls down. */
     CRUMBLE,
     /** Becomes some other spell. */
@@ -100,6 +118,6 @@ public enum Extra {
 
     /** Whether it happens at each bounce. */
     public boolean atBounce() {
-        return ordinal() <= BOUNCE_ZAP.ordinal();
+        return ordinal() <= BOUNCE_BEAMS.ordinal();
     }
 }

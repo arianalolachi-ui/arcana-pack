@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "arcana_staves:spell/hungry_void_end"
-  }
-}

@@ -25,6 +25,11 @@ public final class SpellDepth {
         return (int) (kind + 4 * Math.abs(def.manaCost()) + (def.limited() ? 40 : 0) + 10 * draws);
     }
 
+    /** Whether it can be found, bought or cast by chance. The one that ends everything can't. */
+    public static boolean turnsUp(SpellDef def) {
+        return def != Spells.LAST_PAGE;
+    }
+
     /** From which depth level on (1 to 3) a spell is common; before that it is rare. */
     public static int level(SpellDef def) {
         int worth = worth(def);
@@ -37,7 +42,7 @@ public final class SpellDepth {
      * @param random numbers from 0 (included) to 1 (not included)
      */
     public static SpellDef pick(DoubleSupplier random, int level, Predicate<SpellDef> which) {
-        List<SpellDef> all = Spells.all().stream().filter(which).toList();
+        List<SpellDef> all = Spells.all().stream().filter(SpellDepth::turnsUp).filter(which).toList();
         double at = random.getAsDouble() * all.stream().mapToDouble(d -> weight(d, level)).sum();
         for (SpellDef d : all) {
             at -= weight(d, level);

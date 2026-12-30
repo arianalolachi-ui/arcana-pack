@@ -1,22 +1,32 @@
 package dev.arcana.world.run;
 
+import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.perks.state.Allies;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.world.ArcanaWorld;
+import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.RunPlan;
 import dev.arcana.world.engine.Spot;
+import dev.arcana.world.engine.Tally;
 import dev.arcana.world.gen.DescentGenerator;
+import dev.arcana.world.network.RunOverPayload;
 import dev.arcana.world.registry.WorldBlocks;
 import dev.arcana.world.rest.Hearts;
 import dev.arcana.world.rest.RestRooms;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,10 +37,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The run everyone in this world plays: starting it, going down through portals, and closing rest rooms behind the
@@ -41,19 +55,17 @@ public final class Runs {
     /** Looking along the descent, to the right of the layout. */
     private static final float FACING = -90.0F;
     private static final int CLOSE_CHECK_TICKS = 5;
+    private static final int GUARD_TICKS = 2;
+
+    /** The area each player was last seen in. Not worth saving. */
+    private static final Map<UUID, String> AREAS = new HashMap<>();
 
     private Runs() {
     }
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Runs::tick);
-        // Whoever dies in the descent comes back at the last rest room anyone reached. What death should mean in co-op
-        // is still open (docs/DESIGN.md section 7).
-        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
-            if (!alive && before.level().dimension().equals(ArcanaWorld.DESCENT) && active(after.level().getServer())) {
-                toLastStop(after);
-            }
-        });
+        ServerPlayerEvents.LEAVE.register(player -> AREAS.remove(player.getUUID()));
     }
 
     public static ServerLevel level(MinecraftServer server) {
@@ -76,13 +88,22 @@ public final class Runs {
         return ((DescentGenerator) level(server).getChunkSource().getGenerator()).plan(slot);
     }
 
-    /** Middle of a block of the current run. */
+    /** Middle of a block of the current run's main world. */
     public static Vec3 at(MinecraftServer server, int x, int y, int z) {
-        return new Vec3(Descent.originX(state(server).slot()) + x + 0.5, y, z + 0.5);
+        return at(server, Descent.MAIN_WORLD, x, y, z);
+    }
+
+    /** Middle of a block in one of the current run's worlds. */
+    public static Vec3 at(MinecraftServer server, int world, int x, int y, int z) {
+        return Vec3.atLowerCornerWithOffset(block(server, world, x, y, z), 0.5, 0, 0.5);
     }
 
     public static BlockPos block(MinecraftServer server, int x, int y, int z) {
-        return new BlockPos(Descent.originX(state(server).slot()) + x, y, z);
+        return block(server, Descent.MAIN_WORLD, x, y, z);
+    }
+
+    public static BlockPos block(MinecraftServer server, int world, int x, int y, int z) {
+        return new BlockPos(Descent.originX(world) + x, y, Descent.originZ(state(server).slot()) + z);
     }
 
     /** Starts the next run with everyone who is online: other caves, other perks, and nothing carried over. */
@@ -94,15 +115,18 @@ public final class Runs {
 
     /** A fresh character at the top of the run. */
     static void begin(ServerPlayer player) {
+        Fallen.standUp(player);
         player.getInventory().clearContent();
         // As in Noita: a plain bolt staff and one with bombs. The numbers are ours.
         player.getInventory().add(staff("spark_bolt", "spark_bolt"));
         player.getInventory().add(staff("bomb"));
         player.removeAllEffects();
         player.clearFire();
+        Gold.spend(player, Gold.get(player));
         Hearts.apply(player);
         player.setHealth(player.getMaxHealth());
         toStart(player);
+        RunOverPayload.send(player, false, Tally.NONE);
     }
 
     private static ItemStack staff(String... spells) {
@@ -111,8 +135,11 @@ public final class Runs {
         return stack;
     }
 
+    /** Side by side: 0, then 2 blocks to either side, then 4, as far as the ground is level. */
     public static void toStart(ServerPlayer player) {
-        move(player, Descent.START_X, Descent.GROUND, Descent.START_Z);
+        int i = Math.max(0, player.level().getServer().getPlayerList().getPlayers().indexOf(player));
+        int off = (i + 1) / 2 % 7 * (i % 2 == 0 ? 2 : -2);
+        move(player, Descent.START_X, Descent.GROUND, Descent.START_Z + off);
     }
 
     /** To the rest room below a layer, or, once that is closed, into the shaft behind it. */
@@ -152,7 +179,7 @@ public final class Runs {
     static List<ServerPlayer> players(MinecraftServer server) {
         int slot = state(server).slot();
         return level(server).players().stream()
-                .filter(p -> p.isAlive() && !p.isSpectator() && Descent.slotAt(p.blockPosition().getX()) == slot).toList();
+                .filter(p -> p.isAlive() && !p.isSpectator() && Descent.slotAt(p.blockPosition().getZ()) == slot).toList();
     }
 
     private static void tick(MinecraftServer server) {
@@ -160,6 +187,7 @@ public final class Runs {
             return;
         }
         List<ServerPlayer> players = players(server);
+        Fallen.tick(server, players);
         if (players.isEmpty()) {
             return;
         }
@@ -171,8 +199,29 @@ public final class Runs {
                 throughPortal(player, rest);
             }
         }
+        if (server.getTickCount() % GUARD_TICKS == 0) {
+            for (int i = 0; i <= state(server).deepest(); i++) {
+                if (!state(server).isClosed(i)) {
+                    keepOut(server, plan.rest(i));
+                }
+            }
+        }
         if (server.getTickCount() % CLOSE_CHECK_TICKS == 0) {
+            players(server).forEach(Runs::showArea);
             closeBehind(server, plan, players(server));
+        }
+    }
+
+    /** As in Noita the game says where you are when you get somewhere else. */
+    private static void showArea(ServerPlayer player) {
+        Area area = Area.at(player.getY());
+        RunPerks.enter(player, area);
+        RunState state = state(player.level().getServer());
+        state.count(state.tally().at(player.blockPosition().getY()));
+        if (!area.id().equals(AREAS.put(player.getUUID(), area.id()))) {
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 40, 20));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(area.name())));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
         }
     }
 
@@ -199,6 +248,17 @@ public final class Runs {
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.1F);
     }
 
+    /** Rest rooms are safe: whatever flies up the shaft of an open one is thrown back down before it is in. */
+    private static void keepOut(MinecraftServer server, RestRoom room) {
+        AABB inside = new AABB(at(server, RestRoom.X0, room.leftBelow() - 1, RestRoom.Z0),
+                at(server, RestRoom.SHAFT_X1, room.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1));
+        for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside)) {
+            Vec3 below = at(server, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 6, RestRoom.MID_Z);
+            enemy.snapTo(below.x, below.y, below.z, enemy.getYRot(), enemy.getXRot());
+            enemy.setDeltaMovement(0, -0.6, 0);
+        }
+    }
+
     /** A rest room's way out falls shut once someone has left it and nobody is in it or above it any more. */
     static void closeBehind(MinecraftServer server, RunPlan plan, List<ServerPlayer> players) {
         for (int i = 0; i < Descent.LAYERS; i++) {
@@ -212,6 +272,7 @@ public final class Runs {
     private static void close(MinecraftServer server, RestRoom room) {
         ServerLevel level = level(server);
         state(server).close(room.layer());
+        players(server).forEach(Allies::leftRestRoom); // a perk may send them someone
         int floor = room.floor();
         RestRooms.clear(server, level, room);
         for (BlockPos pos : BlockPos.betweenClosed(block(server, RestRoom.X1, floor, RestRoom.WAY_Z0),

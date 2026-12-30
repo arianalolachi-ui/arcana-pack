@@ -120,6 +120,9 @@ public final class FarGrasp {
         if (held != null && held.at() != null) {
             int boots = Collections.frequency(PerkManager.taken(player), Perks.HEAVY_BOOTS.id());
             held.move(player.getLookAngle().scale(THROW + THROW_PER_BOOTS * boots));
+            if (held instanceof Thing thing && thing.entity() instanceof ItemEntity item) {
+                SkyBeam.thrown(item);
+            }
             sound(player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8F);
             return true;
         }

@@ -1,0 +1,49 @@
+# The ninth batch: the giants and what changes everything in the air, seen from behind by day.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+cmd fill ~-20 ~-12 ~-20 ~20 ~-1 ~40 minecraft:stone
+wait 20
+look 0 20
+wait 5
+cmd staff set 1 boulder
+wait 25
+key use 1
+wait 50
+shot 01_boulder
+wait 10
+look 0 0
+cmd staff set 1 crackle
+cmd staff set 2 crackle
+cmd staff set 3 crackle
+cmd staff set 4 all_is_saws
+cmd staff stat spells_per_cast 4
+wait 40
+key use 1
+wait 8
+shot 02_all_is_saws
+wait 60
+cmd staff stat spells_per_cast 1
+cmd staff clear
+look 0 5
+cmd staff set 1 endless_hunger
+wait 25
+key use 1
+wait 45
+shot 03_endless_hunger
+wait 330
+cmd tp @s ~ ~4 ~-14 0 10
+look 0 10
+cmd staff set 1 last_dawn
+wait 60
+key use 1
+wait 22
+shot 04_last_dawn_growing
+wait 40
+shot 05_last_dawn_after
+wait 10

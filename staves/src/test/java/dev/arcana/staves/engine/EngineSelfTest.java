@@ -574,6 +574,37 @@ public final class EngineSelfTest {
                 List.of(Curse.WASTING, Curse.WASTING, Curse.BOLTS))
                 && mods("from_caster", "spark_bolt").fromCaster() && !mods("spark_bolt").fromCaster(),
                 "extras: curses add up; cast from the caster");
+        check(mods("tint_red", "tint_none", "charge", "charge", "spark_bolt").tint() == Tint.INVISIBLE
+                && mods("charge", "charge", "spark_bolt").charge() == 2, "extras: the last colour stays; charges add up");
+        check(mods("wider_beams", "wider_beams", "spark_bolt").beams() == 2, "extras: beams get wider each time");
+        check(mods("bounce_zap", "bounce_ray", "bounce_beams", "spark_bolt").extras().equals(
+                List.of(Extra.BOUNCE_BEAMS)), "extras: one thing at a bounce, the last one");
+        ShotResult torch = shot("torch", "ward", "spark_bolt");
+        check(fired(torch).equals(List.of("spark_bolt")) && torch.manaSpent() == Spells.SPARK_BOLT.manaCost(),
+                "passive: it passes the turn on, for free");
+        check(fired(shot("add_trigger", "torch", "spark_bolt", "fire_bolt")).equals(List.of("spark_bolt")),
+                "passive: a trigger looks past it");
+        for (Passive passive : Passive.values()) {
+            check(passive.spell() != null && passive.spell().kind() == SpellKind.PASSIVE
+                    && Passive.on(new Loadout(BASE, deck("spark_bolt"), List.of(passive.spell()))).contains(passive),
+                    "passive: a spell for " + passive + ", also when always cast");
+        }
+        check(Passive.wispDamage(100, 100) == 2 && Passive.wispDamage(74, 100) == 4 && Passive.wispDamage(0, 100) == 10,
+                "passive: a wisp hits harder the more its holder is hurt");
+        java.util.Random chance = new java.util.Random(4);
+        boolean found = false;
+        for (int i = 0; i < 5000; i++) {
+            found |= SpellDepth.pick(chance::nextDouble, 3, d -> !d.limited() || d.kind() == SpellKind.OTHER) == Spells.LAST_PAGE;
+        }
+        check(!found && SpellDepth.pick(chance::nextDouble, 3, d -> d == Spells.LAST_PAGE) == null,
+                "the last page never turns up by chance");
+        check(mods("recoil", "no_recoil", "spark_bolt").recoil() == 0 && mods("recoil", "spark_bolt").recoil() > 0,
+                "recoil: none left, and never the other way");
+        ShotResult gone = shot("nowhere");
+        check(gone.waitTicks() >= 200, "nowhere: a long wait after it, " + gone.waitTicks());
+        ShotResult steady = shot("quick_recharge", "steady", "spark_bolt");
+        check(steady.waitTicks() == 30 && steady.reloaded() && fired(steady).equals(List.of("spark_bolt")),
+                "steady: 30 ticks, whatever came before, " + steady.waitTicks());
         for (Extra extra : Extra.values()) {
             check(Spells.all().stream().filter(d -> d.modifier() != null
                     && d.modifier().apply(Mods.NONE).extras().contains(extra)).count() == 1, "extras: a spell for " + extra);

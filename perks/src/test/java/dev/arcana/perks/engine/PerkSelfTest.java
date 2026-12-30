@@ -66,10 +66,12 @@ public final class PerkSelfTest {
         body();
         gold();
         foes();
+        bombs();
         wards();
         matter();
         staves();
         flight();
+        allies();
         System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -80,14 +82,14 @@ public final class PerkSelfTest {
         boolean several = false;
         for (long seed = 0; seed < SEEDS; seed++) {
             List<Perk> list = new PerkRun(seed).offers();
-            allThere &= new HashSet<>(list).size() == Perks.all().size();
+            allThere &= new HashSet<>(list).size() == Perks.all().size() - 1 && !list.contains(Perks.LONG_LEGS);
             for (Perk p : Perks.all()) {
                 int n = Collections.frequency(list, p);
                 copiesFit &= n <= (p.stacks() ? p.listCopies() : 1);
                 several |= n > 1;
             }
         }
-        check(allThere, "a1: every perk is in every list");
+        check(allThere, "a1: every perk is in every list, but for Long Legs");
         check(copiesFit, "a1: no more copies than allowed");
         check(several, "a1: stacking perks are sometimes in it more than once");
         check(thinned("a b c d a").equals("a b c d"), "a1: a copy four places behind goes");
@@ -284,6 +286,15 @@ public final class PerkSelfTest {
                 "g10: Searing Ray slows the staff, once however many copies");
     }
 
+    private static void bombs() {
+        check(Spells.all().stream().filter(PocketBombs::isBomb).allMatch(s -> s.limited() && s.bolt() != null)
+                && PocketBombs.isBomb(Spells.BOMB) && !PocketBombs.isBomb(Spells.SPARK_BOLT) && !PocketBombs.isBomb(null),
+                "p1: bombs to throw are projectiles with a number of uses");
+        check(PocketBombs.usesAfter(Spells.BOMB, 3, false) == 2 && PocketBombs.usesAfter(Spells.BOMB, 0, false) == 0
+                && PocketBombs.usesAfter(Spells.BOMB, 3, true) == (Spells.BOMB.staysLimited() ? 2 : 3),
+                "p2: a throw costs a use, unless Endless Spells covers it");
+    }
+
     private static void foes() {
         check(FoeRules.barbs(100, 100) == 8.0 && FoeRules.barbs(0, 100) == 30.0 && near(FoeRules.barbs(50, 100), 19.0),
                 "l1: Barbed Aura stings more the worse you are off");
@@ -410,6 +421,55 @@ public final class PerkSelfTest {
         run.take(ANN, Perks.ENDLESS_SPELLS);
         check(run.shared().equals(List.of(Perks.ENDLESS_SPELLS.id())) && !run.canTake(BEN, Perks.ENDLESS_SPELLS),
                 "i5: Endless Spells holds for everyone, so one is enough");
+    }
+
+    private static void allies() {
+        String kin = Perks.VENGEFUL_VERMIN.id();
+        String plague = Perks.TEEMING_CARCASSES.id();
+        check(AllyRules.rats(List.of(kin, plague, plague)) == 3 && AllyRules.rolls(1) == 2
+                && AllyRules.rolls(100) == AllyRules.rolls(50), "o1: every rat perk is one more throw of the dice, up to a limit");
+        List<String> rats = List.of(kin, plague, plague);
+        check(near(AllyRules.speed(rats), 0.15) && AllyRules.speed(rats.subList(0, 2)) == 0.0, "o2: three rat perks make you faster");
+        String legs = Perks.MANY_LEGS.id();
+        String longs = Perks.LONG_LEGS.id();
+        check(near(AllyRules.speed(List.of(legs)), 0.25) && near(AllyRules.speed(List.of(legs, longs)), 0.25),
+                "o3: legs make you faster once");
+        check(AllyRules.legs(0) == 0 && AllyRules.legs(1) == 4 && AllyRules.legs(3) == 8
+                && AllyRules.legReach(2) > AllyRules.legReach(1) && AllyRules.legDamage(2) > AllyRules.legDamage(1),
+                "o3: more copies are more legs that reach further and hit harder");
+        List<String> garden = List.of(Perks.SPROUTING_DEAD.id(), Perks.OOZE_GARDEN.id(), Perks.RESTLESS_SPORES.id());
+        check(near(PerkBody.damageTaken(garden, false, true), 0.9) && PerkBody.damageTaken(garden.subList(0, 2), false, true) == 1.0
+                && PerkBody.damageTaken(garden, false, false) == 1.0, "o4: three sprout perks take a tenth off explosions");
+        List<String> good = List.of(Perks.COMMON_CAUSE.id(), Perks.LAST_THREAD.id(), PerkRun.SPENT_WIND);
+        List<String> bad = List.of(Perks.RED_TIDE.id(), Perks.BLOOD_DRINKER.id(), Perks.SOWN_DISCORD.id());
+        check(AllyRules.halo(good) == 1 && AllyRules.halo(bad) == -1 && AllyRules.halo(List.of()) == 0
+                && AllyRules.halo(List.of(good.get(0), good.get(1), good.get(2), bad.get(0))) == 0, "o5: three good or three cruel ones");
+        check(AllyRules.fire(good) == 0.9 && AllyRules.fire(bad) == 0.9 && AllyRules.fire(List.of()) == 1.0, "o5: take a tenth off fire");
+        boolean falls = true;
+        for (int i = 1; i < 7; i++) {
+            falls &= AllyRules.firstShots(i, false) >= AllyRules.firstShots(i + 1, false) && AllyRules.firstShots(i, true) > AllyRules.firstShots(i, false);
+        }
+        check(falls && AllyRules.firstShots(7, false) > 0 && AllyRules.firstShots(8, true) == 0 && AllyRules.firstShots(0, true) == 0,
+                "o6: First Impressions: seven shots, each heals less, a shuffling staff more");
+
+        ShotRules braced = PerkShots.rules(List.of(Perks.BRACED_STANCE.id()), false, PerkShots.Moment.CALM);
+        double push = braced.perProjectile().apply(Mods.NONE.addRecoil(0.7)).recoil();
+        check(push > 0 && push < 0.35 && braced.perProjectile().apply(Mods.NONE.addRecoil(0.05)).recoil() == 0
+                && braced.perProjectile().apply(Mods.NONE).recoil() == 0, "o7: Braced Stance takes most of the push, and never pulls");
+        check(braced.perProjectile().apply(Mods.NONE).speedMult() < 1.0, "o7: and slows the bolt");
+        check(PerkShots.rules(List.of(Perks.STEADY_FOCUS.id()), false, PerkShots.Moment.CALM).perProjectile()
+                .apply(Mods.NONE).recoil() > 0, "o7: Steady Focus kicks back");
+
+        PerkRun run = run(5, ANN);
+        for (Perk p : Perks.all()) {
+            if (p != Perks.LONG_LEGS && p != Perks.WIDER_CHOICE && p != Perks.BLIND_BARGAIN && p.max() < Perk.NO_MAX) {
+                while (run.canTake(ANN, p)) {
+                    run.take(ANN, p);
+                }
+            }
+        }
+        check(run.altarOffer().stream().noneMatch(p -> p == Perks.LONG_LEGS), "o8: no Long Legs while something else is left");
+        check(run.take(ANN, Perks.LONG_LEGS).size() == 1, "o8: but they can be taken");
     }
 
     private static void flight() {

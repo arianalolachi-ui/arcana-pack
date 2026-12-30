@@ -244,11 +244,25 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 - **The fourth five** come from Noita's next two biomes, snow caves and the raiders' base. A Rimeskull's splinters leave
   you nearly stuck for a second, and each hit on it sends twelve more out in a ring. A Longshot fires one heavy bullet
   from up to 48 blocks; a red line shows where it aims, and lags a little behind someone who runs. Rattlers and Lobbers
-  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. A Lobber's grenade hurts whoever
+  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. (`entity/AirNavigation`
+  sees to it that they arrive.) A Lobber's grenade hurts whoever
   it hits and skips off walls; it has no blast to speak of. A Storm Adept's orb goes off three blocks wide, its caster
   included. Noita has lightning and ice as kinds of damage of their own; ours count as projectile and explosion for now.
+- **The fifth five** give every layer of the descent something of its own. A Cragback (snow caves) throws rocks in an
+  arc; it hardly feels bombs and never burns or runs. Mireflies (jungle) come in swarms and dash. A Thornbell (jungle)
+  never moves: it lets ten seeds go in every direction, and each then turns towards you a little (`EnemyShot.turnDeg`).
+  A Pyrebearer (the works) throws fireballs and leaps; like Noita's, it can pick up a staff. Gravegnaws (the halls)
+  hunt in packs, through the air. The last four have the health Noita gives them in the one biome they live in.
+- **The sixth five** are the rest of the raiders' camp and two that go with it. A Warcaller throws two shells at a time,
+  and a Lobber appears beside it at the first scratch and for every fifth of its health it loses (`Brood.calls`); no more
+  come with six Lobbers around, a limit of ours. A Mender has no weapon: it goes to whichever raider or Mender is hurt and
+  shoots health at them, 5 points at a time, and at you if you step in the way. A Treadhulk's gun comes round slowly and
+  then doesn't stop; close to it, it drops grenades. A Torchframe's flames reach under five blocks and set you alight.
+  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`; the liquids of
+  the materials mod don't freeze yet).
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
-  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber) takes a staff that lies in its
+  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
+  Adept) takes a staff that lies in its
   way, holds it, and fires it in place of its own shot, with its own timing and the staff's mana and waits. One that has
   nothing left to cast is only carried. They leave it when they die, and drop it when kicked; then they need 3 s before
   they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
@@ -312,7 +326,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 | `core` (later) | shared helpers, config, networking | split out when a second mod needs it |
 | `staves` | staff and spell engine, 3D models, skins | Phase 1 done (uncompiled glue) |
 | `materials` | liquids, gases, fire, destructible terrain | falling-sand style, see 7 |
-| `world` | "Descent": the seeded, Noita-like dimension | first two layers, rest rooms and shops built, see 7 |
+| `world` | "Descent": the seeded, Noita-like dimension | all seven layers, rest rooms and shops built, see 7 |
 | `bestiary` | enemies and bosses | start with reskinned vanilla mobs, then custom |
 | `perks` | perks, shops, altars, progression per run | |
 
@@ -505,30 +519,68 @@ venom.
 
 ### The descent as built (2026-12-28, `world/`)
 
-- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, the
-  diggings, a rest room, the coal pits, a second rest room (nothing below it yet). Order and sizes never change; the
-  caves, what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, a layer is 80 high, so it
-  reads from the side. The rim can't be broken. All rooms of a layer hang together, so nobody has to dig.
+- **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, then
+  seven layers, each followed by a rest room (nothing below the last one yet). Order and sizes never change; the caves,
+  what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, so it reads from the side. The
+  rim can't be broken. All rooms of a layer hang together, so nobody has to dig. The dimension is 1056 blocks high.
+- **The layers** (`engine/LayerStyle`, enemies in `engine/EnemyTable`), each 40 blocks high for every cell it has in Noita:
+
+  | Layer | In Noita | Height | Look and shape | Who is there |
+  |---|---|---|---|---|
+  | The Old Diggings | mines | 80 | brown earth, timber props | shamblers, some of everything |
+  | The Cinder Pits | coal pits | 80 | dark beds of rock, coal, embers | vermin, bats, fire insects; more gunners and adepts |
+  | The Rime Caverns | snowy depths | 120 | snow and lit ice, tall caves, wide falls | rodents in packs, raiders with guns and grenades, ice skulls, a snow giant, casters; few empty places |
+  | The Raiders' Hold | the base | 80 | plated square rooms close together | raiders of every kind in groups, nearly everywhere |
+  | The Rootwild | jungle | 120 | moss, trunks, glowing flowers; the most open | a third is empty, then flies, thorn flowers and bloats |
+  | The Brass Works | vault | 120 | brass rooms with glowing vats | shamblers and their burning kin, acid bloats, casters, raiders |
+  | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | casters, bats, rodents alive and dead, burning skulls; no raiders |
+
+- **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
+- **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
+  their own. The heart of a rest room adds 8 and heals to full.
 - **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
-  bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
-  the world's own seed.
+  bombs), full health, new perks. No new Minecraft world is needed for it; the first run uses the world's own seed.
+- **Where runs lie** (`engine/Descent`): each has a strip of the dimension to itself, 1,024 blocks from the next along z.
+  Along x its parallel worlds will go, 192 blocks from one to the next: the main one is number 0, those to the left count
+  down from -1, those to the right up from 1. Between two worlds 32 blocks stay free for the wall. The main one has the
+  run's own seed, the others one mixed from it and their number. So far only the main one is built.
 - **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
 - **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
   each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
   the way out falls shut and what was left is gone.
-- **Changing staffs** works in rest rooms only while in the descent (`rest/StaffEditing`); in other dimensions, where we
-  test, anywhere.
+- **A staff's spells** can only be changed in rest rooms while in the descent (`rest/StaffEditing`); in other dimensions,
+  where we test, anywhere. Staffs themselves are picked up, dropped and swapped anywhere, as in Noita.
 - **Shop:** a coin decides between ten spells and five staffs; one offer is at half price; deeper shops ask more. Same
-  seed, same shop. Paid with the gold enemies drop, and so are perk rerolls.
+  seed, same shop. You pay with the gold that kills drop (`bestiary`, `api/Gold`), for perk rerolls too; every run
+  starts with none.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
-- **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Staffs lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
+  gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
-- **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
-- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
-  dimension needs more height for them), and enemies dropping staffs.
-- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
-  you had as far as Minecraft's rules keep it. In Noita the run is over.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
+  the caves, what lies below the seventh rest room, and the parallel worlds.
+
+### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
+
+- **One dies:** they stay dead, keep staffs, perks and gold, and see through the eyes of a living player. They can't do
+  anything or leave that view. Second Wind and Last Thread are asked first.
+- **Waking Stone:** one in every rest room, just past where you arrive. The use key on it brings back every dead player
+  who is online, for nothing and as often as needed. They stand beside it with half of their maximum health
+  (`Fallen.WOKEN_HEALTH`). It burns high while somebody is dead.
+- **Nobody alive:** a second later the run is over for everyone, also when the last living player leaves the game, and
+  at once when you play alone. A screen says "Every player has perished" and shows how deep you got, the time, enemies
+  killed and gold, as Noita's does (`engine/Tally`, `client/RunOverScreen`).
+  - **New run:** either player can press it; it starts for everyone online.
+  - **Quit to menu:** Minecraft's own way out. The host takes the world with them, so both are disconnected; when the
+    other player quits, the host stays.
+- **Coming back:** the dead are still dead after leaving and joining again. A world opened with only dead players in it
+  waits two minutes for someone alive before the run ends. Who joins when the run is over sees the screen as well; who
+  joins after a new run has begun starts it too.
+- **To Minecraft** the dead are spectators, so there is no death screen, no respawn and nothing on the ground. Outside the
+  descent, where we only test, death is still Minecraft's.
+- **Is this in Noita?** The end is. Being woken isn't, because Noita has one player.
 
 ## 8. Shaders
 
@@ -688,6 +740,26 @@ place. This is what the engine and item now do (section 3).
   lava and the end at the bottom. Side areas sit off the
   shaft to the left and right. What changes per seed is inside each cell (rooms from tile sheets, enemies, loot)
   plus random per-run biome variants. For our Descent: a fixed stack of themed layers with a rest room between each.
+- [x] **The five lower layers, hearts in the caves, area names (read 2026-12-28 with the `noita-reference` skill;
+  `data/scripts/biomes/snowcave.lua`, `snowcastle.lua`, `rainforest.lua`, `vault.lua`, `crypt.lua`, their files in
+  `data/biome/`, `data/scripts/biome_scripts.lua` `spawn_heart`, `data/scripts/items/heart.lua` and
+  `heart_fullhp_temple.lua`, `data/scripts/perks/adventurer.lua`; from the scripts).**
+  - Heights in map cells from the top: 2, 2, 3, 2, 3, 3, 4.
+  - Who lives where: in the snowy depths a third of the ordinary places are rats, the rest mostly gunmen and a few
+    lightning mages, and hardly a place is empty. The base belongs to gunmen in mixed squads with a leader or a healer,
+    almost without empty places. In the jungle nearly a third (big places: two fifths) stays empty; else flies, spiders,
+    poisonous plants and gunmen. The vault mixes big zombies, acid creatures, robots, mages and one large squad. The
+    temple has no gunmen: skulls, ghosts, tentacles and many kinds of mages.
+  - Enemies are not made tougher by depth. Deeper layers have worse kinds, and now and then a variant with more health.
+  - Staffs lying around: about level 1, 2, 2, 3, 4 to 5, 5, 6 from the first layer to the last, with a chance of a better
+    or an unshuffled one.
+  - Rock gets harder in the vault and the temple.
+  - A marked place in a layer holds a heart in roughly three of ten cases and a chest in four. Such a heart adds much more
+    maximum health than the one in a rest room (2.5 times), but doesn't heal.
+  - The perk for stronger hearts only counts for hearts in the caves, not in rest rooms. The first copy doubles them,
+    further ones add a quarter each up to four times.
+  - The perk that heals in new areas heals once for each area name, and only areas you are in while you have it are used up.
+    All rest rooms have the same name.
 - [x] **The kick (read 2026-12-27; `KickComponent` in `tools_modding/component_documentation.txt`, the reset values in
   `data/scripts/perks/perk_list.lua` under `STRONG_KICK`, `kick_pos` in `data/entities/player_base.xml`; the hit itself
   is in the compiled engine).** The kick has its own key and works with a wand in hand. It reaches only a few pixels
@@ -830,9 +902,41 @@ place. This is what the engine and item now do (section 3).
   | Storm Adept (`thundermage`) | 125 | ball of lightning: 37 on contact, 45 and more within 50 px, digs, spares nobody; every 2.3 s | half damage from explosions; lightning heals it |
 
   Three of the numbers are lower in ours (Rattler, Rimeskull, Storm Adept). `ice` and `orcs` tolerate each other.
-  Still without a version of ours from these two biomes: the giant, tanks, the raiders' leader, medic and coward, the
-  glue thrower, laser and shield drones, thunder skull, ice mage, worms, and the rare wizards.
-- [ ] Enemy rosters of the biomes after that (read, not built: jungle, vault, crypt), bosses and where they sit.
+  Still without a version of ours from these two biomes: the rocket tanks, the raiders' coward, the
+  glue thrower, laser and shield drones, thunder skull, worms, and the rare wizards.
+- [x] **One or two enemies for each of the deeper biomes** (2026-12-29, `snowcave.lua`, `rainforest.lua`, `vault.lua`,
+  `crypt.lua`, `data/entities/animals/*.xml`, the biome versions beside them, `pebble_spawn.lua`; from the files).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Cragback (`giant`) | 150 | throws a stone every 1.7 s, in a slight arc; 10 to 17 up close | slow, never flees; a fifth of the damage from explosions, none from fire, healed by ice; at war with most, not with ice or flowers |
+  | Mirefly (`rainforest/fly`) | 75 | 10 to 15, dashes from 90 px | fast flyer, one to a handful together |
+  | Thornbell (`rainforest/shooterflower`) | 250 | ten small orbs in random directions every 1.7 s, 3 each, one bounce, turning towards you | rooted; only the player and bosses are its enemies |
+  | Pyrebearer (`vault/bigzombie`) | 250 | fireball every 0.7 s, dash, 15 to 20 up close | walks; flees from 35 % of hits; picks things up |
+  | Gravegnaw (`crypt/skullrat`) | 330 | 15 to 20, dash | flies; three or four together; only the player and bosses are its enemies |
+
+  **Different in ours:** Noita's stone does nothing by itself; where it lands it gets up as a small living rock that
+  flings itself at you. Ours just hits, for 30. The living rock is still to do.
+- [x] **Deeper means tougher** (2026-12-29, `data/entities/animals/<biome>/*.xml`; from the files, not built). Many
+  enemies have a version per biome with more health: Longshot 45, 90 in the jungle, 155 in the vault; Rattler and Lobber
+  25 and 50 in the jungle; Cinder Adept 125 and 375 in the vault; Storm Adept 125, 375 in the vault, 425 in the crypt;
+  Caustic Bloat 25, 100, 150. Ours have one health each, wherever they are.
+- [x] **The raiders' leader, medic and tank, the flamethrower machine, the ice mage** (2026-12-29,
+  `data/entities/animals/*.xml` and their projectiles, `leader_damage.lua`, `genome_relations.csv`; from the files).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Warcaller (`scavenger_leader`) | 100, 200 in the jungle, 300 in the vault | two grenades every 0.8 s, 12.5 on contact and 12.5 in the blast | jetpack; a grenade raider appears for every fifth of its health, starting with the first hit; flees from 60 % |
+  | Mender (`scavenger_heal`) | 17.5, 50 in the jungle | heals 5 a shot, every half second | jetpack; aims at friends; always flees when hurt; a herd of its own that only rats dislike |
+  | Treadhulk (`tank`) | 112.5, 337 in the vault | machine gun, a bullet every 3 frames, 3.75 + 10; grenades below 40 px | slow turning aim; half damage from projectiles, a tenth from fire; never flees |
+  | Torchframe (`flamer`) | 50, 100 in the jungle, 150 in the vault | flames every other frame from 10 to 70 px, 11 + 12 | flies; machines and ice are at war |
+  | Frost Adept (`icemage`) | 125 | ice ball, 9 + 50 and frozen for a moment, every 2.3 s | freezes liquids and puts out fires within 72 px; weak to fire, a third of the damage from explosions, healed by ice |
+
+  **Different in ours:** the gun and the flames do far less a second (about 20 points; the files add up to several
+  times that). The Mender leaves staffs alone, as it would fire them at its friends. **Needs an in-game test:** whom the
+  medic counts as a friend besides raiders, and whether its shot also heals the player.
+- [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
+  sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
 - [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;
   confirmed from the scripts). All 106 perks, how altars, rerolls and stacking work, how perks change a shot, and what
@@ -848,6 +952,15 @@ place. This is what the engine and item now do (section 3).
   Levitation Trail leaves a hanging spark 20 times a second for 5 seconds. Telekinetic Kick switches the kick off and
   puts a grab in its place; a stronger kick makes it throw harder. *Compiled engine, so still a guess:* how it picks
   what to grab and how it holds it. What ours do: `docs/PERKS.md`, table A and "Our choices".
+- [x] **Perks about enemies, gold, materials and helpers** (2026-12-28 and 29, `perk_list.lua`, the scripts it names in
+  `data/scripts/perks/` and their entities in `data/entities/misc/perks/`; confirmed from the scripts unless noted). The
+  two relation perks move how all creature groups feel about each other by a fixed step for the whole world. Ghosts of
+  dead enemies, retaliation and the shot-eating ghost each run on their own timer. Rat perks add up: every one is another
+  throw of the dice each time, and with one of them wild rats turn friendly. The mushroom perks work the same way. The
+  helper perk counts how often you walk out of a rest room. The extra legs make you faster only the first time; the
+  second kind is never in the shuffled list and shows up only once that has nothing left, or from a rare chest. A staff's
+  healing first shots stop for good once you edit it. Changed blood comes with the protection that belongs to it.
+  *Compiled engine, so still a guess:* how climbing with legs feels, and when an invisible player is noticed.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
@@ -950,10 +1063,28 @@ place. This is what the engine and item now do (section 3).
     acid, any liquid to blasts, ground to sand, all to something random); a shot that eats the ground; ground that falls
     where it ends; creatures covered in ooze explode; every projectile in the air becomes acid. Checked by
     `SpellMatterGameTests` in the materials mod. Without that mod only the lines of fire and lightning do something.
-  - *Next:* a shield on the projectile, homing toward staffs, colours, light and notes, the passive ones.
-  - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
-    charm, matter eater.
-  - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
+  - *Batch 9, done:* eight colours (one of them unseen; as in Noita they cost nothing and cast a little faster) and a
+    rainbow trail; a charge that leaps to the next creature; stronger for every foe around (a sixteenth of their health,
+    each foe once in 2 seconds, at most 40); light rays at bounces, all round and as four spokes; a shield that turns away
+    five shots at its front (enemies' own through the hook `cast/OtherShots`); a staff that recharges in exactly 1.5 seconds,
+    set when it is played, so that what comes later still counts. What Noita's electric charge does beyond its damage is in
+    the engine: the leap is ours and needs an in-game look.
+  - *Batch 10, done:* homing to staffs that lie about (item entities; other places through `BoltPath.STAFFS`); vines all
+    round and out of who is hit; two short beams at a bounce; wider beams (lanterns only, as in Noita); a lamp
+    (`cast/Glow`, a light block that travels along); the five passive spells (`Passive`, `cast/Passives`): two lights, of
+    which one shocks, a ward all round and one in front (five shots, one back every 2 seconds; ours), and a wisp whose
+    shots get stronger with the health its holder has lost. Played, a passive passes the turn on. Eight pipe and five
+    harp notes, which do nothing but sound.
+  - *Batch 11, done:* a moment out of this world (a third of a second, longer with a longer lifetime; unseen and
+    unhurt, then 10 seconds of waiting), and the spell that ends everything (`cast/Finale`): 14 scenes of 5 seconds as in
+    Noita, but each made of our own spells. Noita turns creatures into others in scene 7 and enemies into its shop
+    guardians in scene 10; here those are storm balls and enemies healed in full. Noita only gives it to who has found
+    everything; here it never turns up by chance (`SpellDepth.turnsUp`), and nothing gives it yet.
+  - *Batch 12, done:* no kick (never less than none: it can't push you forward), and powder that crackles where it ends.
+    With this every modifier, multicast and "other" spell of Noita's that is switched on in its list is here, but for
+    those under "needs enemies on the player's side" and "left out".
+  - *Left out:* X-ray (Noita's lifts its fog of war, which we don't have), and Noita's portal spell, which belongs to a secret place we don't have.
+  - *Needs enemies on the player's side* (`bestiary`): charm on the blighted, corpses that rise.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
   - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in
@@ -983,7 +1114,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 |---|---|---|
 | Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
 | Digging by hand and with tools | Nobody breaks blocks by hand outside Creative, whatever they hold: only spells dig | `rules/NoHandDigging` |
-| Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
+| Punching | A kick (section 9): F with anything in hand, or left click with anything but a staff in hand, so nothing you hold hits. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
 | Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
 | Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). An item on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
@@ -992,14 +1123,16 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Only jumping, and falling to your death | Hold jump to levitate (section 3c); no fall damage (section 3b) | `rules/Levitation`, `rules/Flight`, `client/FlightHud` |
 | Crafting, smelting, brewing, enchanting, repairing | Minecraft's recipes match nothing, and right-clicking a workbench, furnace, anvil, enchanting table, brewing stand or beacon does nothing, so the staff in your hand casts instead. Recipes and blocks of our own mods work | `rules/MinecraftFeatures`, block tag `arcana_staves:minecraft_only`, `mixin/MinecraftRecipesMixin`, `mixin/MinecraftBlocksMixin` |
 | Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
+| Coming back after death, with your items on the ground | Not in the descent: you stay dead until a friend wakes you, and with nobody alive the run is over (section 7) | `world`: `run/Fallen` |
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
-| Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
+| Loot: ore, food, seeds, blocks, tools, weapons, armour | Minecraft's loot tables give nothing of Minecraft's, wherever they are used, so its chests are empty. What a mod adds to them stays, and so do loot tables of our own mods, what already lies in a chest, and what spills from a broken container | `rules/NoMinecraftItems` |
+| Buckets, boats, and using tools, weapons and armour with a right click; gliding with elytra | They do nothing in survival; a bucket doesn't fill or empty a cauldron either. Food, potions and books work. Carrying liquids comes with the flasks of `materials` | `rules/NoMinecraftItems`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlocksMixin` |
 | Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
 | Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now; gold nuggets and hearts are not items here and always come by touch). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
 
-From crafting to gear, mining with tools and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
+From crafting to loot, mining and hitting with tools, and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
 brings them all back.
 
 ### What Minecraft still has: "Is this in Noita?"
@@ -1010,13 +1143,10 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 
 | Still in survival | Is this in Noita? | Suggestion |
 |---|---|---|
-| Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
 | 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
 | Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
-| Buckets, boats, and what is left in Minecraft's chests: ore, food, seeds, building blocks | No, apart from flasks that pour liquids | Chests get loot of ours with `world` and `materials` |
-| Hitting with whatever you hold | No. Only a kick, and what staffs do | Left click kicks, whatever is in your hand |
 | Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
 | Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
 | Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |

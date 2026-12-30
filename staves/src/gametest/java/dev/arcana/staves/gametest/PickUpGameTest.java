@@ -86,6 +86,58 @@ public class PickUpGameTest {
         t.succeed();
     }
 
+    /** Both press the key in the same tick: the second one's press names an item that is gone. */
+    @GameTest
+    public void twoPlayersReachingForOneItem(GameTestHelper t) {
+        ServerPlayer first = player(t, GameType.SURVIVAL);
+        ServerPlayer second = player(t, GameType.SURVIVAL);
+        ItemEntity staff = drop(t, named(StaffTier.ADEPT, "found"));
+        t.assertTrue(PickUp.take(first, staff), "the first gets it");
+        t.assertTrue(!PickUp.take(second, staff), "the second doesn't");
+        t.assertTrue(t.getLevel().getEntity(staff.getId()) == null, "it is gone for later presses too");
+        t.assertValueEqual(count(first, staffItem()) + count(second, staffItem()), 1, "staffs in all");
+        t.succeed();
+    }
+
+    /** One swaps, the other was after the same staff: that one gets nothing, and may then take what was put down. */
+    @GameTest
+    public void twoPlayersAndASwap(GameTestHelper t) {
+        ServerPlayer full = player(t, GameType.SURVIVAL);
+        for (int i = 0; i < full.getInventory().getNonEquipmentItems().size(); i++) {
+            full.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        }
+        full.setItemInHand(InteractionHand.MAIN_HAND, named(StaffTier.APPRENTICE, "put down"));
+        ServerPlayer second = player(t, GameType.SURVIVAL);
+        ItemEntity staff = drop(t, named(StaffTier.ADEPT, "found"));
+        t.assertTrue(PickUp.take(full, staff) && !PickUp.take(second, staff), "only the first gets it");
+        t.assertTrue(second.getInventory().isEmpty(), "the second has nothing");
+        List<ItemEntity> ground = t.getEntities(EntityTypes.ITEM);
+        t.assertTrue(ground.size() == 1 && PickUp.take(second, ground.getFirst()), "one staff was put down, and taken");
+        t.assertValueEqual(second.getInventory().getItem(0).getHoverName().getString(), "put down", "the second's staff");
+        t.assertTrue(t.getEntities(EntityTypes.ITEM).isEmpty(), "nothing is left");
+        t.succeed();
+    }
+
+    /** Two piles' worth of room between them: nothing is lost and nothing doubled. */
+    @GameTest
+    public void twoPlayersShareAPile(GameTestHelper t) {
+        ServerPlayer full = player(t, GameType.SURVIVAL);
+        for (int i = 0; i < full.getInventory().getNonEquipmentItems().size(); i++) {
+            full.getInventory().setItem(i, i == 0 ? new ItemStack(Items.BRICK, 60) : new ItemStack(Items.STONE, 64));
+        }
+        ServerPlayer second = player(t, GameType.SURVIVAL);
+        ItemEntity pile = drop(t, new ItemStack(Items.BRICK, 10));
+        t.assertTrue(PickUp.take(full, pile) && !PickUp.take(second, pile), "the first takes what fits");
+        t.assertTrue(PickUp.take(second, t.getEntities(EntityTypes.ITEM).getFirst()), "the second takes the rest");
+        t.assertValueEqual(count(full, Items.BRICK), 64, "the first's bricks");
+        t.assertValueEqual(count(second, Items.BRICK), 6, "the second's bricks");
+        t.succeed();
+    }
+
+    private static Item staffItem() {
+        return ModItems.staff(StaffTier.ADEPT);
+    }
+
     @GameTest
     public void notFromAfarAndNotWhatNobodyMayTake(GameTestHelper t) {
         ServerPlayer player = player(t, GameType.SURVIVAL);

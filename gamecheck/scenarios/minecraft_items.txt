@@ -1,0 +1,55 @@
+# Buckets, boats, Minecraft's loot, and left click with something in the hand.
+cmd gamemode survival
+cmd time set noon
+cmd clear @s
+# A bucket pours nothing
+cmd item replace entity @s hotbar.0 with minecraft:water_bucket
+wait 5
+look 0 50
+key use 3
+wait 10
+shot 01_water_bucket
+# Nor does a boat appear
+cmd item replace entity @s hotbar.0 with minecraft:oak_boat
+wait 5
+key use 3
+wait 10
+shot 02_boat
+# Left click with a sword kicks: the husk is shoved and barely hurt
+cmd item replace entity @s hotbar.0 with minecraft:diamond_sword
+cmd summon minecraft:husk ~ ~ ~2 {NoAI:0b,PersistenceRequired:1b}
+look 0 10
+wait 10
+key attack
+wait 4
+shot 03_sword_kicks
+wait 10
+cmd tellraw @s ["the husk's health, of 20: ",{"nbt":"Health","entity":"@e[type=minecraft:husk,limit=1]"}]
+cmd kill @e[type=minecraft:husk]
+wait 5
+shot 04_husk_health
+# A chest of a village smith is empty
+cmd kill @e[type=minecraft:item]
+cmd setblock ~ ~1 ~2 minecraft:chest{LootTable:"minecraft:chests/village/village_weaponsmith"}
+look 0 0
+wait 10
+key use
+wait 15
+shot 05_chest_is_empty
+escape
+wait 5
+# With the game rule all of it is back
+cmd gamerule arcana_staves:minecraft_features true
+cmd setblock ~ ~1 ~2 minecraft:chest{LootTable:"minecraft:chests/village/village_weaponsmith"}
+wait 5
+key use
+wait 15
+shot 06_rule_on_chest
+escape
+cmd setblock ~ ~1 ~2 minecraft:air
+cmd item replace entity @s hotbar.0 with minecraft:water_bucket
+look 0 50
+wait 5
+key use 2
+wait 15
+shot 07_rule_on_bucket

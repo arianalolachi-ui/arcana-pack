@@ -91,6 +91,9 @@ public final class WhenHurt {
             if (!player.isAlive() || player.isRemoved()) {
                 return;
             }
+            if (byOthers) {
+                Allies.hurt(player);
+            }
             int fuses = Collections.frequency(PerkManager.taken(player), Perks.SHORT_FUSE.id());
             if (fuses > 0 && byOthers && ready(LAST_BLAST, player, now, BLAST_WAIT)) {
                 blast(player, fuses);

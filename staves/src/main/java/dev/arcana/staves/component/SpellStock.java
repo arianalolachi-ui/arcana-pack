@@ -5,6 +5,7 @@ import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.SpellItem;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.registry.ModComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -130,6 +131,7 @@ public final class SpellStock {
         if (!data.spells().equals(edited.spells()) || !data.filledSlots().stream()
                 .allMatch(slot -> data.usesLeft(slot) == edited.usesLeft(slot))) {
             StaffStack.setData(staff, edited);
+            staff.set(ModComponents.EDITED, true);
         }
         return true;
     }

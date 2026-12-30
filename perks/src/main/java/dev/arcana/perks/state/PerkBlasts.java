@@ -32,7 +32,8 @@ public final class PerkBlasts {
     static final ResourceKey<DamageType> SPELL_BLAST =
             ResourceKey.create(Registries.DAMAGE_TYPE, ArcanaStaves.id("spell_blast"));
 
-    private record Blast(ServerLevel level, ServerPlayer owner, Vec3 at, double radius, double damage) {
+    private record Blast(ServerLevel level, ServerPlayer owner, Vec3 at, double radius, double damage,
+                         boolean digs) {
 
         void goOff() {
             ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
@@ -52,7 +53,7 @@ public final class PerkBlasts {
                 }
             };
             level.explode(owner, source(level, owner), rules, at.x, at.y, at.z, (float) radius, false,
-                    Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, WeightedList.of(),
+                    digs ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, WeightedList.of(),
                     SoundEvents.GENERIC_EXPLODE);
         }
 
@@ -72,8 +73,13 @@ public final class PerkBlasts {
 
     /** @param damage at the centre, in our points; it falls off evenly to nothing at the radius */
     static void add(ServerLevel level, ServerPlayer owner, Vec3 at, double radius, double damage) {
+        add(level, owner, at, radius, damage, true);
+    }
+
+    /** @param digs whether it breaks blocks */
+    static void add(ServerLevel level, ServerPlayer owner, Vec3 at, double radius, double damage, boolean digs) {
         if (WAITING.size() < MOST_WAITING) {
-            WAITING.add(new Blast(level, owner, at, radius, damage));
+            WAITING.add(new Blast(level, owner, at, radius, damage, digs));
         }
     }
 

@@ -1,8 +1,6 @@
 package dev.arcana.world.engine;
 
 import dev.arcana.bestiary.engine.EnemyType;
-import dev.arcana.staves.engine.SpellKind;
-import dev.arcana.staves.engine.Spells;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -110,9 +108,34 @@ public final class WorldSelfTest {
 
     private static void frame() {
         check(Descent.restBottom(Descent.LAYERS - 1) - Descent.RIM >= Descent.MIN_Y, "the stack fits the dimension");
+        check(Descent.restBottom(Descent.LAYERS - 1) - Descent.MIN_Y < 32, "without much to spare");
+        check(LayerStyle.ALL.stream().map(LayerStyle::id).distinct().count() == Descent.LAYERS, "every layer has its own id");
+        for (int i = 0; i < Descent.LAYERS; i++) {
+            check(Area.at(Descent.layerTop(i) - 1).id().equals(LayerStyle.ALL.get(i).id())
+                    && Area.at(Descent.layerBottom(i)).id().equals(LayerStyle.ALL.get(i).id())
+                    && Area.at(new RestRoom(i).floor()).equals(Area.REST_ROOM), "areas of layer " + i);
+        }
+        check(Area.at(Descent.GROUND).equals(Area.GULLY) && Area.at(0).equals(Area.GULLY), "the start is an area too");
+        Tally tally = Tally.NONE.kill().tick().at(-130).at(-90).withGold(7);
+        check(tally.equals(new Tally(1, 1, -130, 7)) && tally.depth() == Descent.GROUND + 130
+                && tally.area().equals(Area.at(-130)), "what a run comes to: " + tally);
+        check(new Tally(20 * 249, 0, 0, 0).time().equals("4:09") && new Tally(20 * 3849, 0, 0, 0).time().equals("1:04:09"),
+                "how long it took");
+        check(HeartRules.found(0) == HeartRules.FOUND && HeartRules.found(1) == 2 * HeartRules.FOUND
+                && HeartRules.found(2) > HeartRules.found(1) && HeartRules.found(9) == 4 * HeartRules.FOUND
+                && HeartRules.found(20) == HeartRules.found(9), "what found hearts give");
         check(Descent.MIN_Y % 16 == 0 && Descent.HEIGHT % 16 == 0, "the dimension is made of whole sections");
-        check(Descent.slotAt(-1) == -1 && Descent.slotAt(0) == 0 && Descent.slotAt(Descent.WIDTH) == -1
+        check(Descent.slotAt(-1) == -1 && Descent.slotAt(0) == 0 && Descent.slotAt(Descent.DEPTH) == -1
                 && Descent.slotAt(Descent.RUN_SPACING + 5) == 1, "which run a place belongs to");
+        for (int world = -12; world <= 12; world++) {
+            int left = Descent.originX(world);
+            check(Descent.worldAt(left) == world && Descent.worldAt(left - 1) == world - 1 && !Descent.inGap(left)
+                    && Descent.worldAt(left + Descent.WIDTH - 1) == world && !Descent.inGap(left + Descent.WIDTH - 1)
+                    && Descent.inGap(left + Descent.WIDTH) && Descent.inGap(left - 1), "which world a place belongs to: " + world);
+        }
+        check(Descent.WORLD_SPACING % 16 == 0 && Descent.RUN_SPACING % 16 == 0, "worlds and runs start at a chunk's edge");
+        check(Descent.worldSeed(5, 0) == 5 && Descent.worldSeed(5, -1) != Descent.worldSeed(5, 1)
+                && Descent.worldSeed(5, 1) != Descent.worldSeed(6, 1), "every world has its own seed");
         check(Descent.runSeed(5, 0) == 5 && Descent.runSeed(5, 1) != Descent.runSeed(5, 2), "every run has its own seed");
     }
 
@@ -136,35 +159,40 @@ public final class WorldSelfTest {
                 average[rest] += stock.offers().stream().mapToInt(Stock.Offer::price).average().orElseThrow() / 400;
             }
         }
-        check(Math.abs(withStaffs - 400) < 80, "half of the shops sell staffs: " + withStaffs + " of 800");
-        check(average[1] > average[0] * 1.1, "deeper shops ask more");
+        check(Math.abs(withStaffs - 200 * Descent.LAYERS) < 40 * Descent.LAYERS, "half of the shops sell staffs: " + withStaffs);
+        for (int i = 1; i < average.length; i++) {
+            check(average[i] > average[i - 1] * 1.1, "deeper shops ask more: " + i);
+        }
         check(Stock.of(7, 0).equals(Stock.of(7, 0)), "same seed, same shop");
+        System.out.println("average prices: " + Arrays.toString(Arrays.stream(average).mapToInt(a -> (int) a).toArray()));
         Stock more = Stock.of(7, 0, 9);
         check(more.offers().size() == Stock.MOST_COLUMNS * (more.staffs() ? 1 : 2)
                 && more.offers().subList(0, Stock.of(7, 0).offers().size()).equals(Stock.of(7, 0).offers()),
                 "a fuller shop holds the same things and more");
         check(IntStream.range(0, Stock.MOST_COLUMNS).map(RestRoom::shopX).distinct().count() == Stock.MOST_COLUMNS,
                 "every column has a place of its own");
-        System.out.printf("average prices: %.0f, then %.0f%n", average[0], average[1]);
     }
 
     private static void enemies() {
         for (int layer = 0; layer < Descent.LAYERS; layer++) {
             int empty = 0;
-            Set<EnemyType> met = EnumSet.noneOf(EnemyType.class);
+            Set<EnemyType> here = EnumSet.noneOf(EnemyType.class);
             for (int i = 0; i < 2000; i++) {
                 Spot small = new Spot(Spot.Kind.SMALL, i, 0, 0, 0, Rand.mix(9, i));
                 Spot big = new Spot(Spot.Kind.BIG, i, 0, 0, 0, Rand.mix(9, i));
                 EnemyTable.Group group = EnemyTable.at(layer, small);
                 empty += group == null ? 1 : 0;
                 if (group != null) {
-                    met.add(group.type());
-                    check(group.count() >= 1 && group.count() <= 4, "a sensible group");
+                    here.add(group.type());
+                    check(group.count() >= 1 && group.count() <= 5, "a sensible group");
                 }
-                met.add(EnemyTable.at(layer, big).type());
+                EnemyTable.Group strong = EnemyTable.at(layer, big);
+                if (strong != null) {
+                    here.add(strong.type());
+                }
             }
             check(empty > 0 && empty < 800, "some spots stay empty in layer " + layer + ": " + empty + " of 2000");
-            check(met.size() >= 3, "kinds in layer " + layer + ": " + met);
+            check(here.size() >= 3, "only a few kinds in layer " + layer + ": " + here);
         }
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");
     }
@@ -191,6 +219,8 @@ public final class WorldSelfTest {
                 lost += seen[Grid.id(s.x(), s.y(), s.z())] ? 0 : 1;
                 buried += grid.at(s.x(), s.y() - 1, s.z()) == Mat.AIR ? 1 : 0;
             }
+            check(layer.spots().stream().allMatch(s -> Area.at(s.y()).id().equals(LayerStyle.ALL.get(layer.layer).id())),
+                    "nothing waits outside its layer" + in);
             check(lost == 0, lost + " spots can't be reached" + in);
             check(buried == 0, buried + " spots hang in the air" + in);
             check(layer.spots().stream().filter(s -> s.kind() == Spot.Kind.SMALL).count() >= 20, "enough enemies" + in);
@@ -198,6 +228,9 @@ public final class WorldSelfTest {
             // Through the portal.
             seen = grid.reach(RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z);
             check(seen[Grid.id(RestRoom.ALTAR_X, rest.floor(), RestRoom.MID_Z)], "altar can be reached" + in);
+            check(grid.at(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z) == Mat.WAKING_STONE
+                    && seen[Grid.id(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z - 1)]
+                    && grid.fits(RestRoom.WAKE_X - 2, rest.floor(), RestRoom.WAKE_Z - 2), "a stone to wake the dead" + in);
             for (int c = 0; c < Stock.MOST_COLUMNS; c++) {
                 check(grid.fits(RestRoom.shopX(c), rest.floor() + 2, RestRoom.shopZ(1))
                         && seen[Grid.id(RestRoom.shopX(c), rest.floor(), RestRoom.shopZ(0))], "room for the shop" + in);

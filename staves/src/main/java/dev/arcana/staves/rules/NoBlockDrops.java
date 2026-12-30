@@ -49,7 +49,7 @@ public final class NoBlockDrops {
     }
 
     /** Block loot tables all live under {@code blocks/}, whatever mod they come from. */
-    private static boolean isBlockTable(Holder<LootTable> table) {
+    static boolean isBlockTable(Holder<LootTable> table) {
         return table.unwrapKey().map(key -> key.identifier().getPath().startsWith("blocks/")).orElse(false);
     }
 }

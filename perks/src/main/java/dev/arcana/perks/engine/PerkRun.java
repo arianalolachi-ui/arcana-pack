@@ -235,10 +235,9 @@ public final class PerkRun {
     public List<Perk> altarOffer() {
         List<Perk> out = new ArrayList<>();
         for (int i = offerSize(); i > 0; i--) {
+            // Once everything has been taken, Long Legs are left (as in Noita).
             Perk p = nextFromAltarList(this::anyoneCanTake);
-            if (p != null) {
-                out.add(p);
-            }
+            out.add(p == null ? Perks.LONG_LEGS : p);
         }
         return out;
     }
