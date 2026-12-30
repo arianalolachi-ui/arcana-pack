@@ -1,0 +1,155 @@
+# Batch 6 of the modifiers: what circles a projectile, what clings to a creature, and copies of standing spells.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat recharge 0
+cmd staff refill
+wait 25
+# Things that circle it: cast level, then seen from above and behind
+view third
+for X in orbit_discs orbit_fire orbit_bombs orbit_copies
+cmd staff clear
+cmd staff set 1 {X}
+cmd staff set 2 arcane_orb
+cmd staff refill
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 35
+wait 9
+shot {X}
+wait 60
+end
+# Clinging to a husk, with a second one beside it
+view first
+cmd fill ~-8 ~-1 ~2 ~8 ~-1 ~14 minecraft:bedrock
+for X in cling_fire cling_zaps cling_pull
+cmd staff clear
+cmd kill @e[type=husk]
+cmd summon minecraft:husk ~0 ~ ~7 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~3 ~ ~9 {NoAI:0b,Tags:["o"]}
+cmd staff set 1 {X}
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 0 8
+wait 22
+key use 1
+wait 30
+shot {X}
+wait 50
+cmd tellraw @s ["{X}: it ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"},", the other ",{"nbt":"Health","entity":"@e[tag=o,limit=1]"}]
+wait 5
+shot {X}_later
+end
+cmd kill @e[type=husk]
+wait 220
+# A bounce that pulls; the end as some other spell, twice
+look 0 0
+cmd fill ~-6 ~ ~8 ~6 ~6 ~8 minecraft:bedrock
+cmd summon minecraft:pig ~3 ~ ~5 {Tags:["p"]}
+cmd staff clear
+cmd staff set 1 bounce_pull
+cmd staff set 2 spark_bolt
+wait 22
+key use 1
+wait 14
+shot bounce_pull
+wait 60
+cmd kill @e[type=pig]
+cmd staff clear
+cmd staff set 1 surprise
+cmd staff set 2 arcane_orb
+cmd staff refill
+for X in 1 2 3
+wait 25
+key use 1
+wait 20
+shot surprise_{X}
+wait 70
+end
+cmd fill ~-6 ~ ~8 ~6 ~6 ~8 minecraft:air
+# Critical on a stain: a husk in a pit with oil, and one in water
+cmd kill @e[type=husk]
+cmd staff clear
+cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:glass
+cmd setblock ~ ~ ~5 arcana_materials:oil
+cmd summon minecraft:husk ~0 ~ ~5 {NoAI:0b,Tags:["t"],attributes:[{id:"minecraft:movement_speed",base:0.0}]}
+cmd staff set 1 spark_bolt
+cmd staff refill
+look 0 0
+wait 40
+key use 1
+wait 20
+cmd tellraw @s ["oily, plain hit: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd staff set 1 crit_oily
+cmd staff set 2 spark_bolt
+wait 10
+key use 1
+wait 20
+cmd tellraw @s ["oily, critical hit: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 3
+shot crit_oily
+cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:air
+cmd kill @e[type=husk]
+cmd staff clear
+cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:glass
+cmd setblock ~ ~ ~5 minecraft:water
+cmd summon minecraft:husk ~0 ~ ~5 {NoAI:0b,Tags:["t"],attributes:[{id:"minecraft:movement_speed",base:0.0}]}
+cmd staff set 1 spark_bolt
+cmd staff refill
+look 0 0
+wait 40
+key use 1
+wait 20
+cmd tellraw @s ["wet, plain hit: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd staff set 1 crit_wet
+cmd staff set 2 spark_bolt
+wait 10
+key use 1
+wait 20
+cmd tellraw @s ["wet, critical hit: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 3
+shot crit_wet
+cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:air
+cmd kill @e[type=husk]
+cmd staff clear
+cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:glass
+cmd setblock ~ ~ ~5 arcana_materials:blood
+cmd summon minecraft:husk ~0 ~ ~5 {NoAI:0b,Tags:["t"],attributes:[{id:"minecraft:movement_speed",base:0.0}]}
+cmd staff set 1 spark_bolt
+cmd staff refill
+look 0 0
+wait 40
+key use 1
+wait 20
+cmd tellraw @s ["bloody, plain hit: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd staff set 1 crit_bloody
+cmd staff set 2 spark_bolt
+wait 10
+key use 1
+wait 20
+cmd tellraw @s ["bloody, critical hit: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+wait 3
+shot crit_bloody
+cmd fill ~-1 ~ ~4 ~1 ~ ~6 minecraft:air
+cmd kill @e[type=husk]
+# Copies of standing spells, and a random one
+cmd staff clear
+cmd staff set 1 copy_standing
+cmd staff set 2 spark_bolt
+cmd staff set 3 glowing_cage
+cmd staff refill
+look 0 20
+wait 25
+key use 1
+wait 12
+shot copy_standing
+wait 80
+cmd staff clear
+cmd staff set 1 random_standing
+cmd staff refill
+wait 25
+key use 1
+wait 12
+shot random_standing

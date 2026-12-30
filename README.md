@@ -104,10 +104,13 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Fifteen enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
-Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp and Squib. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or `/bestiary spawn
-<enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
+Twenty enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp, Squib, Rimeskull, Longshot,
+Rattler, Lobber and Storm Adept. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or
+`/bestiary spawn <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
+
+Raiders and adepts pick up a staff that lies in their way and fire it at you. Kill or kick them to get it back.
 
 A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
 rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.

@@ -66,6 +66,10 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// The built jar works without the staves mod: only compat/StavesHooks uses it, and only when it is loaded.
+	compileOnly project(':staves')
+	runtimeOnly project(':staves')
 }
 
 processResources {

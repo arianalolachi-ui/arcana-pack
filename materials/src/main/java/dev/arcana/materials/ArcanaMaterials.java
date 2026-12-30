@@ -1,6 +1,7 @@
 package dev.arcana.materials;
 
 import dev.arcana.materials.command.ArcanaCommands;
+import dev.arcana.materials.compat.StavesHooks;
 import dev.arcana.materials.network.ClientFpsPayload;
 import dev.arcana.materials.network.SimHudPayload;
 import dev.arcana.materials.registry.ModBlocks;
@@ -8,6 +9,7 @@ import dev.arcana.materials.world.Bleeding;
 import dev.arcana.materials.world.Simulations;
 import dev.arcana.materials.world.StainEffects;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +31,9 @@ public class ArcanaMaterials implements ModInitializer {
         StainEffects.init();
         Bleeding.init();
         ArcanaCommands.init();
+        if (FabricLoader.getInstance().isModLoaded("arcana_staves")) {
+            StavesHooks.init();
+        }
         LOGGER.info("Arcana: Materials loaded");
     }
 }

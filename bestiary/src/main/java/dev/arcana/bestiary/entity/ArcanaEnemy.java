@@ -7,6 +7,7 @@ import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
+import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.Brain;
 import dev.arcana.bestiary.engine.Brood;
@@ -29,18 +30,22 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -57,6 +62,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** The attack it is busy with, as its place in the type's list plus one; 0 = none. The client animates from it. */
     private static final EntityDataAccessor<Integer> ATTACK =
+            SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
+
+    /** Whom a Longshot aims at, as an entity id plus one; 0 = nobody. The client draws the line to them. */
+    private static final EntityDataAccessor<Integer> AIMED_AT =
             SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
 
     /** Shots to this top part of the body hit the head. */
@@ -84,6 +93,18 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** How far a bomb still rolls after it lands. */
     private static final double BOMB_ROLL = 1.3;
 
+    /** A hit Rimeskull sends out this many shards, this often at most. */
+    private static final int RING = 12;
+    private static final int RING_EVERY = 4;
+    /** How quickly a Longshot brings its rifle to bear on someone who moves, per tick. */
+    private static final double AIM_TURN = 0.3;
+
+    private static final int STAFF_LOOK_EVERY = 10;
+    /** Once its staff is kicked out of its hand it takes this long to pick one up again. */
+    private static final int STAFF_LOST_TICKS = 60;
+
+    private static final DustParticleOptions LASER = new DustParticleOptions(0xFF2A20, 0.35f);
+
     private final EnemyType kind;
     private final SplittableRandom dice;
     private final Brain mind;
@@ -96,6 +117,13 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** The lunge it is in the air with, and the ticks that can still hurt. */
     private Attack lunge;
     private int lungeLeft;
+    /** Ticks left of the attack it fires a staff in: the staff itself knows how often it can. */
+    private int staffTicks;
+    private boolean hadStaff;
+    private int noStaffFor;
+    private int nextRing;
+    /** Where a Longshot aims, a little behind who it aims at; null while it doesn't. */
+    private Vec3 aim;
     /** Client: when the running attack started, in this entity's ticks. */
     private int attackStart;
 
@@ -105,7 +133,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         this.dice = new SplittableRandom(random.nextLong());
         this.mind = new Brain(kind.stats(), dice);
         this.xpReward = 0;
-        if (kind.flies()) {
+        if (airborne()) {
             this.moveControl = new FlyControl(this);
             this.navigation = new FlyingPathNavigation(this, level);
             setNoGravity(true);
@@ -120,6 +148,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0f);
             setPathfindingMalus(PathType.LAVA, 8.0f);
         }
+    }
+
+    /** Whether it moves through the air: on wings all the time, with a jetpack only on its way somewhere. */
+    private boolean airborne() {
+        return kind.flies() || kind.jets();
     }
 
     public EnemyType kind() {
@@ -140,6 +173,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     protected void defineSynchedData(SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(ATTACK, 0);
+        entityData.define(AIMED_AT, 0);
     }
 
     // ------------------------------------------------------------------------------------------------------- behaviour
@@ -172,7 +206,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (action.strike() != null) {
             strike(level, action.strike(), action.inReach());
         }
+        takeAim(action.state());
         flyAtPrey(level);
+        handleStaff(level);
         go(action.move());
         if (prey != null && action.state() != Brain.State.IDLE && action.state() != Brain.State.FLEE) {
             getLookControl().setLookAt(prey, 40.0f, 60.0f);
@@ -235,7 +271,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     private void go(Brain.Move move) {
         repathIn = Math.max(0, repathIn - 1);
-        if (lunge != null) {
+        if (lunge != null || kind.rooted()) {
             getNavigation().stop();
             return;
         }
@@ -243,12 +279,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             case STAY -> getNavigation().stop();
             case WANDER -> {
                 if (getNavigation().isDone() && dice.nextInt(WANDER_CHANCE) == 0) {
-                    walk(kind.flies() ? airNearby(Vec3.ZERO) : DefaultRandomPos.getPos(this, 6, 3), WANDER_SPEED);
+                    walk(airborne() ? airNearby(Vec3.ZERO) : DefaultRandomPos.getPos(this, 6, 3), WANDER_SPEED);
                 }
             }
             case TOWARD -> {
                 if (prey != null && (repathIn == 0 || getNavigation().isDone() && repathIn < REPATH_TICKS / 2)) {
-                    if (kind.flies()) {
+                    if (airborne()) {
                         walk(prey.getEyePosition(), 1.0);
                     } else {
                         getNavigation().moveTo(prey, 1.0);
@@ -265,7 +301,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             case AWAY -> {
                 Vec3 danger = prey != null ? prey.position() : lastSeen;
                 if (danger != null && getNavigation().isDone() && repathIn == 0) {
-                    walk(kind.flies() ? airNearby(position().subtract(danger).normalize().scale(8.0))
+                    walk(airborne() ? airNearby(position().subtract(danger).normalize().scale(8.0))
                             : DefaultRandomPos.getPosAway(this, 12, 5, danger), 1.0);
                     repathIn = REPATH_TICKS / 2;
                 }
@@ -295,7 +331,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Flyers glide on their own speed; {@link FlyControl} sets it. A dead one drops. */
     @Override
     public void travel(Vec3 input) {
-        if (!kind.flies() || isDeadOrDying()) {
+        if (!airborne() || isDeadOrDying()) {
             setNoGravity(false);
             super.travel(input);
             return;
@@ -350,19 +386,94 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 playSound(EnemySounds.blow(kind), 0.7f, getVoicePitch() * 1.2f);
             }
             case SHOOT -> {
+                if (Staffs.get().canFire(getMainHandItem())) {
+                    staffTicks = attack.holdTicks() - attack.windupTicks();
+                    return;
+                }
                 Vec3 from = muzzle(level);
                 Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0))
-                        : attack.shot().rolls() ? beforeFeet(prey) : middle(prey);
+                        : attack.shot().rolls() ? beforeFeet(prey) : aim != null ? aim : middle(prey);
                 int shots = attack.rollShots(dice);
                 for (int i = 0; i < shots; i++) {
                     Shots.fire(this, attack.shot(), from, at);
                 }
                 playSound(EnemySounds.fire(attack.shot()), 0.9f, EnemySounds.firePitch(attack.shot(), random.nextFloat()));
-                if (attack.shot() == EnemyShot.PELLET) {
+                if (attack.shot() == EnemyShot.PELLET || attack.shot() == EnemyShot.RIFLE_ROUND) {
                     level.sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 8, 0.06, 0.06, 0.06, 0.03);
                     level.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 3, 0.03, 0.03, 0.03, 0.02);
                 }
             }
+        }
+    }
+
+    private void takeAim(Brain.State state) {
+        if (kind != EnemyType.LONGSHOT) {
+            return;
+        }
+        boolean aiming = prey != null && state == Brain.State.ATTACK;
+        entityData.set(AIMED_AT, aiming ? prey.getId() + 1 : 0);
+        follow(aiming ? prey : null);
+    }
+
+    /** Both sides work the point out the same way, so that the line shows where the shot will go. */
+    private void follow(LivingEntity target) {
+        aim = target == null ? null : aim == null ? middle(target) : aim.lerp(middle(target), AIM_TURN);
+    }
+
+    /** Hit, it bursts into splinters all around. */
+    private void shatter() {
+        if (tickCount < nextRing) {
+            return;
+        }
+        nextRing = tickCount + RING_EVERY;
+        Vec3 from = middle(this);
+        for (int i = 0; i < RING; i++) {
+            double turn = i * Math.PI * 2 / RING;
+            Shots.fire(this, EnemyShot.ICE_SHARD, from, from.add(Math.cos(turn) * 8.0, 0.0, Math.sin(turn) * 8.0));
+        }
+    }
+
+    /** Picks up a staff it walks over, and keeps firing the one it holds while it is at it. */
+    private void handleStaff(ServerLevel level) {
+        if (!kind.takesStaffs()) {
+            return;
+        }
+        boolean has = Staffs.get().isStaff(getMainHandItem());
+        if (hadStaff && !has) {
+            noStaffFor = STAFF_LOST_TICKS;
+        }
+        hadStaff = has;
+        noStaffFor = Math.max(0, noStaffFor - 1);
+        if (has && staffTicks > 0) {
+            staffTicks--;
+            if (prey != null) {
+                Staffs.get().fire(this, getMainHandItem(), muzzle(level), middle(prey));
+            }
+        } else if (!has) {
+            staffTicks = 0;
+            if (noStaffFor == 0 && tickCount % STAFF_LOOK_EVERY == 0 && getMainHandItem().isEmpty()
+                    && level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+                pickUpStaff(level);
+            }
+        }
+    }
+
+    private void pickUpStaff(ServerLevel level) {
+        AABB reach = getBoundingBox().inflate(0.4, 0.2, 0.4);
+        ItemStack staff = ItemStack.EMPTY;
+        for (ItemEntity lying : level.getEntitiesOfClass(ItemEntity.class, reach,
+                e -> e.isAlive() && !e.hasPickUpDelay() && Staffs.get().isStaff(e.getItem()))) {
+            staff = lying.getItem().copy();
+            take(lying, 1);
+            lying.discard();
+            break;
+        }
+        if (staff.isEmpty()) {
+            staff = EnemyHooks.takeStaff(level, reach);
+        }
+        if (!staff.isEmpty()) {
+            setItemSlot(EquipmentSlot.MAINHAND, staff);
+            playSound(SoundEvents.ITEM_PICKUP, 0.6f, 0.7f);
         }
     }
 
@@ -393,7 +504,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         Vec3 ahead = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 eye = getEyePosition();
-        if (kind.flies()) {
+        if (kind.flies() || kind.rooted()) {
             return eye;
         }
         Vec3 hand = eye.add(0.0, -getBbHeight() * 0.14, 0.0).add(ahead.scale(getBbWidth() * 0.5 + 0.35))
@@ -435,6 +546,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (Brood.splits(kind, before, getHealth())) {
             Hatchlings.litter(level, this);
         }
+        if (kind == EnemyType.RIMESKULL && source.getEntity() != null && source.getEntity() != this) {
+            shatter();
+        }
         bleed(level, at, head && kind.stats().headMultiplier() > 1.0);
         if (source.getEntity() instanceof LivingEntity attacker && attacker != this) {
             wasHurt = true;
@@ -462,6 +576,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (kind == EnemyType.SCORCHSKULL && isAlive()) {
             smoulder();
         }
+        if (level().isClientSide() && isAlive()) {
+            showGear();
+        }
         double wet = kind.stats().wetDamagePerSec();
         if (wet > 0.0 && level() instanceof ServerLevel level && isAlive() && tickCount % WET_EVERY == 0
                 && isInWaterOrRain()) {
@@ -477,6 +594,37 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         super.die(source);
         if (first && kind == EnemyType.BROOD_BLOAT && level() instanceof ServerLevel level) {
             Shots.burst(level, this, EnemyShot.ACID_BURST, middle(this));
+        }
+    }
+
+    /** Client: a jetpack's flame, and the line along which a Longshot aims. */
+    private void showGear() {
+        if (kind.jets() && !onGround() && !isNoAi()) {
+            double yaw = Math.toRadians(yBodyRot);
+            double x = getX() + Math.sin(yaw) * 0.32;
+            double z = getZ() - Math.cos(yaw) * 0.32;
+            level().addParticle(ParticleTypes.FLAME, x, getY() + 0.65, z, 0.0, -0.12, 0.0);
+            if (tickCount % 2 == 0) {
+                level().addParticle(ParticleTypes.SMOKE, x, getY() + 0.5, z, 0.0, -0.08, 0.0);
+            }
+        }
+        if (kind != EnemyType.LONGSHOT) {
+            return;
+        }
+        follow(entityData.get(AIMED_AT) > 0 && level().getEntity(entityData.get(AIMED_AT) - 1) instanceof LivingEntity target
+                ? target : null);
+        Attack busy = attack();
+        if (aim != null && busy != null && busy.kind() == Attack.Kind.SHOOT && attackAge(0) < busy.windupTicks()
+                && getMainHandItem().isEmpty()) {
+            Vec3 from = getEyePosition().add(0.0, -0.25, 0.0);
+            Vec3 along = aim.subtract(from).normalize();
+            Vec3 end = level().clip(new ClipContext(from, from.add(along.scale(busy.maxRange())), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this)).getLocation();
+            double length = end.distanceTo(from);
+            for (double d = 0.8 + random.nextDouble(); d < length; d += 0.8) {
+                Vec3 at = from.add(along.scale(d));
+                level().addParticle(LASER, at.x, at.y, at.z, 0.0, 0.0, 0.0);
+            }
         }
     }
 
@@ -501,6 +649,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     }
 
     @Override
+    public boolean isPushable() {
+        return !kind.rooted() && super.isPushable();
+    }
+
+    @Override
     public int getMaxFallDistance() {
         return MAX_DROP;
     }
@@ -517,6 +670,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         boolean trick = GoldHooks.isTrick(source);
         GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth())
                 * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));
+        // Its staff is anyone's again.
+        ItemStack held = getMainHandItem();
+        if (!held.isEmpty()) {
+            setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            spawnAtLocation(level, held);
+        }
     }
 
     /** Nothing here spawns by itself, so nothing may vanish by itself either. */

@@ -12,6 +12,27 @@
         }
       },
       {
+        "when": "acid_ball",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/acid_ball"
+        }
+      },
+      {
+        "when": "acid_cloud",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/acid_cloud"
+        }
+      },
+      {
+        "when": "acid_drops",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/acid_drops"
+        }
+      },
+      {
         "when": "add_expire_trigger",
         "model": {
           "type": "minecraft:model",
@@ -110,6 +131,48 @@
         }
       },
       {
+        "when": "blight_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/blight_burst"
+        }
+      },
+      {
+        "when": "blight_mist",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/blight_mist"
+        }
+      },
+      {
+        "when": "blood_cloud",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/blood_cloud"
+        }
+      },
+      {
+        "when": "blood_drops",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/blood_drops"
+        }
+      },
+      {
+        "when": "blood_mist",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/blood_mist"
+        }
+      },
+      {
+        "when": "blood_to_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/blood_to_acid"
+        }
+      },
+      {
         "when": "bloodthirst",
         "model": {
           "type": "minecraft:model",
@@ -166,6 +229,13 @@
         }
       },
       {
+        "when": "bounce_pull",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_pull"
+        }
+      },
+      {
         "when": "bounce_zap",
         "model": {
           "type": "minecraft:model",
@@ -191,6 +261,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/burrower"
+        }
+      },
+      {
+        "when": "burst_geese",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/burst_geese"
         }
       },
       {
@@ -226,6 +303,34 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/chill"
+        }
+      },
+      {
+        "when": "cling_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cling_fire"
+        }
+      },
+      {
+        "when": "cling_pull",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cling_pull"
+        }
+      },
+      {
+        "when": "cling_zaps",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cling_zaps"
+        }
+      },
+      {
+        "when": "clod_of_earth",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/clod_of_earth"
         }
       },
       {
@@ -376,6 +481,34 @@
         }
       },
       {
+        "when": "crit_bloody",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_bloody"
+        }
+      },
+      {
+        "when": "crit_burning",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_burning"
+        }
+      },
+      {
+        "when": "crit_oily",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_oily"
+        }
+      },
+      {
+        "when": "crit_wet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_wet"
+        }
+      },
+      {
         "when": "critical_plus",
         "model": {
           "type": "minecraft:model",
@@ -387,6 +520,48 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/cross_lantern"
+        }
+      },
+      {
+        "when": "crumble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crumble"
+        }
+      },
+      {
+        "when": "curse_blasts",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_blasts"
+        }
+      },
+      {
+        "when": "curse_bolts",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_bolts"
+        }
+      },
+      {
+        "when": "curse_kicks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_kicks"
+        }
+      },
+      {
+        "when": "curse_sparks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_sparks"
+        }
+      },
+      {
+        "when": "curse_wasting",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_wasting"
         }
       },
       {
@@ -464,6 +639,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/drifting_seed"
+        }
+      },
+      {
+        "when": "eat_ground",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/eat_ground"
         }
       },
       {
@@ -572,6 +754,13 @@
         }
       },
       {
+        "when": "flame_jet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/flame_jet"
+        }
+      },
+      {
         "when": "foe_cast",
         "model": {
           "type": "minecraft:model",
@@ -621,6 +810,13 @@
         }
       },
       {
+        "when": "from_caster",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/from_caster"
+        }
+      },
+      {
         "when": "gathering",
         "model": {
           "type": "minecraft:model",
@@ -632,6 +828,27 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/glimmer_charge"
+        }
+      },
+      {
+        "when": "glowing_cage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/glowing_cage"
+        }
+      },
+      {
+        "when": "glowing_floor",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/glowing_floor"
+        }
+      },
+      {
+        "when": "glowing_wall",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/glowing_wall"
         }
       },
       {
@@ -719,6 +936,13 @@
         }
       },
       {
+        "when": "ground_to_sand",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ground_to_sand"
+        }
+      },
+      {
         "when": "gust",
         "model": {
           "type": "minecraft:model",
@@ -800,6 +1024,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/hexed_orb"
+        }
+      },
+      {
+        "when": "hollow_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/hollow_shell"
         }
       },
       {
@@ -908,10 +1139,24 @@
         }
       },
       {
+        "when": "ignite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ignite"
+        }
+      },
+      {
         "when": "instant_end",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/instant_end"
+        }
+      },
+      {
+        "when": "jump",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/jump"
         }
       },
       {
@@ -968,6 +1213,48 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/light_shot"
+        }
+      },
+      {
+        "when": "line_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/line_fire"
+        }
+      },
+      {
+        "when": "line_powder",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/line_powder"
+        }
+      },
+      {
+        "when": "line_sludge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/line_sludge"
+        }
+      },
+      {
+        "when": "line_sparks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/line_sparks"
+        }
+      },
+      {
+        "when": "liquid_to_blasts",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/liquid_to_blasts"
+        }
+      },
+      {
+        "when": "liquid_vacuum",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/liquid_vacuum"
         }
       },
       {
@@ -1034,6 +1321,20 @@
         }
       },
       {
+        "when": "misfire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/misfire"
+        }
+      },
+      {
+        "when": "molten_to_blood",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/molten_to_blood"
+        }
+      },
+      {
         "when": "no_blast",
         "model": {
           "type": "minecraft:model",
@@ -1055,6 +1356,69 @@
         }
       },
       {
+        "when": "oil_cloud",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/oil_cloud"
+        }
+      },
+      {
+        "when": "oil_drops",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/oil_drops"
+        }
+      },
+      {
+        "when": "ooze_blast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ooze_blast"
+        }
+      },
+      {
+        "when": "ooze_blast_great",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ooze_blast_great"
+        }
+      },
+      {
+        "when": "ooze_mist",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ooze_mist"
+        }
+      },
+      {
+        "when": "orbit_bombs",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_bombs"
+        }
+      },
+      {
+        "when": "orbit_copies",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_copies"
+        }
+      },
+      {
+        "when": "orbit_discs",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_discs"
+        }
+      },
+      {
+        "when": "orbit_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_fire"
+        }
+      },
+      {
         "when": "overflowing_star",
         "model": {
           "type": "minecraft:model",
@@ -1066,6 +1430,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/pale_burst"
+        }
+      },
+      {
+        "when": "passing_step",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/passing_step"
+        }
+      },
+      {
+        "when": "passing_wall",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/passing_wall"
         }
       },
       {
@@ -1167,6 +1545,13 @@
         }
       },
       {
+        "when": "petrify",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/petrify"
+        }
+      },
+      {
         "when": "piercing_shot",
         "model": {
           "type": "minecraft:model",
@@ -1185,6 +1570,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/powder_crate"
+        }
+      },
+      {
+        "when": "powder_vacuum",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/powder_vacuum"
         }
       },
       {
@@ -1248,6 +1640,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/rain"
+        }
+      },
+      {
+        "when": "rain_cloud",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/rain_cloud"
         }
       },
       {
@@ -1328,6 +1727,34 @@
         }
       },
       {
+        "when": "ring_of_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ring_of_acid"
+        }
+      },
+      {
+        "when": "ring_of_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ring_of_fire"
+        }
+      },
+      {
+        "when": "ring_of_oil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ring_of_oil"
+        }
+      },
+      {
+        "when": "ring_of_water",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ring_of_water"
+        }
+      },
+      {
         "when": "rising_flame",
         "model": {
           "type": "minecraft:model",
@@ -1342,6 +1769,13 @@
         }
       },
       {
+        "when": "runaway_cart",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/runaway_cart"
+        }
+      },
+      {
         "when": "saw_disc",
         "model": {
           "type": "minecraft:model",
@@ -1349,10 +1783,52 @@
         }
       },
       {
+        "when": "sea_of_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sea_of_acid"
+        }
+      },
+      {
+        "when": "sea_of_fumes",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sea_of_fumes"
+        }
+      },
+      {
+        "when": "sea_of_lava",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sea_of_lava"
+        }
+      },
+      {
+        "when": "sea_of_oil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sea_of_oil"
+        }
+      },
+      {
+        "when": "sea_of_water",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sea_of_water"
+        }
+      },
+      {
         "when": "seeking_comet",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/seeking_comet"
+        }
+      },
+      {
+        "when": "send_away",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/send_away"
         }
       },
       {
@@ -1416,6 +1892,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/slowing_shot"
+        }
+      },
+      {
+        "when": "sludge_ball",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sludge_ball"
+        }
+      },
+      {
+        "when": "sludge_to_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/sludge_to_acid"
         }
       },
       {
@@ -1524,6 +2014,20 @@
         }
       },
       {
+        "when": "stranded_fish",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/stranded_fish"
+        }
+      },
+      {
+        "when": "strange_change",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/strange_change"
+        }
+      },
+      {
         "when": "stray_field",
         "model": {
           "type": "minecraft:model",
@@ -1535,6 +2039,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/sun_lance"
+        }
+      },
+      {
+        "when": "surprise",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/surprise"
         }
       },
       {
@@ -1608,6 +2119,41 @@
         }
       },
       {
+        "when": "trail_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/trail_acid"
+        }
+      },
+      {
+        "when": "trail_oil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/trail_oil"
+        }
+      },
+      {
+        "when": "trail_powder",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/trail_powder"
+        }
+      },
+      {
+        "when": "trail_sludge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/trail_sludge"
+        }
+      },
+      {
+        "when": "trail_water",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/trail_water"
+        }
+      },
+      {
         "when": "triple_scatter",
         "model": {
           "type": "minecraft:model",
@@ -1633,6 +2179,76 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/triplet_fan"
+        }
+      },
+      {
+        "when": "turn_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_acid"
+        }
+      },
+      {
+        "when": "turn_cataclysms",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_cataclysms"
+        }
+      },
+      {
+        "when": "turn_comets",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_comets"
+        }
+      },
+      {
+        "when": "turn_graves",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_graves"
+        }
+      },
+      {
+        "when": "turn_saws",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_saws"
+        }
+      },
+      {
+        "when": "turn_to_blood",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_to_blood"
+        }
+      },
+      {
+        "when": "turn_to_oil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_to_oil"
+        }
+      },
+      {
+        "when": "turn_to_smoke",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_to_smoke"
+        }
+      },
+      {
+        "when": "turn_to_water",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_to_water"
+        }
+      },
+      {
+        "when": "turn_voids",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_voids"
         }
       },
       {
@@ -1671,10 +2287,31 @@
         }
       },
       {
+        "when": "volatile_elk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/volatile_elk"
+        }
+      },
+      {
         "when": "wake_up_call",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/wake_up_call"
+        }
+      },
+      {
+        "when": "water_drops",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/water_drops"
+        }
+      },
+      {
+        "when": "water_to_sludge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/water_to_sludge"
         }
       },
       {

@@ -12,6 +12,7 @@
     ],
     "fabric-gametest": [
       "dev.arcana.bestiary.gametest.EnemiesGameTest",
+      "dev.arcana.bestiary.gametest.EnemyStaffGameTest",
       "dev.arcana.bestiary.gametest.GoldGameTest",
       "dev.arcana.bestiary.gametest.NoMinecraftMobsGameTest",
       "dev.arcana.bestiary.gametest.PlayerHealthGameTest",
