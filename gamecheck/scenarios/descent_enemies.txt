@@ -6,7 +6,7 @@ cmd gamerule sendCommandFeedback false
 cmd gamemode creative
 for KIND in warcaller mender treadhulk torchframe frost_adept gritworm delveworm hexer stoker brewer
 check descent find {KIND}
-wait 15
+wait 40
 cmd execute as @e[type=!player,distance=..60] run data merge entity @s {NoAI:1b}
 check execute if entity @e[type=arcana_bestiary:{KIND},distance=..30]
 # The layer's name has to fade first.
