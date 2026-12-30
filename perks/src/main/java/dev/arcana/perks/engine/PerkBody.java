@@ -27,6 +27,7 @@ public final class PerkBody {
     private static final double RISE_PER_COPY = 1.6;
     private static final double GRAVITY_PER_COPY = 1.4;
     private static final double GRAVITY_MAX = 1.7;
+    private static final double FUME_GRAVITY = 0.75;
     private static final double WAKE_DAMAGE = 4.0;
     /** What Battle Lift gives back for an enemy, in seconds of flight. */
     public static final double LIFT_SECONDS = 1.0;
@@ -36,7 +37,8 @@ public final class PerkBody {
 
     /** A player's maximum after their perks. */
     public static double maximum(double max, List<String> taken) {
-        return taken.contains(Perks.BRITTLE_FURY.id()) ? Math.min(max, BRITTLE_MAX) : max;
+        double left = max * MatterRules.drinkerMaximum(taken);
+        return taken.contains(Perks.BRITTLE_FURY.id()) ? Math.min(left, BRITTLE_MAX) : left;
     }
 
     /** Fewer than 25 points or less than a quarter of the maximum: when Desperate Power works. */
@@ -49,7 +51,7 @@ public final class PerkBody {
         double share = taken.contains(Perks.STARTLED_BLINK.id()) ? 0.8 : 1.0;
         if (projectile) {
             share *= Math.pow(1.25, PerkRun.count(taken, Perks.ECHOING_SPELLS) + PerkRun.count(taken, Perks.WARDING_AURA));
-            share *= Math.pow(0.75, PerkRun.count(taken, Perks.LASHING_GRUDGE));
+            share *= Math.pow(0.75, PerkRun.count(taken, Perks.LASHING_GRUDGE) + PerkRun.count(taken, Perks.OOZE_VEINS));
         }
         if (projectile || explosion) {
             share *= Math.pow(1.33, PerkRun.count(taken, Perks.SLIPSTREAM));
@@ -76,9 +78,10 @@ public final class PerkBody {
         return Math.pow(RISE_PER_COPY, PerkRun.count(taken, Perks.HASTY_FLIGHT));
     }
 
-    /** How many times as heavy a player falls: the price of Hasty Flight, up to a limit. */
+    /** How many times as heavy a player falls: the price of Hasty Flight, up to a limit. Fume Veins make them lighter. */
     public static double gravity(List<String> taken) {
-        return Math.min(GRAVITY_MAX, Math.pow(GRAVITY_PER_COPY, PerkRun.count(taken, Perks.HASTY_FLIGHT)));
+        return Math.min(GRAVITY_MAX, Math.pow(GRAVITY_PER_COPY, PerkRun.count(taken, Perks.HASTY_FLIGHT)))
+                * (taken.contains(Perks.FUME_VEINS.id()) ? FUME_GRAVITY : 1.0);
     }
 
     /** What touching one spark of Stinging Wake does. */

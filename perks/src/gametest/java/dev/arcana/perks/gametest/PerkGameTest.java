@@ -13,6 +13,14 @@ import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.registry.ModDamage;
+import dev.arcana.materials.sim.Material;
+import dev.arcana.materials.sim.Stain;
+import dev.arcana.materials.world.Bleeding;
+import dev.arcana.materials.world.StainEffects;
+import dev.arcana.perks.engine.MatterRules;
+import dev.arcana.perks.state.MatterPerks;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.altar.PerkPickup;
 import dev.arcana.perks.engine.Perk;
@@ -992,6 +1000,133 @@ public class PerkGameTest {
             t.assertTrue(enemy.getHealth() < 195, "the enemy is hurt: " + enemy.getHealth());
             t.assertValueEqual(ann.getHealth(), before, "the player is not");
             enemy.discard();
+        });
+    }
+
+    // ---- Materials, stains and the perks of the descent ----
+
+    @GameTest
+    public void stainsAndProtections(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 96), 0, 0);
+            PerkManager.take(ann, Perks.SPOTLESS_GUARD);
+            float health = ann.getHealth();
+            ann.hurtServer(level, level.damageSources().generic(), 20);
+            t.assertValueEqual(health - ann.getHealth(), 10f, "Spotless Guard: damage while clean");
+            StainEffects.splash(ann, Stain.WET, 1.0);
+            t.assertTrue(!MatterPerks.isClean(ann), "a wet player isn't clean");
+            health = ann.getHealth();
+            ann.hurtServer(level, level.damageSources().generic(), 40);
+            t.assertTrue(health - ann.getHealth() >= 20f, "no protection while stained");
+
+            PerkManager.take(ann, Perks.SHEDDING_CLOAK);
+            t.assertValueEqual(ann.getAttributeValue(StainEffects.DRYING),
+                    2 * ann.getAttributeBaseValue(StainEffects.DRYING), "Shedding Cloak: drying");
+
+            DamageSource blight = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
+                    .getOrThrow(ModDamage.BLIGHT));
+            ann.setHealth(ann.getMaxHealth());
+            PerkManager.take(ann, Perks.BLIGHTPROOF);
+            ann.hurtServer(level, blight, 100);
+            t.assertValueEqual(ann.getHealth(), ann.getMaxHealth(), "Blightproof: health");
+            PerkManager.take(ann, Perks.FROST_STEP);
+            ann.hurtServer(level, level.damageSources().onFire(), 100);
+            t.assertValueEqual(ann.getHealth(), ann.getMaxHealth(), "Frost Step: health after fire");
+        });
+    }
+
+    @GameTest
+    public void veinsAndDrinking(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerPlayer bob = players.getLast();
+            ann.snapTo(aloft(t, 96), 0, 0);
+            float max = ann.getMaxHealth();
+            t.assertTrue(Bleeding.of(ann) == Material.BLOOD, "blood at first");
+            PerkManager.take(ann, Perks.OOZE_VEINS);
+            t.assertTrue(Bleeding.of(ann) == Material.SLIME, "Ooze Veins");
+            PerkManager.take(ann, Perks.OIL_VEINS);
+            t.assertTrue(Bleeding.of(ann) == Material.OIL, "Oil Veins, the last taken");
+            t.assertValueEqual(MatterPerks.bleeds(ann), 3.0, "amount with changed veins");
+            PerkManager.take(bob, Perks.RED_TIDE);
+            t.assertValueEqual(MatterPerks.bleeds(ann), 15.0, "and with Bob's Red Tide");
+
+            PerkManager.take(ann, Perks.BLOOD_DRINKER);
+            t.assertValueEqual(ann.getMaxHealth(), max * 0.75f, "Blood Drinker: maximum health");
+            BlockPos feet = ann.blockPosition();
+            t.getLevel().setBlockAndUpdate(feet, ModBlocks.state(Material.BLOOD.id()));
+            ann.setHealth(ann.getMaxHealth() / 2);
+            float health = ann.getHealth();
+            MatterPerks.tick(ann, MatterRules.GULP_TICKS);
+            t.assertValueEqual(ann.getHealth(), health, "nobody drinks standing up");
+            ann.setShiftKeyDown(true);
+            MatterPerks.tick(ann, MatterRules.GULP_TICKS);
+            t.assertTrue(ann.getHealth() > health, "a gulp heals");
+            t.assertTrue(t.getLevel().getBlockState(feet).isAir(), "and takes the blood");
+        });
+    }
+
+    @GameTest
+    public void fieldsChangeWhatIsNear(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 120), 0, 0);
+            BlockPos at = ann.blockPosition();
+            BlockPos water = at.offset(1, 0, 0);
+            BlockPos oil = at.offset(-1, 0, 0);
+            BlockPos lava = at.offset(0, 0, 2);
+            BlockPos far = at.offset(0, 0, -5);
+            PerkManager.take(ann, Perks.FROST_STEP);
+            level.setBlockAndUpdate(water, ModBlocks.state(Material.WATER.id()));
+            level.setBlockAndUpdate(oil, ModBlocks.state(Material.OIL.id()));
+            level.setBlockAndUpdate(lava, ModBlocks.state(Material.LAVA.id()));
+            level.setBlockAndUpdate(far, ModBlocks.state(Material.WATER.id()));
+            MatterPerks.tick(ann, 3);
+            t.assertTrue(level.getBlockState(water).is(Blocks.PACKED_ICE), "water beside the player freezes");
+            t.assertTrue(is(level, lava, Material.ROCK), "molten rock sets");
+            t.assertTrue(is(level, oil, Material.OIL), "oil doesn't freeze");
+            t.assertTrue(is(level, far, Material.WATER), "nothing happens five blocks away");
+
+            PerkManager.newRun(server, 7);
+            PerkManager.take(ann, Perks.DUSTBANE);
+            PerkManager.take(ann, Perks.KINDLED_AIR);
+            level.setBlockAndUpdate(water, ModBlocks.state(Material.SAND.id()));
+            level.setBlockAndUpdate(lava, ModBlocks.state(Material.TOXIC_GAS.id()));
+            level.setBlockAndUpdate(oil, ModBlocks.state(Material.SMOKE.id()));
+            for (int i = 1; i <= 30; i++) {
+                MatterPerks.tick(ann, 3 * i);
+            }
+            t.assertTrue(level.getBlockState(water).isAir(), "Dustbane: sand crumbles");
+            t.assertTrue(is(level, lava, Material.FLAME), "Kindled Air: gas burns");
+            t.assertTrue(is(level, oil, Material.SMOKE), "but smoke doesn't");
+            List.of(water, oil, lava, far).forEach(p -> level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
+        });
+    }
+
+    private static boolean is(ServerLevel level, BlockPos pos, Material m) {
+        return ModBlocks.materialId(level.getBlockState(pos)) == m.id();
+    }
+
+    @GameTest
+    public void harvestFillsStaves(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 96), 0, 0);
+            ItemStack staff = new ItemStack(ModItems.STAVES.get(StaffTier.values()[0]));
+            StaffStack.setData(staff, StaffStack.data(staff).withMana(0, level.getGameTime()));
+            ann.getInventory().setItem(3, staff);
+            PerkManager.take(ann, Perks.HARVEST);
+            MatterPerks.tick(ann, 10);
+            t.assertValueEqual(StaffStack.mana(staff, level.getGameTime()), 0.0, "no kill, no mana");
+            Zombie foe = enemy(t, aloft(t, 96).add(0, 0, 3));
+            foe.hurtServer(level, level.damageSources().generic(), 5000);
+            MatterPerks.tick(ann, 10);
+            t.assertTrue(StaffStack.mana(staff, level.getGameTime()) > 0, "mana after a kill nearby");
+            foe.discard();
         });
     }
 
