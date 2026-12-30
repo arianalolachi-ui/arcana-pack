@@ -21,6 +21,7 @@ public final class GoldPerks implements GoldHooks {
     private static final double LURE_PULL = 0.09;
     private static final double LURE_KEEP = 0.8;
     private static final double TOUCH = 0.3;
+    private static final double SEALED_CHANCE = 0.2;
 
     /** Nobody can tell who earned a trick kill, so the best copy count in this world counts. */
     @Override
@@ -32,7 +33,9 @@ public final class GoldPerks implements GoldHooks {
 
     @Override
     public boolean bloodMoney(ServerLevel level, boolean trick) {
-        return trick && inRun(level, Perks.BLOOD_PRICE) > 0;
+        // As in Noita one Sealed Staves is enough for everyone's kills.
+        return trick && inRun(level, Perks.BLOOD_PRICE) > 0
+                || inRun(level, Perks.SEALED_STAVES) > 0 && level.getRandom().nextDouble() < SEALED_CHANCE;
     }
 
     @Override

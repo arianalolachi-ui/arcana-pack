@@ -5,6 +5,7 @@ import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Curse;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Matter;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.TriggerKind;
@@ -37,6 +38,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +76,10 @@ final class Bolt implements AirBolt {
     private static final double DRAWN_RADIUS = 6.0;
     /** How long a barrier leaves alone whoever it has just hurt, in ticks. */
     private static final int BARRIER_REST = 10;
-    private static final int BARRIER_DOTS = 36;
+    private static final int BARRIER_DOTS = 40;
+    private static final int CAGE_DOTS = 90;
+    /** How far above the caster's aim a cloud hangs, in blocks. */
+    private static final double OVERHEAD = 4.4;
     private static final int CRUMBLE_MAX = 48;
     /** How long a bolt that can hit its own caster still spares them, so that it can get away from the staff. */
     private static final int CASTER_SAFE_TICKS = 6;
@@ -111,6 +116,8 @@ final class Bolt implements AirBolt {
     /** On the ground and going on along it by {@link #stride} a tick (Flight.runs). */
     private boolean running;
     private Vec3 stride = Vec3.ZERO;
+    /** What a vacuum has taken in (Matter.How.SUCK). */
+    private final List<BlockState> held = new ArrayList<>();
     /** A blast, a visitor or its caster has set it off. */
     private boolean setOff;
     private boolean stopped;
@@ -225,6 +232,18 @@ final class Bolt implements AirBolt {
             }
             vel = at.subtract(pos);
             resting = false;
+        }
+        Matter matter = params.matter();
+        if (matter != null && matter.works()) {
+            if (age == 1 && matter.how() == Matter.How.DRIP) {
+                pos = overhead();
+            }
+            if (age % matter.every() == 0) {
+                Matters.work(level, caster, pos, matter, age, held);
+            }
+            if (age % 2 == 0) {
+                shell(pos, matter.radius(), matter.how() == Matter.How.DRIP ? 10 : 6);
+            }
         }
         if (params.area().waits()) {
             watch();
@@ -367,6 +386,7 @@ final class Bolt implements AirBolt {
         }
         moveCaster(caster, pos);
         build(caster, pos);
+        leaveMatter(caster, pos);
         if (params.effect() == BoltParams.Effect.SEEK) {
             List<LivingEntity> foes = Areas.inside(level, pos, params.effectPower()).stream()
                     .filter(e -> e != caster && canHit(e)).toList();
@@ -397,6 +417,7 @@ final class Bolt implements AirBolt {
         }
         moveCaster(caster, at);
         build(caster, at);
+        leaveMatter(caster, at);
         firePayload(caster, at, spawned);
         extras.ended(this, at, block == null ? null : block.getDirection().getUnitVec3(), spawned);
     }
@@ -975,6 +996,19 @@ final class Bolt implements AirBolt {
         level.sendParticles(ParticleTypes.PORTAL, from.x, from.y + 1.0, from.z, 30, 0.3, 0.6, 0.3, 0.4);
     }
 
+    private void leaveMatter(Entity caster, Vec3 at) {
+        if (params.matter() != null) {
+            Matters.end(level, caster, at, params.matter(), held);
+        }
+    }
+
+    /** Where a cloud hangs: some way above, or under the ceiling. */
+    private Vec3 overhead() {
+        BlockHitResult up = level.clip(new ClipContext(pos, pos.add(0.0, OVERHEAD, 0.0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return up.getType() == HitResult.Type.MISS ? up.getLocation() : up.getLocation().add(0.0, -0.3, 0.0);
+    }
+
     /** Sets fire in the air just below the bolt's path where fire can burn, once per block. */
     private void leaveFire(Entity caster, Vec3 at) {
         BlockPos bp = BlockPos.containing(at);
@@ -1098,16 +1132,16 @@ final class Bolt implements AirBolt {
         }
     }
 
-    /** Dots of light all over a barrier, half of them on its edges. */
+    /** Dots of light all over a barrier, most of them on its edges. */
     private void sheet() {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         double size = params.area().radius();
         Vec3 n = facing();
         Vec3 side = new Vec3(-n.z, 0.0, n.x);
         Vec3 up = new Vec3(0.0, 1.0, 0.0);
-        for (int i = 0; i < BARRIER_DOTS; i++) {
+        for (int i = 0; i < (params.area().kind() == Area.Kind.CAGE ? CAGE_DOTS : BARRIER_DOTS); i++) {
             double a = r.nextDouble(-size, size);
-            double b = i % 2 == 0 ? r.nextDouble(-size, size) : r.nextBoolean() ? size : -size;
+            double b = i % 3 == 0 ? r.nextDouble(-size, size) : r.nextBoolean() ? size : -size;
             if (r.nextBoolean()) {
                 double swap = a;
                 a = b;

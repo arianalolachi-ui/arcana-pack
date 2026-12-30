@@ -100,6 +100,17 @@ public final class ModBlocks {
         return STATES[materialId];
     }
 
+    /** The material whose block has this name, such as {@code flowing_water}, or null. */
+    public static Material material(String blockName) {
+        MaterialBlock block = BLOCKS.get(blockName);
+        return block == null ? null : block.material();
+    }
+
+    /** The material a block stands for: AIR, WALL or EARTH for what is not one of ours. */
+    public static Material of(BlockState state) {
+        return Material.byId(materialId(state));
+    }
+
     public static boolean isMaterial(BlockState state) {
         return state.getBlock() instanceof MaterialBlock;
     }

@@ -29,6 +29,7 @@
     "java": ">=25",
     "fabric-api": "*",
     "arcana_staves": "*",
-    "arcana_bestiary": "*"
+    "arcana_bestiary": "*",
+    "arcana_materials": "*"
   }
 }

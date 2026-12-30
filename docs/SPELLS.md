@@ -54,11 +54,19 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | TEMPORARY_WALL, TEMPORARY_PLATFORM | Passing Wall, Passing Step (`block/PassingBlock`, gone after 5 s) | batch 7 |
 | EXPLODING_DUCKS, EXPLODING_DEER, BOMB_CART | Burst Geese, Volatile Elk, Runaway Cart (drawn as lights, no models yet) | batch 7 |
 | SUMMON_HOLLOW_EGG, FISH | Hollow Shell, Stranded Fish | batch 7 |
+| SLIMEBALL, ACIDSHOT, FLAMETHROWER, POISON_BLAST | Sludge Ball, Acid Ball, Flame Jet, Blight Burst | batch 8 |
+| CLOUD_WATER, _OIL, _BLOOD, _ACID | Rain, Oil, Blood and Acid Cloud | batch 8 |
+| MIST_RADIOACTIVE, _SLIME, _BLOOD | Blight, Ooze and Blood Mist | batch 8 |
+| MATERIAL_WATER, _OIL, _BLOOD, _ACID, SOILBALL | Water, Oil, Blood and Acid Drops, Clod of Earth | batch 8 |
+| CIRCLE_FIRE, _ACID, _OIL, _WATER | Ring of Fire, Acid, Oil, Water | batch 8 |
+| TOUCH_WATER, _OIL, _BLOOD, _SMOKE | Turn to Water, Oil, Blood, Smoke | batch 8 |
+| SEA_LAVA, _OIL, _WATER, _ACID, _ACID_GAS | Sea of Lava, Oil, Water, Acid, Fumes | batch 8 |
+| VACUUM_POWDER, _LIQUID | Powder Vacuum, Liquid Vacuum | batch 8 |
 
 ## To do, by what they need
 
 - **Too large for now:** BLACK_HOLE_GIGA, WHITE_HOLE_GIGA, NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to spread a blast over
-  several ticks: ours stop at a radius of 7 blocks. DARKFLAME waits for the materials mod.
+  several ticks: ours stop at a radius of 7 blocks. DARKFLAME needs its own kind of fire.
 - **Fields that need more:** SHIELD_FIELD, MAGIC_SHIELD (and big), PROJECTILE_THUNDER_FIELD and PROJECTILE_GRAVITY_FIELD act on
   enemy shots, so they need a hook in the bestiary's `Shots`. BERSERK_FIELD needs a way for a creature to deal more damage
   with staves too.
@@ -68,8 +76,8 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 
 ## Waiting for something else
 
-- **The materials mod:** SLIMEBALL, ACIDSHOT, GLUE_SHOT, FLAMETHROWER, all MIST_ and CLOUD_ spells of a liquid, POISON_BLAST,
-  ALCOHOL_BLAST, VACUUM_POWDER, VACUUM_LIQUID, ALL_ACID and other spells that make a material.
+- **Materials we don't have:** everything of alcohol (MIST_, TOUCH_, SEA_ALCOHOL, ALCOHOL_BLAST), GLUE_SHOT, MATERIAL_CEMENT,
+  TOUCH_GOLD. ALL_ACID turns every bolt in the air to acid.
 - **Enemies of ours as friends:** SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY, SUMMON_WANDGHOST, TENTACLE_PORTAL, WORM_RAIN.
 - **Changing creatures:** POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH, PROJECTILE_TRANSMUTATION_FIELD.
 - **The staff engine** (the modifier chat's files): I_SHOT to HEXA_SHOT, BLOOD_MAGIC, MONEY_MAGIC, BLOOD_TO_POWER, RESET,
@@ -78,6 +86,7 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 ## How a spell is made
 
 `engine/Spells.java` holds the numbers. `BoltParams` is what most bolts have; `Flight` is how one flies (air drag, volleys,
-piercing, push, homing). `Area` is what one does to everything around it, `Shards` what it bursts into. `cast/BoltLook` is its look by particle key, `ModSounds.cast` and `impact` its sound,
+piercing, push, homing). `Area` is what one does to everything around it, `Shards` what it bursts into, `Matter` what it does
+with a material of the materials mod (found by block name; without that mod nothing happens). `cast/BoltLook` is its look by particle key, `ModSounds.cast` and `impact` its sound,
 `CrystalColour.typeOf` its colour on the staff's crystal, `tools/generate_spell_icons.py` its icon. Trigger versions come from
 `SpellDef.with`. A new spell that hurts its caster goes on the list in `SpellListSelfTest`.
