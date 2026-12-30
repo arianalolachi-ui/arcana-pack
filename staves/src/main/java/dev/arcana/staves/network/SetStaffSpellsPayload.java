@@ -6,6 +6,7 @@ import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.registry.ModComponents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -78,6 +79,7 @@ public record SetStaffSpellsPayload(List<String> spells, List<Integer> from) imp
         if (!data.spells().equals(clean) || !data.filledSlots().stream()
                 .allMatch(slot -> data.usesLeft(slot) == edited.usesLeft(slot))) {
             StaffStack.setData(stack, edited);
+            stack.set(ModComponents.EDITED, true);
         }
     }
 }

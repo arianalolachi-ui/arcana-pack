@@ -1,0 +1,93 @@
+# The perks about materials and stains.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd gamerule advance_time false
+cmd perk newrun
+cmd clear @s
+look 0 35
+wait 10
+# Frost Step: a pool of water, a bit of molten rock and a flame ahead
+cmd fill ~-4 ~-1 ~2 ~4 ~-1 ~9 arcana_materials:flowing_water
+cmd fill ~3 ~-1 ~2 ~4 ~-1 ~4 arcana_materials:molten_rock
+wait 15
+shot 01_pool
+cmd perk give frost_step
+hold forward
+wait 22
+release forward
+wait 5
+shot 02_frozen_path
+cmd perk clear
+# Dustbane: a wall of sand
+cmd tp @s ~30 -60 ~ 0 15
+cmd fill ~-3 ~ ~2 ~3 ~2 ~6 arcana_materials:loose_sand
+wait 15
+shot 03_sand
+cmd perk give dustbane
+hold forward
+wait 30
+release forward
+shot 04_through_the_sand
+cmd perk clear
+# Kindled Air: gas a few blocks ahead
+cmd tp @s ~30 -60 ~ 0 5
+cmd fill ~-2 ~ ~3 ~2 ~2 ~6 arcana_materials:blight_gas
+wait 5
+shot 05_gas
+cmd perk give fume_veins
+cmd perk give frost_step
+cmd perk give kindled_air
+wait 6
+shot 06_gas_burns
+wait 40
+cmd perk clear
+# Veins: a wound with each kind of blood, from outside
+view front
+for V in ooze_veins oil_veins fume_veins red_tide
+cmd tp @s ~15 -60 ~ 0 20
+cmd bestiary health 100
+cmd perk give {V}
+wait 10
+cmd damage @s 9 minecraft:generic
+wait 10
+shot 07_{V}
+wait 15
+cmd perk clear
+end
+view first
+# Blood Drinker: crouch in a puddle
+cmd arcana stain clean
+cmd tp @s ~15 -60 ~ 0 40
+cmd perk give blood_drinker
+cmd fill ~-1 ~-1 ~-1 ~1 ~-1 ~1 arcana_materials:blood
+cmd damage @s 9 minecraft:generic
+wait 20
+cmd tellraw @s ["health before drinking ",{"nbt":"Health","entity":"@s"}]
+hold sneak
+wait 50
+shot 08_drinking
+release sneak
+cmd tellraw @s ["health after drinking ",{"nbt":"Health","entity":"@s"}]
+cmd perk clear
+# Harvest: an empty staff and a kill
+cmd arcana stain clean
+cmd bestiary health 100
+cmd tp @s ~15 -60 ~ 0 5
+cmd item replace entity @s weapon.mainhand with arcana_staves:apprentice_staff
+cmd staff set 1 spark_bolt
+cmd summon arcana_bestiary:shambler ~ ~ ~5 {NoAI:1b,Tags:["h"]}
+cmd perk give harvest
+key use 40
+shot 09_mana_spent
+cmd damage @e[tag=h,limit=1] 500 minecraft:generic
+wait 8
+shot 10_harvest
+cmd kill @e[type=!player]
+cmd perk clear
+# The notices of the perks that work in the descent
+for V in pocket_workshop sealed_staves fuller_shelves healthy_exploration stronger_hearts spotless_guard shedding_cloak blightproof
+cmd perk give {V}
+end
+wait 5
+shot 11_icons

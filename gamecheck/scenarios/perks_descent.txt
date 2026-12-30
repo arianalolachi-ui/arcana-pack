@@ -1,0 +1,26 @@
+# The perks that work in the descent: fuller shops, and changing staves anywhere or nowhere.
+cmd gamemode survival
+cmd descent new
+wait 60
+cmd perk give fuller_shelves 5
+cmd perk give pocket_workshop
+cmd item replace entity @s weapon.mainhand with arcana_staves:apprentice_staff
+wait 5
+key open_staff
+wait 8
+shot 01_workshop_in_the_first_area
+escape
+cmd descent rest 1
+wait 60
+cmd tp @s ~28 ~ ~ 180 5
+wait 30
+shot 02_full_shop
+cmd tp @s ~-6 ~ ~-3 -135 5
+wait 10
+shot 03_along_the_shop
+cmd perk clear
+cmd perk give sealed_staves
+wait 5
+key open_staff
+wait 8
+shot 04_sealed

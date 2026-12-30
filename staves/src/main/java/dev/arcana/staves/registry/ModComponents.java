@@ -40,6 +40,12 @@ public final class ModComponents {
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()))
                     .build());
 
+    /** On a staff whose row a player has changed; one that was only found doesn't have it. */
+    public static final DataComponentType<Boolean> EDITED = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            ArcanaStaves.id("edited"),
+            DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
     private ModComponents() {
     }
 
