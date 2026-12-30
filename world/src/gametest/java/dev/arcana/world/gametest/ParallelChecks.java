@@ -1,5 +1,6 @@
 package dev.arcana.world.gametest;
 
+import dev.arcana.bestiary.engine.Depth;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.materials.flask.FlaskItem;
@@ -8,6 +9,7 @@ import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.world.engine.Descent;
+import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.RunPlan;
@@ -36,6 +38,7 @@ final class ParallelChecks {
 
     private static final int MAIN = Descent.MAIN_WORLD;
     private static final int EAST = 1;
+    private static final int DEEP = 5;
     private static final List<SpellDef> DIGGERS = List.of(Spells.DIGGING_BOLT, Spells.ROCK_BREAKER, Spells.LIGHT_CHISEL);
 
     private final GameTestHelper t;
@@ -46,6 +49,7 @@ final class ParallelChecks {
     private final RestRoom rest = new RestRoom(0);
     private Spot find;
     private Lying flask;
+    private Spot tough;
     private Vec3 edge;
     private ArcanaEnemy enemy;
 
@@ -86,6 +90,22 @@ final class ParallelChecks {
                     t.assertTrue(!FlaskItem.contents(lying.stack()).isEmpty(), "with something in it");
                     lying.interact(ann, InteractionHand.MAIN_HAND, Vec3.ZERO);
                     t.assertTrue(lying.isRemoved() && ann.getInventory().contains(s -> s.getItem() instanceof FlaskItem), "and taken");
+                    // Someone who is tougher in the sixth layer than in the first.
+                    tough = Runs.plan(server, EAST).layer(DEEP).spots().stream().filter(s -> {
+                        EnemyTable.Group group = EnemyTable.at(DEEP, s);
+                        return group != null && Depth.health(group.type(), DEEP) > Depth.health(group.type(), 0);
+                    }).findFirst().orElseThrow();
+                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, tough.x(), tough.y(), tough.z()));
+                    Runs.move(ann, EAST, tough.x(), tough.y(), tough.z());
+                })
+                .thenWaitUntil(() -> t.assertTrue(state().isUsed(EAST, DEEP, tough.index()), "deep down somebody waits"))
+                .thenExecute(() -> {
+                    EnemyType kind = EnemyTable.at(DEEP, tough).type();
+                    Vec3 at = Runs.at(server, EAST, tough.x(), tough.y(), tough.z());
+                    List<ArcanaEnemy> there = level.getEntitiesOfClass(ArcanaEnemy.class, AABB.ofSize(at, 6, 6, 6), e -> e.kind() == kind);
+                    t.assertTrue(!there.isEmpty() && there.stream().allMatch(e -> e.getMaxHealth() == (float) Depth.health(kind, DEEP)),
+                            kind + " is as tough as its layer makes it");
+                    level.getEntitiesOfClass(ArcanaEnemy.class, AABB.ofSize(at, 100, 60, 100)).forEach(ArcanaEnemy::discard);
                     // The way down leads to the main world's rest room.
                     Spot portal = Runs.plan(server, EAST).layer(0).portals().getFirst();
                     Runs.move(ann, EAST, portal.x(), portal.y(), portal.z());

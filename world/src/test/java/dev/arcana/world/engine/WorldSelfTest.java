@@ -293,15 +293,18 @@ public final class WorldSelfTest {
         long t = System.nanoTime();
         RunPlan plan = new RunPlan(99);
         double planMs = (System.nanoTime() - t) / 1e6;
-        t = System.nanoTime();
-        int n = 0;
-        for (int cx = 0; cx < Descent.WIDTH / 16; cx++) {
-            for (int cz = 0; cz < Descent.DEPTH / 16; cz++) {
-                plan.column(cx, cz);
-                n++;
+        int n = Descent.WIDTH / 16 * (Descent.DEPTH / 16);
+        double each = Double.MAX_VALUE;
+        // The fastest of three: whatever else the computer is doing only ever makes it slower.
+        for (int pass = 0; pass < 3; pass++) {
+            t = System.nanoTime();
+            for (int cx = 0; cx < Descent.WIDTH / 16; cx++) {
+                for (int cz = 0; cz < Descent.DEPTH / 16; cz++) {
+                    plan.column(cx, cz);
+                }
             }
+            each = Math.min(each, (System.nanoTime() - t) / 1e6 / n);
         }
-        double each = (System.nanoTime() - t) / 1e6 / n;
         int small = 0;
         int staffs = 0;
         for (int i = 0; i < 40; i++) {

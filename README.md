@@ -192,6 +192,7 @@ places on 2026-12-29: in a world with a run from before that, start another with
 /descent info           its seed and progress
 /descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
 /descent world 1        for testing: the same layer in a parallel world; -1 is the first to the left, 0 the main one
+/descent find mender    for testing: to where this enemy waits, in the main world or one to the right
 /descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
 ```
 Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.

@@ -573,6 +573,7 @@ venom.
   layer, four in the third, one or two in the others and hardly any in the second (`LayerPlan.FLASK_CHANCE`).
 - **Raiders' leaders and helpers, and the Frost Adept** (2026-12-29): Treadhulks from the third layer to the sixth but not
   in the Rootwild, Warcallers in layers 3 to 5, Menders in 4 to 6, Torchframes in 5 and 6, Frost Adepts only in the third. All rare.
+- **Tougher further down** (2026-12-30): every enemy gets the health its kind has in its layer (`bestiary`, `engine/Depth`).
 - **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
   gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.

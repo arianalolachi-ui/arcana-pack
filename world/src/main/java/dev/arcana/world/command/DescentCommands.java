@@ -4,6 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
@@ -14,12 +17,17 @@ import dev.arcana.world.run.Runs;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+
+import java.util.Arrays;
 
 /**
  * <pre>
@@ -34,11 +42,17 @@ import net.minecraft.server.permissions.Permissions;
  * /descent rest &lt;n&gt;         into the rest room below a layer
  * /descent enemy &lt;n&gt;        four blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
+ * /descent flask &lt;n&gt;        beside the first flask lying in a layer
+ * /descent find &lt;enemy&gt;     four blocks from where such an enemy waits, in the main world or one to the right
  * /descent heart &lt;n&gt;        beside the first heart lying in a layer
  * /descent wake             what the Waking Stone does, from anywhere
  * </pre>
  */
 public final class DescentCommands {
+
+    private static final int FIND_WORLDS = 20;
+    private static final SuggestionProvider<CommandSourceStack> ENEMIES = SuggestionProviders.serverOnly((server, ctx, builder) ->
+            SuggestionContext.suggest(Arrays.stream(EnemyType.values()).map(EnemyType::id).toList(), builder));
 
     private DescentCommands() {
     }
@@ -62,6 +76,9 @@ public final class DescentCommands {
                 .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff))))
                 .then(Commands.literal("heart").then(number().executes(ctx -> go(ctx, DescentCommands::toHeart))))
                 .then(Commands.literal("flask").then(number().executes(ctx -> go(ctx, DescentCommands::toFlask))))
+                .then(Commands.literal("find").then(Commands.argument("enemy", StringArgument.word())
+                        .suggests(ENEMIES)
+                        .executes(DescentCommands::find)))
                 .then(Commands.literal("enemy").then(number().executes(ctx -> go(ctx, DescentCommands::toEnemy)))));
     }
 
@@ -130,6 +147,30 @@ public final class DescentCommands {
                 .filter(s -> s.kind() == Spot.Kind.FLASK).findFirst()
                 .ifPresentOrElse(s -> Runs.move(player, Runs.worldOf(player), s.x() - 2, s.y() - 1, s.z()),
                         () -> player.sendSystemMessage(Component.literal("There is no flask in this layer.")));
+    }
+
+    /** To the nearest place where this enemy waits: in the main world, or else in one to the right. */
+    private static int find(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        MinecraftServer server = ctx.getSource().getServer();
+        String id = StringArgumentType.getString(ctx, "enemy");
+        if (!Runs.active(server)) {
+            ctx.getSource().sendFailure(Component.literal("There is no run yet: /descent new"));
+            return 0;
+        }
+        for (int world = Descent.MAIN_WORLD; world < FIND_WORLDS; world++) {
+            for (int i = 0; i < Descent.LAYERS; i++) {
+                for (Spot s : Runs.plan(server, world).layer(i).spots()) {
+                    EnemyTable.Group group = EnemyTable.at(i, s);
+                    if (group != null && group.type().id().equals(id)) {
+                        Runs.move(player, world, s.x() - 4, s.y(), s.z());
+                        return i + 1;
+                    }
+                }
+            }
+        }
+        ctx.getSource().sendFailure(Component.literal("No " + id + " in the first " + FIND_WORLDS + " worlds."));
+        return 0;
     }
 
     private static void toEnemy(ServerPlayer player, int index) {

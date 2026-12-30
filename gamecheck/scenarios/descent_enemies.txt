@@ -1,0 +1,12 @@
+# The rarer enemies where they wait in the descent, each in a layer it belongs to. Creative, so that nothing attacks.
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+for KIND in warcaller mender treadhulk torchframe frost_adept
+check descent find {KIND}
+wait 40
+check execute if entity @e[type=arcana_bestiary:{KIND},distance=..30]
+cmd execute facing entity @e[type=arcana_bestiary:{KIND},limit=1,sort=nearest] eyes run tp @s ~ ~ ~ ~ ~
+wait 5
+shot {KIND}
+end
