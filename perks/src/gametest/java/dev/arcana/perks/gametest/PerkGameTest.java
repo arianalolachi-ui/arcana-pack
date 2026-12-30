@@ -591,9 +591,7 @@ public class PerkGameTest {
     public void staffPerksChangeTheStaves(GameTestHelper t) {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
-            // In the test room: around the world's start nothing may be loaded yet, and what falls there isn't found.
-            Vec3 here = aloft(t, 20);
-            ann.snapTo(here.x, here.y, here.z, 0.0f, 0.0f);
+            ann.snapTo(aloft(t, 30), 0, 0);
             ItemStack held = staff("spark_bolt", "bomb", "fire_bolt");
             ItemStack other = staff("spark_bolt");
             ann.getInventory().clearContent();
@@ -609,7 +607,7 @@ public class PerkGameTest {
             t.assertValueEqual(StaffStack.data(held).spells(), List.of("spark_bolt"), "and loses what doesn't fit");
             List<ItemEntity> loose = t.getLevel().getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(3),
                     e -> SpellStack.spell(e.getItem()) != null);
-            t.assertTrue(!loose.isEmpty(), "which falls at her feet");
+            t.assertTrue(!loose.isEmpty(), "which falls in front of her");
             loose.forEach(ItemEntity::discard);
             t.assertValueEqual(StaffStack.stats(other), before, "the other one stays as it was");
 

@@ -26,13 +26,10 @@ shot 04_gone_off
 cmd tellraw @s ["uses left ",{"nbt":"SelectedItem.components.\"arcana_staves:spell_uses\"","entity":"@s"}]
 cmd perk clear
 cmd kill @e[type=!player]
-# Deep Well: the spells that no longer fit fall at your feet, and you gather them up like any loose spell
+# Deep Well: the spells that no longer fit lie in front of you
 cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff[arcana_staves:staff_data={spells:["spark_bolt","spark_bolt","spark_bolt","spark_bolt","spark_bolt","spark_bolt","spark_bolt","bomb","spark_bolt","bomb"]}]
 cmd perk give deep_well
 wait 5
-look 0 88
+look 0 55
+wait 15
 shot 05_deep_well
-wait 40
-cmd tellraw @s ["loose spells carried ",{"nbt":"Inventory[].components.\"arcana_staves:spell\"","entity":"@s"}]
-wait 5
-shot 06_gathered
