@@ -1,5 +1,7 @@
 package dev.arcana.perks.state;
 
+import net.minecraft.world.phys.AABB;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -7,6 +9,7 @@ import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.perks.engine.AllyRules;
+import dev.arcana.perks.engine.BellyRules;
 import dev.arcana.perks.engine.MatterRules;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkEntities;
@@ -14,7 +17,6 @@ import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.registry.ModComponents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -26,8 +28,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -91,6 +91,11 @@ public final class Allies {
         }
     }
 
+    /** Queasy Vermin: what a sick player brings up. */
+    static void thrownUp(ServerPlayer player, Vec3 at) {
+        rats(player.level(), at, AllyRules.rolls(AllyRules.rats(PerkManager.taken(player))), BellyRules.BOUT_CHANCE);
+    }
+
     /** Teeming Carcasses and Sprouting Dead. */
     static void died(ServerLevel level, LivingEntity foe) {
         for (ServerPlayer player : level.players()) {
@@ -111,7 +116,10 @@ public final class Allies {
         }
     }
 
-    /** Ooze Garden: some of the ooze near the player grows into sprouts, as long as there is room for more. */
+    /**
+     * Ooze Garden: some of the ooze near the player grows into sprouts, as long as there is room for more. Each takes a
+     * whole block's worth, out of a thin puddle as well.
+     */
     public static void garden(ServerPlayer player, int now) {
         if (now % MatterRules.FIELD_TICKS != 0 || !player.isAlive() || player.isSpectator()
                 || !PerkManager.has(player, Perks.OOZE_GARDEN)) {
@@ -120,20 +128,12 @@ public final class Allies {
         ServerLevel level = player.level();
         for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox().inflate(AllyRules.GARDEN_RADIUS))) {
             if (ModBlocks.materialId(level.getBlockState(pos)) == Material.SLIME.id()
-                    && level.getRandom().nextDouble() < AllyRules.GARDEN_CHANCE && sprout(level, Vec3.atBottomCenterOf(pos))) {
-                level.setBlock(pos.immutable(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    && level.getRandom().nextDouble() < AllyRules.GARDEN_CHANCE) {
+                AABB patch = new AABB(pos).inflate(AllyRules.GARDEN_PATCH);
+                if (MatterPerks.amount(level, patch, Material.SLIME) >= Cells.FULL && sprout(level, Vec3.atBottomCenterOf(pos))) {
+                    MatterPerks.take(level, patch, Material.SLIME, Cells.FULL);
+                }
                 return;
-            }
-        }
-    }
-
-    /** What Ooze Garden starts with. There are no flasks to give it in yet, so it lies around your feet. */
-    static void pourOoze(ServerPlayer player) {
-        ServerLevel level = player.level();
-        for (Direction way : Direction.Plane.HORIZONTAL) {
-            BlockPos pos = player.blockPosition().relative(way);
-            if (level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, ModBlocks.state(Material.SLIME.id()), Block.UPDATE_ALL);
             }
         }
     }
@@ -144,7 +144,8 @@ public final class Allies {
             return false;
         }
         var run = PerkManager.run(level.getServer());
-        return run.countAll(Perks.VENGEFUL_VERMIN) + run.countAll(Perks.TEEMING_CARCASSES) > 0;
+        return run.countAll(Perks.VENGEFUL_VERMIN) + run.countAll(Perks.TEEMING_CARCASSES)
+                + run.countAll(Perks.QUEASY_VERMIN) > 0;
     }
 
     /** First Impressions: a staff nobody has changed heals whoever fires its first shots. */

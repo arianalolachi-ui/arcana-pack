@@ -39,6 +39,7 @@ cmd bestiary health 100
 cmd perk give ooze_garden
 wait 10
 shot 05_ooze
+cmd fill ~-1 ~ ~1 ~1 ~ ~2 arcana_materials:ooze
 wait 80
 look 0 20
 shot 06_sprouts

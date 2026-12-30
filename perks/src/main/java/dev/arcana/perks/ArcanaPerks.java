@@ -2,6 +2,7 @@ package dev.arcana.perks;
 
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.materials.flask.Drinking;
 import dev.arcana.materials.world.Bleeding;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.command.PerkCommands;
@@ -10,6 +11,7 @@ import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.registry.PerkEntities;
 import dev.arcana.perks.registry.PerkItems;
+import dev.arcana.perks.state.BellyPerks;
 import dev.arcana.perks.state.BombThrows;
 import dev.arcana.perks.state.FarGrasp;
 import dev.arcana.perks.state.GoldPerks;
@@ -54,6 +56,7 @@ public class ArcanaPerks implements ModInitializer {
         PerkItems.init();
         Legs.init();
         BombThrows.init();
+        BellyPerks.init();
         PerkCommands.init();
         // What the caster's perks do to a staff shot. The aim preview asks too (on the client); it can't know how the
         // Echoing Spells coin will fall, so it shows the shot once.
@@ -63,7 +66,8 @@ public class ArcanaPerks implements ModInitializer {
             ShotRules rules = taken.isEmpty() && !bloodied ? ShotRules.NONE
                     : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean(), new PerkShots.Moment(
                     PerkEffects.nearlyDead(caster), !preview && FoePerks.isFoeClose(caster), Wards.isFed(caster),
-                    bloodied ? StainEffects.BLOODIED_CRIT_CHANCE : 0.0));
+                    bloodied ? StainEffects.BLOODIED_CRIT_CHANCE : 0.0,
+                    Drinking.of(caster).fullness()));
             return PerkManager.inRun(caster, Perks.ENDLESS_SPELLS) ? rules.withUnlimitedUses(true) : rules;
         });
         CasterRules.onFired((caster, shot, aim) -> {
@@ -81,6 +85,7 @@ public class ArcanaPerks implements ModInitializer {
         EnemyHooks.setMood(FoePerks::mood);
         EnemyHooks.setTame(Allies::isTame);
         Bleeding.setAmount(MatterPerks::bleeds);
+        Drinking.onDrink(MatterPerks::swallowed);
         LOGGER.info("Arcana: Perks loaded");
     }
 }
