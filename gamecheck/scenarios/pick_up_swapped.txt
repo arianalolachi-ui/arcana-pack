@@ -8,7 +8,7 @@ wait 5
 gui 2
 key open_staff
 wait 5
-cursor 1040 50
+cursor 1040 36
 click
 wait 3
 shot 01_buttons_swapped
@@ -46,7 +46,7 @@ cmd kill @e[type=minecraft:item]
 gui 2
 key open_staff
 wait 5
-cursor 1040 50
+cursor 1040 36
 click
 wait 3
 shot 08_swapped_back
