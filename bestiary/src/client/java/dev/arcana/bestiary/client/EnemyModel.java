@@ -120,6 +120,23 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
                     root.addOrReplaceChild("orb" + i, box(46, 32, -1.5f, -1.5f, -1.5f, 3, 3, 3), PartPose.ZERO);
                 }
             }
+            case CRAGBACK -> {
+                root.getChild("head").addOrReplaceChild("brow", box(0, 32, -4.5f, -6.5f, -5.5f, 9, 3, 3), PartPose.ZERO);
+                CubeListBuilder slab = box(0, 40, -3.0f, -4.0f, -3.0f, 6, 5, 6);
+                root.getChild("right_arm").addOrReplaceChild("slab", slab, PartPose.offsetAndRotation(-1.5f, 0.0f, 0.0f, 0.0f, 0.2f, -0.2f));
+                root.getChild("left_arm").addOrReplaceChild("slab", slab, PartPose.offsetAndRotation(1.5f, 0.0f, 0.0f, 0.0f, -0.2f, 0.2f));
+                root.getChild("body").addOrReplaceChild("ridge", box(26, 32, -4.0f, -1.0f, 1.8f, 8, 9, 3), PartPose.ZERO);
+                root.getChild("right_arm").addOrReplaceChild("bomb", box(26, 46, -5.0f, 8.0f, -4.0f, 8, 8, 8), PartPose.ZERO);
+            }
+            case PYREBEARER -> {
+                root.getChild("body").addOrReplaceChild("hump", box(0, 32, -4.0f, -2.0f, 1.0f, 8, 7, 4), PartPose.ZERO);
+                root.getChild("head").addOrReplaceChild("jaw", box(0, 44, -3.0f, 0.0f, -5.5f, 6, 2, 6),
+                        PartPose.offsetAndRotation(0.0f, -1.0f, 0.5f, 0.2f, 0.0f, 0.0f));
+                for (int i = 0; i < 2; i++) {
+                    root.getChild("body").addOrReplaceChild("flame" + i, box(26, 32, -5.0f, -9.0f, 0.0f, 10, 9, 0),
+                            PartPose.offsetAndRotation(0.0f, -1.5f, 3.0f, 0.0f, i == 0 ? 0.785f : -0.785f, 0.0f));
+                }
+            }
             default -> throw new IllegalArgumentException(kind + " does not stand on two legs");
         }
         return LayerDefinition.create(mesh, 64, 64);
@@ -136,7 +153,13 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             wield(s);
         } else switch (s.kind) {
             case SHAMBLER -> shamble(s);
-            case SAPPER, SQUIB, LOBBER -> lob(s);
+            case SAPPER, SQUIB, LOBBER, CRAGBACK -> lob(s);
+            case PYREBEARER -> {
+                shamble(s);
+                if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
+                    cast(s);
+                }
+            }
             case SCATTERGUNNER, LONGSHOT, RATTLER -> aim(s);
             case CINDER_ADEPT, STORM_ADEPT -> cast(s);
             default -> {
@@ -152,6 +175,9 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             for (ModelPart part : gun) {
                 part.visible = !s.hasStaff();
             }
+        }
+        for (int i = 0; i < 2 && s.kind == EnemyType.PYREBEARER; i++) {
+            body.getChild("flame" + i).yScale = 1.0f + 0.2f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
         }
         for (int i = 0; i < orbs.length; i++) {
             float turn = s.ageInTicks * 0.09f + i * Mth.PI;

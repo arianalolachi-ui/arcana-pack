@@ -3,7 +3,8 @@ package dev.arcana.bestiary.engine;
 import java.util.List;
 
 /**
- * The enemies, after the rosters of Noita's biomes in their order: fifteen from the first two, five from the next two (docs/DESIGN.md section 9). The roles and the order
+ * The enemies, after the rosters of Noita's biomes in their order: fifteen from the first two, ten from those
+ * below (docs/DESIGN.md section 9). The roles and the order
  * of the numbers follow Noita; the numbers themselves are ours and are waiting for play-testing, speeds most of all.
  */
 public enum EnemyType {
@@ -132,7 +133,38 @@ public enum EnemyType {
             Resistances.BASE.with(DamageType.EXPLOSION, 0.5), 1.0, 0.0,
             32, 90, 0, 0.3, List.of(
             Attack.melee(1.6, 4, 11, 12, 10, 16),
-            Attack.shoot(EnemyShot.STORM_ORB, 1, 1, 3.0, 18, 12, 21, 47))));
+            Attack.shoot(EnemyShot.STORM_ORB, 1, 1, 3.0, 18, 12, 21, 47)))),
+
+    /** A slow giant of rock that throws pieces of the cave. Nothing scares it, and neither fire nor bombs do much. */
+    CRAGBACK("cragback", "Cragback", Herd.GIANTS, new EnemyStats(150, 0.3,
+            Resistances.BASE.with(DamageType.FIRE, 0.0).with(DamageType.EXPLOSION, 0.2), 1.0, 0.0,
+            36, 90, 4, 0.0, List.of(
+            Attack.melee(2.2, 6, 12, 14, 10, 17),
+            Attack.shoot(EnemyShot.BOULDER, 1, 1, 2.2, 28, 10, 18, 33)))),
+
+    /** A big fast fly that dashes at you, and it never comes alone. */
+    MIREFLY("mirefly", "Mirefly", Herd.FLIES, new EnemyStats(38, 0.8, Resistances.BASE, 1.0, 0.0,
+            28, 90, 4, 0.4, List.of(
+            Attack.melee(1.4, 4, 9, 12, 10, 15),
+            Attack.lunge(1.4, 6.0, 5, 12, 30, 6)))),
+
+    /** A flower that stays where it grows and sends its seeds after you. */
+    THORNBELL("thornbell", "Thornbell", Herd.FLOWERS, new EnemyStats(125, 0.1, Resistances.BASE, 1.0, 0.0,
+            26, 90, 4, 0.0, List.of(
+            Attack.shoot(EnemyShot.SEED, 10, 10, 0, 13, 7, 16, 33)))),
+
+    /** One of the dead, twice as big and still burning inside: fireballs from afar, a leap and heavy fists up close. */
+    PYREBEARER("pyrebearer", "Pyrebearer", Herd.DEAD, new EnemyStats(100, 0.5, Resistances.BASE, 1.0, 0.0,
+            26, 90, 6, 0.35, List.of(
+            Attack.melee(1.8, 4, 8, 12, 15, 20),
+            Attack.lunge(1.8, 5.5, 5, 12, 40, 6),
+            Attack.shoot(EnemyShot.FIREBALL, 1, 1, 1.8, 16, 6, 13, 18)))),
+
+    /** The skull and spine of a giant rat, flying. Comes in packs, like the living ones. */
+    GRAVEGNAW("gravegnaw", "Gravegnaw", Herd.SPIRITS, new EnemyStats(93, 0.65, Resistances.BASE, 1.0, 0.0,
+            26, 90, 4, 0.35, List.of(
+            Attack.melee(1.4, 4, 9, 12, 15, 20),
+            Attack.lunge(1.4, 5.5, 5, 12, 40, 6))));
 
     private final String id;
     private final String displayName;
@@ -159,9 +191,14 @@ public enum EnemyType {
     public boolean flies() {
         return switch (this) {
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, DUSKWING, CINDERFLY, BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP,
-                 RIMESKULL -> true;
+                 RIMESKULL, MIREFLY, GRAVEGNAW -> true;
             default -> false;
         };
+    }
+
+    /** Whether it grows where it is and never moves. */
+    public boolean rooted() {
+        return this == THORNBELL;
     }
 
     /** Whether it has a jetpack: it gets about in the air but stands on the ground. */
@@ -172,7 +209,7 @@ public enum EnemyType {
     /** Whether it picks up a staff that lies in its way and uses it. As in Noita, that takes hands and a trade. */
     public boolean takesStaffs() {
         return switch (this) {
-            case SAPPER, SCATTERGUNNER, CINDER_ADEPT, LONGSHOT, RATTLER, LOBBER, STORM_ADEPT -> true;
+            case SAPPER, SCATTERGUNNER, CINDER_ADEPT, LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, PYREBEARER -> true;
             default -> false;
         };
     }

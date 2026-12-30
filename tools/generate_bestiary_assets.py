@@ -174,7 +174,38 @@ def orb():
     return img
 
 
+def boulder():
+    """A cracked grey rock."""
+    rnd = random.Random(52)
+    img = Image.new("RGBA", (16, 16))
+    edge = [rnd.uniform(5.6, 7.6) for _ in range(8)]
+    for y in range(16):
+        for x in range(16):
+            a = (math.atan2(y - 7.5, x - 7.5) / (2 * math.pi)) % 1.0 * 8
+            r = edge[int(a) % 8] + (edge[(int(a) + 1) % 8] - edge[int(a) % 8]) * (a - int(a))
+            d = math.hypot(x - 7.5, y - 7.5) / r
+            if d <= 1.0:
+                c = mix((160, 164, 168), (62, 64, 72), 0.35 + (x + y - 15) * 0.04 + rnd.uniform(-0.12, 0.12))
+                if d > 0.86 or abs((x - 5) - (y - 6) * 0.5) < 0.6 and y > 5:
+                    c = mix(c, (30, 30, 36), 0.55)
+                img.putpixel((x, y), c + (255,))
+    return img
+
+
+def seed():
+    """A pink drop of light."""
+    img = Image.new("RGBA", (8, 8))
+    for y in range(8):
+        for x in range(8):
+            d = math.hypot(x - 3.5, y - 3.5) / 3.8
+            if d <= 1.0:
+                img.putpixel((x, y), mix((255, 236, 250), (232, 70, 170), d * 1.2) + (255 if d < 0.8 else 150,))
+    return img
+
+
 def shots():
+    save(boulder(), "particle", "shot_boulder")
+    save(seed(), "particle", "shot_seed")
     save(shard(), "particle", "shot_ice_shard")
     save(grenade(), "particle", "shot_grenade")
     save(orb(), "particle", "shot_storm_orb")
@@ -755,6 +786,132 @@ def storm_adept():
     s.save()
 
 
+def cragback():
+    """A giant of grey rock with moss on its shoulders and one dull glow under a heavy brow."""
+    s = Skin("cragback", 64, 171)
+    rock, dark, moss, eye = (122, 126, 132), (68, 70, 80), (86, 112, 62), (120, 220, 255)
+    brow, slab, ridge, rock_box = (0, 32, 9, 3, 3), (0, 40, 6, 5, 6), (26, 32, 8, 9, 3), (26, 46, 8, 8, 8)
+    for part, fade in ((HEAD, 0.15), (BODY, 0.2), (ARM, 0.15), (LEG, 0.3), (slab, 0.2), (ridge, 0.2), (rock_box, 0.2), (brow, 0.1)):
+        s.box(part, rock, 15, fade)
+        for _ in range(14):
+            face = s.rnd.choice(("front", "back", "left", "right"))
+            fw, fh = s.faces(*part)[face][2:]
+            x, y = s.rnd.randint(0, fw - 1), s.rnd.randint(0, fh - 1)
+            s.dot(part, face, x, y, dark)
+            s.dot(part, face, x + s.rnd.choice((0, 1)), y + 1, dark)
+    for part in (slab, ridge):
+        s.box(part, moss, 14, faces=("top",))
+        s.rows(part, 0, 2, moss, 14, 0.7)
+    s.dot(HEAD, "front", 1, 4, (24, 24, 30), w=6)
+    s.dot(HEAD, "front", 2, 4, eye, True)
+    s.dot(HEAD, "front", 5, 4, eye, True)
+    s.dot(HEAD, "front", 2, 6, (30, 30, 36), w=4)
+    for x, y in ((3, 3), (4, 4), (3, 5), (4, 6), (4, 7)):
+        s.dot(BODY, "front", x, y, eye, True)
+    s.save()
+
+
+def thornbell():
+    """A bulb with a toothed mouth inside magenta petals, on a thorny stem."""
+    s = Skin("thornbell", 32, 182)
+    bulb, petal, stem, leaf = (0, 0, 8, 8, 8), (0, 18, 8, 9, 0), (34, 0, 3, 10, 3), (34, 14, 4, 0, 8)
+    green, dark, pink, hot = (84, 128, 62), (48, 78, 44), (196, 54, 132), (255, 150, 214)
+    s.box(bulb, green, 11, 0.25)
+    for face in ("front", "back", "left", "right"):
+        for x in (1, 4, 6):
+            for y in range(1, 8):
+                s.dot(bulb, face, x, y, dark)
+        s.dot(bulb, face, 2, 3, hot, True, w=1, h=2)
+        s.dot(bulb, face, 5, 3, hot, True, w=1, h=2)
+    s.box(bulb, (70, 20, 48), 8, faces=("top",))
+    for i in range(8):
+        for x, y in ((i, 0), (i, 7), (0, i), (7, i)):
+            if i % 2:
+                s.dot(bulb, "top", x, y, (240, 232, 200))
+    s.dot(bulb, "top", 3, 3, hot, True, w=2, h=2)
+    for face in ("front", "back"):
+        for y in range(9):
+            half = (1, 2, 3, 4, 4, 4, 4, 3, 2)[y]
+            for x in range(8):
+                inside = abs(x - 3.5) < half
+                c = mix(pink, hot, (8 - y) / 12.0) if x not in (3, 4) else mix(pink, (90, 20, 70), 0.6)
+                s.dot(petal, face, x, y, c if inside else None)
+                if inside and y == 0:
+                    s.dot(petal, face, x, y, hot, True)
+    s.box(stem, green, 9, 0.2)
+    for face, x, y in (("front", 0, 2), ("left", 2, 4), ("back", 1, 6), ("right", 1, 3), ("front", 2, 7)):
+        s.dot(stem, face, x, y, (232, 220, 180))
+    for face in ("top", "bottom"):
+        for y in range(8):
+            for x in range(4):
+                edge = (y == 0 and x in (0, 3)) or (y == 7 and x in (0, 3))
+                s.dot(leaf, face, x, y, None if edge else dark if x in (1, 2) and y % 3 == 0 else green)
+    s.save()
+
+
+def pyrebearer():
+    """A swollen corpse split open over a fire: charred skin, glowing seams, flames out of its back."""
+    s = Skin("pyrebearer", 64, 193)
+    skin, char, ember, hot = (112, 82, 74), (48, 38, 40), (255, 104, 26), (255, 206, 96)
+    hump, jaw, flame = (0, 32, 8, 7, 4), (0, 44, 6, 2, 6), (26, 32, 10, 9, 0)
+    for part, fade in ((HEAD, 0.1), (BODY, 0.15), (ARM, 0.5), (LEG, 0.35), (hump, 0.1), (jaw, 0.1)):
+        s.box(part, skin, 11, fade)
+        for _ in range(16):
+            face = s.rnd.choice(("front", "back", "left", "right"))
+            fw, fh = s.faces(*part)[face][2:]
+            s.dot(part, face, s.rnd.randint(0, fw - 1), s.rnd.randint(0, fh - 1), char, h=2)
+    s.box(HEAD, char, 7, faces=("top",))
+    for x in (1, 5):
+        s.dot(HEAD, "front", x, 3, (30, 16, 14), w=2, h=2)
+        s.dot(HEAD, "front", x + (0 if x == 5 else 1), 3, hot, True)
+    s.dot(HEAD, "front", 1, 6, (30, 16, 14), w=6, h=2)
+    s.dot(HEAD, "front", 2, 7, ember, True, w=4)
+    for x in range(6):
+        s.dot(jaw, "front", x, 0, (226, 214, 184) if x % 2 else ember, x % 2 == 0)
+    for y in range(1, 11):
+        w = (1, 2, 2, 3, 4, 4, 3, 2, 2, 1)[y - 1]
+        s.dot(BODY, "front", 4 - w // 2, y, mix(ember, hot, w / 5.0), True, w=w)
+        if y % 3 == 0:
+            s.dot(BODY, "front", 1, y, (226, 214, 184), w=6)
+    s.rows(ARM, 9, 12, ember, 14, 0.4, True)
+    s.box(hump, ember, 12, faces=("top",))
+    tongues = [s.rnd.randint(4, 9) for _ in range(10)]
+    for face in ("front", "back"):
+        for x in range(10):
+            h = tongues[x if face == "front" else 9 - x]
+            for y in range(9 - h, 9):
+                s.dot(flame, face, x, y, mix(ember, hot, (y - 9 + h) / 7.0), True)
+    s.save()
+
+
+def gravegnaw():
+    """The skull and spine of a big rat, with a cold violet light in it."""
+    s = Skin("gravegnaw", 32, 204)
+    skull, jaw, bone, rib = (0, 0, 5, 5, 8), (0, 14, 4, 1, 6), (28, 0, 2, 2, 3), (28, 6, 6, 4, 0)
+    ivory, shade, light = (216, 206, 180), (112, 98, 92), (196, 130, 255)
+    s.box(skull, ivory, 11, 0.2)
+    s.box(jaw, ivory, 9)
+    s.box(bone, ivory, 12)
+    s.box(bone, shade, 6, faces=("back",))
+    for face, x in (("right", 4), ("left", 2)):
+        s.dot(skull, face, x, 1, (34, 22, 44), w=2, h=2)
+        s.dot(skull, face, x + (1 if face == "right" else 0), 1, light, True, h=2)
+        for i in range(0, 8, 2):
+            s.dot(skull, face, i, 4, shade)
+    s.dot(skull, "front", 0, 1, light, True)
+    s.dot(skull, "front", 4, 1, light, True)
+    s.dot(skull, "front", 1, 2, (34, 22, 44), w=1, h=1)
+    s.dot(skull, "front", 3, 2, (34, 22, 44), w=1, h=1)
+    s.dot(skull, "front", 1, 4, (250, 236, 190), w=3)
+    for x, y in ((1, 2), (2, 3), (3, 6), (2, 6)):
+        s.dot(skull, "top", x, y, shade)
+    for face in ("front", "back"):
+        for y, row in enumerate(("######", "#....#", "#....#", ".#..#.")):
+            for x, ch in enumerate(row):
+                s.dot(rib, face, x, y, ivory if ch == "#" else None)
+    s.save()
+
+
 def egg(name, shell, spots, mark):
     """A spawn egg in the enemy's colours."""
     rnd = random.Random(name)
@@ -830,6 +987,16 @@ def enemies():
     rattler()
     lobber()
     storm_adept()
+    cragback()
+    cinderfly("mirefly", 215, (46, 62, 48), (92, 150, 58), (206, 255, 130))
+    thornbell()
+    pyrebearer()
+    gravegnaw()
+    egg("cragback", (122, 126, 132), (86, 112, 62), (120, 220, 255))
+    egg("mirefly", (46, 62, 48), (92, 150, 58), (206, 255, 130))
+    egg("thornbell", (84, 128, 62), (196, 54, 132), (255, 150, 214))
+    egg("pyrebearer", (112, 82, 74), (48, 38, 40), (255, 206, 96))
+    egg("gravegnaw", (216, 206, 180), (112, 98, 92), (196, 130, 255))
     egg("rimeskull", (176, 206, 222), (128, 188, 226), (70, 170, 255))
     egg("longshot", (108, 104, 96), (52, 48, 50), (255, 48, 36))
     egg("rattler", (122, 96, 48), (120, 126, 134), (255, 196, 84))

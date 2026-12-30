@@ -64,6 +64,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private static final EntityDataAccessor<Integer> ATTACK =
             SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
 
+    /** Whom a Longshot aims at, as an entity id plus one; 0 = nobody. The client draws the line to them. */
+    private static final EntityDataAccessor<Integer> AIMED_AT =
+            SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
+
     /** Shots to this top part of the body hit the head. */
     private static final double HEAD_PART = 0.24;
     /** It walks around walls it did not see, so it plans paths a little past what it sees. */
@@ -169,6 +173,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     protected void defineSynchedData(SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(ATTACK, 0);
+        entityData.define(AIMED_AT, 0);
     }
 
     // ------------------------------------------------------------------------------------------------------- behaviour
@@ -266,7 +271,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     private void go(Brain.Move move) {
         repathIn = Math.max(0, repathIn - 1);
-        if (lunge != null) {
+        if (lunge != null || kind.rooted()) {
             getNavigation().stop();
             return;
         }
@@ -405,11 +410,14 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (kind != EnemyType.LONGSHOT) {
             return;
         }
-        if (prey == null || state != Brain.State.ATTACK) {
-            aim = null;
-        } else {
-            aim = aim == null ? middle(prey) : aim.lerp(middle(prey), AIM_TURN);
-        }
+        boolean aiming = prey != null && state == Brain.State.ATTACK;
+        entityData.set(AIMED_AT, aiming ? prey.getId() + 1 : 0);
+        follow(aiming ? prey : null);
+    }
+
+    /** Both sides work the point out the same way, so that the line shows where the shot will go. */
+    private void follow(LivingEntity target) {
+        aim = target == null ? null : aim == null ? middle(target) : aim.lerp(middle(target), AIM_TURN);
     }
 
     /** Hit, it bursts into splinters all around. */
@@ -496,7 +504,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         Vec3 ahead = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 eye = getEyePosition();
-        if (kind.flies()) {
+        if (kind.flies() || kind.rooted()) {
             return eye;
         }
         Vec3 hand = eye.add(0.0, -getBbHeight() * 0.14, 0.0).add(ahead.scale(getBbWidth() * 0.5 + 0.35))
@@ -591,7 +599,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Client: a jetpack's flame, and the line along which a Longshot aims. */
     private void showGear() {
-        if (kind.jets() && !onGround()) {
+        if (kind.jets() && !onGround() && !isNoAi()) {
             double yaw = Math.toRadians(yBodyRot);
             double x = getX() + Math.sin(yaw) * 0.32;
             double z = getZ() - Math.cos(yaw) * 0.32;
@@ -600,11 +608,16 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 level().addParticle(ParticleTypes.SMOKE, x, getY() + 0.5, z, 0.0, -0.08, 0.0);
             }
         }
+        if (kind != EnemyType.LONGSHOT) {
+            return;
+        }
+        follow(entityData.get(AIMED_AT) > 0 && level().getEntity(entityData.get(AIMED_AT) - 1) instanceof LivingEntity target
+                ? target : null);
         Attack busy = attack();
-        if (kind == EnemyType.LONGSHOT && busy != null && busy.kind() == Attack.Kind.SHOOT && attackAge(0) < busy.windupTicks()
+        if (aim != null && busy != null && busy.kind() == Attack.Kind.SHOOT && attackAge(0) < busy.windupTicks()
                 && getMainHandItem().isEmpty()) {
             Vec3 from = getEyePosition().add(0.0, -0.25, 0.0);
-            Vec3 along = getLookAngle();
+            Vec3 along = aim.subtract(from).normalize();
             Vec3 end = level().clip(new ClipContext(from, from.add(along.scale(busy.maxRange())), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, this)).getLocation();
             double length = end.distanceTo(from);
@@ -633,6 +646,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             level().addParticle(i == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, getRandomX(0.6),
                     getY() + getBbHeight() * (0.4 + 0.7 * random.nextDouble()), getRandomZ(0.6), 0.0, 0.03, 0.0);
         }
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !kind.rooted() && super.isPushable();
     }
 
     @Override

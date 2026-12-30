@@ -52,6 +52,12 @@ public enum EnemyShot {
     /** A ball of lightning that goes off wide and tears rock out. Its caster is not safe from it. */
     STORM_ORB(new Hit(15.0, DamageType.PROJECTILE, 0.5), new Blast(45.0, 3.0, 3.0, false, false),
             new Flight(0.6, 0.0, 33, 2.0, 0, 0.0, 0.0, 0.0)),
+    /** A rock the size of a head, thrown in an arc. */
+    BOULDER(new Hit(30.0, DamageType.PROJECTILE, 0.9), null,
+            new Flight(0.9, 0.05, 40, 3.0, 0, 0.0, 0.0, 0.0)),
+    /** Fired ten at a time in every direction; each then bends towards the target. */
+    SEED(new Hit(3.0, DamageType.PROJECTILE, 0.03), null,
+            new Flight(0.3, 0.0, 45, 360.0, 1, 90.0, 0.8, 1.0)),
     /** Not fired at anyone: how a Brood Bloat ends. */
     ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
             new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 10, 0.0, 0.0));
@@ -147,6 +153,11 @@ public enum EnemyShot {
     /** Whether it lies around until its fuse runs out, as bombs do. Nobody stops such a thing by standing in its way. */
     public boolean rolls() {
         return flight.bounces < 0;
+    }
+
+    /** How far it turns towards whoever its shooter is after, in degrees per tick. */
+    public double turnDeg() {
+        return this == SEED ? 2.6 : 0.0;
     }
 
     /** For how many ticks whoever it hits can hardly move. */

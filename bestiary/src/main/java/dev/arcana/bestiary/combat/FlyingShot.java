@@ -30,6 +30,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
 
 /**
  * One enemy shot in the air. Like a staff's bolt it is simulated on the server and is not an entity; the rules of each
@@ -111,6 +115,9 @@ final class FlyingShot implements AirShot {
         if (age++ == 0) {
             return false;
         }
+        if (kind.turnDeg() > 0.0 && shooter instanceof Mob mob && mob.getTarget() != null) {
+            steer(mob.getTarget().getBoundingBox().getCenter());
+        }
         Vec3 from = pos;
         Vec3 to = pos.add(vel);
         // Fire ends in water; the rest flies through it.
@@ -151,6 +158,20 @@ final class FlyingShot implements AirShot {
             return true;
         }
         return false;
+    }
+
+    /** Turns its flight a little towards {@code goal}. */
+    private void steer(Vec3 goal) {
+        Vec3 want = goal.subtract(pos).normalize();
+        Vec3 now = vel.normalize();
+        double off = Math.acos(Math.clamp(now.dot(want), -1.0, 1.0));
+        double turn = Math.toRadians(kind.turnDeg());
+        if (off < 1.0e-3 || off > Math.PI - 1.0e-3) {
+            return;
+        }
+        double share = Math.min(1.0, turn / off);
+        // Along the arc between the two directions.
+        vel = now.scale(Math.sin((1.0 - share) * off)).add(want.scale(Math.sin(share * off))).normalize().scale(vel.length());
     }
 
     private record Struck(LivingEntity target, Vec3 at) {
@@ -226,6 +247,11 @@ final class FlyingShot implements AirShot {
         }
         if (kind == EnemyShot.BROOD) {
             Hatchlings.duskwing(level, pos);
+            return;
+        }
+        if (kind == EnemyShot.BOULDER) {
+            // The look and sound of a block of stone that breaks.
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, BlockPos.containing(pos), Block.getId(Blocks.STONE.defaultBlockState()));
             return;
         }
         level.sendParticles(kind == EnemyShot.ICE_SHARD ? ParticleTypes.SNOWFLAKE : ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);

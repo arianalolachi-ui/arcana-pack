@@ -72,8 +72,8 @@ cmd bestiary clear
 # Someone on a tower: they fly up.
 cmd bestiary health 100
 cmd tp @s ~40 ~ ~
-cmd fill ~-1 ~ ~-1 ~1 ~6 ~1 minecraft:stone
 cmd tp @s ~ ~7 ~
+cmd fill ~-1 ~-7 ~-1 ~1 ~-1 ~1 minecraft:stone
 look 0 30
 wait 10
 cmd summon arcana_bestiary:rattler ~-1.5 ~-7 ~13
@@ -89,7 +89,7 @@ cmd bestiary clear
 cmd bestiary health 100
 cmd tp @s ~40 ~-7 ~
 look 0 6
-wait 10
+wait 20
 cmd summon arcana_bestiary:storm_adept ~ ~ ~14
 wait 22
 shot 50_storm

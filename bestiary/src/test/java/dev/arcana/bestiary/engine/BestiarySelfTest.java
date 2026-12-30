@@ -193,20 +193,20 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 20, "stats: twenty enemies");
+        check(EnemyType.values().length == 25, "stats: twenty-five enemies");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
-            check(s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
+            check(t.rooted() || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
             check(s.speed() > 0 && s.speed() < 1, "stats: " + t + " is slower than a player");
             check(near(s.fullHealth().hit(DamageType.FALL, 99, s.resistances()).dealt(), 0), "stats: " + t + " no fall damage");
-            check(s.fleeChance() > 0 && s.fleeChance() <= 1, "stats: " + t + " can flee");
+            check(s.fleeChance() >= 0 && s.fleeChance() <= 1 && !(t.rooted() && s.fleeChance() > 0), "stats: " + t + " can flee, if it can move");
             for (Attack a : s.attacks()) {
                 check(a.damageMax() < PlayerRules.MAX_HEALTH / 4, "stats: " + t + " needs more than four blows to kill");
                 check(a.maxRange() <= s.sightRange(), "stats: " + t + " can see as far as it can attack");
             }
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
-        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42};
+        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 13, 42, 34, 31};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -290,11 +290,12 @@ public final class BestiarySelfTest {
                 }
             }
             check(count == 1 && seen >= 50 && seen < 60, "notice: " + t + " notices once, within 10 ticks, at " + seen);
-            // A Longshot shoots at once from there, the others have to come closer.
-            int chase = t == EnemyType.LONGSHOT ? s.first(State.ATTACK, 0) : s.first(State.CHASE, 0);
+            // Whoever shoots that far does so at once, the others have to come closer.
+            boolean far = t.stats().attacks().stream().anyMatch(a -> a.inRange(24));
+            int chase = far ? s.first(State.ATTACK, 0) : s.first(State.CHASE, 0);
             check(chase - seen == t.stats().alertTicks(), "notice: " + t + " waits its " + t.stats().alertTicks()
                     + " alert ticks, waited " + (chase - seen));
-            check(s.log.get(chase).move() == (t == EnemyType.LONGSHOT ? Move.STAY : Move.TOWARD), "notice: " + t + " then goes for the target");
+            check(s.log.get(chase).move() == (far ? Move.STAY : Move.TOWARD), "notice: " + t + " then goes for the target");
         }
     }
 
@@ -302,6 +303,9 @@ public final class BestiarySelfTest {
         // Standing next to the target: blows land a wind-up after they start, one per cooldown, for every enemy.
         for (EnemyType t : EnemyType.values()) {
             Attack a = attack(t, Attack.Kind.MELEE);
+            if (a == null) {
+                continue;
+            }
             Sim s = sim(t).run(at(1.0), 400);
             List<Integer> starts = s.windups(Attack.Kind.MELEE);
             List<Integer> lands = s.strikes(Attack.Kind.MELEE);
@@ -621,7 +625,10 @@ public final class BestiarySelfTest {
             check(GoldRules.worth(t.stats().maxHealth()) == switch (t) {
                 case CINDER_ADEPT, GLOAMWING -> 30;
                 case BROOD_BLOAT -> 20;
-                case STORM_ADEPT -> 50;
+                case STORM_ADEPT, THORNBELL -> 50;
+                case CRAGBACK -> 60;
+                case PYREBEARER -> 40;
+                case GRAVEGNAW -> 30;
                 default -> 10;
             }, "gold: what a " + t + " is worth");
         }
@@ -671,10 +678,12 @@ public final class BestiarySelfTest {
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 9, "herds: nine of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 11, "herds: eleven of them fly");
         check(java.util.Arrays.stream(EnemyType.values()).noneMatch(t -> t.flies() && t.jets()), "herds: whoever has wings needs no jetpack");
         check(Herd.FROST.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.BLOATS)
                 && !Herd.BLOATS.attacks(Herd.FROST) && !Herd.FROST.attacks(Herd.RAIDERS), "herds: ice and fire are at war");
+        check(Herd.GIANTS.attacks(Herd.RAIDERS) && !Herd.RAIDERS.attacks(Herd.GIANTS) && !Herd.GIANTS.attacks(Herd.FROST)
+                && !Herd.GIANTS.attacks(Herd.FLOWERS), "herds: giants spare ice and flowers");
         check(Herd.RODENTS.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.RODENTS), "herds: rats and burning skulls hate each other");
 
         check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)

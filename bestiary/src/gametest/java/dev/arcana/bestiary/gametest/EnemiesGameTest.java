@@ -227,6 +227,41 @@ public class EnemiesGameTest {
         hunt(t, EnemyType.STORM_ADEPT, 60);
     }
 
+    @GameTest(maxTicks = 400)
+    public void aCragbackThrowsRocks(GameTestHelper t) {
+        hunt(t, EnemyType.CRAGBACK, 30.1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aMireflyDashes(GameTestHelper t) {
+        hunt(t, EnemyType.MIREFLY, 15.1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aPyrebearerBurns(GameTestHelper t) {
+        hunt(t, EnemyType.PYREBEARER, 30);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aGravegnawBites(GameTestHelper t) {
+        hunt(t, EnemyType.GRAVEGNAW, 20.1);
+    }
+
+    /** Its seeds fly off in every direction, and still find you. It never moves, not even when hit. */
+    @GameTest(maxTicks = 400)
+    public void aThornbellSowsAndStays(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy flower = put(t, EnemyType.THORNBELL, HERE);
+        Vec3 at = flower.position();
+        t.runAfterDelay(5, () -> flower.hurtServer(t.getLevel(), EnemyDamage.blow(t.getLevel(), player), 5));
+        t.onEachTick(() -> {
+            if (player.getHealth() < 100 && t.getTick() > 40) {
+                ShotsGameTest.end(t, player, () -> t.assertTrue(flower.position().distanceTo(at) < 0.1, "it stays"));
+            }
+        });
+    }
+
     /** A jetpack gets it up to someone out of reach, and down again when it has nowhere to go. */
     @GameTest(maxTicks = 200)
     public void aJetpackLiftsAndLands(GameTestHelper t) {
