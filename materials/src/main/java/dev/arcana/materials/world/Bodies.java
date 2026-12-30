@@ -1,5 +1,6 @@
 package dev.arcana.materials.world;
 
+import dev.arcana.materials.flask.Flasks;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.registry.ModDamage;
 import dev.arcana.materials.sim.Cells;
@@ -16,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,6 +59,8 @@ final class Bodies {
             if ((now + e.getId()) % EVERY == 0 && e instanceof LivingEntity creature && creature.isAlive()
                     && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
+            } else if ((now + e.getId()) % EVERY == 0 && e instanceof ItemEntity item) {
+                Flasks.lying(level, item, EVERY);
             }
         }
     }

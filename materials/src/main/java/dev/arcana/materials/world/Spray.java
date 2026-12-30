@@ -123,6 +123,11 @@ public final class Spray {
                 ? 0 : -1;
     }
 
+    /** Makes a place hold exactly this ({@link Cells}). */
+    public static void set(ServerLevel level, BlockPos pos, byte cell) {
+        Loose.put(level, pos, cell);
+    }
+
     /** Puts up to {@code eighths} in one place, and returns how much went in. */
     private static int fill(ServerLevel level, BlockPos pos, Material material, int eighths) {
         int room = room(level, pos, material);

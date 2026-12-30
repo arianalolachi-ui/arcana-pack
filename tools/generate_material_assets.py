@@ -55,6 +55,7 @@ DEATHS = {
     "molten_rock": "%1$s sank into molten rock",
     "blight": "%1$s withered from blight",
     "venom": "%1$s had too much venom on their skin",
+    "overfull": "%1$s drank until they burst",
 }
 
 # Stains: name in the readout, drop colour.
@@ -139,6 +140,75 @@ def texture(name, base, grain, alpha, clear):
     return img
 
 
+# The flask, front view: o outline, g glass, h highlight, c cork, s cord. The liquid fills the g and h from below.
+FLASK = (
+    "................",
+    "......occo......",
+    "......occo......",
+    ".....osssso.....",
+    "......oggo......",
+    "......ohgo......",
+    ".....ohgggo.....",
+    "....ohgggggo....",
+    "...ohgggggggo...",
+    "...ohgggggggo...",
+    "..ohgggggggggo..",
+    "..ohgggggggggo..",
+    "..oggggggggggo..",
+    "...oggggggggo...",
+    "....oooooooo....",
+    "................",
+)
+# How many rows of liquid each of the pictures shows.
+FLASK_FILLS = (2, 4, 6, 8)
+
+
+def flask_glass():
+    colours = {"o": (96, 116, 132, 255), "g": (196, 222, 236, 58), "h": (246, 252, 255, 190), "c": (150, 104, 62, 255),
+               "s": (92, 62, 44, 255)}
+    img = Image.new("RGBA", (16, 16))
+    for y, row in enumerate(FLASK):
+        for x, c in enumerate(row):
+            if c in colours:
+                r, g, b, a = colours[c]
+                if c == "o" and (x > 8 or y > 12):  # shaded on the right and below
+                    r, g, b = r - 34, g - 34, b - 30
+                img.putpixel((x, y), (r, g, b, a))
+    return img
+
+
+def flask_liquid(rows):
+    """In greys: the game tints it with the colour of what is inside."""
+    img = Image.new("RGBA", (16, 16))
+    top = 14 - rows
+    for y in range(top, 14):
+        for x, c in enumerate(FLASK[y]):
+            if c in "gh":
+                shade = 255 if y == top else 226 - max(0, x - 8) * 9 - max(0, y - 11) * 8
+                img.putpixel((x, y), (shade, shade, shade, 255))
+    return img
+
+
+def write_flask():
+    items = os.path.join(ASSETS, "textures", "item")
+    os.makedirs(items, exist_ok=True)
+    flask_glass().save(os.path.join(items, "flask.png"))
+    glass = f"{MOD}:item/flask"
+    write_json(os.path.join(ASSETS, "models", "item", "flask.json"),
+               {"parent": "minecraft:item/generated", "textures": {"layer0": glass}})
+    entries = []
+    for n, rows in enumerate(FLASK_FILLS):
+        flask_liquid(rows).save(os.path.join(items, f"flask_liquid_{n}.png"))
+        write_json(os.path.join(ASSETS, "models", "item", f"flask_{n}.json"),
+                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"{glass}_liquid_{n}", "layer1": glass}})
+        entries.append({"threshold": 0.001 if n == 0 else n / len(FLASK_FILLS),
+                        "model": {"type": "minecraft:model", "model": f"{MOD}:item/flask_{n}",
+                                  "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 0xFFFFFF}]}})
+    write_json(os.path.join(ASSETS, "items", "flask.json"),
+               {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
+                          "fallback": {"type": "minecraft:model", "model": f"{MOD}:item/flask"}, "entries": entries}})
+
+
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -179,6 +249,13 @@ def main():
     for name, (title, base) in STAINS.items():
         stain_icon(base).save(os.path.join(sprites, name + ".png"))
         lang[f"stain.{MOD}.{name}"] = title + " %s%%"
+    write_flask()
+    lang[f"item.{MOD}.flask"] = "Flask"
+    lang[f"item.{MOD}.flask.empty"] = "Empty Flask"
+    lang[f"item.{MOD}.flask.of"] = "Flask of %s"
+    lang[f"item.{MOD}.flask.how"] = "Attack: spray. Use: throw. Sneak and use: drink."
+    lang[f"entity.{MOD}.thrown_flask"] = "Thrown Flask"
+    lang[f"{MOD}.stomach"] = "Stomach %s%% full"
     lang[f"attribute.name.{MOD}.stain_drying"] = "Stain Drying"
     for name, text in DEATHS.items():
         lang[f"death.attack.{MOD}.{name}"] = text

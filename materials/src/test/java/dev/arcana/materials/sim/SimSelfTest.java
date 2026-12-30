@@ -84,6 +84,7 @@ public final class SimSelfTest {
         sludgeBloodAndSlime();
         firstLayers();
         stains();
+        flasks();
         pools();
         sleepingAndWaking();
         crossingSections();
@@ -540,6 +541,55 @@ public final class SimSelfTest {
                 "a hollow that goes on where we can't write is left alone");
         check(Basin.fill(hollow, 0, 0, 0, 100, 14).isEmpty(), "nothing in solid rock");
         check(Basin.fill((x, y, z) -> Basin.Cell.FREE, 0, 0, 0, 100, 14).isEmpty(), "nor over a bottomless pit");
+    }
+
+    private static void flasks() {
+        java.util.Random random = new java.util.Random(5);
+        Flask f = Flask.of(WATER, 30).with(OIL, 10);
+        check(f.amount() == 40 && f.room() == 40 && f.most() == WATER && !f.isEmpty(), "a flask holds a mix");
+        check(f.with(BLOOD, 100).amount() == Flask.CAPACITY && f.with(BLOOD, 100).amount(BLOOD) == 40, "up to its brim");
+        check(f.with(WATER, -30).with(OIL, -99).equals(Flask.EMPTY) && Flask.EMPTY.next(random::nextInt) == null, "and runs out");
+        check(Flask.of(SAND, 20).isEmpty(), "only liquids go in");
+        int oil = 0;
+        for (int i = 0; i < 4000; i++) {
+            oil += f.next(random::nextInt) == OIL ? 1 : 0;
+        }
+        check(oil > 800 && oil < 1200, "a quarter oil comes out as a quarter oil, " + oil + " of 4000");
+        Flask still = f;
+        for (int i = 0; i < 200; i++) {
+            still = still.react(random::nextInt);
+        }
+        check(still.equals(f), "oil and water don't react");
+        Flask sludge = Flask.of(WATER, 20).with(SLUDGE, 20);
+        Flask melt = Flask.of(LAVA, 20).with(WATER, 20);
+        for (int i = 0; i < 4000; i++) {
+            sludge = sludge.react(random::nextInt);
+            melt = melt.react(random::nextInt);
+        }
+        check(sludge.equals(Flask.of(WATER, 40)), "water cleans sludge in a flask too, " + sludge);
+        check(melt.isEmpty(), "molten rock and water leave nothing, " + melt);
+
+        Stomach s = new Stomach();
+        double over = 0;
+        for (int i = 0; i < 7; i++) {
+            over += s.swallow(WATER, Flask.CAPACITY);
+        }
+        check(over == 0 && s.fullness() > 0.9 && s.fullness() < 1, "seven flasks fit, " + s.fullness());
+        check(s.swallow(WATER, Flask.CAPACITY) == 40 && s.fullness() == 1, "the eighth is half too much");
+        check(s.swallow(WATER, 5) == 5, "and then all is");
+        s.pass(5);
+        check(s.fullness() == 1, "it stays a while");
+        s.pass(105);
+        check(Math.abs(s.fullness() - 5.0 / 6) < 1e-9, "then it goes, " + s.fullness());
+        check(s.left(Stomach.Effect.POISONED) == 0, "water does nothing");
+        s.swallow(Material.SPIRITS, 10);
+        s.swallow(Material.VENOM, 10);
+        check(s.left(Stomach.Effect.DRUNK) == 30 && s.left(Stomach.Effect.POISONED) == 12, "spirits and venom do");
+        check(Stomach.load(s.save()).save().equals(s.save()) && Stomach.load(java.util.List.of()).isEmpty(), "saving keeps it");
+        s.swallow(ACID, 80);
+        check(s.left(Stomach.Effect.POISONED) == Stomach.LONGEST, "nothing lasts for ever");
+        s.pass(10_000);
+        check(s.isEmpty(), "in the end it is empty");
     }
 
     private static void stains() {

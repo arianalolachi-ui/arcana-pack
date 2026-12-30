@@ -27,6 +27,12 @@
   "stain.arcana_materials.blighted": "Blighted %s%%",
   "stain.arcana_materials.tipsy": "Tipsy %s%%",
   "stain.arcana_materials.envenomed": "Envenomed %s%%",
+  "item.arcana_materials.flask": "Flask",
+  "item.arcana_materials.flask.empty": "Empty Flask",
+  "item.arcana_materials.flask.of": "Flask of %s",
+  "item.arcana_materials.flask.how": "Attack: spray. Use: throw. Sneak and use: drink.",
+  "entity.arcana_materials.thrown_flask": "Thrown Flask",
+  "arcana_materials.stomach": "Stomach %s%% full",
   "attribute.name.arcana_materials.stain_drying": "Stain Drying",
   "death.attack.arcana_materials.black_powder": "%1$s stood too close to black powder",
   "death.attack.arcana_materials.black_powder.player": "%1$s stood too close to black powder",
@@ -37,5 +43,7 @@
   "death.attack.arcana_materials.blight": "%1$s withered from blight",
   "death.attack.arcana_materials.blight.player": "%1$s withered from blight",
   "death.attack.arcana_materials.venom": "%1$s had too much venom on their skin",
-  "death.attack.arcana_materials.venom.player": "%1$s had too much venom on their skin"
+  "death.attack.arcana_materials.venom.player": "%1$s had too much venom on their skin",
+  "death.attack.arcana_materials.overfull": "%1$s drank until they burst",
+  "death.attack.arcana_materials.overfull.player": "%1$s drank until they burst"
 }

@@ -98,7 +98,7 @@ public final class StainEffects {
     }
 
     /** Strong drink, on the skin or in the stomach: the world sways for a moment. */
-    static void sway(LivingEntity creature) {
+    public static void sway(LivingEntity creature) {
         creature.addEffect(new MobEffectInstance(MobEffects.NAUSEA, SWAYS, 0, true, false, false));
     }
 

@@ -123,6 +123,16 @@ public final class ModBlocks {
         return block == null ? null : block.material();
     }
 
+    /** The name of a material's block, or null if it has none. */
+    public static String name(Material material) {
+        for (Map.Entry<String, MaterialBlock> e : BLOCKS.entrySet()) {
+            if (e.getValue().material() == material) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
     /** The material a block stands for: AIR, WALL or EARTH for what is not one of ours. */
     public static Material of(BlockState state) {
         return Material.byId(materialId(state));
