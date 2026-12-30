@@ -285,7 +285,11 @@ instead (numbers in `docs/DESIGN.md` section 7). **Seen in the running game on 2
 their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out, taking a staff, stepping into
 the pool, being too poor for a spell, buying it and finding it in the staff screen; and (scenario `death`, with a second
 player nobody plays) waking a friend at the stone, watching one while dead, being woken, the end screen and its New run.
-Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
+The host's Quit to menu (scenario `quit`)
+asks Minecraft for the menu and closes and saves the world; the menu itself can't be seen in a scripted game. Parallel worlds
+(scenario `parallel`): the wall from above and beside it, being hurt by it, digging in with Light Chisel, layers on both sides,
+a way down to the main rest room and the rest room next door. Taking a flask in the third layer (scenario `world`).
+Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
 The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
 The **perks mod** (97 perks on 2026-12-29, `docs/PERKS.md`) has 123 self-test checks (`:perks:perkSelfTest`) and 52

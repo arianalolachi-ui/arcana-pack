@@ -9,4 +9,3 @@ cmd damage @s 1000
 wait 90
 shot 01_run_over_as_host
 quit Quit to menu
-shot 02_back_in_the_menu
