@@ -63,6 +63,11 @@ public final class CastManager {
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(CastManager::tick);
+        Absence.init();
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            Glow.clear();
+            Absence.clear();
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             BOLTS.clear();
             Curses.clear();
@@ -84,10 +89,10 @@ public final class CastManager {
         BOLTS.forEach(b -> b.become(into, self, range, out));
     }
 
-    /** Bolts near this one that the other side has cast: enemies' for a player's, players' for an enemy's. */
-    static List<Bolt> hostile(Bolt self, double range) {
-        boolean player = self.caster() instanceof Player;
-        return BOLTS.stream().filter(b -> b.isNear(self.level(), self.pos(), range) && !b.stopped()
+    /** Bolts near a point that the other side has cast: enemies' for a player's, players' for an enemy's. */
+    static List<Bolt> hostile(Level level, Entity caster, Vec3 at, double range) {
+        boolean player = caster instanceof Player;
+        return BOLTS.stream().filter(b -> b.isNear(level, at, range) && !b.stopped()
                 && b.caster() instanceof Player != player).toList();
     }
 
@@ -206,7 +211,7 @@ public final class CastManager {
             BoltParams bolt = shot.get(i).spell().bolt();
             if (bolt != null && !families.contains(bolt.particle())) {
                 families.add(bolt.particle());
-                ModSounds.play(level, origin, ModSounds.cast(bolt.particle()), 0.8f);
+                ModSounds.playCast(level, origin, bolt.particle(), 0.8f);
             }
         }
     }
@@ -357,6 +362,9 @@ public final class CastManager {
         }
         BOLTS.addAll(spawned);
         Curses.tick();
+        Absence.tick();
+        Passives.tick(server);
+        Glow.tick();
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }

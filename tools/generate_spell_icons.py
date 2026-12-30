@@ -2584,6 +2584,146 @@ def steady(img):
     line(img, 6, 1, 9, 1, rgb(0x3A4450), 2)
 
 
+@icon
+def homing_staff(img):
+    line(img, 9, 14, 13, 4, rgb(0xB07A50), 2)
+    disc(img, 13, 3, 1.8, rgb(0x8FD8FF))
+    for (x0, y0), (x1, y1) in (((1, 3), (4, 3)), ((4, 3), (7, 6)), ((7, 6), (9, 9))):
+        line(img, x0, y0, x1, y1, rgb(0xFFE070))
+    put(img, [(8, 7), (9, 7), (9, 8), (7, 9), (8, 9)], rgb(0xFFFFFF))
+
+
+@icon
+def bounce_beams(img):
+    bounce_mark(img, lambda: (line(img, 0, 8, 15, 8, rgb(0xFF5A7A), 2), line(img, 0, 8, 15, 8, rgb(0xFFE0E8))))
+
+
+def vines(img, cx, cy):
+    for pts in (((0, -2), (2, -4), (1, -6)), ((2, 0), (4, 2), (6, 1)), ((0, 2), (-2, 4), (-1, 6)), ((-2, 0), (-4, -2), (-6, -1))):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            line(img, cx + x0, cy + y0, cx + x1, cy + y1, rgb(0x4FBF5A), 2)
+        put(img, [(cx + pts[-1][0], cy + pts[-1][1])], rgb(0xC8FF8A))
+
+
+@icon
+def throw_vines(img):
+    vines(img, 7, 7)
+    disc(img, 7, 7, 2.0, rgb(0x8FD8FF))
+
+
+@icon
+def cling_vines(img):
+    vines(img, 7, 7)
+    foe(img, 7, 7)
+
+
+@icon
+def wider_beams(img):
+    for x in range(4, 15):
+        h = 1 + (x - 4) // 3
+        line(img, x, 7 - h, x, 7 + h, rgb(0xFF6A8A))
+    line(img, 4, 7, 14, 7, rgb(0xFFE0E8))
+    disc(img, 3, 7, 2.6, rgb(0x9ACAE0))
+
+
+@icon
+def light(img):
+    for x, y in ((7, 0), (7, 14), (0, 7), (14, 7), (2, 2), (12, 2), (2, 12), (12, 12)):
+        line(img, 7 + (x - 7) * 5 // 7, 7 + (y - 7) * 5 // 7, x, y, rgb(0xFFE070))
+    disc(img, 7, 7, 3.2, rgb(0xFFF6C0))
+
+
+def held(img, col, light):
+    """A staff with something at its tip."""
+    line(img, 2, 14, 8, 6, rgb(0xB07A50), 2)
+    disc(img, 9, 5, 3.0, rgb(col))
+    disc(img, 9, 5, 1.4, rgb(light))
+
+
+@icon
+def torch(img):
+    held(img, 0xFF9A3C, 0xFFF0A0)
+    put(img, [(9, 0), (8, 1), (10, 1)], rgb(0xFFE070))
+
+
+@icon
+def spark_torch(img):
+    held(img, 0xB89AFF, 0xFFFFFF)
+    for x0, y0, x1, y1 in ((12, 3, 14, 1), (12, 7, 14, 9), (6, 2, 4, 0)):
+        line(img, x0, y0, x1, y1, rgb(0xFFE84D))
+
+
+def arc(img, cx, cy, r, a0, a1, col):
+    pts = ring_points(cx, cy, r, r, a0, a1)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(col), 2)
+
+
+@icon
+def ward(img):
+    arc(img, 7, 7, 6, 0, 360, 0x4AA8FF)
+    line(img, 5, 11, 9, 4, rgb(0xB07A50), 2)
+    put(img, [(9, 3), (10, 3)], rgb(0xFFFFFF))
+
+
+@icon
+def front_ward(img):
+    arc(img, 6, 7, 7, -80, 80, 0x4AA8FF)
+    line(img, 3, 11, 7, 4, rgb(0xB07A50), 2)
+    put(img, [(7, 3), (8, 3)], rgb(0xFFFFFF))
+
+
+@icon
+def wisp(img):
+    disc(img, 8, 6, 4.0, rgb(0xD8F4FF))
+    line(img, 6, 10, 3, 14, rgb(0x9AC8E0), 2)
+    put(img, [(7, 5), (10, 5)], rgb(0x2A3A50))
+
+
+NOTES = {"c": 0, "d": 1, "e": 2, "f": 3, "g": 4, "a": 5, "b": 6, "high_c": 7}
+
+
+def note(img, kind, step):
+    """A note on its line, higher the higher it sounds, over a pipe or a harp."""
+    col = 0x9AE07A if kind == "pipe" else 0xFFC46A
+    if kind == "pipe":
+        line(img, 1, 14, 14, 14, rgb(0xB07A50), 2)
+        put(img, [(x, 14) for x in range(4, 14, 3)], rgb(0x3A2A1A))
+    else:
+        line(img, 1, 4, 1, 14, rgb(0xB07A50), 2)
+        line(img, 1, 14, 7, 14, rgb(0xB07A50), 2)
+        for x in (3, 5):
+            line(img, x, 6 + x // 2, x, 13, rgb(0xF0E0C0))
+    y = 11 - step
+    disc(img, 9, y, 1.8, rgb(col))
+    line(img, 11, y, 11, max(0, y - 5), rgb(col))
+    line(img, 11, max(0, y - 5), 13, max(0, y - 5) + 2, rgb(col))
+
+
+for _kind, _notes in (("pipe", NOTES), ("harp", ("d", "e", "g", "a", "high_c"))):
+    for _note in _notes:
+        ICONS[f"{_kind}_{_note}"] = lambda img, k=_kind, n=NOTES[_note]: note(img, k, n)
+
+
+@icon
+def nowhere(img):
+    for i, (x, y) in enumerate(ring_points(7, 7, 6, 6, 0, 340)):
+        if i % 2 == 0:
+            put(img, [(x, y)], rgb(0x9B5CFF))
+    for x, y in ((7, 3), (7, 4), (6, 6), (8, 6), (7, 8), (6, 11), (8, 11)):
+        put(img, [(x, y)], rgb(0x5A6A7A))
+
+
+@icon
+def last_page(img):
+    for y in range(1, 15):
+        line(img, 3, y, 12 - (1 if y % 3 == 0 else 0), y, rgb(0xE8DCC0))
+    for y in (3, 5):
+        line(img, 5, y, 10, y, rgb(0x6A5A4A))
+    disc(img, 7, 10, 3.0, rgb(0xE03A3A))
+    disc(img, 7, 10, 1.4, rgb(0xFFE070))
+
+
 def write_items():
     """The loose spell item shows the icon of the spell it is."""
     def write(path, data):

@@ -894,10 +894,19 @@ place. This is what the engine and item now do (section 3).
     five shots at its front (enemies' own through the hook `cast/Incoming`); a staff that recharges in exactly 1.5 seconds,
     set when it is played, so that what comes later still counts. What Noita's electric charge does beyond its damage is in
     the engine: the leap is ours and needs an in-game look.
-  - *Next:* homing toward staffs, tentacles, light and notes, the passive ones, all spells at once.
-  - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
-    charm, matter eater.
-  - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
+  - *Batch 10, done:* homing to staffs that lie about (item entities; other places through `BoltPath.STAFFS`); vines all
+    round and out of who is hit; two short beams at a bounce; wider beams (lanterns only, as in Noita); a lamp
+    (`cast/Glow`, a light block that travels along); the five passive spells (`Passive`, `cast/Passives`): two lights, of
+    which one shocks, a ward all round and one in front (five shots, one back every 2 seconds; ours), and a wisp whose
+    shots get stronger with the health its holder has lost. Played, a passive passes the turn on. Eight pipe and five
+    harp notes, which do nothing but sound.
+  - *Batch 11, done:* a moment out of this world (a third of a second, longer with a longer lifetime; unseen and
+    unhurt, then 10 seconds of waiting), and the spell that ends everything (`cast/Finale`): 14 scenes of 5 seconds as in
+    Noita, but each made of our own spells. Noita turns creatures into others in scene 7 and enemies into its shop
+    guardians in scene 10; here those are storm balls and enemies healed in full. Noita only gives it to who has found
+    everything; here it never turns up by chance (`SpellDepth.turnsUp`), and nothing gives it yet.
+  - *Left out:* Noita's portal spell, which belongs to a secret place we don't have.
+  - *Needs enemies on the player's side* (`bestiary`): charm on the blighted, corpses that rise.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:
   - The modifiers of a shot are handed over once, after all its spells are drawn, so they apply to every projectile in

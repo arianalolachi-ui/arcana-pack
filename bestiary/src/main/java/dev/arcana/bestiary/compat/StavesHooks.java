@@ -6,6 +6,7 @@ import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
 import dev.arcana.staves.cast.AirBolt;
 import dev.arcana.staves.cast.BoltHit;
@@ -16,6 +17,7 @@ import dev.arcana.staves.cast.Purse;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.rules.Kick;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -64,6 +66,11 @@ public final class StavesHooks {
             @Override
             public void spend(ServerPlayer player, int gold) {
                 Gold.spend(player, gold);
+            }
+
+            @Override
+            public void drop(ServerLevel level, Vec3 at, int gold) {
+                GoldNugget.drop(level, at, gold);
             }
         });
     }

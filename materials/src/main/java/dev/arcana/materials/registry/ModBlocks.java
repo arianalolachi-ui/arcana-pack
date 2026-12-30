@@ -120,7 +120,8 @@ public final class ModBlocks {
      * blocks are earth, which acid eats; glass, unbreakable blocks, blocks with contents and odd shapes are not.
      */
     public static byte materialId(BlockState state) {
-        if (state.isAir()) {
+        // A light that a spell carries round is no obstacle.
+        if (state.isAir() || state.is(Blocks.LIGHT)) {
             return Material.AIR.id();
         }
         if (state.getBlock() instanceof MaterialBlock block) {

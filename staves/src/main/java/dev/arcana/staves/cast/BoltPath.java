@@ -1,6 +1,8 @@
 package dev.arcana.staves.cast;
 
 import dev.arcana.staves.engine.Path;
+import dev.arcana.staves.item.StaffItem;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -9,6 +11,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
@@ -40,6 +45,11 @@ public final class BoltPath {
     private static final int BLINK_EVERY = 4;
     private static final double BLINK_LENGTH = 2.2;
     private static final double ORBIT_TURN = 0.4;                // radians a tick
+
+    private static final double STAFF_RANGE = 48.0;
+    /** What counts as a staff that lies about. Mods that let staffs lie about in their own way add theirs. */
+    public static final List<Predicate<Entity>> STAFFS = new ArrayList<>(List.of(
+            e -> e instanceof ItemEntity item && item.getItem().getItem() instanceof StaffItem));
 
     private final Set<Path> paths;
     private final Vec3 start;
@@ -142,6 +152,10 @@ public final class BoltPath {
             case SEEK_CLOSE -> toFoe(level, caster, pos, v, age, CLOSE_RANGE, 0.6);
             case SEEK_HARDER -> toFoe(level, caster, pos, v.scale(Math.min(1.08, 0.9 + 0.01 * age)), age, SEEK_RANGE,
                     Math.min(0.8, 0.03 * age));
+            case SEEK_STAFF -> {
+                Entity staff = age % 2 == 0 ? looseStaff(level, pos) : null;
+                yield staff == null ? v : toward(v, way(pos, staff), 0.5);
+            }
             case FOLLOW_AIM -> toward(v, caster.getLookAngle(), 0.35);
             case LEVEL -> new Vec3(v.x, 0.0, v.z);
             case EIGHTHS -> eighths(v);
@@ -187,6 +201,12 @@ public final class BoltPath {
             foe = nearestFoe(level, caster, pos, range, false);
         }
         return foe == null ? v : toward(v, way(pos, foe), share);
+    }
+
+    private Entity looseStaff(Level level, Vec3 pos) {
+        return foes == null ? null : level.getEntities((Entity) null, new AABB(pos, pos).inflate(STAFF_RANGE),
+                e -> STAFFS.stream().anyMatch(s -> s.test(e))).stream()
+                .min(Comparator.comparingDouble(e -> e.distanceToSqr(pos))).orElse(null);
     }
 
     private Entity nearestFoe(Level level, Entity caster, Vec3 pos, double range, boolean inSight) {

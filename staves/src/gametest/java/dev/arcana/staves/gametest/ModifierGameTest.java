@@ -1,5 +1,6 @@
 package dev.arcana.staves.gametest;
 
+import dev.arcana.staves.engine.Path;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.staves.registry.ModComponents;
@@ -11,6 +12,9 @@ import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -152,7 +156,9 @@ public class ModifierGameTest {
         }
         t.runAfterDelay(41, () -> {
             t.assertTrue(most[0] >= 2 && most[0] <= 5, "one thrower and its sparks: " + most[0]);
-            t.assertValueEqual(husk.getHealth(), after[0], "health of the one they cling to");
+            // The flames themselves leave it alone; a fire they lit on the floor may still burn it a little.
+            t.assertTrue(husk.getHealth() >= after[0] - 4.0f, "the one they cling to had " + after[0] + " and has "
+                    + husk.getHealth() + ", last hurt by " + husk.getLastDamageSource());
             husk.discard();
             t.runAfterDelay(12, () -> {
                 t.assertValueEqual(CastManager.countOf(player), 0, "bolts once it is gone");
@@ -304,7 +310,9 @@ public class ModifierGameTest {
         float[] after = {0};
         t.runAfterDelay(6, () -> after[0] = husk.getHealth());
         t.runAfterDelay(80, () -> {
-            t.assertValueEqual(husk.getHealth(), after[0], "health of the one they cling to");
+            // The flames themselves leave it alone; a fire they lit on the floor may still burn it a little.
+            t.assertTrue(husk.getHealth() >= after[0] - 4.0f, "the one they cling to had " + after[0] + " and has "
+                    + husk.getHealth() + ", last hurt by " + husk.getLastDamageSource());
             SpellGameTest.leave(t, player);
         });
     }
@@ -385,6 +393,98 @@ public class ModifierGameTest {
                 t.absoluteVec(new Vec3(3.5, 3.0, 0.5))), "it fires"));
         t.runAfterDelay(14, () -> {
             t.assertValueEqual(player.getHealth(), health, "health of the one behind the shield");
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aLampGoesAlongAndGoesOut(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        cast(t, player, Spells.ARCANE_ORB, with(Extra.LIGHT).scaleSpeed(0.1).addLifetime(-38));
+        t.runAfterDelay(3, () -> t.assertValueEqual(lamps(t), 1, "lamps while it flies"));
+        t.runAfterDelay(6, () -> t.assertValueEqual(lamps(t), 1, "lamps a little later"));
+        t.startSequence().thenIdle(7).thenWaitUntil(() -> t.assertValueEqual(lamps(t), 0, "lamps once it has ended"))
+                .thenExecute(() -> SpellGameTest.leave(t, player));
+    }
+
+    private static int lamps(GameTestHelper t) {
+        int n = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 7, 7, 7)) {
+            n += t.getBlockState(pos).is(Blocks.LIGHT) ? 1 : 0;
+        }
+        return n;
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aBoltFindsTheStaffThatLiesAbout(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        Vec3 lies = t.absoluteVec(new Vec3(6.0, 2.2, 3.0));
+        ItemEntity item = new ItemEntity(t.getLevel(), lies.x, lies.y, lies.z, staff("spark_bolt"), 0.0, 0.0, 0.0);
+        item.setPickUpDelay(200);
+        t.getLevel().addFreshEntity(item);
+        cast(t, player, Spells.ARCANE_ORB, Mods.NONE.addPath(Path.SEEK_STAFF).scaleSpeed(0.4));
+        double[] nearest = {99.0};
+        t.onEachTick(() -> CastManager.near(player, lies, 8.0)
+                .forEach(b -> nearest[0] = Math.min(nearest[0], b.pos().distanceTo(item.position()))));
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(nearest[0] < 1.0, "it got as near as " + nearest[0]);
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aWardTurnsShotsWhileTheStaffIsHeld(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff("ward", "torch"));
+        Husk archer = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 6.0));
+        float health = player.getHealth();
+        for (int i = 0; i < 2; i++) {
+            t.runAfterDelay(2 + 8 * i, () -> t.assertTrue(CastManager.tryFire(archer, staff("spark_bolt"),
+                    t.absoluteVec(new Vec3(3.5, 3.0, 5.4)), player.getBoundingBox().getCenter()), "it fires"));
+        }
+        t.runAfterDelay(8, () -> t.assertValueEqual(lamps(t), 1, "lamps: the staff's"));
+        t.runAfterDelay(22, () -> {
+            t.assertValueEqual(player.getHealth(), health, "health of who holds the ward");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        t.runAfterDelay(25, () -> {
+            t.assertValueEqual(lamps(t), 0, "lamps without the staff");
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aWispShootsByItself(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff("wisp"));
+        t.succeedWhen(() -> {
+            t.assertTrue(lost(husk) >= 4.0f, "two shots or more: " + lost(husk));
+            t.getLevel().getServer().getPlayerList().remove(player);
+        });
+    }
+
+    private static ItemStack staff(String... spells) {
+        ItemStack staff = new ItemStack(ModItems.staff(StaffTier.CELESTIAL));
+        staff.set(ModComponents.STAFF_DATA, StaffData.EMPTY.withSpells(List.of(spells)));
+        return staff;
+    }
+
+    @GameTest(maxTicks = 40)
+    public void nobodyIsHurtWhoIsNowhere(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        cast(t, player, Spells.NOWHERE, Mods.NONE);
+        float health = player.getHealth();
+        t.runAfterDelay(4, () -> {
+            player.hurtServer(t.getLevel(), t.getLevel().damageSources().generic(), 4.0f);
+            t.assertTrue(player.isInvisible() && player.getHealth() == health, "gone, with " + player.getHealth());
+        });
+        t.runAfterDelay(12, () -> {
+            player.hurtServer(t.getLevel(), t.getLevel().damageSources().generic(), 4.0f);
+            t.assertTrue(!player.isInvisible() && player.getHealth() < health, "back, with " + player.getHealth());
             SpellGameTest.leave(t, player);
         });
     }

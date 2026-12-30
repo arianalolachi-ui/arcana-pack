@@ -13,6 +13,17 @@ import java.util.Map;
 public final class Spells {
     private static final Map<String, SpellDef> REGISTRY = new LinkedHashMap<>();
 
+    private static SpellDef passive(String id, String name, String text) {
+        return SpellDef.modifier(id, name, 0, m -> m).as(SpellKind.PASSIVE).desc(text);
+    }
+
+    /** @param tone half tones, 0 to 24, as Minecraft's note blocks count them */
+    private static SpellDef note(String kind, String word, String id, String name, int tone) {
+        return SpellDef.bolt(kind + "_" + id, word + ": " + name, 1,
+                new BoltParams(1.0, 4, 0.0, 0.0, 0, "note_" + kind + "_" + tone).flight(Flight::ghostly))
+                .as(SpellKind.OTHER).delays(5, 0).desc("A single note, and nothing else");
+    }
+
     private static SpellDef tint(String id, String name, Tint tint, String text) {
         return SpellDef.modifier(id, name, 0, m -> m.withTint(tint)).delays(-3, 0).desc(text);
     }
@@ -932,6 +943,54 @@ public final class Spells {
             .desc("Slow, but turns away foes' shots that come at its front"));
     public static final SpellDef STEADY = reg(SpellDef.row("steady", "Slow and Sure", SpellKind.MODIFIER, 0,
             RowEffect.STEADY).desc("The staff recharges in exactly 1.5 seconds; less kick"));
+
+    public static final SpellDef HOMING_STAFF = reg(SpellDef.modifier("homing_staff", "Treasure Sense", 200,
+            m -> m.addPath(Path.SEEK_STAFF)).desc("Projectiles fly to the nearest staff that lies about"));
+    public static final SpellDef BOUNCE_BEAMS = reg(SpellDef.modifier("bounce_beams", "Glass Edge", 40,
+            m -> m.addExtra(Extra.BOUNCE_BEAMS).addBounces(1).addRecoil(0.02)).delays(4, 0)
+            .desc("Two beams stand at each bounce for a moment; bounces once more"));
+    public static final SpellDef THROW_VINES = reg(SpellDef.modifier("throw_vines", "Bramble Heart", 110,
+            m -> m.addExtra(Extra.THROW_VINES)).uses(16).desc("Vines lash out all around it as it flies"));
+    public static final SpellDef CLING_VINES = reg(SpellDef.modifier("cling_vines", "Bramble Host", 90,
+            m -> m.addExtra(Extra.CLING_VINES)).uses(20).desc("Vines lash out from who it hits, for 10 seconds"));
+    public static final SpellDef WIDER_BEAMS = reg(SpellDef.modifier("wider_beams", "Bigger Lens", 10,
+            Mods::widerBeams).desc("Rays of lanterns and beams are wider, longer and stronger"));
+    public static final SpellDef LIGHT = reg(SpellDef.modifier("light", "Lamplight", 1,
+            m -> m.addExtra(Extra.LIGHT)).desc("A projectile lights up what is around it"));
+
+    // At work as long as the staff is held (Passive).
+    public static final SpellDef TORCH = reg(passive("torch", "Staff Light", "Your staff shines while you hold it"));
+    public static final SpellDef SPARK_TORCH = reg(passive("spark_torch", "Crackling Light",
+            "Shines brighter, but shocks whoever comes close. Stay dry"));
+    public static final SpellDef WARD = reg(passive("ward", "Turning Ward",
+            "Turns away foes' shots while you hold the staff, a few at a time"));
+    public static final SpellDef FRONT_WARD = reg(passive("front_ward", "Turning Shield",
+            "Turns away foes' shots that come from ahead, a few at a time"));
+    public static final SpellDef WISP = reg(passive("wisp", "Loyal Wisp",
+            "A wisp shoots at foes while you hold the staff, harder the more you are hurt"));
+
+    // Notes: they do nothing but sound. A pipe has eight, a harp five.
+    public static final SpellDef PIPE_C = reg(note("pipe", "Pipe", "c", "C", 6));
+    public static final SpellDef PIPE_D = reg(note("pipe", "Pipe", "d", "D", 8));
+    public static final SpellDef PIPE_E = reg(note("pipe", "Pipe", "e", "E", 10));
+    public static final SpellDef PIPE_F = reg(note("pipe", "Pipe", "f", "F", 11));
+    public static final SpellDef PIPE_G = reg(note("pipe", "Pipe", "g", "G", 13));
+    public static final SpellDef PIPE_A = reg(note("pipe", "Pipe", "a", "A", 15));
+    public static final SpellDef PIPE_B = reg(note("pipe", "Pipe", "b", "B", 17));
+    public static final SpellDef PIPE_HIGH_C = reg(note("pipe", "Pipe", "high_c", "High C", 18));
+    public static final SpellDef HARP_D = reg(note("harp", "Harp", "d", "D", 8));
+    public static final SpellDef HARP_E = reg(note("harp", "Harp", "e", "E", 10));
+    public static final SpellDef HARP_G = reg(note("harp", "Harp", "g", "G", 13));
+    public static final SpellDef HARP_A = reg(note("harp", "Harp", "a", "A", 15));
+    public static final SpellDef HARP_HIGH_C = reg(note("harp", "Harp", "high_c", "High C", 18));
+
+    public static final SpellDef NOWHERE = reg(SpellDef.bolt("nowhere", "Nowhere", 0,
+            new BoltParams(0.0, 7, 0.0, 0.0, 0, "void").effect(BoltParams.Effect.VANISH, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.OTHER).delays(200, 200).uses(25)
+            .desc("For a moment you are not there. The staff needs long to get over it"));
+    public static final SpellDef LAST_PAGE = reg(SpellDef.bolt("last_page", "The Last Page", 600,
+            new BoltParams(0.0, 1400, 0.0, 0.0, 0, "overflow").effect(BoltParams.Effect.FINALE, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.OTHER).delays(33, 33).uses(1).alwaysLimited().desc("Don't"));
 
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,

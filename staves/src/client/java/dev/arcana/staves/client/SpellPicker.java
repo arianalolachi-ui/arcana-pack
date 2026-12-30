@@ -115,6 +115,7 @@ final class SpellPicker {
             case MULTICAST -> "Multicasts";
             case UTILITY -> "Utility";
             case MATERIAL -> "Materials";
+            case PASSIVE -> "Passives";
             default -> kind.name().charAt(0) + kind.name().substring(1).toLowerCase(Locale.ROOT);
         };
     }

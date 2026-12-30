@@ -5,6 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -81,6 +82,18 @@ public final class ModSounds {
             case "mend", "bitter" -> MEND_IMPACT;
             default -> SPARK_IMPACT;
         };
+    }
+
+    /** The sound of a spell with this particle key as it is cast. Notes have their own instrument and pitch. */
+    public static void playCast(ServerLevel level, Vec3 at, String key, float volume) {
+        if (!key.startsWith("note_")) {
+            play(level, at, cast(key), volume);
+            return;
+        }
+        int tone = Integer.parseInt(key.substring(key.lastIndexOf('_') + 1));
+        level.playSound(null, at.x, at.y, at.z,
+                (key.startsWith("note_pipe") ? SoundEvents.NOTE_BLOCK_FLUTE : SoundEvents.NOTE_BLOCK_HARP).value(),
+                SoundSource.PLAYERS, 2.0f, (float) Math.pow(2.0, (tone - 12) / 12.0));
     }
 
     /** Plays a spell sound for everyone nearby, with a little random pitch, within the per-tick budget. */

@@ -22,6 +22,8 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
     private static final Map<String, BoltLook> LOOKS = new HashMap<>();
     private static final BoltLook OTHER = new BoltLook(ParticleTypes.CRIT, 0.6, 0xFFFFFF, null, 10);
 
+    private static final BoltLook NOTE = new BoltLook(ParticleTypes.NOTE, 2.0, 0xC8F0C8, null, 0);
+
     static {
         put("spark", glow(0x7FD8FF, 0.09f), 0.6, 0xB39CFF, ParticleTypes.ELECTRIC_SPARK, 10);
         put("flame", ParticleTypes.FLAME, 1.6, 0xFF9A3C, null, 4);
@@ -88,7 +90,7 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
     }
 
     static BoltLook of(String key) {
-        return LOOKS.getOrDefault(key, OTHER);
+        return key.startsWith("note_") ? NOTE : LOOKS.getOrDefault(key, OTHER);
     }
 
     /** The same in another colour. */

@@ -507,6 +507,7 @@ public final class StaffScreen extends Screen {
             case PROJECTILE -> 0xFF9A3A26;
             case MODIFIER -> 0xFF34539A;
             case MULTICAST -> 0xFF9A7A22;
+            case PASSIVE -> 0xFF2F6E78;
             default -> 0xFF6A3E8E;
         };
     }

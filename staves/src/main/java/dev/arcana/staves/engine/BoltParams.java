@@ -56,7 +56,11 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Puts up a wall that stands for a few seconds where it ends, across the way it was cast. */
         WALL,
         /** The same, a level platform. */
-        PLATFORM
+        PLATFORM,
+        /** As long as it lasts its caster is not of this world: unseen and out of reach. */
+        VANISH,
+        /** Everything there is, one thing after another ({@code cast/Finale}). */
+        FINALE
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
