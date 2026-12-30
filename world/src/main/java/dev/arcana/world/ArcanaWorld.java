@@ -1,12 +1,12 @@
 package dev.arcana.world;
 
 import dev.arcana.bestiary.api.EnemyHooks;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.world.command.DescentCommands;
 import dev.arcana.world.gen.DescentGenerator;
 import dev.arcana.world.network.NewRunPayload;
 import dev.arcana.world.network.RunOverPayload;
 import dev.arcana.world.registry.WorldBlocks;
-import dev.arcana.world.registry.WorldComponents;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
 import dev.arcana.world.rest.Hearts;
@@ -38,7 +38,6 @@ public class ArcanaWorld implements ModInitializer {
     @Override
     public void onInitialize() {
         WorldBlocks.init();
-        WorldComponents.init();
         WorldItems.init();
         WorldEntities.init();
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);
@@ -48,6 +47,8 @@ public class ArcanaWorld implements ModInitializer {
         Runs.init();
         Fallen.init();
         Hearts.init();
+        // Staffs take only spells their owner has found or bought. In other dimensions, where we test, any.
+        SpellStock.ownedOnly(player -> player.level().dimension().equals(DESCENT));
         DescentCommands.init();
         LOGGER.info("Arcana: World loaded");
     }

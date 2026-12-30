@@ -87,13 +87,22 @@ public final class Runs {
         return ((DescentGenerator) level(server).getChunkSource().getGenerator()).plan(slot);
     }
 
-    /** Middle of a block of the current run. */
+    /** Middle of a block of the current run's main world. */
     public static Vec3 at(MinecraftServer server, int x, int y, int z) {
-        return new Vec3(Descent.originX(state(server).slot()) + x + 0.5, y, z + 0.5);
+        return at(server, Descent.MAIN_WORLD, x, y, z);
+    }
+
+    /** Middle of a block in one of the current run's worlds. */
+    public static Vec3 at(MinecraftServer server, int world, int x, int y, int z) {
+        return Vec3.atLowerCornerWithOffset(block(server, world, x, y, z), 0.5, 0, 0.5);
     }
 
     public static BlockPos block(MinecraftServer server, int x, int y, int z) {
-        return new BlockPos(Descent.originX(state(server).slot()) + x, y, z);
+        return block(server, Descent.MAIN_WORLD, x, y, z);
+    }
+
+    public static BlockPos block(MinecraftServer server, int world, int x, int y, int z) {
+        return new BlockPos(Descent.originX(world) + x, y, Descent.originZ(state(server).slot()) + z);
     }
 
     /** Starts the next run with everyone who is online: other caves, other perks, and nothing carried over. */
@@ -166,7 +175,7 @@ public final class Runs {
     static List<ServerPlayer> players(MinecraftServer server) {
         int slot = state(server).slot();
         return level(server).players().stream()
-                .filter(p -> p.isAlive() && !p.isSpectator() && Descent.slotAt(p.blockPosition().getX()) == slot).toList();
+                .filter(p -> p.isAlive() && !p.isSpectator() && Descent.slotAt(p.blockPosition().getZ()) == slot).toList();
     }
 
     private static void tick(MinecraftServer server) {

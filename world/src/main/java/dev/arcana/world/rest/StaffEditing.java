@@ -26,9 +26,11 @@ public final class StaffEditing {
                 || !player.level().dimension().equals(ArcanaWorld.DESCENT)) {
             return true;
         }
-        int slot = Descent.slotAt(player.blockPosition().getX());
+        int slot = Descent.slotAt(player.blockPosition().getZ());
+        int world = Descent.worldAt(player.blockPosition().getX());
         for (int i = 0; slot >= 0 && i < Descent.LAYERS; i++) {
-            if (new RestRoom(i).inHall(player.getX() - Descent.originX(slot), player.getY(), player.getZ())) {
+            if (new RestRoom(i).inHall(player.getX() - Descent.originX(world), player.getY(),
+                    player.getZ() - Descent.originZ(slot))) {
                 return true;
             }
         }

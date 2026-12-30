@@ -2,12 +2,20 @@ package dev.arcana.world.engine;
 
 /**
  * The fixed frame of a run, in blocks. As in Noita the order and size of the layers never change; what is inside them
- * comes from the run's seed. Runs lie side by side in one dimension, {@link #RUN_SPACING} apart along x. Inside a run,
- * x goes from 0 to {@link #WIDTH}, z from 0 to {@link #DEPTH}: long and shallow, so the side-on layout stays readable.
+ * comes from the run's seed. Inside a run, x goes from 0 to {@link #WIDTH}, z from 0 to {@link #DEPTH}: long and shallow,
+ * so the side-on layout stays readable.
+ *
+ * <p>All runs are in one dimension. Each has a strip of its own, {@link #RUN_SPACING} apart along z. Along x, a strip has
+ * room for any number of parallel worlds, {@link #WORLD_SPACING} apart: 0 is the main one, those below it lie to its left,
+ * those above to its right. Only the main one is built so far.
  */
 public final class Descent {
 
     public static final int RUN_SPACING = 1024;
+    /** The gap between two worlds is where the wall between them goes. */
+    public static final int WORLD_SPACING = 192;
+    /** The world every run starts in. */
+    public static final int MAIN_WORLD = 0;
     public static final int WIDTH = 160;
     public static final int DEPTH = 64;
     /** Thickness of the unbreakable rim. */
@@ -58,17 +66,36 @@ public final class Descent {
         return restTop(layer) - REST_HEIGHT;
     }
 
-    /** Which run a world x belongs to; -1 for none. */
-    public static int slotAt(int worldX) {
-        return worldX < 0 || worldX % RUN_SPACING >= WIDTH ? -1 : worldX / RUN_SPACING;
+    /** Which run a place in the dimension belongs to, by its z; -1 for none. */
+    public static int slotAt(int z) {
+        return z < 0 || z % RUN_SPACING >= DEPTH ? -1 : z / RUN_SPACING;
     }
 
-    public static int originX(int slot) {
+    /** Which world of its run, by its x. The gap to the right of a world counts as part of it, see {@link #inGap}. */
+    public static int worldAt(int x) {
+        return Math.floorDiv(x, WORLD_SPACING);
+    }
+
+    /** Whether this x is between two worlds. */
+    public static boolean inGap(int x) {
+        return Math.floorMod(x, WORLD_SPACING) >= WIDTH;
+    }
+
+    public static int originX(int world) {
+        return world * WORLD_SPACING;
+    }
+
+    public static int originZ(int slot) {
         return slot * RUN_SPACING;
     }
 
-    /** The first run of a world has the world's own seed, so typing a seed when making a world picks the run. */
-    public static long runSeed(long worldSeed, int slot) {
-        return slot == 0 ? worldSeed : Rand.mix(worldSeed, slot);
+    /** The first run has the seed the player typed when making the Minecraft world, so typing one picks the run. */
+    public static long runSeed(long levelSeed, int slot) {
+        return slot == 0 ? levelSeed : Rand.mix(levelSeed, slot);
+    }
+
+    /** What the contents of one world of a run come from. The main world has the run's own seed. */
+    public static long worldSeed(long runSeed, int world) {
+        return world == MAIN_WORLD ? runSeed : Rand.mix(runSeed, 1_000_000L + world);
     }
 }

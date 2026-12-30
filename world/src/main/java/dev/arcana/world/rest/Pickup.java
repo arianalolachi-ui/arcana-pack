@@ -2,7 +2,8 @@ package dev.arcana.world.rest;
 
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.staves.cast.CastManager;
-import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.component.SpellStock;
+import dev.arcana.staves.item.SpellItem;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
@@ -153,7 +154,7 @@ public final class Pickup extends Entity {
             case FOUND_HEART -> player.sendOverlayMessage(Component.literal(
                     "You can take " + Math.round(Hearts.takeFound(player)) + " more from now on."));
             case FONT -> {
-                refillSpells(player);
+                SpellStock.refresh(player);
                 player.sendOverlayMessage(Component.literal("Your spells have all their uses again."));
             }
             case THING -> throw new IllegalStateException();
@@ -166,16 +167,6 @@ public final class Pickup extends Entity {
         player.connection.send(new ClientboundRemoveEntitiesPacket(getId()));
     }
 
-    /** As Noita's spell refresher: uses only, not mana. */
-    private static void refillSpells(ServerPlayer player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof StaffItem) {
-                StaffStack.refreshSpells(stack);
-            }
-        }
-    }
-
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
         // The client doesn't know the kind, but only a thing can be aimed at.
@@ -185,9 +176,17 @@ public final class Pickup extends Entity {
         return InteractionResult.SUCCESS;
     }
 
-    /** Bought or picked up. With no room to spare it changes places with what the player holds, as in Noita. */
+    /**
+     * Bought or picked up. With no room to spare a staff changes places with what the player holds, as in Noita; a spell
+     * stays where it is.
+     */
     private boolean takeThing(ServerPlayer player) {
         if (isRemoved()) {
+            return false;
+        }
+        boolean spell = stack().getItem() instanceof SpellItem;
+        if (spell && !SpellStock.hasRoom(player)) {
+            CastManager.refuse(player, "You have no room for another spell.");
             return false;
         }
         if (!Gold.spend(player, price)) {
@@ -196,7 +195,9 @@ public final class Pickup extends Entity {
         }
         ItemStack thing = stack().copy();
         ItemStack held = player.getMainHandItem();
-        if (player.getInventory().getFreeSlot() < 0) {
+        if (spell) {
+            SpellStock.give(player, thing);
+        } else if (player.getInventory().getFreeSlot() < 0) {
             level().addFreshEntity(found(player.level(), held.copy(), position().subtract(0, 0.25, 0)));
             player.setItemInHand(InteractionHand.MAIN_HAND, thing);
         } else {

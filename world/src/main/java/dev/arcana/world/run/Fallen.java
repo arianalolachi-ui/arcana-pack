@@ -84,7 +84,7 @@ public final class Fallen {
     private static boolean inRun(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         return Runs.active(server) && inDescent(player)
-                && Descent.slotAt(player.blockPosition().getX()) == Runs.state(server).slot();
+                && Descent.slotAt(player.blockPosition().getZ()) == Runs.state(server).slot();
     }
 
     /** Always returns false: Minecraft is not to do any dying of its own. */

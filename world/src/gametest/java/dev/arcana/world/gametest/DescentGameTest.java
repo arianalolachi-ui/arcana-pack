@@ -8,6 +8,8 @@ import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
@@ -22,7 +24,6 @@ import dev.arcana.world.engine.RunPlan;
 import dev.arcana.world.engine.Spot;
 import dev.arcana.world.engine.Stock;
 import dev.arcana.world.registry.WorldBlocks;
-import dev.arcana.world.rest.Goods;
 import dev.arcana.world.rest.Pickup;
 import dev.arcana.world.rest.RestRooms;
 import dev.arcana.world.rest.StaffEditing;
@@ -174,10 +175,10 @@ public class DescentGameTest {
                         ann.getInventory().setItem(i, new ItemStack(Items.STICK));
                     }
                     level.addFreshEntity(Pickup.found(level, lying, Runs.at(server, find.x(), find.y(), find.z())));
-                    ann.getInventory().setItem(0, Goods.spell("bomb"));
+                    ann.getInventory().setItem(0, SpellStack.of("bomb"));
                     use(ann, finds(server, level, find).getFirst());
                     t.assertTrue(ItemStack.matches(ann.getMainHandItem(), lying), "swapped");
-                    t.assertTrue(ItemStack.matches(finds(server, level, find).getFirst().stack(), Goods.spell("bomb")), "for what she held");
+                    t.assertTrue(ItemStack.matches(finds(server, level, find).getFirst().stack(), SpellStack.of("bomb")), "for what she held");
                     ann.getInventory().clearContent();
                     ann.getInventory().add(ben.getInventory().getItem(0).copy());
                     ann.getInventory().add(ben.getInventory().getItem(1).copy());
@@ -260,7 +261,8 @@ public class DescentGameTest {
                     t.assertTrue(state.slot() == before + 1 && state.deepest() == -1 && !state.isClosed(0), "a new run");
                     t.assertTrue(Runs.plan(server).seed() != plan.seed(), "with another seed");
                     t.assertValueEqual(ann.getMaxHealth(), 100.0F, "without the last run's hearts");
-                    t.assertTrue(Descent.slotAt(ann.blockPosition().getX()) == state.slot(), "and everyone is in it");
+                    t.assertTrue(Descent.slotAt(ann.blockPosition().getZ()) == state.slot()
+                            && Descent.worldAt(ann.blockPosition().getX()) == Descent.MAIN_WORLD, "and everyone is in it");
                 });
         new DeathChecks(t, ann, ben).play(sequence).thenSucceed();
     }
@@ -367,7 +369,7 @@ public class DescentGameTest {
             Pickup goods = all.stream().filter(p -> p.position().distanceTo(place) < 1).findFirst().orElseThrow();
             t.assertValueEqual(goods.price(), offer.price(), "its price");
             t.assertTrue(offer.spell() == null ? goods.stack().getItem() instanceof StaffItem
-                    : ItemStack.matches(goods.stack(), Goods.spell(offer.spell())), "what is for sale");
+                    : ItemStack.matches(goods.stack(), SpellStack.of(offer.spell())), "what is for sale");
         }
         Pickup bought = all.stream().filter(p -> p.price() > 0).findFirst().orElseThrow();
         ItemStack goods = bought.stack().copy();
@@ -379,7 +381,20 @@ public class DescentGameTest {
         Gold.add(buyer, 26);
         use(buyer, bought);
         t.assertValueEqual(Gold.get(buyer), 25, "gold left");
-        t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(2), goods), "bought");
+        // Spells go where the hotbar stays free for staffs, a staff goes to the first free place.
+        boolean spell = SpellStack.spell(goods) != null;
+        t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(
+                spell ? SpellStock.slots(buyer).getFirst() : 2), goods), "bought");
+        t.assertTrue(!SpellStock.free(buyer), "only spells you own go on staffs");
+        while (SpellStock.give(buyer, SpellStack.of("bomb"))) {
+            continue;
+        }
+        Pickup oneMore = Pickup.found(level, SpellStack.of("spark_bolt"), buyer.position());
+        level.addFreshEntity(oneMore);
+        use(buyer, oneMore);
+        t.assertTrue(!oneMore.isRemoved() && SpellStock.slots(buyer).size() == SpellStock.ROOM, "no room for a seventeenth spell");
+        oneMore.discard();
+        SpellStock.slots(buyer).forEach(slot -> buyer.getInventory().setItem(slot, ItemStack.EMPTY));
     }
 
     private static boolean at(MinecraftServer server, ServerPlayer p, int x, int y, int z) {

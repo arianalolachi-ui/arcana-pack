@@ -125,8 +125,17 @@ public final class WorldSelfTest {
                 && HeartRules.found(2) > HeartRules.found(1) && HeartRules.found(9) == 4 * HeartRules.FOUND
                 && HeartRules.found(20) == HeartRules.found(9), "what found hearts give");
         check(Descent.MIN_Y % 16 == 0 && Descent.HEIGHT % 16 == 0, "the dimension is made of whole sections");
-        check(Descent.slotAt(-1) == -1 && Descent.slotAt(0) == 0 && Descent.slotAt(Descent.WIDTH) == -1
+        check(Descent.slotAt(-1) == -1 && Descent.slotAt(0) == 0 && Descent.slotAt(Descent.DEPTH) == -1
                 && Descent.slotAt(Descent.RUN_SPACING + 5) == 1, "which run a place belongs to");
+        for (int world = -12; world <= 12; world++) {
+            int left = Descent.originX(world);
+            check(Descent.worldAt(left) == world && Descent.worldAt(left - 1) == world - 1 && !Descent.inGap(left)
+                    && Descent.worldAt(left + Descent.WIDTH - 1) == world && !Descent.inGap(left + Descent.WIDTH - 1)
+                    && Descent.inGap(left + Descent.WIDTH) && Descent.inGap(left - 1), "which world a place belongs to: " + world);
+        }
+        check(Descent.WORLD_SPACING % 16 == 0 && Descent.RUN_SPACING % 16 == 0, "worlds and runs start at a chunk's edge");
+        check(Descent.worldSeed(5, 0) == 5 && Descent.worldSeed(5, -1) != Descent.worldSeed(5, 1)
+                && Descent.worldSeed(5, 1) != Descent.worldSeed(6, 1), "every world has its own seed");
         check(Descent.runSeed(5, 0) == 5 && Descent.runSeed(5, 1) != Descent.runSeed(5, 2), "every run has its own seed");
     }
 
