@@ -186,6 +186,7 @@ public final class Pickup extends Entity {
             return false;
         }
         boolean spell = stack().getItem() instanceof SpellItem;
+        boolean quintessence = stack().is(WorldItems.QUINTESSENCE);
         if (spell && !SpellStock.hasRoom(player)) {
             CastManager.refuse(player, "You have no room for another spell.");
             return false;
@@ -207,7 +208,7 @@ public final class Pickup extends Entity {
         player.sendOverlayMessage(title(stack()));
         level().playSound(null, blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
         discard();
-        if (thing.is(WorldItems.QUINTESSENCE)) {
+        if (quintessence) {
             Ending.taken(player);
         }
         return true;

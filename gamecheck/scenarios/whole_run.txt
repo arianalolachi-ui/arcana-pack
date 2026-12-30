@@ -1,0 +1,82 @@
+# One run from the start to the win, through every way down: into the pool, past the altar, down the shaft.
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+# After "new", which puts everyone in Survival.
+cmd gamemode creative
+for N in 1 2 3 4 5 6 7
+cmd descent portal {N}
+wait 25
+cmd bestiary clear
+look -90 20
+hold forward
+wait 14
+release forward
+wait 25
+# Now in the rest room below: on past the altar and down the shaft.
+check execute positioned ~ ~-1 ~ if block ~ ~ ~ arcana_world:tile
+cmd tp @s ~60 ~ ~ -90 0
+wait 5
+hold forward
+wait 130
+release forward
+wait 10
+check execute unless block ~ ~-1 ~ arcana_world:tile
+end
+wait 60
+look 90 -5
+wait 5
+shot 01_bridge
+# Someone joins now, and comes to where the others are.
+friend Ben
+cmd execute as Ben at @s run descent join
+wait 30
+cmd descent bottom
+wait 5
+look 90 0
+cmd tp @s ~-42 ~5 ~
+wait 20
+look 90 -8
+shot 02_platform_and_boss
+cmd tp @s ~-23 ~ ~ 90 10
+wait 10
+check execute if entity @e[type=arcana_bestiary:deepwright,distance=..16]
+shot 03_quintessence
+key use
+wait 20
+check execute if items entity @s container.* arcana_world:quintessence
+shot 04_taken
+look 90 -25
+wait 40
+shot 05_awake
+cmd tp @s ~22 ~2 ~ 90 0
+wait 100
+shot 06_lava_comes_down
+# Ben dies in the fight. He wins all the same.
+cmd damage Ben 100000 minecraft:generic
+wait 10
+cmd damage @e[type=arcana_bestiary:deepwright,limit=1] 1000000 minecraft:player_attack by @s
+wait 130
+cmd tp @s ~-16 ~ ~ 90 25
+wait 10
+shot 07_portal
+hold forward
+wait 25
+release forward
+wait 30
+check execute if items entity @s container.* arcana_world:quintessence
+look -90 0
+wait 20
+shot 08_last_chamber
+hold forward
+wait 135
+release forward
+wait 15
+shot 09_turning_to_gold
+wait 40
+shot 10_more_gold
+wait 60
+shot 11_won
+button New run
+wait 60
+shot 12_new_run

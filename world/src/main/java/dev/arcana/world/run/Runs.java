@@ -1,5 +1,6 @@
 package dev.arcana.world.run;
 
+import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.perks.state.Allies;
@@ -153,6 +154,7 @@ public final class Runs {
 
     /** Starts the next run with everyone who is online: other caves, other perks, and nothing carried over. */
     public static void start(MinecraftServer server) {
+        BossFight.clear(level(server));
         state(server).next();
         PerkManager.newRun(server, plan(server).seed());
         List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);

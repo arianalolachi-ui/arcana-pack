@@ -2,7 +2,7 @@ package dev.arcana.world.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
-import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Bottom;
 import dev.arcana.world.engine.Descent;
@@ -44,6 +44,7 @@ final class EndingChecks {
     private ServerPlayer cat;
     private ServerPlayer dan;
     private int slot;
+    private int kills;
 
     EndingChecks(GameTestHelper t) {
         this.t = t;
@@ -106,6 +107,7 @@ final class EndingChecks {
     private GameTestSequence bottom(GameTestSequence sequence) {
         return sequence
                 .thenExecute(() -> {
+                    Runs.move(cat, RestRoom.SHAFT_X0 + 3, Bottom.LOW, RestRoom.MID_Z);
                     t.assertValueEqual(Area.at(cat.getY()), Area.CAUSEWAY, "below the last rest room");
                     DescentGameTest.keepAwake(level, Runs.block(server, Bottom.MID_X, Bottom.DECK, Bottom.MID_Z));
                     DescentGameTest.keepAwake(level, Runs.block(server, Bottom.MACHINE_X, Bottom.MACHINE_Y, Bottom.MID_Z));
@@ -115,10 +117,10 @@ final class EndingChecks {
                 .thenWaitUntil(() -> t.assertValueEqual(lying().size(), 1, "the Quintessence lies there"))
                 .thenWaitUntil(() -> t.assertValueEqual(boss().size(), 1, "with the boss over it"))
                 .thenExecute(() -> {
-                    t.assertTrue(boss().getFirst().isInvulnerable(), "asleep, it can't be hurt");
+                    t.assertTrue(!boss().getFirst().isAwake(), "asleep");
                     take(cat);
                     t.assertTrue(Ending.carries(cat) && lying().isEmpty(), "taken");
-                    t.assertTrue(!boss().getFirst().isInvulnerable(), "that wakes it");
+                    t.assertTrue(boss().getFirst().isAwake(), "that wakes it");
                     int[] hole = Bottom.loose().getFirst();
                     t.assertTrue(level.getBlockState(Runs.block(server, hole[0], hole[1], hole[2])).isAir(), "and the roof gives way");
                     RunState copy = RunState.CODEC.parse(JsonOps.INSTANCE, RunState.CODEC.encodeStart(
@@ -127,7 +129,9 @@ final class EndingChecks {
                             .contains("\"stage\":2"), "how far it has come is saved");
                     // Its bearer dies.
                     cat.getAbilities().invulnerable = false;
-                    cat.hurtServer(level, level.damageSources().genericKill(), 100_000);
+                    // Nothing hurts a player until their client says it has arrived, and there is no client here.
+                    cat.hasChangedDimension();
+                    cat.hurtServer(level, level.damageSources().generic(), 100_000);
                     t.assertTrue(state().isFallen(cat.getUUID()) && !Ending.carries(cat), "the dead don't keep it");
                 })
                 .thenWaitUntil(() -> t.assertValueEqual(lying().size(), 1, "it is back for Dan"))
@@ -142,12 +146,12 @@ final class EndingChecks {
                 })
                 .thenWaitUntil(() -> t.assertValueEqual(lying().size(), 1, "it is back again"))
                 .thenExecute(() -> {
-                    int kills = state().tally().kills();
-                    boss().getFirst().hurtServer(level, level.damageSources().playerAttack(dan), 100_000);
-                    t.assertValueEqual(state().tally().kills(), kills + 1, "the boss counts");
+                    kills = state().tally().kills();
+                    boss().getFirst().hurtServer(level, level.damageSources().playerAttack(dan), 1_000_000);
                 })
                 .thenWaitUntil(() -> t.assertTrue(level.getBlockState(Runs.block(server, Bottom.MID_X, Bottom.DECK, Bottom.MID_Z))
                         .equals(WorldBlocks.state(Mat.PORTAL)), "a portal opens under where it was"))
+                .thenExecute(() -> t.assertValueEqual(state().tally().kills(), kills + 1, "the boss counts as one killed"))
                 // Without the Quintessence.
                 .thenExecute(() -> Runs.move(dan, Bottom.MID_X + 1, Bottom.DECK, Bottom.MID_Z))
                 .thenWaitUntil(() -> t.assertTrue(near(dan, Bottom.VAULT_ARRIVE_X, Bottom.VAULT_FLOOR, Bottom.MID_Z), "in the last chamber"))
@@ -192,8 +196,8 @@ final class EndingChecks {
         return level.getEntitiesOfClass(Pickup.class, everywhere(), p -> p.isAlive() && p.stack().is(WorldItems.QUINTESSENCE));
     }
 
-    private List<ArcanaEnemy> boss() {
-        return level.getEntitiesOfClass(ArcanaEnemy.class, everywhere(), ArcanaEnemy::isAlive);
+    private List<Deepwright> boss() {
+        return level.getEntitiesOfClass(Deepwright.class, everywhere(), Deepwright::isAlive);
     }
 
     private void take(ServerPlayer player) {

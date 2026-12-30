@@ -25,8 +25,8 @@ loom {
 			name "Client check (scripted scenarios)"
 			vmArg "-Xmx3G"
 			vmArg "-Dfabric.client.gametest"
-			// Scenarios start in a flat world, not in the descent.
-			vmArg "-Darcana.autostart=false"
+			// Scenarios start in a flat world, not in the descent, but for one: -Pscenario=autostart -Parcana.autostart
+			vmArg "-Darcana.autostart=${project.hasProperty('arcana.autostart')}"
 			vmArg "-Dfabric.client.gametest.modid=arcana_gamecheck"
 			vmArg "-Darcana.scenarios=${project.findProperty('scenario') ?: ''}"
 			vmArg "-Darcana.scenarioDir=${file('scenarios').absolutePath}"

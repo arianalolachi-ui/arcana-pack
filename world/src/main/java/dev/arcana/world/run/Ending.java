@@ -1,5 +1,6 @@
 package dev.arcana.world.run;
 
+import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.world.engine.Bottom;
 import dev.arcana.world.engine.Descent;
@@ -55,7 +56,7 @@ public final class Ending {
     }
 
     static void init() {
-        BossStandIn.onDefeat((level, home) -> beaten(level.getServer(), home));
+        BossFight.DEFEATED.register((level, boss, home) -> beaten(level.getServer(), home));
     }
 
     static void newRun() {
@@ -123,7 +124,7 @@ public final class Ending {
 
     private static void furnish(MinecraftServer server) {
         ServerLevel level = Runs.level(server);
-        BossStandIn.place(level, home(server));
+        BossFight.place(level, home(server), 0);
         put(level, Runs.at(server, Bottom.MID_X, Bottom.DECK + 1, Bottom.MID_Z));
         for (int i = 0; i < REWARD_PILES; i++) {
             GoldNugget.drop(level, Runs.at(server, Bottom.REWARD_X + i % 4, Bottom.VAULT_FLOOR + 1, Bottom.MID_Z - 6 - i / 4), REWARD_EACH);
@@ -143,7 +144,7 @@ public final class Ending {
         }
         state.reach(Stage.AWAKE);
         ServerLevel level = Runs.level(server);
-        BossStandIn.wake(level, home(server));
+        BossFight.wake(level, home(server));
         for (int[] b : Bottom.loose()) {
             BlockPos pos = Runs.block(server, b[0], b[1], b[2]);
             BlockState was = level.getBlockState(pos);
@@ -160,6 +161,7 @@ public final class Ending {
         RunState state = Runs.state(server);
         if (Runs.active(server) && state.stage() == Stage.AWAKE && Descent.slotAt((int) Math.floor(home.z)) == state.slot()) {
             portalIn = PORTAL_TICKS;
+            state.count(state.tally().kill());
             state.reach(Stage.BEATEN);
         }
     }
