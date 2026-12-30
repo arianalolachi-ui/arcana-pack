@@ -1,5 +1,5 @@
-# The ninth batch: the giants and what changes everything in the air, seen from behind at dusk.
-cmd time set 13000
+# The ninth batch: the giants and what changes everything in the air, seen from behind by day.
+cmd time set 6000
 cmd gamerule advance_time false
 cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
 cmd staff stat mana_max 5000

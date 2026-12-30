@@ -79,6 +79,7 @@ final class Bolt implements AirBolt {
     /** How many specks each ball of a ring gets a tick. */
     private static final int RING_DOTS = 5;
     private static final int RING_REST = 7;
+    private static final int SHIELD_DOTS = 40;
     private static final float RING_DAMAGE = 1.2F;
     /** The fastest a shot goes, more or less: how far outside a shield it has to be looked for. */
     private static final double SHOT_SPEED = 4.0;
@@ -271,7 +272,12 @@ final class Bolt implements AirBolt {
                 Matters.work(level, caster, pos, matter, age, held);
             }
             if (age % 2 == 0) {
-                shell(pos, matter.radius(), matter.how() == Matter.How.DRIP ? 10 : 6);
+                if (matter.how() == Matter.How.DRIP) { // a flat cloud
+                    double wide = Math.max(matter.radius(), 1.0) * 0.5;
+                    level.sendParticles(look.trail(), pos.x, pos.y, pos.z, 14, wide, 0.15, wide, 0.0);
+                } else {
+                    shell(pos, matter.radius(), 6);
+                }
             }
         }
         if (params.area().waits()) {
@@ -319,7 +325,7 @@ final class Bolt implements AirBolt {
                 }
             }
         } else if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
-            shell(pos, params.area().radius(), 14);
+            shell(pos, params.area().radius(), params.area().kind() == Area.Kind.SHIELD ? SHIELD_DOTS : 14);
         } else if (params.area().eats() >= 1.0 && params.flight().ghost()) {
             shell(pos, params.area().eats(), 8);
         }

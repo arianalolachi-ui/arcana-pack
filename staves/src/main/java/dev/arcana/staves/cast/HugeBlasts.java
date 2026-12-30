@@ -1,6 +1,8 @@
 package dev.arcana.staves.cast;
 
+import dev.arcana.staves.registry.ModParticles;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -33,6 +35,9 @@ final class HugeBlasts {
     private static final double DAMAGE = 260.0;
     /** What holds even against these: obsidian, bedrock and the like. */
     private static final float HOLDS = 100.0F;
+
+    /** The front of the blast. */
+    private static final ParticleOptions FRONT = ModParticles.glow(0xFFB040, 0.6f);
 
     private static final List<Blast> BLASTS = new ArrayList<>();
 
@@ -144,7 +149,7 @@ final class HugeBlasts {
         CastManager.setOff(b.level, b.at, r, null);
         for (int i = 0; i < 6 + r; i++) {
             Vec3 p = b.at.add(Bolt.withSpread(new Vec3(0.0, 1.0, 0.0), 360.0).scale(r));
-            b.level.sendParticles(i % 3 == 0 ? ParticleTypes.EXPLOSION : ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.3, 0.3, 0.3,
+            b.level.sendParticles(i % 3 == 0 ? FRONT : ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.3, 0.3, 0.3,
                     0.02);
         }
     }
