@@ -35,6 +35,7 @@ fresh flat world, in Creative (`cmd gamemode survival` for the health bar and da
 | `window <width> <height>` | size of the game window. Last step only: on this PC the graphics driver connection is lost when the window grows again (2026-12-28) |
 | `drag <x> <y>` | drags from where the mouse is |
 | `button <text>`, `escape` | presses a button of a screen, closes the screen |
+| `quit <text>` | presses a button that leaves the world, and waits until the world is closed. After it only `shot` and `wait` work |
 | `friend <name>` | a second player joins, beside the first. Nobody plays them: `cmd execute as <name> at @s run ...` |
 | `dying allowed` | from here on the scenario goes on when the player dies |
 | `shot <name>` | saves a screenshot |
