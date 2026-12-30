@@ -757,7 +757,7 @@ public final class Spells {
     public static final SpellDef ORBIT_DISCS = reg(SpellDef.modifier("orbit_discs", "Saw Ring", 70,
             m -> m.addExtra(Extra.ORBIT_DISCS))
             .desc("Four discs circle it as it flies"));
-    public static final SpellDef ORBIT_FIRE = reg(SpellDef.modifier("orbit_fire", "Ring of Fire", 40,
+    public static final SpellDef ORBIT_FIRE = reg(SpellDef.modifier("orbit_fire", "Ember Ring", 40,
             m -> m.addExtra(Extra.ORBIT_FIRE))
             .desc("Four fireballs circle it as it flies"));
     public static final SpellDef ORBIT_BOMBS = reg(SpellDef.modifier("orbit_bombs", "Ring of Ruin", 250,
