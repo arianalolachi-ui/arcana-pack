@@ -955,7 +955,13 @@ place. This is what the engine and item now do (section 3).
     acid, any liquid to blasts, ground to sand, all to something random); a shot that eats the ground; ground that falls
     where it ends; creatures covered in ooze explode; every projectile in the air becomes acid. Checked by
     `SpellMatterGameTests` in the materials mod. Without that mod only the lines of fire and lightning do something.
-  - *Next:* a shield on the projectile, homing toward staffs, colours, light and notes, the passive ones.
+  - *Batch 9, done:* eight colours (one of them unseen; as in Noita they cost nothing and cast a little faster) and a
+    rainbow trail; a charge that leaps to the next creature; stronger for every foe around (a sixteenth of their health,
+    each foe once in 2 seconds, at most 40); light rays at bounces, all round and as four spokes; a shield that turns away
+    five shots at its front (enemies' own through the hook `cast/Incoming`); a staff that recharges in exactly 1.5 seconds,
+    set when it is played, so that what comes later still counts. What Noita's electric charge does beyond its damage is in
+    the engine: the leap is ours and needs an in-game look.
+  - *Next:* homing toward staffs, tentacles, light and notes, the passive ones, all spells at once.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
     charm, matter eater.
   - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.

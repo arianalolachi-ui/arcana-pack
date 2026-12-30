@@ -14,6 +14,7 @@ public enum Extra {
     /** Pulls in what is near for a moment. */
     BOUNCE_PULL,
     BOUNCE_ZAP,
+    BOUNCE_RAY,
 
     // Again and again on its way.
     THROW_FIRE,
@@ -67,6 +68,15 @@ public enum Extra {
     STRANGE_CHANGE,
     /** Nothing is left of it. */
     EAT_GROUND,
+
+    THROW_RAYS,
+    /** Four rays point away from it and turn. */
+    ORBIT_RAYS,
+    /** Stronger for every foe around where it is cast, the more health the more. */
+    CROWD_POWER,
+    /** Turns away a few shots of the other side that come near its front. */
+    SHIELD,
+    RAINBOW_TRAIL,
 
     // Four things that circle it as long as it flies.
     ORBIT_DISCS,

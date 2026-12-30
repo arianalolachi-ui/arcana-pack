@@ -22,6 +22,7 @@ import java.util.function.Predicate;
  */
 final class RowSpells {
 
+    private static final int STEADY_TICKS = 30;
     private static final int MAX_DEPTH = 2;
 
     // Ours, tunable. Damage in half-hearts, health in points of 100.
@@ -135,6 +136,10 @@ final class RowSpells {
                     st.mods = st.mods.addDamage(goldDamage(price));
                     shot.gold -= price;
                 }
+            }
+            case STEADY -> {
+                shot.rechargeAcc = STEADY_TICKS - shot.baseRecharge();
+                st.mods = st.mods.addRecoil(-0.15);
             }
             case HEALTH_TO_MANA -> shot.health = Math.min(shot.health, Math.max(1.0, shot.health - HEALTH_PRICE));
         }

@@ -52,7 +52,9 @@ public enum RowEffect {
     /** Turns part of the caster's gold into damage. */
     GOLD_TO_DAMAGE,
     /** Pays with the caster's health for the mana it gives. */
-    HEALTH_TO_MANA;
+    HEALTH_TO_MANA,
+    /** The staff recharges in 1.5 seconds, whatever it needs otherwise. What is played later still counts. */
+    STEADY;
 
     /** How often a split casts its spell; 0 for everything else. */
     final int times;
@@ -87,7 +89,7 @@ public enum RowEffect {
         return switch (this) {
             case IF_FOES, IF_PROJECTILES, IF_WOUNDED, IF_OTHER_TIME, ELSE, END_IF, COPY_SHOT, COPY_MODIFIERS,
                  COPY_STANDING, COPY_BORROWED, MORE_OF_NEXT, RANDOM_DAMAGE, MANA_TO_DAMAGE, HEALTH_TO_DAMAGE, GOLD_TO_DAMAGE,
-                 HEALTH_TO_MANA -> true;
+                 HEALTH_TO_MANA, STEADY -> true;
             default -> false;
         };
     }

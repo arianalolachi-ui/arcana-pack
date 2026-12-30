@@ -86,6 +86,13 @@ public final class CastManager {
         BOLTS.forEach(b -> b.become(into, self, range, out));
     }
 
+    /** Bolts near this one that the other side has cast: enemies' for a player's, players' for an enemy's. */
+    static List<Bolt> hostile(Bolt self, double range) {
+        boolean player = self.caster() instanceof Player;
+        return BOLTS.stream().filter(b -> b.isNear(self.level(), self.pos(), range) && !b.stopped()
+                && b.caster() instanceof Player != player).toList();
+    }
+
     /** Other bolts of the same caster nearby that do the same; each pair comes up for only one of the two. */
     static List<Bolt> partners(Bolt self, Extra kind, double range) {
         return BOLTS.stream().skip(BOLTS.indexOf(self) + 1L).filter(b -> b.isPartner(self, kind, range)).toList();

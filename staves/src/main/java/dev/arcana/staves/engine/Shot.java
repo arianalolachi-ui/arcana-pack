@@ -357,6 +357,10 @@ public final class Shot {
         used.clear();
     }
 
+    int baseRecharge() {
+        return staff.stats().rechargeTicks();
+    }
+
     /** Whether random things can be decided, see {@link Situation#luck}. */
     boolean lucky() {
         return luck != 0;

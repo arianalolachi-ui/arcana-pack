@@ -2621,6 +2621,91 @@ def turn_acid(img):
     becomes(img, lambda: (disc(img, 10, 10, 4.0, rgb(0x5AD03A)), disc(img, 9, 9, 1.4, rgb(0xE8FFD0))))
 
 
+def sheen(img, cols):
+    """A projectile with a coloured trail."""
+    for i in range(9):
+        c = cols[i * len(cols) // 9]
+        line(img, 1 + i, 12 - i, 2 + i, 11 - i, rgb(c), 2)
+    disc(img, 11, 3, 2.2, rgb(cols[-1]))
+    put(img, [(11, 2), (12, 3)], rgb(0xFFFFFF))
+
+
+RAINBOW = (0xFF3A3A, 0xFF9A2A, 0xFFEC4A, 0x4AFF6A, 0x4A8AFF, 0xB84AFF)
+for _name, _col in zip(("red", "orange", "yellow", "green", "blue", "purple"), RAINBOW):
+    ICONS["tint_" + _name] = lambda img, c=_col: sheen(img, (c,))
+ICONS["tint_rainbow"] = lambda img: sheen(img, RAINBOW)
+
+
+@icon
+def tint_none(img):
+    for i in range(0, 9, 3):
+        put(img, [(2 + i, 12 - i)], rgb(0x6A7A8A))
+    for (x0, y0), (x1, y1) in list(zip(ring_points(11, 3, 2.6, 2.6, 0, 360), ring_points(11, 3, 2.6, 2.6, 0, 360)[1:]))[::2]:
+        line(img, x0, y0, x1, y1, rgb(0x9AAABA))
+
+
+@icon
+def trail_rainbow(img):
+    for i, c in enumerate(RAINBOW):
+        line(img, 1, 4 + i, 10, 4 + i, rgb(c))
+    disc(img, 12, 7, 2.2, rgb(0xFFFFFF))
+
+
+@icon
+def charge(img):
+    disc(img, 7, 8, 3.0, rgb(0x8FD8FF))
+    for x0, y0, x1, y1, x2, y2 in ((7, 4, 5, 2, 8, 0), (11, 8, 13, 6, 14, 9), (7, 12, 9, 13, 6, 15), (3, 8, 1, 10, 0, 7)):
+        line(img, x0, y0, x1, y1, rgb(0xFFE070))
+        line(img, x1, y1, x2, y2, rgb(0xFFFFFF))
+
+
+@icon
+def crowd_power(img):
+    for x, y in ((3, 11), (7, 13), (11, 11)):
+        foe(img, x, y)
+    disc(img, 7, 4, 2.6, rgb(0x8FD8FF))
+    for x in (3, 7, 11):
+        put(img, [(x, 8)], rgb(0xFFE070))
+
+
+@icon
+def bounce_ray(img):
+    bounce_mark(img, lambda: line(img, 7, 11, 13, 3, rgb(0xFF6A8A), 2))
+
+
+@icon
+def throw_rays(img):
+    for x, y in ((1, 2), (13, 1), (14, 9), (2, 13), (9, 14)):
+        line(img, 7, 7, x, y, rgb(0xFF6A8A))
+    disc(img, 7, 7, 2.0, rgb(0xFFFFFF))
+
+
+@icon
+def orbit_rays(img):
+    line(img, 7, 0, 7, 14, rgb(0xFF6A8A))
+    line(img, 0, 7, 14, 7, rgb(0xFF6A8A))
+    line(img, 10, 1, 13, 4, rgb(0x5A6A7A))
+    disc(img, 7, 7, 2.0, rgb(0xFFFFFF))
+
+
+@icon
+def shielded(img):
+    disc(img, 4, 8, 2.0, rgb(0x8FD8FF))
+    pts = ring_points(3, 8, 7, 7, -55, 55)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(0x4AA8FF), 2)
+    disc(img, 13, 3, 1.2, rgb(0xE03A3A))
+
+
+@icon
+def steady(img):
+    disc(img, 7, 8, 5.4, rgb(0x3A4450))
+    disc(img, 7, 8, 4.4, rgb(0xE8ECF0))
+    line(img, 7, 8, 7, 5, rgb(0x2A3038))
+    line(img, 7, 8, 10, 8, rgb(0xE03A3A))
+    line(img, 6, 1, 9, 1, rgb(0x3A4450), 2)
+
+
 def write_items():
     """The loose spell item shows the icon of the spell it is."""
     def write(path, data):
