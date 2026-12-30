@@ -2,16 +2,18 @@
 
 Writes staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell/<spell id>.png, which Minecraft
 stitches into its GUI sprite atlas as arcana_staves:spell/<id>. The staff screen draws each icon on a tile coloured
-by the spell's type. Every icon gets a dark one-pixel outline so it reads on any tile colour.
+by the spell's type, and the loose spell item shows it too (item models and definitions are written here). Every icon gets a dark one-pixel outline so it reads on any tile colour.
 
     python tools/generate_spell_icons.py        (needs Pillow)
 """
+import json
 from pathlib import Path
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell"
+ASSETS = ROOT / "staves/src/main/resources/assets/arcana_staves"
+OUT = ASSETS / "textures/gui/sprites/spell"
 PARTICLES = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/particle"
 # Hand-made icons dropped here (art/spell_icons/<spell id>.png) win over the generated ones.
 CUSTOM = ROOT / "art/spell_icons"
@@ -2103,6 +2105,24 @@ def chill(img):
     disc(img, 7, 7, 1.4, rgb(0xFFFFFF))
 
 
+def write_items():
+    """The loose spell item shows the icon of the spell it is."""
+    def write(path, data):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+    spells = sorted(p.stem for p in OUT.glob("*.png"))
+    for spell in spells:
+        write(ASSETS / f"models/item/spell/{spell}.json",
+              {"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_staves:spell/{spell}"}})
+    model = lambda s: {"type": "minecraft:model", "model": f"arcana_staves:item/spell/{s}"}
+    write(ASSETS / "items/spell.json", {"model": {
+        "type": "minecraft:select", "property": "minecraft:component", "component": "arcana_staves:spell",
+        "cases": [{"when": s, "model": model(s)} for s in spells], "fallback": model("spark_bolt")}})
+    # Item models can only use pictures of the item atlas; the icons are in the GUI's.
+    write(ASSETS.parent / "minecraft/atlases/items.json",
+          {"sources": [{"type": "minecraft:directory", "source": "gui/sprites/spell", "prefix": "spell/"}]})
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")
@@ -2120,6 +2140,7 @@ def main():
         img.save(OUT / f"{name}.png")
         if name not in ICONS:
             print(f"note: {path.name} matches no known spell id (kept anyway)")
+    write_items()
     print(f"wrote {len(ICONS) - len(set(custom) & set(ICONS))} generated and {len(custom)} hand-made icons to {OUT}")
 
 
