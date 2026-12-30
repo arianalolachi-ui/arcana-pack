@@ -78,7 +78,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                 body.addOrReplaceChild("left_wing", mirrored(0, 12, 0, -1, 0, 7, 8, 0), PartPose.offset(2, 0, 0.5f))
                         .addOrReplaceChild("tip", mirrored(16, 12, 0, -1, 0, 7, 8, 0), PartPose.offset(7, 0, 0));
             }
-            case CINDERFLY, KILNWASP -> {
+            case CINDERFLY, KILNWASP, MIREFLY -> {
                 PartDefinition body = root.addOrReplaceChild("body", box(24, 0, -2, -2, -2, 4, 4, 4), PartPose.offset(0, 18.5f, -1));
                 body.addOrReplaceChild("head", box(40, 0, -2, -1.5f, -3, 4, 3, 3), PartPose.offset(0, 0, -2));
                 body.addOrReplaceChild("abdomen", box(0, 0, -2.5f, -2, 0, 5, 5, 7), PartPose.offsetAndRotation(0, -0.5f, 1.5f, -0.35f, 0, 0));
@@ -96,6 +96,39 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                 // Two crossed sheets of flame on top, like a fire block.
                 skull.addOrReplaceChild("flame0", box(32, 0, -5, -8, 0, 10, 8, 0), PartPose.offsetAndRotation(0, -4, 0, 0, 0.785f, 0));
                 skull.addOrReplaceChild("flame1", box(32, 0, -5, -8, 0, 10, 8, 0), PartPose.offsetAndRotation(0, -4, 0, 0, -0.785f, 0));
+            }
+            case RIMESKULL -> {
+                PartDefinition skull = root.addOrReplaceChild("body", box(0, 0, -4, -5, -4, 8, 7, 8), PartPose.offset(0, 17, 0));
+                skull.addOrReplaceChild("jaw", box(0, 15, -3, 0, -6, 6, 2, 6), PartPose.offset(0, 2, 2));
+                // A crown of icicles that leans outwards, and one beard of ice below.
+                for (int i = 0; i < 6; i++) {
+                    float turn = (float) (i * Math.PI / 3 + 0.5);
+                    skull.addOrReplaceChild("limb" + i, box(32, 0, -1, i % 2 == 0 ? -7 : -5, -1, 2, i % 2 == 0 ? 7 : 5, 2),
+                            PartPose.offsetAndRotation(Mth.sin(turn) * 3, -4, Mth.cos(turn) * 3, -0.35f * Mth.cos(turn), 0, 0.35f * Mth.sin(turn)));
+                }
+            }
+            case THORNBELL -> {
+                PartDefinition bulb = root.addOrReplaceChild("body", box(0, 0, -4, -8, -4, 8, 8, 8), PartPose.offset(0, 15, 0));
+                for (int i = 0; i < 4; i++) {
+                    bulb.addOrReplaceChild("limb" + i, box(0, 18, -4, -9, 0, 8, 9, 0),
+                            PartPose.offsetAndRotation(Mth.sin(i * Mth.HALF_PI) * -4, -7, Mth.cos(i * Mth.HALF_PI) * -4, 0.5f, i * Mth.HALF_PI, 0));
+                }
+                root.addOrReplaceChild("stem", box(34, 0, -1.5f, 0, -1.5f, 3, 10, 3), PartPose.offset(0, 14, 0));
+                for (int i = 0; i < 3; i++) {
+                    root.addOrReplaceChild("leaf" + i, box(34, 14, -2, 0, -8, 4, 0, 8),
+                            PartPose.offsetAndRotation(0, 23.5f, 0, -0.35f, i * 2.1f + 0.4f, 0));
+                }
+            }
+            case GRAVEGNAW -> {
+                PartDefinition skull = root.addOrReplaceChild("body", box(0, 0, -2.5f, -3, -6, 5, 5, 8), PartPose.offset(0, 18, 0));
+                skull.addOrReplaceChild("jaw", box(0, 14, -2, 0, -6, 4, 1, 6), PartPose.offset(0, 2, 0.5f));
+                PartDefinition last = skull;
+                for (int i = 0; i < 5; i++) {
+                    last = last.addOrReplaceChild("spine", box(28, 0, -1, -1, 0, 2, 2, 3), PartPose.offset(0, 0, i == 0 ? 2 : 3));
+                    if (i > 0 && i < 4) {
+                        last.addOrReplaceChild("rib", box(28, 6, -3, 0, 1, 6, 4, 0), PartPose.ZERO);
+                    }
+                }
             }
             default -> throw new IllegalArgumentException(kind + " is not one of these");
         }
@@ -116,8 +149,10 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         switch (s.kind) {
             case GNAWER -> run(s);
             case DUSKWING, GLOAMWING -> flutter(s);
-            case CINDERFLY, KILNWASP -> buzz(s);
-            case SCORCHSKULL -> hover(s);
+            case CINDERFLY, KILNWASP, MIREFLY -> buzz(s);
+            case THORNBELL -> bloom(s);
+            case GRAVEGNAW -> writhe(s);
+            case SCORCHSKULL, RIMESKULL -> hover(s);
             default -> drift(s);
         }
     }
@@ -176,8 +211,34 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         body.zRot = Mth.sin(s.ageInTicks * 0.13f) * 0.08f;
         body.y += Mth.sin(s.ageInTicks * 0.17f) * 0.8f;
         body.getChild("jaw").xRot = 0.12f + 0.06f * Mth.sin(s.ageInTicks * 0.4f) + 0.7f * bite(s);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 2 && s.kind == EnemyType.SCORCHSKULL; i++) {
             body.getChild("flame" + i).yScale = 1.0f + 0.22f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
+        }
+    }
+
+    /** Its petals fold up before the seeds fly, and spring open with them. */
+    private void bloom(EnemyRenderState s) {
+        body.zRot = Mth.sin(s.ageInTicks * 0.05f) * 0.06f;
+        body.xRot = Mth.cos(s.ageInTicks * 0.04f) * 0.06f;
+        float open = s.attack == null ? 0.0f : s.after() > 0.0f ? 0.7f * (1.0f - s.after()) : -0.6f * s.windup();
+        for (ModelPart petal : limbs) {
+            petal.xRot += open + Mth.sin(s.ageInTicks * 0.07f) * 0.06f;
+        }
+        float swell = s.attack == null || s.after() > 0.0f ? 0.0f : 0.15f * s.windup();
+        body.xScale = body.zScale = 1.0f + swell;
+    }
+
+    /** The skull looks at you and the spine snakes along behind. */
+    private void writhe(EnemyRenderState s) {
+        body.yRot = Math.clamp(s.yRot, -50.0f, 50.0f) * DOWN;
+        body.xRot = Math.clamp(s.xRot, -40.0f, 40.0f) * DOWN - 0.25f * bite(s);
+        body.y += Mth.sin(s.ageInTicks * 0.17f) * 0.8f;
+        body.getChild("jaw").xRot = 0.1f + 0.75f * bite(s);
+        ModelPart part = body;
+        for (int i = 0; i < 5; i++) {
+            part = part.getChild("spine");
+            part.yRot = Mth.sin(s.ageInTicks * 0.25f - i * 0.8f) * 0.22f;
+            part.xRot = Mth.cos(s.ageInTicks * 0.15f - i * 0.6f) * 0.12f;
         }
     }
 

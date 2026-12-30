@@ -1,0 +1,83 @@
+# Enemies of the jungle, the works and the halls, and the stone thrower of the caves above: looks, then each one at it.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:cragback ~-4 ~ ~5 {NoAI:1b,Rotation:[165f,0f]}
+cmd summon arcana_bestiary:pyrebearer ~-1.5 ~ ~5 {NoAI:1b,Rotation:[175f,0f]}
+cmd summon arcana_bestiary:thornbell ~0.6 ~ ~4 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:mirefly ~2 ~1 ~3.4 {NoAI:1b,Rotation:[205f,0f]}
+cmd summon arcana_bestiary:gravegnaw ~3.6 ~1 ~4 {NoAI:1b,Rotation:[215f,0f]}
+look 0 8
+wait 30
+shot 01_lineup
+cmd time set midnight
+wait 20
+shot 02_night
+cmd bestiary clear
+cmd time set noon
+
+cmd gamemode survival
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 2
+wait 10
+cmd summon arcana_bestiary:cragback ~ ~ ~14
+wait 22
+shot 10_cragback
+wait 6
+shot 11_boulder
+wait 6
+shot 12_boulder
+wait 8
+shot 13_boulder
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd summon arcana_bestiary:mirefly ~-1 ~1 ~9
+cmd summon arcana_bestiary:mirefly ~1.5 ~1 ~10
+wait 26
+shot 20_mireflies
+wait 12
+shot 21_mireflies
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd summon arcana_bestiary:thornbell ~ ~ ~7
+wait 22
+shot 30_thornbell
+wait 6
+shot 31_seeds
+wait 12
+shot 32_seeds
+wait 20
+shot 33_seeds
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 6
+wait 10
+cmd summon arcana_bestiary:pyrebearer ~ ~ ~11
+wait 22
+shot 40_pyrebearer
+wait 8
+shot 41_fireball
+wait 14
+shot 42_fireball
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd summon arcana_bestiary:gravegnaw ~ ~1 ~8
+wait 22
+shot 50_gravegnaw
+wait 14
+shot 51_gravegnaw
+cmd bestiary clear

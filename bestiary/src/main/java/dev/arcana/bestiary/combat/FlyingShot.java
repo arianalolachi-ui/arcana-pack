@@ -11,6 +11,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +30,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
 
 /**
  * One enemy shot in the air. Like a staff's bolt it is simulated on the server and is not an entity; the rules of each
@@ -109,6 +115,9 @@ final class FlyingShot implements AirShot {
         if (age++ == 0) {
             return false;
         }
+        if (kind.turnDeg() > 0.0 && shooter instanceof Mob mob && mob.getTarget() != null) {
+            steer(mob.getTarget().getBoundingBox().getCenter());
+        }
         Vec3 from = pos;
         Vec3 to = pos.add(vel);
         // Fire ends in water; the rest flies through it.
@@ -151,6 +160,20 @@ final class FlyingShot implements AirShot {
         return false;
     }
 
+    /** Turns its flight a little towards {@code goal}. */
+    private void steer(Vec3 goal) {
+        Vec3 want = goal.subtract(pos).normalize();
+        Vec3 now = vel.normalize();
+        double off = Math.acos(Math.clamp(now.dot(want), -1.0, 1.0));
+        double turn = Math.toRadians(kind.turnDeg());
+        if (off < 1.0e-3 || off > Math.PI - 1.0e-3) {
+            return;
+        }
+        double share = Math.min(1.0, turn / off);
+        // Along the arc between the two directions.
+        vel = now.scale(Math.sin((1.0 - share) * off)).add(want.scale(Math.sin(share * off))).normalize().scale(vel.length());
+    }
+
     private record Struck(LivingEntity target, Vec3 at) {
     }
 
@@ -180,8 +203,14 @@ final class FlyingShot implements AirShot {
     }
 
     private void hit(LivingEntity target) {
-        if (target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))
-                && kind.hit().push() > 0.0) {
+        if (!target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))) {
+            return;
+        }
+        if (kind.chillTicks() > 0) {
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, kind.chillTicks(), 3), shooter);
+            target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() - 1));
+        }
+        if (kind.hit().push() > 0.0) {
             Vec3 way = vel.normalize();
             target.knockback(kind.hit().push(), -way.x, -way.z, EnemyDamage.hit(level, shooter, kind),
                     (float) kind.hit().damage());
@@ -207,6 +236,9 @@ final class FlyingShot implements AirShot {
         if (kind.blast() != null) {
             explode();
         }
+        if (kind == EnemyShot.STORM_ORB) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 60, 0.8, 0.8, 0.8, 0.9);
+        }
         if (kind.splash() != null) {
             Spill.at(level, pos, kind, shooter, struck);
         }
@@ -217,7 +249,12 @@ final class FlyingShot implements AirShot {
             Hatchlings.duskwing(level, pos);
             return;
         }
-        level.sendParticles(ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);
+        if (kind == EnemyShot.BOULDER) {
+            // The look and sound of a block of stone that breaks.
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, BlockPos.containing(pos), Block.getId(Blocks.STONE.defaultBlockState()));
+            return;
+        }
+        level.sendParticles(kind == EnemyShot.ICE_SHARD ? ParticleTypes.SNOWFLAKE : ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);
     }
 
     /** Kicked: only what bounces and rolls is an object that can be. Its fuse keeps burning. */

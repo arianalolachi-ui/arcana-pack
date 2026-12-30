@@ -46,6 +46,24 @@ public final class ModComponents {
             ArcanaStaves.id("edited"),
             DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
+    /** Which spell a loose spell is: see {@link dev.arcana.staves.component.SpellStack}. */
+    public static final DataComponentType<String> SPELL = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            ArcanaStaves.id("spell"),
+            DataComponentType.<String>builder()
+                    .persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                    .build());
+
+    /** Uses a loose spell has left; without it, all of them. */
+    public static final DataComponentType<Integer> SPELL_USES = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            ArcanaStaves.id("spell_uses"),
+            DataComponentType.<Integer>builder()
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
+                    .build());
+
     private ModComponents() {
     }
 

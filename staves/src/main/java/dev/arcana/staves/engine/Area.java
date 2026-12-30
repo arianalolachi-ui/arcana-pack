@@ -38,6 +38,8 @@ public record Area(Kind kind, double radius, int every, double power, double eat
         BLASTS,
         /** Its {@link Shards} fall from up to {@code power} blocks above it, or from the ceiling. */
         RAIN,
+        /** Every other bolt within its radius becomes the one its {@link Shards} name, whoever cast it. */
+        TURN,
         /** A level sheet, {@code radius} blocks to each side, that hurts whoever touches it by {@code power}. */
         FLOOR,
         /** The same, upright and across the way it was cast. */
@@ -53,7 +55,7 @@ public record Area(Kind kind, double radius, int every, double power, double eat
 
     /** Whether its shards are what it sends out as it lives, rather than what it bursts into. */
     public boolean sends() {
-        return kind == Kind.EMIT || kind == Kind.BLASTS || kind == Kind.RAIN;
+        return kind == Kind.EMIT || kind == Kind.BLASTS || kind == Kind.RAIN || kind == Kind.TURN;
     }
 
     public boolean barrier() {
