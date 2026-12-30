@@ -467,18 +467,21 @@ liquid fill levels, coal that burns, corpses, and spells that put materials down
   |---|---|---|---|---|
   | The Old Diggings | mines | 80 | brown earth, timber props | shamblers, some of everything |
   | The Cinder Pits | coal pits | 80 | dark beds of rock, coal, embers | vermin, bats, fire insects; more gunners and adepts |
-  | The Rime Caverns | snowy depths | 120 | snow and lit ice, tall caves, wide falls | rodents in packs, gunners, few empty places |
-  | The Raiders' Hold | the base | 80 | plated square rooms close together | raiders in groups, nearly everywhere |
-  | The Rootwild | jungle | 120 | moss, trunks, glowing flowers; the most open | a third is empty, then insects and bloats |
-  | The Brass Works | vault | 120 | brass rooms with glowing vats | groups of shamblers, acid bloats, adepts, raiders |
-  | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | adepts, bats, rodents, burning skulls; no raiders |
+  | The Rime Caverns | snowy depths | 120 | snow and lit ice, tall caves, wide falls | rodents in packs, raiders with guns and grenades, ice skulls, a snow giant, casters; few empty places |
+  | The Raiders' Hold | the base | 80 | plated square rooms close together | raiders of every kind in groups, nearly everywhere |
+  | The Rootwild | jungle | 120 | moss, trunks, glowing flowers; the most open | a third is empty, then flies, thorn flowers and bloats |
+  | The Brass Works | vault | 120 | brass rooms with glowing vats | shamblers and their burning kin, acid bloats, casters, raiders |
+  | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | casters, bats, rodents alive and dead, burning skulls; no raiders |
 
 - **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
 - **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
   their own. The heart of a rest room adds 8 and heals to full.
 - **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
-  bombs), full health, new perks. Runs lie side by side in the dimension, so no new world is needed; the first one uses
-  the world's own seed.
+  bombs), full health, new perks. No new Minecraft world is needed for it; the first run uses the world's own seed.
+- **Where runs lie** (`engine/Descent`): each has a strip of the dimension to itself, 1,024 blocks from the next along z.
+  Along x its parallel worlds will go, 192 blocks from one to the next: the main one is number 0, those to the left count
+  down from -1, those to the right up from 1. Between two worlds 32 blocks stay free for the wall. The main one has the
+  run's own seed, the others one mixed from it and their number. So far only the main one is built.
 - **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
 - **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
   each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
@@ -490,12 +493,12 @@ liquid fill levels, coal that burns, corpses, and spells that put materials down
   starts with none.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
-- **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Staffs lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
+  gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
-- **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
-  the caves, what lies below the seventh rest room, enemies dropping staffs, and enemies of their own for layers 3 to 7
-  (they use the fifteen kinds there are, by role).
+  the caves, what lies below the seventh rest room, and the parallel worlds.
 
 ### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
 

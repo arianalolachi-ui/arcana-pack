@@ -134,8 +134,11 @@ public final class Runs {
         return stack;
     }
 
+    /** Side by side: 0, then 2 blocks to either side, then 4, as far as the ground is level. */
     public static void toStart(ServerPlayer player) {
-        move(player, Descent.START_X, Descent.GROUND, Descent.START_Z);
+        int i = Math.max(0, player.level().getServer().getPlayerList().getPlayers().indexOf(player));
+        int off = (i + 1) / 2 % 7 * (i % 2 == 0 ? 2 : -2);
+        move(player, Descent.START_X, Descent.GROUND, Descent.START_Z + off);
     }
 
     /** To the rest room below a layer, or, once that is closed, into the shaft behind it. */

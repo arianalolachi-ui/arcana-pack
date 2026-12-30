@@ -20,6 +20,7 @@ fresh flat world, in Creative (`cmd gamemode survival` for the health bar and da
 | Step | What it does |
 |---|---|
 | `cmd <command>` | runs a command for the player, at the player, with full rights (no `/`) |
+| `check <command>` | the scenario fails unless this command succeeds with a result above 0, such as `check execute if entity @a[name=Ben,gamemode=survival]` |
 | `chat <command>` | the same, but as if the player typed it, so its answer shows in the chat |
 | `wait <ticks>` | 20 ticks are a second |
 | `key <name> [ticks]` | presses a key, or holds it for that long: `jump`, `use`, `attack`, `forward`, `sneak`, or a mod's own such as `kick`, `open_staff` |

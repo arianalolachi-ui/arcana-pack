@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: fifteen enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: twenty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -176,7 +176,8 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 ### The descent
 
 `./gradlew :world:runClient` starts the dev client with all mods. Make a new world with commands allowed
-(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers):
+(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers). Runs moved to other
+places on 2026-12-29: in a world with a run from before that, start another with `/descent new`; the old one is lost.
 
 ```
 /descent new            start a run with everyone who is online; takes everything they carry
@@ -435,7 +436,7 @@ Still unverified (needs a game run):
 
 ## Known limits (Phase 1)
 
-- The staff screen offers every spell for free (no spell items yet).
+- Outside the descent the staff screen offers every spell for free, for testing.
 - All spell and tier numbers are placeholders.
 
 ## Verify against the real Noita (you own it)

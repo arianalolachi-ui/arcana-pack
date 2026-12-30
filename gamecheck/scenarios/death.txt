@@ -11,11 +11,14 @@ wait 60
 shot 01_rest_room
 cmd execute as Ben at @s run damage @s 1000
 wait 40
-cmd tp @s ~3 ~ ~-1 -45 25
+check execute if entity @a[name=Ben,gamemode=spectator]
+# The crosshair has to be on the stone, or the staff fires instead.
+cmd tp @s ~3 ~ ~-1 -26.6 14
 wait 30
 shot 02_stone_while_ben_is_dead
 key use
 wait 20
+check execute if entity @a[name=Ben,gamemode=survival]
 shot 03_ben_is_awake
 # Now the player dies and watches Ben, who then uses the stone.
 cmd execute as Ben at @s run tp @s ~6 ~ ~-3 -90 5
@@ -25,9 +28,11 @@ wait 60
 shot 04_watching_ben
 key sneak 10
 wait 3
+check execute if entity @s[gamemode=spectator]
 shot 05_still_watching
 cmd execute as Ben at @s run descent wake
 wait 15
+check execute if entity @s[gamemode=survival]
 shot 06_awake_again
 # Both dead: the end, and a new run.
 cmd execute as Ben at @s run damage @s 1000
@@ -39,4 +44,6 @@ shot 07b_run_over_small
 gui 0
 button New run
 wait 60
+check execute if entity @a[name=Ben,gamemode=survival]
+check execute if entity @s[gamemode=survival]
 shot 08_new_run

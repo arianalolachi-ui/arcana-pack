@@ -135,8 +135,9 @@ public class DescentGameTest {
                     t.assertValueEqual(plan.seed(), Descent.runSeed(level.getSeed(), state.slot()), "the run's seed");
                     for (ServerPlayer p : players) {
                         t.assertTrue(p.level() == level, "everyone is in the descent");
-                        t.assertTrue(p.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 0.1,
+                        t.assertTrue(p.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 7,
                                 "at the start");
+                        t.assertTrue(players.stream().noneMatch(o -> o != p && o.distanceTo(p) < 1), "not inside each other");
                         t.assertValueEqual(p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count(), 2L,
                                 "starting staffs");
                     }
