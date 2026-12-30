@@ -11,8 +11,17 @@ shot 01_wall_from_afar
 cmd tp @s ~12.5 ~ ~ -90 0
 wait 40
 shot 02_beside_the_wall_it_hurts
-# Inside the wall, in a tunnel dug for the picture.
+# The one spell that gets through it.
 cmd gamemode creative
+cmd staff clear
+cmd staff set 1 light_chisel
+cmd staff stat recharge 0
+wait 5
+hold use
+wait 80
+shot 02b_digging
+release use
+# Inside the wall, in a tunnel made for the picture.
 cmd fill ~ ~ ~-1 ~40 ~2 ~1 air
 cmd tp @s ~14 ~ ~ -90 0
 wait 30
