@@ -262,8 +262,10 @@ two players (`:world:runLoadCheck`): a run from the start through a rest room, b
 enemies by the table and none in a rest room, the way closing; and since 2026-12-29 death: Second Wind first, watching and
 not getting away from it, being woken again and again, leaving and coming back dead, both dead, a new run, and the last
 living player leaving. **Seen in the running game on 2026-12-29** (scenario `world`): the gully, all seven layers with
-their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out. Not seen yet: buying
-something, and anything of death (scenario `death` is written for it). Never tried: two real clients in one run.
+their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out, taking a staff, stepping into
+the pool, being too poor for a spell, buying it and finding it in the staff screen; and (scenario `death`, with a second
+player nobody plays) waking a friend at the stone, watching one while dead, being woken, the end screen and its New run.
+Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
 
 The **perks mod** (41 perks on 2026-12-28, `docs/PERKS.md`) has 77 self-test checks (`:perks:perkSelfTest`) and 29
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
