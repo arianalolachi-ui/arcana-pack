@@ -1,4 +1,4 @@
-# The ninth batch: the giants and what changes everything in the air, seen from behind by day.
+# The ninth batch: the giants, seen from behind by day.
 cmd time set 6000
 cmd gamerule advance_time false
 cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
@@ -21,12 +21,12 @@ look 0 0
 cmd staff set 1 crackle
 cmd staff set 2 crackle
 cmd staff set 3 crackle
-cmd staff set 4 all_is_saws
+cmd staff set 4 turn_saws
 cmd staff stat spells_per_cast 4
 wait 40
 key use 1
 wait 8
-shot 02_all_is_saws
+shot 02_turn_saws
 wait 60
 cmd staff stat spells_per_cast 1
 cmd staff clear

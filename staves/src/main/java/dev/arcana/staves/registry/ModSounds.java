@@ -60,7 +60,8 @@ public final class ModSounds {
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_CAST;
             case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell", "water", "oil", "blood", "acid", "sludge",
-                 "ooze", "earth", "smoke", "vacuum", "rock" -> AIR_CAST;
+                 "ooze", "earth", "smoke", "vacuum", "rock", "spirits",
+                 "fly", "wasp", "egg" -> AIR_CAST;
             case "storm", "cloud", "barrier" -> THUNDER_CAST;
             case "void", "overflow" -> VOID_CAST;
             case "rime" -> FROST_CAST;
@@ -75,7 +76,8 @@ public final class ModSounds {
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_IMPACT;
             case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell", "water", "oil", "blood", "acid", "sludge",
-                 "ooze", "earth", "smoke", "vacuum", "rock" -> AIR_IMPACT;
+                 "ooze", "earth", "smoke", "vacuum", "rock", "spirits",
+                 "fly", "wasp", "egg" -> AIR_IMPACT;
             case "storm", "cloud", "barrier" -> THUNDER_IMPACT;
             case "void", "overflow" -> VOID_IMPACT;
             case "rime" -> FROST_IMPACT;

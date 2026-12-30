@@ -1059,7 +1059,11 @@ place. This is what the engine and item now do (section 3).
   helper perk counts how often you walk out of a rest room. The extra legs make you faster only the first time; the
   second kind is never in the shuffled list and shows up only once that has nothing left, or from a rare chest. A staff's
   healing first shots stop for good once you edit it. Changed blood comes with the protection that belongs to it.
-  *Compiled engine, so still a guess:* how climbing with legs feels, and when an invisible player is noticed.
+  The fullness perk (2026-12-29, also `data/scripts/projectiles/food_clock.lua`) adds damage in step with how far you are
+  above three fifths full, only counts food, empties the stomach sooner and hurts when it is nearly empty, short of killing.
+  Vomit near you becomes rats with the rat perk about eating. Blood heals its drinker by the amount and doesn't fill them.
+  *Compiled engine, so still a guess:* whether the strong-stomach perk also saves you from
+  overeating, how climbing with legs feels, and when an invisible player is noticed.
 - [x] **Parallel worlds** (read 2026-12-29; `data/biome_impl/biome_map.png`, `data/scripts/biomes/solid_wall_tower.lua`,
   `data/entities/misc/rock_curse.xml`, `data/materials.xml`, `data/entities/buildings/teleport_liquid_powered.xml`,
   `data/scripts/biome_scripts.lua`; from the files). The map repeats to both sides, and `GetParallelWorldPosition` counts

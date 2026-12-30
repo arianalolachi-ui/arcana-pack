@@ -30,7 +30,39 @@ public final class Drinking {
             b -> b.persistent(Codec.DOUBLE.listOf()));
     private static final List<Drunk> LISTENERS = new ArrayList<>();
 
+    private static Rules rules = new Rules() {
+    };
+
     private Drinking() {
+    }
+
+    /** What is different for a player, for perks. */
+    public interface Rules {
+        default boolean feels(ServerPlayer player, Effect effect) {
+            return true;
+        }
+
+        /** Whether this makes them fuller; it has its effects either way. */
+        default boolean fills(ServerPlayer player, Material what) {
+            return true;
+        }
+
+        /** How many times faster than usual the stomach empties. */
+        default double hunger(ServerPlayer player) {
+            return 1.0;
+        }
+    }
+
+    /** For one mod, while the game starts; perks does. */
+    public static void setRules(Rules changed) {
+        rules = changed;
+    }
+
+    /** Makes a player at least this full, from 0 to 1. */
+    public static void fillTo(ServerPlayer player, double share) {
+        Stomach stomach = of(player);
+        stomach.fillTo(share);
+        player.setAttached(STOMACH, stomach.save());
     }
 
     /** Told whenever a player has swallowed something: for perks such as one that heals with blood. */
@@ -65,7 +97,7 @@ public final class Drinking {
             return;
         }
         Stomach stomach = of(player);
-        double over = stomach.swallow(m, eighths);
+        double over = stomach.swallow(m, eighths, rules.fills(player, m));
         player.setAttached(STOMACH, stomach.save());
         for (Drunk listener : LISTENERS) {
             listener.drunk(player, m, eighths);
@@ -83,6 +115,11 @@ public final class Drinking {
             return;
         }
         Stomach stomach = of(player);
+        for (Effect e : Effect.values()) {
+            if (!rules.feels(player, e)) {
+                stomach.cure(e);
+            }
+        }
         ServerLevel level = player.level();
         if (stomach.left(Effect.POISONED) > 0) {
             ModDamage.hurt(level, player, ModDamage.VENOM, Contact.VENOM * SECONDS);
@@ -96,7 +133,7 @@ public final class Drinking {
         if (stomach.left(Effect.DRUNK) > 0 || stomach.left(Effect.SICK) > 0) {
             StainEffects.sway(player);
         }
-        stomach.pass(SECONDS);
+        stomach.pass(SECONDS, rules.hunger(player));
         if (stomach.isEmpty()) {
             player.removeAttached(STOMACH);
         } else {

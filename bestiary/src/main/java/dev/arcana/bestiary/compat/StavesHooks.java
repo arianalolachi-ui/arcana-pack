@@ -3,6 +3,7 @@ package dev.arcana.bestiary.compat;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -74,6 +75,11 @@ public final class StavesHooks {
                 if (who instanceof ArcanaEnemy enemy) {
                     Risen.haunt(enemy, ticks);
                 }
+            }
+
+            @Override
+            public void hatch(ServerLevel level, Vec3 at) {
+                Hatchlings.friend(level, at);
             }
         });
         // Some spells turn gold into damage.

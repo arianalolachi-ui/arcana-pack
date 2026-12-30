@@ -42,6 +42,7 @@ public final class PerkTicker {
             Wards.tick(player, now);
             MatterPerks.tick(player, now);
             Allies.garden(player, now);
+            BellyPerks.tick(player, now);
             Spores.tick(player, now);
             Legs.tick(player, now);
             if (now % REFRESH_TICKS == 0) {

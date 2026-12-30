@@ -10,7 +10,7 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-29):** 97 of the 106 are in the `perks` mod (table A). The other 9 need something the pack
+**Where it stands (2026-12-29):** 100 of the 106 are in the `perks` mod (table A). The other 6 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
@@ -130,8 +130,18 @@ Enemies and their shots:
 
 Materials:
 
-- **Blood Drinker:** there is no drinking, so you crouch in blood. **Harvest** speeds up your staves directly; Noita lets a
-  liquid run out of you that does it.
+- **Blood Drinker:** crouch in blood, or drink it from a flask. A gulp is a block at most and heals by how full the blocks
+  are, so a thin puddle gives little. **Harvest** speeds up your staves directly; Noita lets a liquid run out of you that
+  does it.
+- **Liquids that become something solid:** solids only come in whole blocks. Frost Step rounds: half a block of liquid or
+  more sets, a thinner film is gone. A mushroom of Ooze Garden takes a whole block's worth of ooze, from around it.
+- **Full Belly:** Noita gives a flask of porridge and has more foods. Of our liquids only blood and ooze are food there too, so
+  it gives blood. Fullness adds no more damage beyond a full stomach; Noita's keeps growing, slowly. With **Blood Drinker**
+  as well, blood heals and doesn't fill you (as in Noita), so ooze is all that is left to eat.
+- **Cast-Iron Gut** doesn't help against drinking too much, which bursts you with any perk. A guess: Noita's compiled part
+  decides it.
+- **Queasy Vermin:** in Noita vomit is a liquid and any of it near you turns into rats. Ours has none yet, so what comes up is
+  only drops, and only with this perk. With Cast-Iron Gut you are never sick, so no rats.
 - **Kindled Air** leaves smoke and steam alone, which come from fire and would never end. **Frost Step** doesn't freeze oil
   (nor does Noita's).
 - **Veins:** the last ones you took decide what you bleed. The protections of all of them stay.
@@ -142,7 +152,7 @@ Friends and a changed body:
   shots pass each other; they leave no gold and set nothing off when they die. They follow you, and turn up beside you when
   lost. At most 12 rats and 8 mushrooms at a time. A green sparkle tells them from enemies.
 - **Little Helpers:** one more comes when a rest room closes behind everyone, up to 2 plus one per copy.
-- **Ooze Garden** pours some ooze around your feet, where Noita gives you a flask of it. There are no flasks yet.
+- **Ooze Garden** starts with a full flask of ooze, as in Noita.
 - **First Impressions** heals for the first seven shots a staff ever fired. A staff counts as changed from the first time its
   row is edited.
 - **Skyfall Stone:** the beam comes three seconds after the kick, digs up to obsidian's hardness and spares nobody.
@@ -150,7 +160,7 @@ Friends and a changed body:
 
 ## All 106 perks
 
-### A. In the `perks` mod (97)
+### A. In the `perks` mod (100)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -229,8 +239,10 @@ Friends and a changed body:
 | **Oil Veins** | Oil Blood (`BLEED_OIL`) | you bleed oil, three times as much; no fire damage | no |
 | **Fume Veins** | Gas Blood (`BLEED_GAS`) | you bleed fumes that burn, three times as much; no blight damage; three quarters of the weight | no |
 | **Red Tide** | More Blood (`GLOBAL_GORE`) | everything bleeds 5 times as much, up to three copies count | yes, everyone |
-| **Blood Drinker** | Vampirism (`VAMPIRISM`) | crouching in blood heals 6 every 8 ticks and uses it up; a quarter less maximum health | no |
+| **Blood Drinker** | Vampirism (`VAMPIRISM`) | blood heals 6 per full block, in eighths: crouch in it (a gulp every 8 ticks) or drink a flask; a quarter less maximum health | no |
 | **Frost Step** | Freeze Field (`FREEZE_FIELD`) | liquids within 2.4 blocks freeze, lava sets, flames go out; no fire damage | no |
+| **Full Belly** | Eat Your Vegetables (`FOOD_CLOCK`) | from three fifths full, up to 12 more damage per projectile; below a quarter you lose a 150th of your health a second, but never die of it; you get hungry 1.6 times faster and only blood and ooze fill you; comes with a flask of blood | no |
+| **Cast-Iron Gut** | Iron Stomach (`IRON_STOMACH`) | nothing you drink poisons, burns, sickens or fuddles you | no |
 | **Dustbane** | Dissolve Powders (`DISSOLVE_POWDERS`) | powders within 1.8 blocks vanish | no |
 | **Kindled Air** | Gas fire (`FIRE_GAS`) | fumes and poisonous gas within 4.8 blocks catch fire | no |
 | **Harvest** | Kills to mana (`MANA_FROM_KILLS`) | an enemy dying within 24 blocks: your staves refill three times faster on top for 5 seconds | no |
@@ -242,9 +254,10 @@ Friends and a changed body:
 | **Braced Stance** | Low Recoil (`LOW_RECOIL`) | less than half the push back of your shots; bolts fly at 0.8x speed | no |
 | **First Impressions** | Wand Experimenter (`WAND_EXPERIMENTER`) | the first 7 shots of a staff you never changed heal, 28 down to 2, more on shuffling staves | yes, rare |
 | **Vengeful Vermin** | Revenge Rats (`REVENGE_RATS`) | when others hurt you: chances of 1 in 3 for a friendly Gnawer that stays 13 seconds; wild Gnawers leave players alone | no |
+| **Queasy Vermin** | Spontaneous Generation (`VOMIT_RATS`) | while you are sick from ooze you throw up every 1.5 seconds: chances of 1 in 3 for a friendly Gnawer, one more per rat perk; comes with a flask of ooze | no |
 | **Teeming Carcasses** | Plague Rats (`PLAGUE_RATS`) | the same from enemies dying near you, chances of 1 in 2; one more chance per rat perk | yes, max 5, rare |
 | **Sprouting Dead** | Cordyceps (`CORDYCEPS`) | enemies dying within 16 blocks may leave a slow, tough mushroom on your side for a minute | no |
-| **Ooze Garden** | Fungal Colony (`MOLD`) | ooze within 2 blocks turns into such mushrooms; comes with some ooze | no |
+| **Ooze Garden** | Fungal Colony (`MOLD`) | ooze within 2 blocks turns into such mushrooms; comes with a flask of ooze | no |
 | **Restless Spores** | Fungal Disease (`FUNGAL_DISEASE`) | while an enemy is within 6.5 blocks: spines, and now and then a pod that bursts into 14 of them | yes, max 3, rare |
 | **Weaver's Company** | Lukki Minion (`LUKKI_MINION`) | a spider that can't be hurt goes for enemies within 5 blocks of you, 5 damage every 7 ticks | no |
 | **Little Helpers** | Homunculus (`HOMUNCULUS`) | after each rest room a small Bloat, Cinderfly or Scattergunner with twice your health joins you | yes, max 10 |
@@ -252,13 +265,10 @@ Friends and a changed body:
 | **Many Legs** | Lukki Mutation (`ATTACK_FOOT`) | 25% faster, holds on to walls, legs strike the nearest enemy for 8 per copy twice a second | yes, max 3, rare |
 | **Long Legs** | Leggy Mutation (`LEGGY_FEET`) | the same; only when an altar has nothing else left. Noita's rare walking chest doesn't exist here | yes, rare, never offered |
 
-### B. Not in the game, and why (9)
+### B. Not in the game, and why (6)
 
 | Noita perk | What it does | What is missing |
 |---|---|---|
-| Eat Your Vegetables (`FOOD_CLOCK`) | more damage the fuller you are; starving hurts | eating and fullness |
-| Iron Stomach (`IRON_STOMACH`) | no bad effects from eating | eating |
-| Spontaneous Generation (`VOMIT_RATS`) | vomit near you turns into friendly rats | vomit, which comes from eating |
 | Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
 | Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | worms |
 | Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | worms |

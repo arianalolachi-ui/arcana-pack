@@ -1,5 +1,7 @@
 package dev.arcana.perks.engine;
 
+import dev.arcana.materials.sim.Material;
+import dev.arcana.materials.sim.Stomach;
 import dev.arcana.staves.engine.SpellKind;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.engine.Emission;
@@ -293,6 +295,26 @@ public final class PerkSelfTest {
         check(PocketBombs.usesAfter(Spells.BOMB, 3, false) == 2 && PocketBombs.usesAfter(Spells.BOMB, 0, false) == 0
                 && PocketBombs.usesAfter(Spells.BOMB, 3, true) == (Spells.BOMB.staysLimited() ? 2 : 3),
                 "p2: a throw costs a use, unless Endless Spells covers it");
+        check(near(MatterRules.bloodHeals(MatterRules.GULP), 6.0) && near(MatterRules.bloodHeals(1), 0.75)
+                && MatterRules.bloodHeals(0) == 0.0, "p3: blood heals by the eighth of a block");
+        check(!MatterRules.sets(3) && MatterRules.sets(4) && MatterRules.sets(8), "p4: half a block of liquid sets, a film doesn't");
+        List<String> belly = List.of(Perks.FULL_BELLY.id());
+        List<String> drinker = List.of(Perks.FULL_BELLY.id(), Perks.BLOOD_DRINKER.id());
+        check(BellyRules.damage(belly, 0.5) == 0.0 && near(BellyRules.damage(belly, 0.8), 6.0)
+                && near(BellyRules.damage(belly, 1.0), 12.0) && BellyRules.damage(List.of(), 1.0) == 0.0,
+                "q1: Full Belly adds damage from three fifths full");
+        check(near(first(belly, "spark_bolt").damageAdd(), 0.0) && near(fire(PerkShots.rules(belly, false,
+                new PerkShots.Moment(false, false, false, 0.0, 1.0)), "spark_bolt").emissions().getFirst().mods().damageAdd(), 12.0),
+                "q1: and the shot gets it");
+        check(BellyRules.starving(0.3, 100, 100) == 0.0 && near(BellyRules.starving(0.1, 100, 150), 1.0)
+                && BellyRules.starving(0.0, 0.5, 150) == 0.0, "q2: starving hurts, but doesn't kill");
+        check(BellyRules.fills(belly, Material.BLOOD) && !BellyRules.fills(belly, Material.WATER)
+                && BellyRules.fills(List.of(), Material.WATER) && !BellyRules.fills(drinker, Material.BLOOD)
+                && BellyRules.fills(drinker, Material.SLIME), "q3: only food fills a Full Belly, and blood no Blood Drinker");
+        check(!BellyRules.feels(List.of(Perks.CAST_IRON_GUT.id()), Stomach.Effect.POISONED)
+                && !BellyRules.feels(drinker, Stomach.Effect.SICK) && BellyRules.feels(drinker, Stomach.Effect.POISONED)
+                && BellyRules.feels(belly, Stomach.Effect.SICK), "q4: who feels what they drank");
+        check(AllyRules.rats(List.of(Perks.QUEASY_VERMIN.id(), Perks.VENGEFUL_VERMIN.id())) == 2, "q5: a rat perk like the others");
     }
 
     private static void foes() {

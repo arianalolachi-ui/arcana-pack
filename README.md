@@ -147,7 +147,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
 perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
-and what you just got is spelled out for a few seconds. All 97 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
+and what you just got is spelled out for a few seconds. All 100 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -294,14 +294,14 @@ a way down to the main rest room and the rest room next door. Taking a flask in 
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
-The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
-The **perks mod** (97 perks on 2026-12-29, `docs/PERKS.md`) has 123 self-test checks (`:perks:perkSelfTest`) and 52
+The **perks mod** (100 perks on 2026-12-29, `docs/PERKS.md`) has 131 self-test checks (`:perks:perkSelfTest`) and 54
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
 all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
 Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
 mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone; bombs thrown
-by hand; lightning that does nothing to the Insulated.
+by hand; lightning that does nothing to the Insulated; blood, ice and mushrooms out of thin and full puddles; what a
+player with the stomach perks feels and brings up.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -352,6 +352,10 @@ The same day, scenario `perks_allies`: the spider's company; rats, mushrooms and
 sparkle on the friends; extra legs that strike, hold on to a wall 5 blocks up and let go when you crouch; a first shot that
 heals 20 health to 48; the Skyfall Stone, its warning and a beam that cuts through a stone roof. Scenario `perks_bombs`: a
 bomb thrown by hand (4 uses to 3), and nothing without the perk; Deep Well halving a staff's row.
+On 2026-12-29 and 30, scenario `perks_belly`: Blood Drinker heals 0.75 in the thinnest puddle and 6 in a full block; the
+flasks that Full Belly and Queasy Vermin come with; ooze drunk, and rats that come up and fight a shambler. In `perks_allies`,
+mushrooms out of a pool of ooze that has spread thin. Not seen in the game: what Full Belly adds to a shot, starving, and
+Cast-Iron Gut; only tests cover those.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;

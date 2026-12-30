@@ -65,23 +65,24 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | NUKE_GIGA, BOMB_HOLY_GIGA | Last Dawn, Hallowed Colossus (a blast over many ticks, `cast/HugeBlasts`) | batch 9 |
 | BLACK_HOLE_GIGA, WHITE_HOLE_GIGA | Endless Hunger, Endless Overflow | batch 9 |
 | DESTRUCTION, SUMMON_ROCK | Great Silence, Boulder (drawn as light, no model; not solid) | batch 9 |
-| ALL_ACID, _NUKES, _DISCS, _ROCKETS, _DEATHCROSSES, _BLACKHOLES | All Is Acid, Ruin, Saws, Comets, Graves, Hunger (bolts only, not the enemies' own shots yet) | batch 9 |
+| ALL_ACID, _NUKES, _DISCS, _ROCKETS, _DEATHCROSSES, _BLACKHOLES | All to Acid, Ruin, Saws, Comets, Graves, Voids (bolts only, not the enemies' own shots yet) | modifiers |
 | DARKFLAME | Dark Flame | batch 10 |
 | SHIELD_FIELD, MAGIC_SHIELD, BIG_MAGIC_SHIELD | Shield Field, Circling Shields, Great Circling Shields (`engine/Guard`; the circling ones let their caster's own bolts by, which needs an in-game test in Noita) | batch 10 |
 | PROJECTILE_THUNDER_FIELD, PROJECTILE_GRAVITY_FIELD | Shot Storm Field, Shot Well (bolts and enemies' shots, through `cast/OtherShots`) | batch 10 |
+| MIST_ALCOHOL, ALCOHOL_BLAST, TOUCH_ALCOHOL, SEA_ALCOHOL | Spirit Mist, Spirit Burst, Turn To Spirits, Sea of Spirits | batch 11 |
+| SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY | Fly Swarm, Ember Swarm, Wasp Swarm, Faithful Fly (projectiles in Noita too, not creatures: they circle whoever cast them) | batch 11 |
+| TENTACLE_PORTAL, SUMMON_EGG | Vine Gate, Strange Egg (hatches one of four small enemies, on your side) | batch 11 |
 
 ## To do, by what they need
 
 - **Fields that need more:** BERSERK_FIELD needs a way for a creature to deal more damage with staves too.
 - **Others:** CASTER_CAST only moves the shot's bolts to the caster's middle, so it belongs with the modifiers.
-- **Summoned:** SUMMON_EGG and PEBBLE hatch friends, so they wait for enemies
-  of ours as friends (below).
 
 ## Waiting for something else
 
-- **Materials we don't have:** everything of alcohol (MIST_, TOUCH_, SEA_ALCOHOL, ALCOHOL_BLAST), GLUE_SHOT, MATERIAL_CEMENT,
-  TOUCH_GOLD.
-- **Enemies of ours as friends:** SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY, SUMMON_WANDGHOST, TENTACLE_PORTAL, WORM_RAIN.
+- **Materials we don't have:** GLUE_SHOT, MATERIAL_CEMENT, TOUCH_GOLD.
+- **Creatures we don't have:** PEBBLE (a small friendly rock creature), SUMMON_WANDGHOST (a friendly ghost with a level 3
+  staff), WORM_RAIN (large worms). A spell can already make a friend: `cast/Thralls`, as Strange Egg does.
 - **Changing creatures:** POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH, PROJECTILE_TRANSMUTATION_FIELD.
 - **The staff engine** (the modifier chat's files): I_SHOT to HEXA_SHOT, BLOOD_MAGIC, MONEY_MAGIC, BLOOD_TO_POWER, RESET,
   RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE. X_RAY needs a map to reveal.

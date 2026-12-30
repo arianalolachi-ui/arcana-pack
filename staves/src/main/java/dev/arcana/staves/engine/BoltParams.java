@@ -67,8 +67,10 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         HUGE_BLAST,
         /** Ends every foe within effectPower blocks, and takes some of its caster's health. */
         ERASE,
-        /** Every other bolt within effectPower blocks turns into its {@link Shards}. */
-        BECOME
+        /** Buzzes round its caster, or after the foe nearest them within effectPower blocks if that isn't 0. */
+        SWARM,
+        /** An egg: something hatches where it breaks, a friend (cast/Thralls). */
+        HATCH
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,

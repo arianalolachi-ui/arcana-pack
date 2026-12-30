@@ -53,13 +53,16 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
                 context.waitTicks(40);
+                String player = context.computeOnClient(mc -> mc.player.getGameProfile().name());
+                Ground ground = world.getServer().computeOnServer(server ->
+                        new Ground(server.getPlayerList().getPlayerByName(player)));
                 for (Step next : unroll(Files.readAllLines(file), 0)) {
                     line = next.line();
                     step = next.text();
                     if (quit) {
                         throw new IllegalArgumentException("'quit' has to be the last step");
                     }
-                    play(context, world, shots, step);
+                    play(context, world, shots, step, ground, name + ".txt:" + line);
                     quit |= step.startsWith("quit ");
                     if (quit) {
                         continue;
@@ -165,7 +168,8 @@ public final class ScenarioRunner implements FabricClientGameTest {
         }
     }
 
-    private static void play(ClientGameTestContext context, TestSingleplayerContext world, Path shots, String step) {
+    private static void play(ClientGameTestContext context, TestSingleplayerContext world, Path shots, String step,
+                             Ground ground, String where) {
         String[] part = step.split("\\s+", 2);
         String rest = part.length > 1 ? part[1] : "";
         String[] args = rest.isEmpty() ? new String[0] : rest.split("\\s+");
@@ -174,8 +178,23 @@ public final class ScenarioRunner implements FabricClientGameTest {
             // Typed by the player, as in chat: needs the player's own rights and shows its answer in the chat.
             case "chat" -> context.runOnClient(mc -> mc.player.connection.sendCommand(rest));
             // Run by the server for the player, at the player: always allowed.
-            case "cmd" -> world.getServer().runCommand("execute as "
-                    + context.computeOnClient(mc -> mc.player.getGameProfile().name()) + " at @s run " + rest);
+            // From a crater, heights count from the ground around it.
+            case "cmd" -> {
+                String name = context.computeOnClient(mc -> mc.player.getGameProfile().name());
+                // All in one go: with ticks in between, a player who was moved up would start to fall.
+                world.getServer().runOnServer(server -> {
+                    ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+                    boolean below = ground.isBelow(player);
+                    if (below && rest.contains("~")) {
+                        System.out.println("[gamecheck] " + where + ": the player is in a crater; counting from the ground");
+                    }
+                    server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "execute as " + name
+                            + " at @s " + (below ? "positioned ~ " + ground.height() + " ~ " : "") + "run " + rest);
+                    if (rest.startsWith("tp @s")) {
+                        ground.settle(player, where);
+                    }
+                });
+            }
             case "check" -> { // a command that must succeed
                 String name = context.computeOnClient(mc -> mc.player.getGameProfile().name());
                 boolean ok = world.getServer().computeOnServer(server -> {
@@ -256,6 +275,19 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 mc.options.broadcastOptions();
             });
             case "shot" -> {
+                String name = context.computeOnClient(mc -> mc.player == null ? "" : mc.player.getGameProfile().name());
+                if (!name.isEmpty()) {
+                    world.getServer().runOnServer(server -> {
+                        ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+                        if (player != null && !player.isSpectator() && player.isInWall()) {
+                            throw new AssertionError("The player's head is inside a block, so the picture shows nothing");
+                        }
+                        if (player != null && ground.isBelow(player)) {
+                            System.out.println("[gamecheck] " + where + ": taken from inside a crater, "
+                                    + (ground.height() - player.getY()) + " below the ground");
+                        }
+                    });
+                }
                 Path file = context.takeScreenshot(TestScreenshotOptions.of(args[0]).withDestinationDir(shots)
                         .disableCounterPrefix());
                 System.out.println("[gamecheck] picture " + file);

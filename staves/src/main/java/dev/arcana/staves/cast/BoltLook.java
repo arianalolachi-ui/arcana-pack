@@ -83,6 +83,10 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         put("vacuum", glow(0xD8E8FF, 0.24f), 0.4, 0xD8E8FF, null, 14);
         put("dark", glow(0x7A1AB8, 0.30f), 0.4, 0x7A1AB8, ParticleTypes.SMOKE, 10);
         put("shield", glow(0x7AC8FF, 0.13f), 0.4, 0x7AC8FF, null, 10);
+        put("spirits", glow(0xE8C878, 0.24f), 0.4, 0xE8C878, null, 14);
+        put("fly", new DustParticleOptions(0x2E3A2E, 0.9f), 0.2, 0x5A6A5A, null, 4);
+        put("wasp", new DustParticleOptions(0xE8B820, 0.9f), 0.2, 0xE8B820, null, 4);
+        put("egg", new DustParticleOptions(0xE8E0C8, 1.4f), 0.2, 0xE8E0C8, null, 12);
         put("rock", new DustParticleOptions(0x6A6A76, 3.0f), 0.35, 0x6A6A76, null, 16);
         put("mend", glow(0x7CFF8C, 0.13f), 0.4, 0x7CFF8C, null, 12);
         put("bitter", glow(0xC8FF4A, 0.13f), 0.4, 0xC8FF4A, glow(0xB03AE0, 0.08f), 12);

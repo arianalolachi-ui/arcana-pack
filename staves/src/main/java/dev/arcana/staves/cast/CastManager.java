@@ -57,8 +57,6 @@ public final class CastManager {
     public static final boolean FRIENDLY_FIRE = false;
 
     private static final List<Bolt> BOLTS = new ArrayList<>();
-    /** Bolts that others have turned into during this tick. */
-    private static final List<Bolt> TURNED = new ArrayList<>();
     /** How many bolts one spell turns into something small, and into something that breaks a lot of ground. */
     private static final int BECOME_SMALL = 80;
     private static final int BECOME_LARGE = 8;
@@ -88,7 +86,12 @@ public final class CastManager {
 
     /** Turns every other bolt near this one into another kind. */
     static void turn(Bolt self, BoltParams into, double range, List<Bolt> out) {
-        BOLTS.forEach(b -> b.become(into, self, range, out));
+        int most = into.explosion() > 4.0 || into.area().eats() > 0 ? BECOME_LARGE : BECOME_SMALL;
+        for (Bolt b : BOLTS) {
+            if (most > 0 && b.become(into, self, range, out)) {
+                most--;
+            }
+        }
     }
 
     /** Everything in the air near a point that comes from the other side. */
@@ -354,7 +357,6 @@ public final class CastManager {
 
     private static void clearAll() {
         BOLTS.clear();
-        TURNED.clear();
         HugeBlasts.clear();
         Curses.clear();
     }
@@ -373,16 +375,6 @@ public final class CastManager {
         return found;
     }
 
-    /** Turns every other bolt around into {@code other}, the oldest first, as far as one blast after another goes. */
-    static void become(ServerLevel level, Bolt self, Vec3 at, double radius, BoltParams other) {
-        int most = other.explosion() > 4.0 || other.area().eats() > 0 ? BECOME_LARGE : BECOME_SMALL;
-        for (Bolt bolt : BOLTS) {
-            if (bolt != self && bolt.isIn(level) && bolt.pos().distanceToSqr(at) <= radius * radius
-                    && !bolt.flies(other) && most-- > 0) {
-                TURNED.add(bolt.become(other));
-            }
-        }
-    }
 
     private static void tick(MinecraftServer server) {
         HugeBlasts.tick();
@@ -394,8 +386,6 @@ public final class CastManager {
             }
         }
         BOLTS.addAll(spawned);
-        BOLTS.addAll(TURNED); // each stands in for one that is gone, so there are no more than before
-        TURNED.clear();
         Curses.tick();
         Absence.tick();
         Passives.tick(server);

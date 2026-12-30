@@ -17,9 +17,13 @@ public final class MatterRules {
     public static final double KINDLE_RADIUS = 4.8;
     public static final double KINDLE_CHANCE = 0.4;
 
-    /** Blood Drinker: a gulp takes one block of blood. */
+    /** Liquids fill a block by eighths (materials, {@code Cells}). */
+    private static final int FULL = 8;
+
+    /** Blood Drinker: how often a gulp comes, and the most it takes, in eighths of a block. */
     public static final int GULP_TICKS = 8;
-    public static final double GULP_HEALS = 6.0;
+    public static final int GULP = FULL;
+    private static final double BLOCK_HEALS = 6.0;
     private static final double DRINKER_MAX = 0.75;
 
     /** Harvest: how near an enemy has to die, how long the rush lasts, and how much faster mana comes then. */
@@ -55,6 +59,16 @@ public final class MatterRules {
     /** How many times the usual amount comes out of a wound. */
     public static double bleeds(boolean changedVeins, int redTides) {
         return (changedVeins ? VEINS_BLEED : 1.0) * Math.pow(RED_TIDE, Math.min(redTides, 3));
+    }
+
+    /** Health for this many eighths of a block of blood. */
+    public static double bloodHeals(int eighths) {
+        return BLOCK_HEALS * eighths / FULL;
+    }
+
+    /** Whether so much liquid sets as a whole block. Solids come in no less, so it is rounded: thinner films are gone. */
+    public static boolean sets(int eighths) {
+        return eighths * 2 >= FULL;
     }
 
     /** What Blood Drinker leaves of the maximum health. */

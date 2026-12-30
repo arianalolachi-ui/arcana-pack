@@ -19,7 +19,7 @@ final class SpellListSelfTest {
             "great_grave_mark", "plain_burst", "pale_burst", "flame_burst", "thunder_burst",
             "festival_comet", "seeking_comet", "powder_crate", "great_powder_crate", "fire_keg",
             "burst_geese", "volatile_elk", "runaway_cart",
-            "blight_burst");
+            "blight_burst", "spirit_burst");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
@@ -65,8 +65,8 @@ final class SpellListSelfTest {
         check.accept(bolts.stream().allMatch(d -> !d.bolt().area().sends() || d.bolt().shards() != null),
                 "list: what sends out shards has some");
         check.accept(bolts.stream().filter(d -> d.kind() == SpellKind.AREA && d.bolt().speed() > 0).map(SpellDef::id)
-                .toList().equals(List.of("endless_hunger", "endless_overflow")),
-                "list: static projectiles stand still, but for the giant holes, which drift");
+                .toList().equals(List.of("endless_hunger", "endless_overflow", "fly_swarm", "ember_swarm", "wasp_swarm",
+                        "faithful_fly")), "list: static projectiles stand still, but for the giant holes and the swarms");
         check.accept(Spells.FARTHER_CAST.bolt().lifetimeTicks() == 10
                 && Spells.FARTHER_CAST.bolt().flight().equals(Spells.FAR_CAST.bolt().flight()), "list: farther, same flight");
 

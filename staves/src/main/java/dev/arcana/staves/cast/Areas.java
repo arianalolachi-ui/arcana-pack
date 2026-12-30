@@ -24,7 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Areas {
 
     private static final double MAX_LIFT = 0.35;
-    private static final int STRAY_TRIES = 24;
+    private static final int STRAY_TRIES = 64;
 
     private Areas() {
     }

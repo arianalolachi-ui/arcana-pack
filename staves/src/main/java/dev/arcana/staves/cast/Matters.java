@@ -3,8 +3,10 @@ package dev.arcana.staves.cast;
 import dev.arcana.staves.engine.Matter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -18,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /**
  * What a {@link Matter} does in the world. It only sets blocks of the materials mod, found by name: that mod's simulation
@@ -26,9 +29,9 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Matters {
 
     private static final String MOD = "arcana_materials";
-    static final Set<String> POWDERS = Set.of("loose_sand", "black_powder", "loose_earth", "rubble");
-    static final Set<String> LIQUIDS =
-            Set.of("flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze");
+    /** The materials mod fills these tags, so a new material of its is known here without more ado. */
+    static final Predicate<BlockState> POWDERS = in("powders");
+    static final Predicate<BlockState> LIQUIDS = in("liquids");
     /** The most blocks all spells together change in one tick, so that a fast staff can't flood the simulation. */
     private static final int MOST_PER_TICK = 160;
     /** The most one vacuum holds. */
@@ -131,18 +134,18 @@ final class Matters {
     }
 
     /**
-     * Turns the materials named {@code from} around a place into another, or takes them away if {@code to} is null.
+     * Turns the materials that are {@code from} around a place into another, or takes them away if {@code to} is null.
      *
      * @return how many blocks it changed, at most {@code most}
      */
-    static int change(ServerLevel level, Entity caster, Vec3 at, double radius, Set<String> from, String to, int most) {
+    static int change(ServerLevel level, Entity caster, Vec3 at, double radius, Predicate<BlockState> from, String to, int most) {
         BlockState state = to == null ? Blocks.AIR.defaultBlockState() : state(to);
         if (state == null || !allowed(level, caster)) {
             return 0;
         }
         int done = 0;
         for (BlockPos p : around(at, radius)) {
-            if (done < most && level.isLoaded(p) && isOneOf(level.getBlockState(p), from)
+            if (done < most && level.isLoaded(p) && from.test(level.getBlockState(p))
                     && !level.getBlockState(p).is(state.getBlock()) && level.mayInteract(caster, p) && spend()) {
                 level.setBlock(p, state, FLAGS);
                 done++;
@@ -151,25 +154,28 @@ final class Matters {
         return done;
     }
 
-    private static boolean isOneOf(BlockState there, Set<String> names) {
-        if (there.isAir()) {
-            return false;
-        }
-        Identifier id = BuiltInRegistries.BLOCK.getKey(there.getBlock());
-        return id.getNamespace().equals(MOD) && names.contains(id.getPath());
+    private static Predicate<BlockState> in(String tag) {
+        TagKey<Block> key = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD, tag));
+        return state -> state.is(key);
+    }
+
+    /** The materials of these names. */
+    static Predicate<BlockState> named(Set<String> names) {
+        return state -> {
+            Identifier id = state.isAir() ? null : BuiltInRegistries.BLOCK.getKey(state.getBlock());
+            return id != null && id.getNamespace().equals(MOD) && names.contains(id.getPath());
+        };
     }
 
     private static void suck(ServerLevel level, Entity caster, Vec3 at, Matter m, List<BlockState> held) {
-        Set<String> kinds = m.block().equals("powder") ? POWDERS : LIQUIDS;
+        Predicate<BlockState> kinds = m.block().equals("powder") ? POWDERS : LIQUIDS;
         int left = (int) m.cells();
         for (BlockPos p : around(at, m.radius())) {
             if (left == 0 || held.size() >= HOLDS) {
                 return;
             }
             BlockState there = level.isLoaded(p) ? level.getBlockState(p) : Blocks.AIR.defaultBlockState();
-            Identifier id = there.isAir() ? null : BuiltInRegistries.BLOCK.getKey(there.getBlock());
-            if (id != null && id.getNamespace().equals(MOD) && kinds.contains(id.getPath())
-                    && level.mayInteract(caster, p) && spend()) {
+            if (kinds.test(there) && level.mayInteract(caster, p) && spend()) {
                 held.add(there);
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), FLAGS);
                 left--;
