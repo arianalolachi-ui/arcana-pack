@@ -53,7 +53,7 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
    the client's aim preview work it out alike. The screen and HUD don't mark the next spell of a shuffle staff.
 8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
    first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
-   spells) before saving.
+   spells, and that each one is where the screen says) before saving.
 9. A shot draws as many spells as the staff's **spells per cast** says. Every tier has 1; a staff with stats of its own
    (below) can have more. If the row runs out during the shot's own draw, it fires what it got and recharges.
 10. **Wrap-around.** When a modifier, multicast or trigger needs another spell and the row has run out, it draws from
@@ -116,6 +116,16 @@ The same seed and level give the same staff. In the game: `StaffStack.found(seed
    staff has the mana for, so none comes useless; that guarantee is ours. Which spells turn up how deep:
    `engine/SpellDepth`, from what a spell is worth, so new spells need no entry. Shop prices use the same worth.
 6. **Look:** the tier whose stats are closest. Noita picks its wand pictures by the stats too.
+
+### Loose spells
+
+A spell is one thing that is in one place: on a staff, or loose among what its owner carries (`arcana_staves:spell`,
+`component/SpellStack`). It keeps the uses it has left wherever it goes. A player has room for 16 loose spells
+(`SpellStock`); they are ordinary items, in the upper inventory before the hotbar. The staff screen shows them below the
+row and moves them on and off the staff; a spell dropped onto another one changes places with it. A change is worked out
+in full first (`engine/RowChange`) and then happens as a whole or not at all: without room, a spell can't come off, but it
+can still be swapped. In Creative, and wherever `SpellStock.ownedOnly` doesn't say otherwise, every spell is free and the
+screen shows the full list instead.
 
 ### Creatures with staffs
 
@@ -301,7 +311,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 
 - Built-in tier models: axis-aligned boxes laid on the up-right diagonal (same orientation as vanilla tools), no
   element rotations, 25 to 47 parts each. Higher tiers add parts and an **animated gem** (vertical strip +
-  `.png.mcmeta`), plus ambient particles for Master and above.
+  `.png.mcmeta`). Specks of light in the crystal's colour fall off every tier's crystal, now and then a star.
 - **Skins** are extra models drawn by you: a front and a side picture become a 3D model
   (`tools/drawing_to_model.py`, see `drawings/README.md`). A skin changes looks only. It is chosen with
   `/staff skin <name>` (stored as `custom_model_data`) and matched in the staff's item definition.
@@ -312,7 +322,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 
 ## 5. Performance (mid-range gaming laptop)
 
-- Light by design: no entities for bolts, particles scale with travel distance, ambient particles every 6 ticks,
+- Light by design: no entities for bolts, particles scale with travel distance, a staff drops one speck every 2 ticks (about 13 in the air),
   bolt cap, no per-tick item edits, modest model part counts.
 - Give Minecraft about 4 to 6 GB of heap (the launcher's JVM arguments) and leave the rest to the OS and shader pack.
   This is a suggestion, to be confirmed by profiling.
@@ -578,6 +588,12 @@ venom.
 - **To Minecraft** the dead are spectators, so there is no death screen, no respawn and nothing on the ground. Outside the
   descent, where we only test, death is still Minecraft's.
 - **Is this in Noita?** The end is. Being woken isn't, because Noita has one player.
+- **Spells one owns:** in the descent the staff screen only has the loose spells the player carries (section 3); in other
+  dimensions, where we test, all of them for free. A shop sells no spell to someone with no room for it.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
+  dimension needs more height for them), and enemies dropping staffs.
+- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
+  you had as far as Minecraft's rules keep it. In Noita the run is over.
 
 ## 8. Shaders
 
@@ -718,6 +734,11 @@ place. This is what the engine and item now do (section 3).
   whose projectile changes more often deeper down. Which spells come at which level is listed spell by spell. A second
   script (`gun_procedural_better.lua`) has tighter ranges for some places; we have no counterpart. Not built: the light
   of rare ones (ours have the purple name).
+- [x] **Loose spells (2026-12-29, `Inventory2Component` in `data/entities/player_base.xml`; `ItemComponent` and
+  `ItemActionComponent` in `component_documentation.txt`; `scripts/items/spell_refresh.lua`; confirmed from the files).**
+  The player has one row of 16 places for spells, apart from the ten quick places for wands and items. The uses left
+  belong to the spell itself, so they go with it. The refresher works on the whole player, not on the held wand; that this
+  includes loose spells follows from the name of the engine call and needs an in-game look.
 - [x] **Enemies with wands (2026-12-28, `ItemPickUpperComponent` in `data/entities/animals/*.xml`, its entry in
   `component_documentation.txt`, `wand_ghost.lua`; confirmed from the scripts and the component's own notes).** Most
   two-legged enemies (miners, gunners, the scavenger family, mages, some robots) can pick up a wand that lies about, and
@@ -1131,7 +1152,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Loot: ore, food, seeds, blocks, tools, weapons, armour | Minecraft's loot tables give nothing of Minecraft's, wherever they are used, so its chests are empty. What a mod adds to them stays, and so do loot tables of our own mods, what already lies in a chest, and what spills from a broken container | `rules/NoMinecraftItems` |
 | Buckets, boats, and using tools, weapons and armour with a right click; gliding with elytra | They do nothing in survival; a bucket doesn't fill or empty a cauldron either. Food, potions and books work. Carrying liquids comes with the flasks of `materials` | `rules/NoMinecraftItems`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlocksMixin` |
 | Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
-| Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now; gold nuggets and hearts are not items here and always come by touch). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
+| Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand; a loose spell stays where it is when you carry 16. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now; gold nuggets and hearts are not items here and always come by touch). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
 
 From crafting to loot, mining and hitting with tools, and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
 brings them all back.
@@ -1145,6 +1166,8 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Still in survival | Is this in Noita? | Suggestion |
 |---|---|---|
 | 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
+| Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
+| 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | At most 16 loose spells, kept out of the hotbar and shown as a row in the staff screen (section 3). The rest needs a design |
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
 | Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |

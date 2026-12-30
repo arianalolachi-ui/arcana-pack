@@ -27,6 +27,9 @@ import java.util.function.UnaryOperator;
  */
 final class StaffUpgrades {
 
+    /** Degrees between two spells that fall out of a staff. */
+    private static final float SPREAD = 25.0F;
+
     private StaffUpgrades() {
     }
 
@@ -53,8 +56,9 @@ final class StaffUpgrades {
         }
     }
 
-    /** The spells from this slot on no longer fit: they fall at the player's feet, with the uses they had. */
+    /** The spells from this slot on no longer fit: they fall in front of the player, side by side, with the uses they had. */
     private static void drop(ServerPlayer player, StaffData row, int from) {
+        List<ItemStack> out = new ArrayList<>();
         for (int slot : row.filledSlots()) {
             SpellDef spell = Spells.get(row.spells().get(slot));
             if (slot < from || spell == null) {
@@ -64,7 +68,10 @@ final class StaffUpgrades {
             if (spell.limited() && row.usesLeft(slot) != spell.maxUses()) {
                 loose.set(ModComponents.SPELL_USES, row.usesLeft(slot));
             }
-            player.spawnAtLocation(player.level(), loose);
+            out.add(loose);
+        }
+        for (int i = 0; i < out.size(); i++) {
+            SkyBeam.layAhead(player, out.get(i), SPREAD * (i - (out.size() - 1) / 2.0F));
         }
     }
 

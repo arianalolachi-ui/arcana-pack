@@ -1,6 +1,8 @@
 package dev.arcana.staves.gametest;
 
 import com.mojang.authlib.GameProfile;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.staves.rules.PickUp;
@@ -83,6 +85,21 @@ public class PickUpGameTest {
         List<ItemEntity> ground = t.getEntities(EntityTypes.ITEM);
         t.assertTrue(ground.size() == 1 && ground.getFirst().getItem().getCount() == 6, "6 of 10 stay");
         t.assertValueEqual(player.getInventory().getItem(5).getCount(), 64, "the pile is full");
+        t.succeed();
+    }
+
+    /** They go into the stock of loose spells, which has a size of its own (component/SpellStock). */
+    @GameTest
+    public void aSpellStaysOnTheGroundWhenTheStockIsFull(GameTestHelper t) {
+        ServerPlayer player = player(t, GameType.SURVIVAL);
+        for (int i = 0; i < SpellStock.ROOM; i++) {
+            t.assertTrue(PickUp.take(player, drop(t, SpellStack.of("bomb"))), "room for number " + (i + 1));
+        }
+        t.assertTrue(player.getInventory().getItem(0).isEmpty(), "they keep clear of the hotbar");
+        ItemEntity more = drop(t, SpellStack.of("bomb"));
+        t.assertTrue(!PickUp.take(player, more) && more.isAlive(), "one too many stays on the ground");
+        t.assertTrue(PickUp.take(player, drop(t, named(StaffTier.ADEPT, "found"))), "a staff still fits");
+        t.assertValueEqual(SpellStock.slots(player).size(), SpellStock.ROOM, "spells");
         t.succeed();
     }
 

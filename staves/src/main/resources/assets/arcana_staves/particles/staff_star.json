@@ -1,7 +1,6 @@
 {
   "textures": [
-    "arcana_staves:staff_star_0",
-    "arcana_staves:staff_star_1",
-    "arcana_staves:staff_star_2"
+    "arcana_staves:staff_speck",
+    "arcana_staves:staff_star"
   ]
 }

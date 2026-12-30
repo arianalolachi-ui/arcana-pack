@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Small stars falling off a held staff's crystal (every tier, in the crystal's colour; client/StaffStarParticle), spawned on each client
- * (no server packets) at where the crystal is drawn:
+ * Specks of light and small stars falling off a held staff's crystal (every tier, in the crystal's colour;
+ * client/StaffStarParticle), spawned on each client (no server packets) at where the crystal is drawn:
  * <ul>
  *   <li>your own staff in first person: the crystal's place on screen, worked out from the staff's first-person hold
  *       transform (item model display + vanilla arm offset), turned into a point in front of the camera;</li>
@@ -27,15 +27,13 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class StaffAmbient {
 
-    /** Every N client ticks, one sparkle per staff-holding player in range. */
-    private static final int INTERVAL = 3;
+    /** Every N client ticks, one speck per staff-holding player in range: about 13 in the air for each. */
+    private static final int INTERVAL = 2;
     private static final double RANGE_SQR = 32.0 * 32.0;
 
     /** Scatter around the crystal (blocks). Positions come from StaffGeometry, shared with where bolts leave. */
     private static final double FP_SPREAD = 0.06;
     private static final double TP_SPREAD = 0.10;
-
-    /** Celestial: a small white glow (much smaller than the end-rod sparkle it replaces). */
 
     private StaffAmbient() {
     }
@@ -79,7 +77,7 @@ public final class StaffAmbient {
                     at.x + (r.nextDouble() - 0.5) * 2 * spread,
                     at.y + (r.nextDouble() - 0.5) * 2 * spread,
                     at.z + (r.nextDouble() - 0.5) * 2 * spread,
-                    (r.nextDouble() - 0.5) * 0.02, -0.005, (r.nextDouble() - 0.5) * 0.02); // drift down and out
+                    (r.nextDouble() - 0.5) * 0.03, 0.004, (r.nextDouble() - 0.5) * 0.03); // out, then down
         }
     }
 }
