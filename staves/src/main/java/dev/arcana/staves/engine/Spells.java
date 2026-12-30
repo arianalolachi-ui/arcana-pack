@@ -273,8 +273,8 @@ public final class Spells {
                     .flight(f -> f.atOnce().size(0.5).pierce(Flight.ENDLESS).knockback(0.8))).delays(30, 0)
             .desc("A beam as wide as a door, through everyone in it"));
     public static final SpellDef LIGHT_CHISEL = reg(SpellDef.bolt("light_chisel", "Light Chisel", 10,
-            new BoltParams(2.5, 2, 10.0, 0.0, 0, "ray").effect(BoltParams.Effect.DIG, 0.7).flight(Flight::atOnce))
-            .delays(-12, -4).desc("Very short, very quick; cuts blocks and creatures"));
+            new BoltParams(2.5, 2, 10.0, 0.0, 0, "ray").effect(BoltParams.Effect.DIG_HARD, 0.7).flight(Flight::atOnce))
+            .delays(-12, -4).desc("Very short, very quick; cuts blocks and creatures, even cursed rock"));
     public static final SpellDef LIGHT_CHISEL_TIMER = reg(LIGHT_CHISEL.with(TriggerKind.TIMER, 1,
             "light_chisel_timer", "Light Chisel with Timer", 30));
     public static final SpellDef ROCK_BREAKER = reg(SpellDef.bolt("rock_breaker", "Rock Breaker", 0,

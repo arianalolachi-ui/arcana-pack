@@ -47,6 +47,10 @@ loom {
 			source sourceSets.gametest
 			name "Load check (game-test server)"
 			vmArg "-Dfabric-api.gametest"
+			// -Parcana.measure measures what parallel worlds cost instead, and logs it.
+			if (project.hasProperty('arcana.measure')) {
+				vmArg "-Darcana.measure=true"
+			}
 			runDir "build/loadcheck"
 		}
 	}
@@ -86,6 +90,14 @@ java {
 
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// The server would go on with the world of the last check, and with every chunk that one kept awake.
+def freshWorld = tasks.register('freshLoadCheckWorld', Delete) {
+	delete layout.buildDirectory.dir('loadcheck/world')
+}
+tasks.matching { it.name == 'runLoadCheck' }.configureEach {
+	dependsOn freshWorld
 }
 
 // Runs the pure-Java layout checks (no Minecraft needed): ./gradlew :world:worldSelfTest

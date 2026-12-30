@@ -8,7 +8,8 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
-      "dev.arcana.world.gametest.DescentGameTest"
+      "dev.arcana.world.gametest.DescentGameTest",
+      "dev.arcana.world.gametest.MeasureTest"
     ]
   },
   "depends": {

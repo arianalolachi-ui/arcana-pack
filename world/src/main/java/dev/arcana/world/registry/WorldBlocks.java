@@ -2,6 +2,7 @@ package dev.arcana.world.registry;
 
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Mat;
+import dev.arcana.world.gen.CursedRockBlock;
 import dev.arcana.world.rest.WakingStoneBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -39,6 +40,9 @@ public final class WorldBlocks {
     static {
         STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
         plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
+        // Harder than anything digs, but for the spells that get through hard_rock. No blast opens it.
+        register(Mat.CURSED, CursedRockBlock::new, BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
+                .lightLevel(state -> 3).sound(BlockSoundSets.DEEPSLATE));
         plain(Mat.TURF, 0.5F, 0.5F, 0, BlockSoundSets.GRASS);
         plain(Mat.SOIL, 0.5F, 0.5F, 0, BlockSoundSets.GRAVEL);
         plain(Mat.DIG_EARTH, 0.8F, 1.0F, 0, BlockSoundSets.PACKED_MUD);

@@ -5,6 +5,8 @@ public enum Mat {
     AIR,
     /** The world's edge: nothing breaks it. */
     DENSE,
+    /** The wall between two parallel worlds: it hurts whoever is near, and only the strongest digging gets through. */
+    CURSED,
     // Starting area.
     TURF, SOIL,
     // First layer, the Old Diggings.

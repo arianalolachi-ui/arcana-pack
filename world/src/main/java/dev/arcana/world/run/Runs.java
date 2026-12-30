@@ -35,7 +35,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,6 +46,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -56,6 +59,13 @@ public final class Runs {
     private static final float FACING = -90.0F;
     private static final int CLOSE_CHECK_TICKS = 5;
     private static final int GUARD_TICKS = 2;
+    private static final int FORGET_TICKS = 200;
+    /** Rest rooms further from everyone than this are nobody's business. */
+    private static final double GUARD_REACH = 64;
+    /** Chunks get made this far from a player and more, so layouts this near stay at hand. */
+    private static final double KEEP_REACH = 256;
+    private static final double LANDING = 24;
+    private static final double SIGHT = 24;
 
     /** The area each player was last seen in. Not worth saving. */
     private static final Map<UUID, String> AREAS = new HashMap<>();
@@ -80,12 +90,34 @@ public final class Runs {
         return state(server).slot() >= 0 && level(server) != null;
     }
 
+    /** The current run's main world. */
     public static RunPlan plan(MinecraftServer server) {
-        return plan(server, state(server).slot());
+        return plan(server, Descent.MAIN_WORLD);
     }
 
-    static RunPlan plan(MinecraftServer server, int slot) {
-        return ((DescentGenerator) level(server).getChunkSource().getGenerator()).plan(slot);
+    public static RunPlan plan(MinecraftServer server, int world) {
+        return generator(server).plan(state(server).slot(), world);
+    }
+
+    public static DescentGenerator generator(MinecraftServer server) {
+        return (DescentGenerator) level(server).getChunkSource().getGenerator();
+    }
+
+    /** Which of the run's worlds someone is in. */
+    public static int worldOf(ServerPlayer player) {
+        return Descent.worldAt(player.getBlockX());
+    }
+
+    /** The worlds these players are in, or no further than this from. */
+    static Set<Integer> worlds(List<ServerPlayer> players, double near) {
+        Set<Integer> worlds = new TreeSet<>();
+        for (ServerPlayer player : players) {
+            for (int world = Descent.worldAt((int) Math.floor(player.getX() - near));
+                    world <= Descent.worldAt((int) Math.floor(player.getX() + near)); world++) {
+                worlds.add(world);
+            }
+        }
+        return worlds;
     }
 
     /** Middle of a block of the current run's main world. */
@@ -142,19 +174,27 @@ public final class Runs {
         move(player, Descent.START_X, Descent.GROUND, Descent.START_Z + off);
     }
 
-    /** To the rest room below a layer, or, once that is closed, into the shaft behind it. */
+    /**
+     * To the main world's rest room below a layer, or, once that is closed, into the shaft behind it. As in Noita the ways
+     * down of every parallel world lead there too.
+     */
     public static void toRest(ServerPlayer player, int rest) {
         MinecraftServer server = player.level().getServer();
         RestRoom room = plan(server).rest(rest);
-        if (state(server).isClosed(rest)) {
+        if (state(server).isClosed(Descent.MAIN_WORLD, rest)) {
             move(player, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 2, RestRoom.MID_Z);
+            lookAround(player);
             return;
         }
-        if (state(server).prepare(rest)) {
-            RestRooms.furnish(server, level(server), room);
-        }
+        prepare(server, Descent.MAIN_WORLD, room);
         state(server).reached(rest);
         move(player, RestRoom.ARRIVE_X, room.floor(), RestRoom.MID_Z);
+    }
+
+    private static void prepare(MinecraftServer server, int world, RestRoom room) {
+        if (state(server).prepare(world, room.layer())) {
+            RestRooms.furnish(server, level(server), world, room);
+        }
     }
 
     public static void toLastStop(ServerPlayer player) {
@@ -167,15 +207,43 @@ public final class Runs {
     }
 
     public static void move(ServerPlayer player, int x, int y, int z) {
+        move(player, Descent.MAIN_WORLD, x, y, z);
+    }
+
+    public static void move(ServerPlayer player, int world, int x, int y, int z) {
         MinecraftServer server = player.level().getServer();
-        Vec3 to = at(server, x, y, z);
+        Vec3 to = at(server, world, x, y, z);
         player.stopRiding();
         player.teleportTo(level(server), to.x, to.y, to.z, Set.of(), FACING, 0.0F, true);
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
     }
 
-    /** Everyone alive in the current run. Players in an older run's caves, or in another dimension, are not. */
+    /** Turns someone who is about to drop into a cave to where it goes on furthest from the place they will land on. */
+    public static void lookAround(ServerPlayer player) {
+        ServerLevel level = player.level();
+        Vec3 from = player.getEyePosition();
+        Vec3 ground = clip(level, player, from, from.add(0, -LANDING, 0));
+        Vec3 eye = ground.add(0, player.getEyeHeight(), 0);
+        float best = FACING;
+        double furthest = 0;
+        for (int i = 0; i < 8; i++) {
+            float yaw = FACING + 45 * i;
+            double free = clip(level, player, eye, eye.add(Vec3.directionFromRotation(0, yaw).scale(SIGHT))).distanceTo(eye);
+            // The first is the way the descent runs: only something clearly better turns them.
+            if (free > furthest + 2) {
+                furthest = free;
+                best = yaw;
+            }
+        }
+        player.teleportTo(level, player.getX(), player.getY(), player.getZ(), Set.of(), Mth.wrapDegrees(best), 0.0F, true);
+    }
+
+    private static Vec3 clip(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+    }
+
+    /** Everyone alive in the current run, in any of its worlds. Players in an older run's caves, or in another dimension, are not. */
     static List<ServerPlayer> players(MinecraftServer server) {
         int slot = state(server).slot();
         return level(server).players().stream()
@@ -191,24 +259,42 @@ public final class Runs {
         if (players.isEmpty()) {
             return;
         }
-        RunPlan plan = plan(server);
-        Spawner.tick(server, plan, players);
+        Spawner.tick(server, players);
         for (ServerPlayer player : players) {
-            int rest = portalAt(server, plan, player.position());
+            int rest = portalAt(server, worldOf(player), player.position());
             if (rest >= 0) {
                 throughPortal(player, rest);
             }
         }
+        Curse.tick(server, players);
         if (server.getTickCount() % GUARD_TICKS == 0) {
-            for (int i = 0; i <= state(server).deepest(); i++) {
-                if (!state(server).isClosed(i)) {
-                    keepOut(server, plan.rest(i));
-                }
-            }
+            keepOut(server, players);
         }
         if (server.getTickCount() % CLOSE_CHECK_TICKS == 0) {
             players(server).forEach(Runs::showArea);
-            closeBehind(server, plan, players(server));
+            players(server).forEach(Runs::comeIn);
+            closeBehind(server, players(server));
+        }
+        if (server.getTickCount() % FORGET_TICKS == 0) {
+            Set<Integer> needed = worlds(players(server), KEEP_REACH);
+            needed.add(Descent.MAIN_WORLD);
+            generator(server).keepOnly(state(server).slot(), needed);
+        }
+    }
+
+    /** A parallel world's rest room is reached from below, up its shaft. It is made for the first who does. */
+    private static void comeIn(ServerPlayer player) {
+        int world = worldOf(player);
+        double x = player.getX() - Descent.originX(world);
+        if (world == Descent.MAIN_WORLD || x < RestRoom.X0 || x >= RestRoom.SHAFT_X1) {
+            return;
+        }
+        MinecraftServer server = player.level().getServer();
+        for (int i = 0; i < Descent.LAYERS; i++) {
+            RestRoom room = plan(server, world).rest(i);
+            if (player.getY() >= room.leftBelow() && player.getY() < room.floor() + RestRoom.HALL_HEIGHT) {
+                prepare(server, world, room);
+            }
         }
     }
 
@@ -218,21 +304,25 @@ public final class Runs {
         RunPerks.enter(player, area);
         RunState state = state(player.level().getServer());
         state.count(state.tally().at(player.blockPosition().getY()));
-        if (!area.id().equals(AREAS.put(player.getUUID(), area.id()))) {
+        if (Descent.inGap(player.getBlockX())) {
+            return; // nowhere, until they are through
+        }
+        int world = worldOf(player);
+        if (!(area.id() + world).equals(AREAS.put(player.getUUID(), area.id() + world))) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 40, 20));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(area.name())));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(area.nameIn(world))));
             player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
         }
     }
 
     /** The rest room that a portal at this place leads to, or -1. */
-    private static int portalAt(MinecraftServer server, RunPlan plan, Vec3 pos) {
+    private static int portalAt(MinecraftServer server, int world, Vec3 pos) {
         for (int i = 0; i < Descent.LAYERS; i++) {
             if (pos.y < Descent.layerBottom(i) || pos.y >= Descent.layerTop(i)) {
                 continue;
             }
-            for (Spot p : plan.layer(i).portals()) {
-                Vec3 middle = at(server, p.x(), p.y(), p.z());
+            for (Spot p : plan(server, world).layer(i).portals()) {
+                Vec3 middle = at(server, world, p.x(), p.y(), p.z());
                 if (Math.abs(pos.x - middle.x) < 1.5 && Math.abs(pos.z - middle.z) < 1.5
                         && pos.y > middle.y - 1.2 && pos.y < middle.y + 0.3) {
                     return i;
@@ -249,37 +339,57 @@ public final class Runs {
     }
 
     /** Rest rooms are safe: whatever flies up the shaft of an open one is thrown back down before it is in. */
-    private static void keepOut(MinecraftServer server, RestRoom room) {
-        AABB inside = new AABB(at(server, RestRoom.X0, room.leftBelow() - 1, RestRoom.Z0),
-                at(server, RestRoom.SHAFT_X1, room.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1));
+    private static void keepOut(MinecraftServer server, List<ServerPlayer> players) {
+        for (int world : worlds(players, 0)) {
+            for (int i = 0; i < Descent.LAYERS; i++) {
+                RestRoom room = plan(server, world).rest(i);
+                if (!state(server).isClosed(world, i) && players.stream().anyMatch(p -> worldOf(p) == world
+                        && Math.abs(p.getY() - room.floor()) < GUARD_REACH)) {
+                    keepOut(server, world, room);
+                }
+            }
+        }
+    }
+
+    private static void keepOut(MinecraftServer server, int world, RestRoom room) {
+        AABB inside = new AABB(at(server, world, RestRoom.X0, room.leftBelow() - 1, RestRoom.Z0),
+                at(server, world, RestRoom.SHAFT_X1, room.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1));
         for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside)) {
-            Vec3 below = at(server, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 6, RestRoom.MID_Z);
+            Vec3 below = at(server, world, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 6, RestRoom.MID_Z);
             enemy.snapTo(below.x, below.y, below.z, enemy.getYRot(), enemy.getXRot());
             enemy.setDeltaMovement(0, -0.6, 0);
         }
     }
 
-    /** A rest room's way out falls shut once someone has left it and nobody is in it or above it any more. */
-    static void closeBehind(MinecraftServer server, RunPlan plan, List<ServerPlayer> players) {
-        for (int i = 0; i < Descent.LAYERS; i++) {
-            int line = plan.rest(i).leftBelow();
-            if (!state(server).isClosed(i) && !players.isEmpty() && players.stream().allMatch(p -> p.getY() < line)) {
-                close(server, plan.rest(i));
+    /**
+     * A rest room's way out falls shut once someone has left it and nobody is in it or above it any more. The main world's
+     * wait for players in every world, because the ways down of all of them lead there.
+     */
+    static void closeBehind(MinecraftServer server, List<ServerPlayer> players) {
+        for (int world : worlds(players, 0)) {
+            boolean main = world == Descent.MAIN_WORLD;
+            List<ServerPlayer> here = main ? players : players.stream().filter(p -> worldOf(p) == world).toList();
+            for (int i = 0; i < Descent.LAYERS; i++) {
+                RestRoom room = plan(server, world).rest(i);
+                if (!state(server).isClosed(world, i) && (main || state(server).isPrepared(world, i))
+                        && here.stream().allMatch(p -> p.getY() < room.leftBelow())) {
+                    close(server, world, room, here);
+                }
             }
         }
     }
 
-    private static void close(MinecraftServer server, RestRoom room) {
+    private static void close(MinecraftServer server, int world, RestRoom room, List<ServerPlayer> players) {
         ServerLevel level = level(server);
-        state(server).close(room.layer());
-        players(server).forEach(Allies::leftRestRoom); // a perk may send them someone
+        state(server).close(world, room.layer());
+        players.forEach(Allies::leftRestRoom); // a perk may send them someone
         int floor = room.floor();
-        RestRooms.clear(server, level, room);
-        for (BlockPos pos : BlockPos.betweenClosed(block(server, RestRoom.X1, floor, RestRoom.WAY_Z0),
-                block(server, RestRoom.SHAFT_X0 - 1, floor + RestRoom.WAY_HEIGHT - 1, RestRoom.WAY_Z1 - 1))) {
+        RestRooms.clear(server, level, world, room);
+        for (BlockPos pos : BlockPos.betweenClosed(block(server, world, RestRoom.X1, floor, RestRoom.WAY_Z0),
+                block(server, world, RestRoom.SHAFT_X0 - 1, floor + RestRoom.WAY_HEIGHT - 1, RestRoom.WAY_Z1 - 1))) {
             level.setBlock(pos, WorldBlocks.state(Mat.BRICK), Block.UPDATE_CLIENTS);
         }
-        Vec3 gap = at(server, RestRoom.SHAFT_X0, floor + 2, RestRoom.MID_Z);
+        Vec3 gap = at(server, world, RestRoom.SHAFT_X0, floor + 2, RestRoom.MID_Z);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, WorldBlocks.state(Mat.BRICK)),
                 gap.x, gap.y, gap.z, 120, 0.4, 1.5, 1.5, 0.1);
         level.playSound(null, BlockPos.containing(gap), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.0F, 0.6F);

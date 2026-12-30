@@ -33,6 +33,8 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         NONE,
         /** Breaks soft blocks (not harder than deepslate) within effectPower blocks of where it lands. */
         DIG,
+        /** The same, and hard rock too (the block tag {@code hard_rock}): what no other spell gets through. */
+        DIG_HARD,
         /** Moves the caster to where it lands (or where it fizzles out). */
         TELEPORT,
         /** Sets off whatever its caster has lying in wait within effectPower blocks of where it ends. */

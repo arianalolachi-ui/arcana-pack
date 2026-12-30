@@ -133,6 +133,11 @@ public final class WorldSelfTest {
                     && Descent.worldAt(left + Descent.WIDTH - 1) == world && !Descent.inGap(left + Descent.WIDTH - 1)
                     && Descent.inGap(left + Descent.WIDTH) && Descent.inGap(left - 1), "which world a place belongs to: " + world);
         }
+        check(Descent.cursed(0) && Descent.cursed(Descent.RIM + 1) && !Descent.cursed(Descent.RIM + 3) && !Descent.cursed(80)
+                && Descent.cursed(-0.5) && Descent.cursed(Descent.WIDTH + 10) && !Descent.cursed(-Descent.WORLD_SPACING + 80.0),
+                "where the wall hurts");
+        check(Area.GULLY.nameIn(0).equals("The Gully") && Area.GULLY.nameIn(-1).equals("The Gully, one world west")
+                && Area.GULLY.nameIn(3).equals("The Gully, 3 worlds east"), "what places are called");
         check(Descent.WORLD_SPACING % 16 == 0 && Descent.RUN_SPACING % 16 == 0, "worlds and runs start at a chunk's edge");
         check(Descent.worldSeed(5, 0) == 5 && Descent.worldSeed(5, -1) != Descent.worldSeed(5, 1)
                 && Descent.worldSeed(5, 1) != Descent.worldSeed(6, 1), "every world has its own seed");
@@ -246,6 +251,32 @@ public final class WorldSelfTest {
             }
         }
         check(closed, "the rim is whole" + of);
+        // To the sides stands cursed rock, all the way to the next world, and nobody finds anything where it hurts.
+        boolean walled = true;
+        for (int cx = 0; cx < Descent.WORLD_SPACING / 16; cx++) {
+            for (int cz = 0; cz < Descent.DEPTH / 16; cz++) {
+                boolean gap = cx * 16 >= Descent.WIDTH;
+                byte[] column = gap || cx == 0 || (cx + 1) * 16 == Descent.WIDTH ? plan.column(cx, cz) : null;
+                for (int i = 0; column != null && i < 256; i++) {
+                    int x = cx * 16 + (i & 15);
+                    int z = cz * 16 + (i >> 4);
+                    if (!gap && x >= Descent.RIM && x < Descent.WIDTH - Descent.RIM) {
+                        continue;
+                    }
+                    Mat want = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM ? Mat.DENSE : Mat.CURSED;
+                    for (int y = Descent.MIN_Y; y < Descent.GROUND; y++) {
+                        walled &= RunPlan.read(column, i & 15, y, i >> 4) == want;
+                    }
+                    walled &= Descent.cursed(x + 0.5);
+                }
+            }
+        }
+        check(walled, "cursed rock to the sides" + of);
+        for (int i = 0; i < Descent.LAYERS; i++) {
+            LayerPlan layer = plan.layer(i);
+            check(java.util.stream.Stream.concat(layer.spots().stream(), layer.portals().stream())
+                    .noneMatch(p -> Descent.cursed(p.x() - 0.5) || Descent.cursed(p.x() + 1.5)), "nothing waits where it hurts, layer " + i + of);
+        }
     }
 
     private static void cost() {

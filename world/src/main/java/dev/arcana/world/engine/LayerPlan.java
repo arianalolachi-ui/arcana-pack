@@ -298,7 +298,7 @@ public final class LayerPlan {
         spots.add(new Spot(kind, spots.size(), at[0], y, at[2], r.nextLong()));
     }
 
-    /** A free place on the room's floor with ground below and air above, or null if there is none to be found. */
+    /** A free place on the room's floor, away from cursed rock, with ground below and air above; or null if there is none. */
     private int[] place(Rand r, Room room) {
         for (int i = 0; i < 14; i++) {
             double angle = r.between(0, 2 * Math.PI);
@@ -306,7 +306,8 @@ public final class LayerPlan {
             int x = (int) Math.floor(room.x + Math.cos(angle) * out * room.rx);
             int z = (int) Math.floor(room.z + Math.sin(angle) * out * room.rz);
             int y = room.floor;
-            if (free(x, y, z) && notTaken(x, y, z)) {
+            boolean hurts = Descent.cursed(x - 0.5) || Descent.cursed(x + 1.5);
+            if (!hurts && free(x, y, z) && notTaken(x, y, z)) {
                 int[] at = {x, y, z};
                 taken.add(at);
                 return at;
