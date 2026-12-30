@@ -2,12 +2,15 @@ package dev.arcana.staves.cast;
 
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Condition;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Flight;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,9 +26,10 @@ import java.util.concurrent.ThreadLocalRandom;
 final class BoltExtras {
 
     private static final BoltParams BLAST = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(2.0, true);
+    private static final BoltParams GREAT_BLAST = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(4.5, true);
     private static final BoltParams POP = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(1.1, true);
     private static final BoltParams BUBBLE = new BoltParams(0.5, 30, 4.0, 0.0, 0, "bubble").bounce(3);
-    private static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
+    static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
     private static final BoltParams FIRE = new BoltParams(0.7, 16, 2.0, 0.0, 3, "flame").explode(0.9, false);
     private static final BoltParams DART = new BoltParams(0.5, 80, 6.0, 0.02, 0, "star").explode(1.0, true);
     private static final BoltParams BOMBLET = new BoltParams(0.45, 50, 3.0, 0.04, 0, "bomb").bounce(3).explode(1.0, true);
@@ -38,7 +42,7 @@ final class BoltExtras {
     /** What clings to a creature: nothing by itself, or a pull. */
     private static final BoltParams CLINGING = new BoltParams(0.0, 200, 0.0, 0.0, 0, "flame").flight(Flight::ghostly);
     private static final BoltParams CLINGING_PULL = new BoltParams(0.0, 200, 0.0, 0.0, 0, "void")
-            .area(Area.Kind.PULL, 6.0, 2, 0.12).flight(Flight::ghostly);
+            .area(Area.Kind.PULL, 6.0, 2, 0.35).flight(Flight::ghostly);
 
     private static final Vec3 DOWN = new Vec3(0.0, -1.0, 0.0);
     /** Ticks between two things thrown or copied, and for how long copies are made. */
@@ -58,12 +62,16 @@ final class BoltExtras {
     private static final double DEVOUR_RANGE = 16.0;
     private static final double JUMP_RANGE = 3.0;
     private static final double SEND_AWAY_RANGE = 12.0;
+    private static final double PETRIFIES_BELOW = 0.4;
+    private static final double CRUMBLES = 3.5;
+    private static final double MISFIRES = 0.1;
     private static final double ORBIT_RADIUS = 1.6;
     /** Radians a tick. */
     private static final double ORBIT_TURN = 0.3;
 
     private final List<Extra> extras;
     private final Mods childMods;
+    private final MatterExtras matter = new MatterExtras();
     /** Which one of a {@link Extra#CHAIN} this is. */
     private int link = 1;
     private int made;
@@ -78,6 +86,9 @@ final class BoltExtras {
 
     /** Once a tick. Returns true if the bolt has fallen apart and is no more. */
     boolean fly(Bolt self, ServerLevel level, Entity caster, int age, List<Bolt> out) {
+        for (Extra extra : extras) {
+            matter.fly(extra, self, level, caster, age, out);
+        }
         for (Extra extra : extras) {
             Vec3 way = self.way();
             boolean turn = age % EVERY == 0;
@@ -109,6 +120,13 @@ final class BoltExtras {
                     }
                 }
                 case JUMP -> self.jump(caster, JUMP_RANGE);
+                case MISFIRE -> {
+                    if (age == 1 && ThreadLocalRandom.current().nextDouble() < MISFIRES) {
+                        level.sendParticles(ParticleTypes.SMOKE, self.pos().x, self.pos().y, self.pos().z, 10, 0.1, 0.1,
+                                0.1, 0.03);
+                        return true;
+                    }
+                }
                 case ORBIT_DISCS -> orbit(age, self, DISC, out);
                 case ORBIT_FIRE -> orbit(age, self, FIREBALL, out);
                 case ORBIT_BOMBS -> orbit(age, self, BOMB, out);
@@ -177,15 +195,39 @@ final class BoltExtras {
     /** It has just hit a creature. */
     void touched(Bolt self, ServerLevel level, LivingEntity who, List<Bolt> out) {
         for (Extra extra : extras) {
+            matter.touched(extra, who);
             switch (extra) {
                 case CLING_FIRE -> cling(self, who, extra, CLINGING, Extra.THROW_FIRE, out);
                 case CLING_ZAPS -> cling(self, who, extra, CLINGING, Extra.THROW_ZAPS, out);
                 case CLING_PULL -> cling(self, who, extra, CLINGING_PULL, null, out);
                 case SEND_AWAY -> Areas.stray(level, who, SEND_AWAY_RANGE);
+                case PETRIFY -> petrify(self, level, who);
+                case OOZE_BLAST, OOZE_BLAST_GREAT -> {
+                    if (Conditions.on(who, Condition.OOZY)) {
+                        launch(self, extra == Extra.OOZE_BLAST ? BLAST : GREAT_BLAST, who.getBoundingBox().getCenter(),
+                                Vec3.ZERO, out);
+                    }
+                }
                 default -> {
                     // nothing to a creature
                 }
             }
+        }
+    }
+
+    /** A blast here. */
+    void burst(Bolt self, Vec3 at, List<Bolt> out) {
+        launch(self, BLAST, at, Vec3.ZERO, out);
+    }
+
+    private static void petrify(Bolt self, ServerLevel level, LivingEntity who) {
+        if (who.isAlive() && who.getHealth() <= who.getMaxHealth() * PETRIFIES_BELOW) {
+            Entity caster = self.caster();
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
+                    who.getX(), who.getY(0.5), who.getZ(), 60, who.getBbWidth() / 2, who.getBbHeight() / 3,
+                    who.getBbWidth() / 2, 0.05);
+            // Much more than it has, whatever protects it.
+            SpellDamage.hit(level, who, level.damageSources().indirectMagic(caster, caster), who.getMaxHealth() * 10);
         }
     }
 
@@ -240,6 +282,7 @@ final class BoltExtras {
             switch (extra) {
                 case COPIES_AT_END -> corners(self, self.params(), at, out);
                 case BOMBLETS -> corners(self, BOMBLET, at, out);
+                case CRUMBLE -> self.crumble(self.caster(), at, CRUMBLES);
                 case SURPRISE -> {
                     Vec3 way = off != null ? off : self.way().scale(-1.0);
                     BoltParams what = surprise();
@@ -270,7 +313,7 @@ final class BoltExtras {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2, r * 2, r * 2),
                 e -> e.isAlive() && !(e instanceof Player) && !(e instanceof ArmorStand)
                         && e.getBoundingBox().distanceToSqr(at) <= r * r)) {
-            e.hurtServer(level, level.damageSources().indirectMagic(caster, caster), STING);
+            SpellDamage.hit(level, e, level.damageSources().indirectMagic(caster, caster), STING);
         }
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 6, r * 0.4, r * 0.4, r * 0.4, 0.0);
     }
