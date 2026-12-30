@@ -458,6 +458,101 @@ public final class Spells {
             new BoltParams(0.7, 1200, 0.0, 0.05, 0, "fish").flight(Flight::resting)).delays(27, 0).uses(20)
             .desc("It's a fish"));
 
+    // ---- Eighth batch: materials (the materials mod's; without it these do little) ----
+    public static final SpellDef SLUDGE_BALL = reg(SpellDef.bolt("sludge_ball", "Sludge Ball", 20,
+            new BoltParams(0.6, 60, 6.0, 0.03, 0, "sludge").splash("blight_sludge", 0.6).flight(f -> f.size(0.2).knockback(0.4)))
+            .delays(3, 0).changes(m -> m.addSpread(4.0)).desc("A lob of something you would rather not touch"));
+    public static final SpellDef ACID_BALL = reg(SpellDef.bolt("acid_ball", "Acid Ball", 20,
+            new BoltParams(0.6, 60, 6.0, 0.03, 0, "acid").splash("acid", 2.0).flight(f -> f.size(0.2)))
+            .delays(3, 0).uses(20).desc("Eats through whatever it lands on"));
+    public static final SpellDef FLAME_JET = reg(SpellDef.bolt("flame_jet", "Flame Jet", 20,
+            new BoltParams(0.75, 14, 3.0, 0.01, 4, "flame").splash("flame", 2.0).flight(f -> f.size(0.2).knockback(0.1)))
+            .changes(m -> m.addSpread(4.0)).uses(60).desc("Short, hot, and it lights what burns"));
+    public static final SpellDef RAIN_CLOUD = reg(SpellDef.bolt("rain_cloud", "Rain Cloud", 30,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "water").matter("flowing_water", Matter.How.DRIP, 1.0, 1.2, 8).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(10).desc("A small cloud with a lot of rain in it"));
+    public static final SpellDef OIL_CLOUD = reg(SpellDef.bolt("oil_cloud", "Oil Cloud", 20,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "oil").matter("oil", Matter.How.DRIP, 1.0, 1.2, 8).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Rains oil. Mind the candles"));
+    public static final SpellDef BLOOD_CLOUD = reg(SpellDef.bolt("blood_cloud", "Blood Cloud", 60,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "blood").matter("blood", Matter.How.DRIP, 1.0, 1.2, 8).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(10, 0).uses(3).desc("Rains blood, for whoever needs it"));
+    public static final SpellDef ACID_CLOUD = reg(SpellDef.bolt("acid_cloud", "Acid Cloud", 90,
+            new BoltParams(0.0, 133, 0.0, 0.0, 0, "acid").matter("acid", Matter.How.DRIP, 1.0, 1.2, 8).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(8).desc("Rains acid. Don't stand under it"));
+    public static final SpellDef BLIGHT_MIST = reg(SpellDef.bolt("blight_mist", "Blight Mist", 40,
+            new BoltParams(0.0, 160, 0.0, 0.0, 0, "sludge").matter("blight_gas", Matter.How.MIST, 1.0, 2.5, 10).flight(Flight::ghostly))
+            .delays(3, 0).desc("A haze that poisons whoever breathes it"));
+    public static final SpellDef OOZE_MIST = reg(SpellDef.bolt("ooze_mist", "Ooze Mist", 40,
+            new BoltParams(0.0, 160, 0.0, 0.0, 0, "ooze").matter("ooze", Matter.How.MIST, 1.0, 2.5, 10).flight(Flight::ghostly))
+            .delays(3, 0).desc("Fine drops that make everyone slow and sticky"));
+    public static final SpellDef BLOOD_MIST = reg(SpellDef.bolt("blood_mist", "Blood Mist", 40,
+            new BoltParams(0.0, 160, 0.0, 0.0, 0, "blood").matter("blood", Matter.How.MIST, 1.0, 2.5, 10).flight(Flight::ghostly))
+            .delays(3, 0).uses(10).desc("A red haze that settles on everything"));
+    public static final SpellDef BLIGHT_BURST = reg(SpellDef.bolt("blight_burst", "Blight Burst", 30,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "sludge").explode(1.8, true).hurtsCaster().splash("blight_sludge", 4.0))
+            .as(SpellKind.AREA).delays(1, 0).desc("A blast at your staff that leaves sludge"));
+    public static final SpellDef CLOD_OF_EARTH = reg(SpellDef.bolt("clod_of_earth", "Clod of Earth", 5,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "earth").splash("loose_earth", 10.0)).as(SpellKind.MATERIAL)
+            .desc("Some earth, right here"));
+    public static final SpellDef WATER_DROPS = reg(SpellDef.bolt("water_drops", "Water Drops", 0,
+            new BoltParams(0.8, 120, 0.0, 0.05, 0, "water").splash("flowing_water", 0.25))
+            .as(SpellKind.MATERIAL).delays(-5, -3).desc("A little at a time, for as long as you like"));
+    public static final SpellDef OIL_DROPS = reg(SpellDef.bolt("oil_drops", "Oil Drops", 0,
+            new BoltParams(0.8, 120, 0.0, 0.05, 0, "oil").splash("oil", 0.25))
+            .as(SpellKind.MATERIAL).delays(-5, -3).desc("A little at a time, for as long as you like"));
+    public static final SpellDef BLOOD_DROPS = reg(SpellDef.bolt("blood_drops", "Blood Drops", 0,
+            new BoltParams(0.8, 120, 0.0, 0.05, 0, "blood").splash("blood", 0.25))
+            .as(SpellKind.MATERIAL).delays(-5, -3).uses(250).desc("A little at a time, for as long as you like"));
+    public static final SpellDef ACID_DROPS = reg(SpellDef.bolt("acid_drops", "Acid Drops", 0,
+            new BoltParams(0.8, 120, 0.0, 0.05, 0, "acid").splash("acid", 0.25))
+            .as(SpellKind.MATERIAL).delays(-5, -3).desc("A little at a time. Point it away from yourself"));
+    public static final SpellDef RING_OF_FIRE = reg(SpellDef.bolt("ring_of_fire", "Ring of Fire", 20,
+            new BoltParams(0.0, 20, 0.0, 0.0, 0, "flame").matter("flame", Matter.How.SHELL, 5.0, 3.5, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(7, 0).uses(15).desc("All round you, a few steps away"));
+    public static final SpellDef RING_OF_ACID = reg(SpellDef.bolt("ring_of_acid", "Ring of Acid", 40,
+            new BoltParams(0.0, 20, 0.0, 0.0, 0, "acid").matter("acid", Matter.How.SHELL, 5.0, 3.5, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(7, 0).uses(4).desc("All round you, a few steps away"));
+    public static final SpellDef RING_OF_OIL = reg(SpellDef.bolt("ring_of_oil", "Ring of Oil", 20,
+            new BoltParams(0.0, 20, 0.0, 0.0, 0, "oil").matter("oil", Matter.How.SHELL, 5.0, 3.5, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(7, 0).uses(15).desc("All round you, a few steps away"));
+    public static final SpellDef RING_OF_WATER = reg(SpellDef.bolt("ring_of_water", "Ring of Water", 20,
+            new BoltParams(0.0, 20, 0.0, 0.0, 0, "water").matter("flowing_water", Matter.How.SHELL, 5.0, 3.5, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(7, 0).uses(15).desc("All round you, a few steps away"));
+    public static final SpellDef TURN_TO_WATER = reg(SpellDef.bolt("turn_to_water", "Turn To Water", 280,
+            new BoltParams(0.0, 2, 0.0, 0.0, 0, "water").matter("flowing_water", Matter.How.TURN, 0.0, 3.0, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).uses(5).desc("The ground around your staff becomes water"));
+    public static final SpellDef TURN_TO_OIL = reg(SpellDef.bolt("turn_to_oil", "Turn To Oil", 260,
+            new BoltParams(0.0, 2, 0.0, 0.0, 0, "oil").matter("oil", Matter.How.TURN, 0.0, 3.0, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).uses(5).desc("The ground around your staff becomes oil"));
+    public static final SpellDef TURN_TO_BLOOD = reg(SpellDef.bolt("turn_to_blood", "Turn To Blood", 270,
+            new BoltParams(0.0, 2, 0.0, 0.0, 0, "blood").matter("blood", Matter.How.TURN, 0.0, 3.0, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).uses(3).desc("The ground around your staff becomes blood"));
+    public static final SpellDef TURN_TO_SMOKE = reg(SpellDef.bolt("turn_to_smoke", "Turn To Smoke", 230,
+            new BoltParams(0.0, 2, 0.0, 0.0, 0, "smoke").matter("smoke", Matter.How.TURN, 0.0, 3.0, 1).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).uses(5).desc("The ground around your staff becomes smoke"));
+    public static final SpellDef SEA_OF_LAVA = reg(SpellDef.bolt("sea_of_lava", "Sea of Lava", 140,
+            new BoltParams(0.0, 18, 0.0, 0.0, 0, "lava").matter("molten_rock", Matter.How.SEA, 0.5, 7.0, 2).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(5, 0).uses(3).desc("Molten rock wherever you look"));
+    public static final SpellDef SEA_OF_OIL = reg(SpellDef.bolt("sea_of_oil", "Sea of Oil", 140,
+            new BoltParams(0.0, 18, 0.0, 0.0, 0, "oil").matter("oil", Matter.How.SEA, 0.5, 7.0, 2).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(5, 0).uses(3).desc("More oil than anyone needs"));
+    public static final SpellDef SEA_OF_WATER = reg(SpellDef.bolt("sea_of_water", "Sea of Water", 140,
+            new BoltParams(0.0, 18, 0.0, 0.0, 0, "water").matter("flowing_water", Matter.How.SEA, 0.5, 7.0, 2).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(5, 0).uses(3).desc("A flood, to go"));
+    public static final SpellDef SEA_OF_ACID = reg(SpellDef.bolt("sea_of_acid", "Sea of Acid", 140,
+            new BoltParams(0.0, 18, 0.0, 0.0, 0, "acid").matter("acid", Matter.How.SEA, 0.5, 7.0, 2).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(5, 0).uses(3).desc("A flood that eats the floor"));
+    public static final SpellDef SEA_OF_FUMES = reg(SpellDef.bolt("sea_of_fumes", "Sea of Fumes", 140,
+            new BoltParams(0.0, 18, 0.0, 0.0, 0, "acid").matter("acid_fumes", Matter.How.SEA, 0.5, 7.0, 2).flight(Flight::ghostly))
+            .as(SpellKind.MATERIAL).delays(5, 0).uses(3).desc("Fumes in every direction. They burn"));
+    public static final SpellDef POWDER_VACUUM = reg(SpellDef.bolt("powder_vacuum", "Powder Vacuum", 40,
+            new BoltParams(0.0, 100, 0.0, 0.0, 0, "vacuum").matter("powder", Matter.How.SUCK, 16.0, 6.0, 4).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(3, 0).uses(20).desc("Gathers every powder around it, then lets go"));
+    public static final SpellDef LIQUID_VACUUM = reg(SpellDef.bolt("liquid_vacuum", "Liquid Vacuum", 40,
+            new BoltParams(0.0, 100, 0.0, 0.0, 0, "vacuum").matter("liquid", Matter.How.SUCK, 16.0, 6.0, 4).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(3, 0).uses(20).desc("Gathers every liquid around it, then lets go"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));

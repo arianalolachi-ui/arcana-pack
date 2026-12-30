@@ -1283,6 +1283,110 @@ def stranded_fish(img):
     put(img, [(4, 7)], rgb(0x10202A))
 
 
+# Eighth batch: materials. One drawing for each thing a spell does, in the material's colours.
+
+MATTER = {"water": (0x4A90F0, 0xC8E4FF), "oil": (0x6A4A24, 0xC09A5A), "blood": (0xB01C2C, 0xFF8088),
+          "acid": (0x7AB81E, 0xE8FF8A), "sludge": (0x2E8A3E, 0x9AF0A0), "ooze": (0x9A4AC0, 0xF0B8FF),
+          "earth": (0x7A5230, 0xC89A68), "smoke": (0x70707A, 0xD8D8E0), "lava": (0xD8481A, 0xFFD060),
+          "fire": (0xE8601A, 0xFFE070), "fumes": (0x8AA83A, 0xD8F088)}
+
+
+def little_drop(img, x, y, c, s=1):
+    put(img, [(x, y - 2)], rgb(c[1]))
+    disc(img, x, y, 1.2 * s, rgb(c[0]))
+    put(img, [(x - 1, y)], rgb(c[1]))
+
+
+def ball_of(c):
+    def draw(img):
+        disc(img, 8, 7, 4.4, rgb(c[0]))
+        disc(img, 7, 6, 2, rgb(c[1]))
+        for x, y in ((3, 12), (12, 13), (7, 14)):
+            put(img, [(x, y), (x, y - 1)], rgb(c[0]))
+    return draw
+
+
+def cloud_of(c):
+    def draw(img):
+        for x, y, r in ((4, 5, 2.6), (8, 4, 3.2), (12, 5, 2.4)):
+            disc(img, x, y, r, rgb(0xB8C0D0))
+        for x, y in ((3, 11), (7, 13), (11, 11)):
+            little_drop(img, x, y, c)
+    return draw
+
+
+def mist_of(c):
+    def draw(img):
+        for i, (x, y) in enumerate(((3, 4), (8, 2), (13, 5), (5, 9), (11, 9), (3, 13), (8, 13), (13, 13))):
+            disc(img, x, y, 1.5 if i % 2 else 0.8, rgb(c[i % 2]))
+    return draw
+
+
+def drops_of(c):
+    return lambda img: [little_drop(img, x, y, c) for x, y in ((3, 4), (8, 8), (12, 12), (12, 4), (4, 12))]
+
+
+def ring_of(c):
+    def draw(img):
+        ring(img, 7.5, 7.5, 6, c[0])
+        ring(img, 7.5, 7.5, 5, c[1], 14)
+        disc(img, 7.5, 7.5, 1, rgb(0xFFFFFF))
+    return draw
+
+
+def turn_to(c):
+    def draw(img):
+        for y in range(8, 15):
+            line(img, 1, y, 7, y, rgb(0x7A7A82 if y % 3 else 0x50505A))
+            line(img, 8, y, 14, y, rgb(c[1] if y == 8 else c[0]))
+        line(img, 3, 4, 11, 4, rgb(0xFFFFFF))
+        put(img, [(10, 3), (10, 5), (9, 2), (9, 6)], rgb(0xFFFFFF))
+    return draw
+
+
+def sea_of(c):
+    def draw(img):
+        for x in range(16):
+            top = 6 + (x // 2 % 4 in (1, 2))
+            line(img, x, top, x, 14, rgb(c[0]))
+            put(img, [(x, top), (x, top + 4)], rgb(c[1]))
+    return draw
+
+
+def vacuum_of(c):
+    def draw(img):
+        swirl(img, 0xD8E8FF, 0x8CA0C8)
+        disc(img, 7.5, 7.5, 2, rgb(c[0]))
+        put(img, [(2, 3), (13, 4), (12, 13), (3, 12)], rgb(c[1]))
+    return draw
+
+
+ICONS.update({
+    "sludge_ball": ball_of(MATTER["sludge"]), "acid_ball": ball_of(MATTER["acid"]), "clod_of_earth": ball_of(MATTER["earth"]),
+    "rain_cloud": cloud_of(MATTER["water"]), "oil_cloud": cloud_of(MATTER["oil"]), "blood_cloud": cloud_of(MATTER["blood"]),
+    "acid_cloud": cloud_of(MATTER["acid"]), "blight_mist": mist_of(MATTER["sludge"]), "ooze_mist": mist_of(MATTER["ooze"]),
+    "blood_mist": mist_of(MATTER["blood"]), "powder_vacuum": vacuum_of(MATTER["earth"]),
+    "liquid_vacuum": vacuum_of(MATTER["water"]), "sea_of_fumes": sea_of(MATTER["fumes"]),
+    **{f"{m}_drops": drops_of(MATTER[m]) for m in ("water", "oil", "blood", "acid")},
+    **{f"ring_of_{m}": ring_of(MATTER[m]) for m in ("fire", "acid", "oil", "water")},
+    **{f"turn_to_{m}": turn_to(MATTER[m]) for m in ("water", "oil", "blood", "smoke")},
+    **{f"sea_of_{m}": sea_of(MATTER[m]) for m in ("lava", "oil", "water", "acid")},
+})
+
+
+@icon
+def flame_jet(img):
+    for i in range(12):
+        line(img, 2 + i, 8 - i // 3, 2 + i, 8 + i // 3, rgb(0xFFE070 if i < 4 else 0xFFA030 if i < 9 else 0xE8501A))
+
+
+@icon
+def blight_burst(img):
+    ICONS["plain_burst"](img)
+    disc(img, 7.5, 7.5, 3, rgb(0x4FBF5A))
+    put(img, [(6, 6), (7, 6)], rgb(0xD8FFD8))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()

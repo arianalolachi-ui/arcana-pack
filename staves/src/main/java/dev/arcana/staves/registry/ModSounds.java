@@ -55,10 +55,11 @@ public final class ModSounds {
 
     public static SoundEvent cast(String particleKey) {
         return switch (particleKey) {
-            case "flame", "bomb", "stick", "comet", "star" -> FIRE_CAST;
+            case "flame", "bomb", "stick", "comet", "star", "lava" -> FIRE_CAST;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_CAST;
-            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell" -> AIR_CAST;
+            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell", "water", "oil", "blood", "acid", "sludge",
+                 "ooze", "earth", "smoke", "vacuum" -> AIR_CAST;
             case "storm", "cloud", "barrier" -> THUNDER_CAST;
             case "void", "overflow" -> VOID_CAST;
             case "rime" -> FROST_CAST;
@@ -69,10 +70,11 @@ public final class ModSounds {
 
     public static SoundEvent impact(String particleKey) {
         return switch (particleKey) {
-            case "flame", "bomb", "stick", "comet", "star" -> FIRE_IMPACT;
+            case "flame", "bomb", "stick", "comet", "star", "lava" -> FIRE_IMPACT;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
                  "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_IMPACT;
-            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell" -> AIR_IMPACT;
+            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell", "water", "oil", "blood", "acid", "sludge",
+                 "ooze", "earth", "smoke", "vacuum" -> AIR_IMPACT;
             case "storm", "cloud", "barrier" -> THUNDER_IMPACT;
             case "void", "overflow" -> VOID_IMPACT;
             case "rime" -> FROST_IMPACT;
