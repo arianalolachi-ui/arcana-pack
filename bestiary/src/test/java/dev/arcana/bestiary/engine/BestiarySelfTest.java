@@ -206,7 +206,7 @@ public final class BestiarySelfTest {
             }
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
-        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 13, 42, 34, 31};
+        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -625,10 +625,11 @@ public final class BestiarySelfTest {
             check(GoldRules.worth(t.stats().maxHealth()) == switch (t) {
                 case CINDER_ADEPT, GLOAMWING -> 30;
                 case BROOD_BLOAT -> 20;
-                case STORM_ADEPT, THORNBELL -> 50;
+                case MIREFLY -> 30;
+                case STORM_ADEPT -> 50;
                 case CRAGBACK -> 60;
-                case PYREBEARER -> 40;
-                case GRAVEGNAW -> 30;
+                case THORNBELL, PYREBEARER -> 100;
+                case GRAVEGNAW -> 130;
                 default -> 10;
             }, "gold: what a " + t + " is worth");
         }

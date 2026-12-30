@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: fifteen enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: twenty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -102,9 +102,10 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Twenty enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Twenty-five enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
 Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp, Squib, Rimeskull, Longshot,
-Rattler, Lobber and Storm Adept. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or
+Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer and Gravegnaw. The first fifteen live in the
+descent, the others are not placed in it yet. To meet them elsewhere use their spawn eggs in Creative, or
 `/bestiary spawn <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
 
@@ -309,16 +310,25 @@ walked over, and the bigger pieces of a bigger sum. 41 in-world tests (`:bestiar
 kind finds and hurts a player, flyers stay up and drop when killed, gold vanishes after 15 s, and paying is all or
 nothing.
 
+**Enemies 11 to 15 and enemies with staffs, seen 2026-12-29** (scenarios `brood`, `enemy_staffs`): a Brood Bloat splitting
+into three young, its burst and acid; a Sapper, a Scattergunner and a Cinder Adept holding staffs; a Scattergunner picking
+one up and hurting the player with it; the staff lying there after its owner died.
+
+**Enemies 16 to 25, seen the same day** (scenarios `deeper`, `deepest`): how all ten look, by day and with their glow at
+night; a Rimeskull's splinters and the frost they leave on the screen; a Longshot's red line and its bullet; a Rattler and a
+Lobber with their jets lit, and a grenade; a Storm Adept's orb and its blast; a Cragback's rock breaking on the player; a
+Thornbell's seeds spreading and some finding the player; a Pyrebearer's fireball and the fire it leaves. Mireflies and a
+Gravegnaw were seen flying up, not yet biting. Only in-world tests (65 with the rest) show those bites and a raider
+climbing with its jetpack.
+
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
+- Enemies 16 to 25 in a run: the descent does not place them yet. A jetpack climb seen with your own eyes.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials; how
   slippery oil and how slow ooze feels, and whether bleeding and rubble are too much in a real fight
-- The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
-  lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
-  back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
 - The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
