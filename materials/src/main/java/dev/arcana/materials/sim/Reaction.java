@@ -52,7 +52,7 @@ public record Reaction(Material active, Material other, int chance, Material act
     }
 
     /** The reaction of {@code active} with a neighbour, or null. */
-    static Reaction of(byte active, byte other) {
+    static Reaction of(int active, int other) {
         int n = TABLE[active << 8 | other];
         return n < 0 ? null : ALL[n];
     }

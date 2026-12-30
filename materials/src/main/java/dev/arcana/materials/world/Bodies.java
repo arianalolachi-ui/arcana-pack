@@ -2,6 +2,7 @@ package dev.arcana.materials.world;
 
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.registry.ModDamage;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Contact;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
@@ -122,7 +123,9 @@ final class Bodies {
                     if (id == Material.TAINTED_ROCK.id()) {
                         SHARE[id] = 1.0; // touching it is enough
                     } else if (volume > 0) {
-                        SHARE[id] += overlap(body.minX, body.maxX, x) * overlap(body.minY, body.maxY, y)
+                        double high = Cells.amount(ModBlocks.cell(state)) / (double) Cells.FULL;
+                        SHARE[id] += overlap(body.minX, body.maxX, x)
+                                * Math.max(0.0, Math.min(body.maxY, y + high) - Math.max(body.minY, y))
                                 * overlap(body.minZ, body.maxZ, z) / volume;
                     }
                 }

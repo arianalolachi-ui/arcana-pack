@@ -25,7 +25,7 @@ public final class MaterialSim {
     /** Where grid sections come from. */
     public interface Source {
         /**
-         * Fills {@code out} with the {@link Material} ids of a section (index {@link Section#index}).
+         * Fills {@code out} with the cells ({@link Cells}) of a section (index {@link Section#index}).
          *
          * @return false if that part of the world is not loaded; the simulation then treats it as solid
          */
@@ -39,27 +39,30 @@ public final class MaterialSim {
         boolean contains(int sx, int sy, int sz);
     }
 
-    private static final byte AIR = Material.AIR.id();
-    private static final byte WALL = Material.WALL.id();
-    private static final byte WATER = Material.WATER.id();
-    private static final byte BLOOD = Material.BLOOD.id();
-    private static final byte SLUDGE = Material.SLUDGE.id();
-    private static final byte SLIME = Material.SLIME.id();
-    private static final byte GUNPOWDER = Material.GUNPOWDER.id();
-    private static final byte EARTH = Material.EARTH.id();
-    private static final byte LAVA = Material.LAVA.id();
-    private static final byte SMOKE = Material.SMOKE.id();
-    private static final byte STEAM = Material.STEAM.id();
-    private static final byte FLAME = Material.FLAME.id();
+    private static final int AIR = Material.AIR.id();
+    private static final int WALL = Material.WALL.id();
+    private static final int WATER = Material.WATER.id();
+    private static final int BLOOD = Material.BLOOD.id();
+    private static final int SLUDGE = Material.SLUDGE.id();
+    private static final int SLIME = Material.SLIME.id();
+    private static final int GUNPOWDER = Material.GUNPOWDER.id();
+    private static final int EARTH = Material.EARTH.id();
+    private static final int LAVA = Material.LAVA.id();
+    private static final int SMOKE = Material.SMOKE.id();
+    private static final int STEAM = Material.STEAM.id();
+    private static final int FLAME = Material.FLAME.id();
 
-    // Material properties by id, flattened for the inner loop.
+    // Properties by cell code (see Cells), flattened for the inner loop.
     private static final int EMPTY = 0;
     private static final int SOLID = 1;
     private static final int POWDER = 2;
     private static final int LIQUID = 3;
     private static final int GAS = 4;
     private static final int FIRE = 5;
-    private static final int[] KIND = new int[Material.values().length];
+    private static final int[] KIND = new int[Cells.COUNT];
+    /** Material id and fill (in eighths) by cell code. A full cell's code is its material's id. */
+    private static final int[] MAT = new int[KIND.length];
+    private static final int[] AMOUNT = new int[KIND.length];
     private static final int[] DENSITY = new int[KIND.length];
     private static final int[] SPREAD = new int[KIND.length];
     private static final int[] FLAMMABILITY = new int[KIND.length];
@@ -74,8 +77,10 @@ public final class MaterialSim {
         GAS_LASTS[Material.STEAM.id()] = 40;
         GAS_LASTS[Material.TOXIC_GAS.id()] = 40;
         GAS_LASTS[Material.FUMES.id()] = 40;
-        for (Material m : Material.values()) {
-            int i = m.id();
+        for (int i = 0; i < KIND.length; i++) {
+            Material m = Cells.material((byte) i);
+            MAT[i] = m.id();
+            AMOUNT[i] = Cells.amount((byte) i);
             KIND[i] = m.kind().ordinal();
             DENSITY[i] = m.density();
             SPREAD[i] = m.spread();
@@ -137,7 +142,7 @@ public final class MaterialSim {
     public MaterialSim(Source source, int seed) {
         this.source = source;
         this.random = seed == 0 ? 0x9E3779B9 : seed;
-        Arrays.fill(outside.cells, WALL);
+        Arrays.fill(outside.cells, (byte) WALL);
     }
 
     // ------------------------------------------------------------------ one tick
@@ -229,7 +234,7 @@ public final class MaterialSim {
                 }
                 int i = Section.index(x0, y, z);
                 for (int x = x0; x <= x1; x++, i++) {
-                    byte id = cells[i];
+                    int id = cells[i] & 255;
                     int rate = RATE[id];
                     if (rate < 0 || (step & (1 << rate) - 1) != 0) {
                         continue;
@@ -262,8 +267,8 @@ public final class MaterialSim {
     // ------------------------------------------------------------------ rules
 
     /** Falls, sinks through liquids at half speed, and slides down slopes steeper than 45 degrees. */
-    private void powder(Section s, int i, int x, int y, int z, byte id) {
-        byte below = look(s, x, y - 1, z);
+    private void powder(Section s, int i, int x, int y, int z, int id) {
+        int below = look(s, x, y - 1, z);
         if (gives(id, below)) {
             if (KIND[below] == LIQUID && (next() & 1) == 0) {
                 stayAwake(s, x, y, z, id);
@@ -275,32 +280,62 @@ public final class MaterialSim {
         slide(s, i, x, y, z, id);
     }
 
-    /** Falls, runs down slopes, and looks sideways for a place to fall, or for room if more liquid presses on it. */
-    private void liquid(Section s, int i, int x, int y, int z, byte id) {
-        byte below = look(s, x, y - 1, z);
+    /**
+     * Falls, or tops up the same liquid below it; runs down slopes; looks sideways for a place to fall; and shares with
+     * emptier cells beside it until they differ by no more than an eighth, so pools end up level and puddles thin.
+     */
+    private void liquid(Section s, int i, int x, int y, int z, int id) {
+        int below = look(s, x, y - 1, z);
         if (gives(id, below)) {
             swap(s, i, x, y, z, id, x, y - 1, z, below);
+            return;
+        }
+        int mat = MAT[id];
+        int amount = AMOUNT[id];
+        if (MAT[below] == mat && AMOUNT[below] < Cells.FULL) {
+            pour(s, i, x, y, z, id, x, y - 1, z, Math.min(amount, Cells.FULL - AMOUNT[below]));
             return;
         }
         if (slide(s, i, x, y, z, id)) {
             return;
         }
+        int above = look(s, x, y + 1, z);
+        boolean under = MAT[above] == mat;
         int first = next() & 3;
         int spread = SPREAD[id];
         int best = spread + 1;
         int bestSide = -1;
+        int lowest = amount - 1; // only a difference of two or more can be evened out
+        int lowestX = 0;
+        int lowestZ = 0;
         for (int k = 0; k < 4; k++) {
             int side = first + k & 3;
+            boolean open = true;
             for (int d = 1; d < best; d++) {
                 int nx = x + SIDE_X[side] * d;
                 int nz = z + SIDE_Z[side] * d;
-                if (!gives(id, look(s, nx, y, nz))) {
+                int there = look(s, nx, y, nz);
+                int has;
+                if (MAT[there] == mat) {
+                    has = AMOUNT[there];
+                    if (amount == 1 || under && has == Cells.FULL) {
+                        break;
+                    }
+                    open = false; // what lies beyond is for that cell to run into
+                } else if (gives(id, there)) {
+                    if (open && takes(id, look(s, nx, y - 1, nz))) {
+                        best = d;
+                        bestSide = side;
+                        break;
+                    }
+                    has = there == AIR ? 0 : Cells.FULL;
+                } else {
                     break;
                 }
-                if (gives(id, look(s, nx, y - 1, nz))) {
-                    best = d;
-                    bestSide = side;
-                    break;
+                if (has < lowest) {
+                    lowest = has;
+                    lowestX = nx;
+                    lowestZ = nz;
                 }
             }
         }
@@ -311,14 +346,17 @@ public final class MaterialSim {
             swap(s, i, x, y, z, id, nx, y, nz, look(s, nx, y, nz));
             return;
         }
+        if (lowest < amount - 1) {
+            pour(s, i, x, y, z, id, lowestX, y, lowestZ, (amount - lowest) / 2);
+            return;
+        }
         // Only liquid at least as heavy presses: otherwise a layer of water under oil would never settle.
-        byte above = look(s, x, y + 1, z);
         if (KIND[above] == LIQUID && DENSITY[above] >= DENSITY[id]) {
             for (int k = 0; k < 4; k++) {
                 int side = first + k & 3;
                 int nx = x + SIDE_X[side];
                 int nz = z + SIDE_Z[side];
-                byte there = look(s, nx, y, nz);
+                int there = look(s, nx, y, nz);
                 if (gives(id, there)) {
                     swap(s, i, x, y, z, id, nx, y, nz, there);
                     return;
@@ -329,11 +367,25 @@ public final class MaterialSim {
         lookAroundCorners(s, i, x, y, z, id, spread);
     }
 
+    /** Moves some eighths of a liquid into a cell that is empty or holds less of the same. */
+    private void pour(Section s, int i, int x, int y, int z, int id, int nx, int ny, int nz, int some) {
+        int mat = MAT[id];
+        int there = look(s, nx, ny, nz);
+        Section t = at;
+        int j = atIndex;
+        put(t, j, Cells.code(mat, (there == AIR ? 0 : AMOUNT[there]) + some));
+        put(s, i, Cells.code(mat, AMOUNT[id] - some));
+        t.markMoved(step, j);
+        s.markMoved(step, i);
+        wakeAround(t, nx & 15, ny & 15, nz & 15);
+        wakeAround(s, x, y, z);
+    }
+
     /**
      * The straight looks above miss drops that lie diagonally, which would leave water standing in a mound. Before a
      * cell on an open surface rests, it tries a few random L-shaped looks and runs towards a drop it finds.
      */
-    private void lookAroundCorners(Section s, int i, int x, int y, int z, byte id, int spread) {
+    private void lookAroundCorners(Section s, int i, int x, int y, int z, int id, int spread) {
         boolean open = false;
         for (int k = 0; k < CORNER_LOOKS; k++) {
             int r = next();
@@ -357,7 +409,7 @@ public final class MaterialSim {
                 if (!gives(id, look(s, nx, y, nz))) {
                     break;
                 }
-                if (gives(id, look(s, nx, y - 1, nz))) {
+                if (takes(id, look(s, nx, y - 1, nz))) {
                     int run = Math.min(far, STRIDE);
                     nx = x + SIDE_X[side] * run;
                     nz = z + SIDE_Z[side] * run;
@@ -372,14 +424,14 @@ public final class MaterialSim {
     }
 
     /** Moves one down and one sideways, if both cells on the way give way. */
-    private boolean slide(Section s, int i, int x, int y, int z, byte id) {
+    private boolean slide(Section s, int i, int x, int y, int z, int id) {
         int first = next() & 3;
         for (int k = 0; k < 4; k++) {
             int side = first + k & 3;
             int nx = x + SIDE_X[side];
             int nz = z + SIDE_Z[side];
             if (gives(id, look(s, nx, y, nz))) {
-                byte target = look(s, nx, y - 1, nz);
+                int target = look(s, nx, y - 1, nz);
                 if (gives(id, target)) {
                     swap(s, i, x, y, z, id, nx, y - 1, nz, target);
                     return true;
@@ -390,7 +442,7 @@ public final class MaterialSim {
     }
 
     /** Rises, drifts, and fades away; it never sleeps, but it never lasts long either. */
-    private void gas(Section s, int i, int x, int y, int z, byte id) {
+    private void gas(Section s, int i, int x, int y, int z, int id) {
         int r = next();
         if ((r & 0xFFFF) % GAS_LASTS[id] == 0) {
             boolean condenses = id == STEAM && (r >>> 16 & 0xFF) % STEAM_TO_WATER == 0;
@@ -413,7 +465,7 @@ public final class MaterialSim {
     }
 
     /** Moves gas or flame into air. Out of the simulated area it is gone, or it would hang there without fading. */
-    private void drift(Section s, int i, int x, int y, int z, byte id, int nx, int ny, int nz) {
+    private void drift(Section s, int i, int x, int y, int z, int id, int nx, int ny, int nz) {
         if (((nx | ny | nz) & ~15) != 0 && !area.contains(s.sx + (nx >> 4), s.sy + (ny >> 4), s.sz + (nz >> 4))) {
             become(s, i, x, y, z, AIR);
         } else {
@@ -425,7 +477,7 @@ public final class MaterialSim {
     private void flame(Section s, int i, int x, int y, int z) {
         boolean fed = false;
         for (int n = 0; n < 6; n++) {
-            byte other = look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n]);
+            int other = MAT[look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n])];
             if (other == WATER || other == BLOOD || other == SLUDGE) {
                 become(s, i, x, y, z, other != SLUDGE && (next() & 3) == 0 ? STEAM : AIR);
                 return;
@@ -456,16 +508,18 @@ public final class MaterialSim {
      *
      * @return true if the cell itself became something else
      */
-    private boolean reacts(Section s, int i, int x, int y, int z, byte id) {
+    private boolean reacts(Section s, int i, int x, int y, int z, int id) {
         boolean stay = false;
+        int mat = MAT[id];
         for (int n = 0; n < 6; n++) {
             int nx = x + NEXT_X[n];
             int ny = y + NEXT_Y[n];
             int nz = z + NEXT_Z[n];
-            byte other = look(s, nx, ny, nz);
-            Reaction reaction = Reaction.of(id, other);
+            int cell = look(s, nx, ny, nz);
+            int other = MAT[cell];
+            Reaction reaction = Reaction.of(mat, other);
             if (reaction == null) {
-                if (id == LAVA && FLAMMABILITY[other] > 0 && !ignite(s, nx, ny, nz, other)) {
+                if (mat == LAVA && FLAMMABILITY[other] > 0 && !ignite(s, nx, ny, nz, other)) {
                     stay = true;
                 }
                 continue;
@@ -474,11 +528,13 @@ public final class MaterialSim {
                 stay = true;
                 continue;
             }
-            if (reaction.otherTo().id() != other) {
-                become(at, atIndex, nx & 15, ny & 15, nz & 15, reaction.otherTo().id());
+            // Each side turns only as far as there is enough of the other: a film doesn't use up a whole block.
+            boolean turns = share(AMOUNT[cell]);
+            if (reaction.otherTo().id() != other && share(AMOUNT[id])) {
+                become(at, atIndex, nx & 15, ny & 15, nz & 15, turned(cell, reaction.otherTo().id()));
             }
-            if (reaction.activeTo().id() != id) {
-                become(s, i, x, y, z, reaction.activeTo().id());
+            if (reaction.activeTo().id() != mat && turns) {
+                become(s, i, x, y, z, turned(id, reaction.activeTo().id()));
                 return true;
             }
             stay = true;
@@ -489,7 +545,20 @@ public final class MaterialSim {
         return false;
     }
 
-    private boolean ignite(Section s, int x, int y, int z, byte fuel) {
+    /** True as often as a cell this full would be full if what is in it only came in whole blocks. */
+    private boolean share(int amount) {
+        return amount == Cells.FULL || (next() >>> 8 & Cells.FULL - 1) < amount;
+    }
+
+    /** What a cell becomes when it turns into another material: liquids keep their amount, the rest comes in blocks. */
+    private int turned(int cell, int to) {
+        if (AMOUNT[cell] == Cells.FULL) {
+            return to;
+        }
+        return KIND[to] == LIQUID ? Cells.code(to, AMOUNT[cell]) : share(AMOUNT[cell]) ? to : AIR;
+    }
+
+    private boolean ignite(Section s, int x, int y, int z, int fuel) {
         if ((next() >>> 8) % 100 >= FLAMMABILITY[fuel]) {
             return false;
         }
@@ -520,16 +589,21 @@ public final class MaterialSim {
     }
 
     /** Turns a cell of {@code s} into something else where it is. */
-    private void become(Section s, int i, int x, int y, int z, byte id) {
+    private void become(Section s, int i, int x, int y, int z, int id) {
         put(s, i, id);
         s.markMoved(step, i);
         wakeAround(s, x, y, z);
     }
 
     /** True if a powder or liquid {@code id} can take the place of {@code other}. */
-    private static boolean gives(byte id, byte other) {
+    private static boolean gives(int id, int other) {
         int kind = KIND[other];
         return kind == EMPTY || kind >= GAS || kind == LIQUID && DENSITY[other] < DENSITY[id];
+    }
+
+    /** True if a liquid can go down there: like {@link #gives}, or it is the same and not full yet. */
+    private static boolean takes(int id, int other) {
+        return gives(id, other) || MAT[other] == MAT[id] && AMOUNT[other] < Cells.FULL;
     }
 
     private int next() {
@@ -544,14 +618,14 @@ public final class MaterialSim {
     // ------------------------------------------------------------------ grid access
 
     /** The cell at coordinates relative to {@code s} (up to one section away); remembers where it was. */
-    private byte look(Section s, int x, int y, int z) {
+    private int look(Section s, int x, int y, int z) {
         if (((x | y | z) & ~15) == 0) {
             at = s;
         } else {
             at = near(s, x >> 4, y >> 4, z >> 4);
         }
         atIndex = Section.index(x & 15, y & 15, z & 15);
-        return at.cells[atIndex];
+        return at.cells[atIndex] & 255;
     }
 
     private Section near(Section s, int dx, int dy, int dz) {
@@ -582,7 +656,8 @@ public final class MaterialSim {
 
     private static void recount(Section s) {
         Arrays.fill(s.count, 0);
-        for (byte id : s.cells) {
+        for (byte cell : s.cells) {
+            int id = cell & 255;
             if (RATE[id] >= 0) {
                 s.count[RATE[id]]++;
             }
@@ -590,7 +665,7 @@ public final class MaterialSim {
     }
 
     /** Trades places and wakes both surroundings. (nx, ny, nz) is relative to {@code s}, like in {@link #look}. */
-    private void swap(Section s, int i, int x, int y, int z, byte id, int nx, int ny, int nz, byte other) {
+    private void swap(Section s, int i, int x, int y, int z, int id, int nx, int ny, int nz, int other) {
         look(s, nx, ny, nz);
         Section t = at;
         int j = atIndex;
@@ -605,33 +680,33 @@ public final class MaterialSim {
     }
 
     /** Changes one cell and notes it for the world. */
-    private void put(Section s, int i, byte id) {
-        byte old = s.cells[i];
+    private void put(Section s, int i, int id) {
+        int old = s.cells[i] & 255;
         if (old == id) {
             return;
         }
         s.trackChanges();
         store(s, i, old, id);
-        budget.spendWrites(s.markChanged(i, id));
+        budget.spendWrites(s.markChanged(i, (byte) id));
         if (!s.listedChanged) {
             s.listedChanged = true;
             changedList.add(s);
         }
     }
 
-    private static void store(Section s, int i, byte old, byte id) {
+    private static void store(Section s, int i, int old, int id) {
         if (RATE[old] >= 0) {
             s.count[RATE[old]]--;
         }
         if (RATE[id] >= 0) {
             s.count[RATE[id]]++;
         }
-        s.cells[i] = id;
+        s.cells[i] = (byte) id;
     }
 
     // ------------------------------------------------------------------ waking
 
-    private void stayAwake(Section s, int x, int y, int z, byte id) {
+    private void stayAwake(Section s, int x, int y, int z, int id) {
         s.box[RATE[id]].include(x, y, z, x, y, z);
         listAwake(s);
     }
@@ -698,7 +773,7 @@ public final class MaterialSim {
             return;
         }
         int i = Section.index(x & 15, y & 15, z & 15);
-        store(s, i, s.cells[i], id);
+        store(s, i, s.cells[i] & 255, id & 255);
         wakeAround(s, x & 15, y & 15, z & 15);
     }
 
@@ -708,7 +783,7 @@ public final class MaterialSim {
         if (s == outside) {
             return;
         }
-        put(s, Section.index(x & 15, y & 15, z & 15), id);
+        put(s, Section.index(x & 15, y & 15, z & 15), id & 255);
         wakeAround(s, x & 15, y & 15, z & 15);
     }
 
@@ -825,7 +900,7 @@ public final class MaterialSim {
         changedList.clear();
     }
 
-    /** The material id at a position, loading its section if needed. */
+    /** The cell at a position (see {@link Cells}), loading its section if needed. */
     public byte get(int x, int y, int z) {
         Section s = sectionOrOutside(x >> 4, y >> 4, z >> 4);
         return s.cells[Section.index(x & 15, y & 15, z & 15)];

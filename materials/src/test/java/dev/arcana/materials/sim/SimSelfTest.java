@@ -165,16 +165,54 @@ public final class SimSelfTest {
         sim = start(w);
         int ticks = settle(w, sim, 4000);
         check(ticks >= 0, "water settles");
-        check(w.count(WATER) == 480, "no water is lost or made, have " + w.count(WATER));
+        check(w.amount(WATER) == 480, "no water is lost or made, have " + w.amount(WATER));
         int low = 99;
         int high = 0;
         for (int x = -10; x < 10; x++) {
             for (int z = -10; z < 10; z++) {
-                low = Math.min(low, height(w, x, z));
-                high = Math.max(high, height(w, x, z));
+                low = Math.min(low, eighths(w, x, z));
+                high = Math.max(high, eighths(w, x, z));
             }
         }
-        check(low == 1 && high == 2, "water levels out, between " + low + " and " + high);
+        check(low >= 8 && high <= 11 && high - low <= 2, "water levels out to a fifth of a block over the first layer, "
+                + "between " + low + " and " + high + " eighths");
+        check(same(w, sim), "grid and world agree about how full each cell is");
+
+        // One block on flat ground becomes a puddle, and rests.
+        w = new FakeWorld(0, 0, 0, 20, 8, 20);
+        w.set(10, 0, 10, WATER);
+        sim = start(w);
+        ticks = settle(w, sim, 2000);
+        check(ticks >= 0 && w.amount(WATER) == 1 && w.count(WATER) >= 5, "a block of water spreads to a puddle of "
+                + w.count(WATER) + " cells");
+
+        // Poured onto a part-filled cell it fills that up before anything lies on top.
+        w = new FakeWorld(0, 0, 0, 1, 12, 1);
+        w.put(0, 0, 0, Cells.of(BLOOD, 3));
+        w.put(0, 4, 0, Cells.of(BLOOD, 4));
+        w.put(0, 8, 0, Cells.of(BLOOD, 5));
+        sim = start(w);
+        settle(w, sim, 500);
+        check(w.get(0, 0, 0) == BLOOD.id() && w.get(0, 1, 0) == Cells.of(BLOOD, 4) && w.get(0, 2, 0) == AIR.id(),
+                "liquid tops up what is below it");
+
+        // Through a low gap it only fills the other side as high as the gap: there is no pressure, as in Noita.
+        w = new FakeWorld(0, 0, 0, 17, 12, 4);
+        w.fill(8, 1, 0, 1, 11, 4, WALL);
+        w.fill(0, 0, 0, 8, 10, 4, WATER);
+        sim = start(w);
+        ticks = settle(w, sim, 8000);
+        check(ticks >= 0 && w.amount(WATER) == 320 && eighths(w, 12, 2) >= 7 && eighths(w, 12, 2) <= 9,
+                "water runs through a gap, " + eighths(w, 4, 2) + " and " + eighths(w, 12, 2) + " eighths");
+
+        for (Material m : Material.values()) {
+            for (int a = 1; a <= Cells.FULL; a++) {
+                byte c = Cells.of(m, a);
+                check(Cells.material(c) == m && Cells.amount(c) == (m.kind() == Material.Kind.LIQUID ? a : Cells.FULL),
+                        m + " " + a + "/8 survives a byte");
+            }
+        }
+        check(Cells.of(WATER, 0) == AIR.id(), "nothing of something is air");
 
         // Sand sinks through water; water rises.
         w = new FakeWorld(0, 0, 0, 4, 20, 4);
@@ -215,6 +253,16 @@ public final class SimSelfTest {
         check(layerIs(w, 0, WATER) && layerIs(w, 3, OIL), "water runs under oil");
     }
 
+    /** How high liquid stands in a column, in eighths of a block. */
+    private static int eighths(FakeWorld w, int x, int z) {
+        int n = 0;
+        for (int y = w.y0; y < w.y0 + w.h; y++) {
+            byte cell = w.get(x, y, z);
+            n += Cells.material(cell).kind() == Material.Kind.LIQUID ? Cells.amount(cell) : 0;
+        }
+        return n;
+    }
+
     private static void gasesAndFire() {
         FakeWorld w = new FakeWorld(0, 0, 0, 5, 40, 5);
         w.set(2, 0, 2, SMOKE);
@@ -233,7 +281,7 @@ public final class SimSelfTest {
         w.fill(0, 0, 0, 5, 4, 5, STEAM);
         sim = start(w);
         ticks = settle(w, sim, 5000);
-        int water = w.count(WATER);
+        double water = w.amount(WATER);
         check(ticks >= 0 && w.count(STEAM) == 0 && water > 10 && water < 60,
                 "about a third of the steam turns back into water, " + water + " of 100");
 
@@ -253,7 +301,7 @@ public final class SimSelfTest {
         w.fill(0, 2, 0, 6, 1, 6, FLAME);
         sim = start(w);
         ticks = settle(w, sim, 5000);
-        check(ticks >= 0 && w.count(FLAME) == 0 && w.count(WATER) >= 72, "water puts fire out and is not used up");
+        check(ticks >= 0 && w.count(FLAME) == 0 && w.amount(WATER) >= 72, "water puts fire out and is not used up");
 
         w = new FakeWorld(0, 0, 0, 6, 12, 6);
         w.fill(0, 0, 0, 6, 1, 6, SAND);
@@ -279,14 +327,15 @@ public final class SimSelfTest {
         int ticks = settle(w, sim, 10000);
         check(ticks >= 0 && w.count(LAVA) == 0, "all molten rock over water cools, " + w.count(LAVA) + " left");
         check(w.count(ROCK) == 64, "each cell of molten rock becomes one of rock, " + w.count(ROCK));
-        check(w.count(WATER) < 128 && w.count(WATER) >= 64, "each uses up at most one cell of water");
+        check(w.amount(WATER) < 128 && w.amount(WATER) >= 60, "each uses up at most one cell of water, "
+                + w.amount(WATER) + " of 128 left");
 
         w = new FakeWorld(0, 0, 0, 6, 16, 6);
         w.fill(0, 0, 0, 6, 1, 6, OIL);
         w.set(0, 1, 0, LAVA);
         sim = start(w);
         ticks = settle(w, sim, 10000);
-        check(ticks >= 0 && w.count(OIL) < 36 && w.count(LAVA) == 1, "molten rock sets oil alight, " + w.count(OIL) + " of 36 left, lava " + w.count(LAVA));
+        check(ticks >= 0 && w.count(OIL) < 36 && w.amount(LAVA) == 1, "molten rock sets oil alight, " + w.count(OIL) + " of 36 left, lava " + w.amount(LAVA));
     }
 
     private static void acid() {
@@ -404,14 +453,14 @@ public final class SimSelfTest {
         w.fill(0, 1, 0, 8, 2, 8, WATER);
         sim = start(w);
         int ticks = settle(w, sim, 60000);
-        check(ticks > 40 && w.count(SLUDGE) == 0 && w.count(WATER) == 192, "water slowly turns sludge into water, " + ticks);
+        check(ticks > 40 && w.count(SLUDGE) == 0 && w.amount(WATER) == 192, "water slowly turns sludge into water, " + ticks);
 
         w = new FakeWorld(0, 0, 0, 8, 8, 8);
         w.fill(0, 0, 0, 8, 1, 8, SLIME);
         w.fill(0, 1, 0, 8, 1, 8, WATER);
         sim = start(w);
         ticks = settle(w, sim, 60000);
-        check(ticks > 40 && w.count(SLIME) == 0 && w.count(WATER) == 64, "water slowly washes slime away, " + ticks);
+        check(ticks > 40 && w.count(SLIME) == 0 && w.amount(WATER) == 64, "water slowly washes slime away, " + ticks);
 
         // Fire: put out by slime (which goes with it), blood and sludge.
         for (Material wet : new Material[]{SLIME, BLOOD, SLUDGE}) {
@@ -433,7 +482,27 @@ public final class SimSelfTest {
         w.fill(0, 4, 0, 4, 1, 4, SAND);
         sim = start(w);
         settle(w, sim, 20000);
-        check(w.count(SAND) == 0 && w.count(LAVA) == 32, "molten rock melts sand and doesn't grow, " + w.count(LAVA));
+        check(w.count(SAND) == 0 && Math.abs(w.amount(LAVA) - 32) < 6, "molten rock melts sand and hardly grows, " + w.amount(LAVA));
+
+        // Films: as much comes of them as of the full blocks they were, give or take the dice.
+        w = new FakeWorld(0, 0, 0, 32, 6, 32);
+        w.fill(0, 0, 0, 32, 2, 32, WATER);
+        for (int x = 0; x < 32; x++) {
+            for (int z = 0; z < 32; z++) {
+                w.put(x, 4, z, Cells.of(LAVA, 1)); // 128 blocks
+            }
+        }
+        sim = start(w);
+        settle(w, sim, 5000);
+        check(w.count(LAVA) == 0 && w.count(ROCK) > 80 && w.count(ROCK) < 180, "a film of molten rock leaves only as "
+                + "much rock as it was, " + w.count(ROCK) + " of 128");
+        w = new FakeWorld(0, 0, 0, 24, 12, 24);
+        w.fill(0, 0, 0, 24, 8, 24, EARTH);
+        w.fill(0, 8, 0, 24, 1, 6, ACID); // 144, which spreads thin
+        sim = start(w);
+        settle(w, sim, 60000);
+        int eaten = 24 * 24 * 8 - w.count(EARTH);
+        check(w.count(ACID) == 0 && eaten > 144 && eaten < 144 * 12, "nor does thin acid eat more, " + eaten + " with 144");
     }
 
     /** A map from text: one string a layer row, from the bottom up; '#' is solid, '?' is away, all else is free. */
@@ -456,8 +525,12 @@ public final class SimSelfTest {
         Basin.Space hollow = map(small, wide, wide);
         check(Basin.fill(hollow, 4, 6, 2, 100, 14).size() == 2 + 8 + 8,
                 "poured out next to the deepest spot, it runs there and fills up to the rim");
-        check(Basin.fill(hollow, 1, 2, 1, 11, 14).size() == 10, "only full layers");
-        check(Basin.fill(hollow, 1, 2, 1, 1, 14).isEmpty(), "too little for one layer is nothing");
+        java.util.List<int[]> some = Basin.fill(hollow, 1, 2, 1, 11, 14);
+        check(some.size() == 18 && some.get(9)[3] == 8 && some.get(10)[3] == 1 && some.get(17)[3] == 1,
+                "what isn't enough for a layer makes a shallow one");
+        some = Basin.fill(hollow, 1, 2, 1, 1, 14);
+        check(some.size() == 2 && some.get(0)[3] == 4, "one block in a hollow of two is half deep");
+        check(Basin.fill(hollow, 1, 2, 1, 0, 14).isEmpty(), "nothing is nothing");
         int[] first = Basin.fill(hollow, 4, 6, 2, 100, 14).get(0);
         check(first[1] == 0, "from the bottom up");
         check(Basin.fill(map(wide), 2, 5, 2, 100, 14).size() == 8, "it doesn't stand above the rim");
@@ -649,7 +722,7 @@ public final class SimSelfTest {
         // Time: a clock that jumps 10 us at every look, against 200 us a tick.
         long[] now = {0};
         w = room(TestBox.LAYERS, 32, 32, 16);
-        int water = w.count(WATER);
+        double water = w.amount(WATER);
         sim = start(w);
         long longest = 0;
         ticks = 0;
@@ -662,7 +735,7 @@ public final class SimSelfTest {
             ticks++;
         }
         check(longest <= 230_000, "a tick stops when its time is up, longest " + longest / 1000 + " us");
-        check(sim.asleep() && w.count(WATER) == water, "a timed spill still settles with all its water");
+        check(sim.asleep() && w.amount(WATER) == water, "a timed spill still settles with all its water");
 
         // At most one step starts per tick, however small the leftovers.
         w = room(TestBox.SAND, 24, 24, 16);
@@ -705,7 +778,7 @@ public final class SimSelfTest {
         w.missing.clear();
         sim.loaded(1, 0, 0);
         settle(w, sim, 2000);
-        check(w.get(24, 0, 1) == WATER.id() && w.count(WATER) == 192, "water runs on when the next part loads");
+        check(Cells.material(w.get(24, 0, 1)) == WATER && w.amount(WATER) == 192, "water runs on when the next part loads");
 
         // Unloading drops the section and turns it solid again.
         w.missing.add(MaterialSim.key(1, 0, 0));

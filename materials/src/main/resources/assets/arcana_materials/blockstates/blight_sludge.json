@@ -1,6 +1,27 @@
 {
   "variants": {
-    "": {
+    "fill=1": {
+      "model": "arcana_materials:block/blight_sludge_1"
+    },
+    "fill=2": {
+      "model": "arcana_materials:block/blight_sludge_2"
+    },
+    "fill=3": {
+      "model": "arcana_materials:block/blight_sludge_3"
+    },
+    "fill=4": {
+      "model": "arcana_materials:block/blight_sludge_4"
+    },
+    "fill=5": {
+      "model": "arcana_materials:block/blight_sludge_5"
+    },
+    "fill=6": {
+      "model": "arcana_materials:block/blight_sludge_6"
+    },
+    "fill=7": {
+      "model": "arcana_materials:block/blight_sludge_7"
+    },
+    "fill=8": {
       "model": "arcana_materials:block/blight_sludge"
     }
   }

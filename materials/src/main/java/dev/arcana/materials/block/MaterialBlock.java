@@ -15,7 +15,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>It neither gives off nor blocks light, so moving thousands of them never starts a light update.
  */
-public final class MaterialBlock extends Block {
+public class MaterialBlock extends Block {
     private final Material material;
 
     public MaterialBlock(Properties properties, Material material) {

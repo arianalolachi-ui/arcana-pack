@@ -3,6 +3,7 @@ package dev.arcana.materials.world;
 import com.mojang.serialization.Codec;
 import dev.arcana.materials.ArcanaMaterials;
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -39,6 +40,8 @@ public final class Bleeding {
     private static final double DYING = 0.5;
     private static final double PLAYER_VOLUME = 0.65;
     private static final int MOST_AT_ONCE = 6;
+    /** The most in one drop, in eighths of a block. */
+    private static final int DROP = 3;
     /** Molten rock is worse to stand in than blood: creatures full of it hold less. */
     private static final double MOLTEN_LESS = 0.6;
 
@@ -118,10 +121,12 @@ public final class Bleeding {
         double volume = body.getXsize() * body.getYsize() * body.getZsize();
         double amount = share * IN_A_BODY * Math.clamp(volume / PLAYER_VOLUME, 0.3, 4.0)
                 * (blood == Material.LAVA ? MOLTEN_LESS : 1.0);
-        int cells = Math.min(MOST_AT_ONCE, (int) (amount + random.nextDouble()));
-        for (int i = 0; i < cells; i++) {
+        int left = Math.min(MOST_AT_ONCE * Cells.FULL, (int) (amount * Cells.FULL + random.nextDouble()));
+        while (left > 0) {
+            int drop = Math.min(left, 1 + random.nextInt(DROP));
             Loose.fling(level, BlockPos.containing(middle),
-                    new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5), 2, blood);
+                    new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5), 2, Cells.of(blood, drop));
+            left -= drop;
         }
         Stain stain = Stain.of(blood);
         if (stain != null) {

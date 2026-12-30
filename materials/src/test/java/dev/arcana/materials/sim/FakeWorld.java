@@ -62,7 +62,12 @@ final class FakeWorld implements MaterialSim.Source {
     }
 
     void set(int x, int y, int z, Material m) {
-        section(x >> 4, y >> 4, z >> 4)[Section.index(x & 15, y & 15, z & 15)] = m.id();
+        put(x, y, z, m.id());
+    }
+
+    /** A cell as {@link Cells} makes them. */
+    void put(int x, int y, int z, byte cell) {
+        section(x >> 4, y >> 4, z >> 4)[Section.index(x & 15, y & 15, z & 15)] = cell;
     }
 
     /** Fills a box given relative to the hollow's corner. */
@@ -76,16 +81,30 @@ final class FakeWorld implements MaterialSim.Source {
         }
     }
 
+    /** Cells with any of a material in them. */
     int count(Material m) {
         int n = 0;
         for (byte[] c : sections.values()) {
-            for (byte id : c) {
-                if (id == m.id()) {
+            for (byte cell : c) {
+                if (Cells.material(cell) == m) {
                     n++;
                 }
             }
         }
         return n;
+    }
+
+    /** How much of a material there is, in blocks: a liquid's cells may be part full. */
+    double amount(Material m) {
+        int n = 0;
+        for (byte[] c : sections.values()) {
+            for (byte cell : c) {
+                if (Cells.material(cell) == m) {
+                    n += Cells.amount(cell);
+                }
+            }
+        }
+        return n / (double) Cells.FULL;
     }
 
     /** Wakes every section the hollow touches. */

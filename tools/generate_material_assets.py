@@ -40,6 +40,9 @@ MATERIALS = {
     "rubble": ("Rubble", (112, 110, 108), 24, 255, 0.0),
 }
 
+# Shown as high as their cell is full.
+LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze"}
+
 # What dying of each damage type says.
 DEATHS = {
     "black_powder": "%1$s stood too close to black powder",
@@ -144,10 +147,25 @@ def main():
         model = f"{MOD}:block/{name}"
         write_json(os.path.join(ASSETS, "models", "block", name + ".json"),
                    {"parent": "minecraft:block/cube_all", "textures": {"all": model}})
-        write_json(os.path.join(ASSETS, "blockstates", name + ".json"), {"variants": {"": {"model": model}}})
+        variants = {"": {"model": model}}
+        if name in LIQUIDS:  # one model for each eighth of a block
+            variants = {}
+            for fill in range(1, 9):
+                part = model if fill == 8 else f"{model}_{fill}"
+                variants[f"fill={fill}"] = {"model": part}
+                if fill < 8:
+                    write_json(os.path.join(ASSETS, "models", "block", f"{name}_{fill}.json"),
+                               {"parent": f"{MOD}:block/fill_{fill}", "textures": {"all": model}})
+        write_json(os.path.join(ASSETS, "blockstates", name + ".json"), {"variants": variants})
         write_json(os.path.join(ASSETS, "items", name + ".json"),
                    {"model": {"type": "minecraft:model", "model": model}})
         lang[f"block.{MOD}.{name}"] = title
+    for fill in range(1, 8):
+        faces = {side: {"texture": "#all", "cullface": side} for side in ("down", "north", "south", "west", "east")}
+        faces["up"] = {"texture": "#all"}
+        write_json(os.path.join(ASSETS, "models", "block", f"fill_{fill}.json"),
+                   {"parent": "minecraft:block/block", "textures": {"particle": "#all"},
+                    "elements": [{"from": [0, 0, 0], "to": [16, fill * 2, 16], "faces": faces}]})
     sprites = os.path.join(ASSETS, "textures", "gui", "sprites", "stain")
     os.makedirs(sprites, exist_ok=True)
     for name, (title, base) in STAINS.items():

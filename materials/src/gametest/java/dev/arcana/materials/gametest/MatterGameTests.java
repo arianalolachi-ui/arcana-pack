@@ -1,6 +1,7 @@
 package dev.arcana.materials.gametest;
 
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.world.Bleeding;
@@ -36,6 +37,16 @@ public final class MatterGameTests {
         return n;
     }
 
+    /** How much of a liquid is in the room, in blocks. */
+    private static double amount(GameTestHelper helper, Material liquid) {
+        int n = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 7, 7, 7)) {
+            byte cell = ModBlocks.cell(helper.getBlockState(pos));
+            n += Cells.material(cell) == liquid ? Cells.amount(cell) : 0;
+        }
+        return n / (double) Cells.FULL;
+    }
+
     /** Nobody is near these checks, and matter only moves near players. */
     private static void keepActive(GameTestHelper helper, String who, boolean on) {
         Simulations.of(helper.getLevel()).keepActive(who, on ? BoundingBox.fromCorners(
@@ -69,8 +80,8 @@ public final class MatterGameTests {
             other.hurtServer(level, level.damageSources().generic(), other.getMaxHealth() * 0.5F);
             other.discard();
         }
-        int blood = count(helper, "blood");
-        helper.assertTrue(blood >= 3 && blood <= 24, "some of it is real, " + blood);
+        double blood = amount(helper, Material.BLOOD);
+        helper.assertTrue(blood >= 3 && blood <= 24 && count(helper, "blood") > blood, "some of it is real, " + blood);
         Bleeding.change(pig, Material.SLIME);
         helper.assertTrue(Bleeding.of(pig) == Material.SLIME, "a perk can change it");
         Bleeding.change(pig, null);
@@ -154,7 +165,7 @@ public final class MatterGameTests {
         room(helper, Blocks.GLASS);
         Material oil = ModBlocks.material("oil");
         helper.assertTrue(oil == Material.OIL && ModBlocks.material("nothing") == null, "materials go by block name");
-        int put = Spray.place(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 3))), oil, 20);
+        double put = Spray.place(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 3))), oil, 20);
         helper.assertTrue(put == 20 && count(helper, "oil") == 20, "a splash of twenty blocks, " + put);
         helper.assertTrue(helper.getBlockState(new BlockPos(3, 3, 3)).is(ModBlocks.all().get("oil"))
                 && helper.getBlockState(new BlockPos(6, 6, 6)).isAir(), "around the spot");
@@ -162,13 +173,18 @@ public final class MatterGameTests {
         helper.assertTrue(count(helper, "oil") == 20 && count(helper, "smoke") + 20 <= 216 && put > 150,
                 "only air gives way, " + put);
         room(helper, Blocks.GLASS);
-        put = Spray.spray(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 3, 3))), new Vec3(1, 0, 0), 0.15, 5,
-                Material.ACID, 8);
+        put = Spray.place(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 3))), oil, 0.25);
+        put += Spray.place(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 3))), oil, 0.5);
+        helper.assertTrue(put == 0.75 && count(helper, "oil") == 1 && amount(helper, oil) == 0.75,
+                "a little and a little more fill one block up, " + put);
+        room(helper, Blocks.GLASS);
+        put = Spray.spray(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 3, 3))), new Vec3(1, 0, 0), 0.2, 5,
+                Material.ACID, 4);
         int far = 0;
         for (BlockPos pos : BlockPos.betweenClosed(3, 1, 1, 6, 6, 6)) {
             far += helper.getBlockState(pos).is(ModBlocks.all().get("acid")) ? 1 : 0;
         }
-        helper.assertTrue(put >= 6 && count(helper, "acid") == put && far >= put / 2, "a spray goes the way it is aimed, "
+        helper.assertTrue(put >= 3 && amount(helper, Material.ACID) == put && far >= put / 2, "a spray goes the way it is aimed, "
                 + far + " of " + put);
         helper.succeed();
     }
@@ -184,7 +200,15 @@ public final class MatterGameTests {
         }
         keepActive(helper, "pool", true);
         int poured = Pools.pour(level, helper.absolutePos(new BlockPos(1, 5, 1)), Material.ACID, 20);
-        helper.assertTrue(poured == 9, "the hollow is full, the next layer would be too much: " + poured);
+        helper.assertTrue(poured == 18 && amount(helper, Material.ACID) == 18, "the hollow is full, and what is left "
+                + "lies a quarter deep over the whole floor: " + poured);
+        for (BlockPos pos : BlockPos.betweenClosed(1, 1, 1, 6, 6, 6)) {
+            if (helper.getBlockState(pos).is(ModBlocks.all().get("acid"))) {
+                helper.setBlock(pos, Blocks.AIR);
+            }
+        }
+        helper.assertTrue(Pools.pour(level, helper.absolutePos(new BlockPos(1, 5, 1)), Material.ACID, 9) == 9,
+                "nine blocks fit it exactly");
         helper.setBlock(1, 1, 1, Blocks.AIR);
         helper.assertTrue(Pools.pour(level, helper.absolutePos(new BlockPos(1, 5, 1)), Material.BLOOD, 5) == 1,
                 "it finds the hole it is poured over");

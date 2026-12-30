@@ -1,6 +1,7 @@
 package dev.arcana.materials.world;
 
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +44,11 @@ public final class Loose {
     private Loose() {
     }
 
-    private record Broken(BlockPos pos, Material material, boolean ground) {
+    /** @param cell what it leaves, as in {@link Cells} */
+    private record Broken(BlockPos pos, byte cell, boolean ground) {
+        Material material() {
+            return Cells.material(cell);
+        }
     }
 
     /** What a block of the world leaves behind when it is broken, or null: only plain ground does. */
@@ -70,13 +75,12 @@ public final class Loose {
             if (state.isAir()) {
                 continue;
             }
-            Material m = Material.byId(ModBlocks.materialId(state));
             if (ModBlocks.isMaterial(state)) {
-                broken.add(new Broken(pos.immutable(), m, false));
+                broken.add(new Broken(pos.immutable(), ModBlocks.cell(state), false));
             } else if (ground < MOST && random.nextFloat() < FROM_BLAST) {
                 Material left = of(state);
                 if (left != null) {
-                    broken.add(new Broken(pos.immutable(), left, true));
+                    broken.add(new Broken(pos.immutable(), left.id(), true));
                     ground++;
                 }
             }
@@ -88,7 +92,7 @@ public final class Loose {
             if (!level.getBlockState(b.pos).isAir()) {
                 continue; // it held
             }
-            Material m = b.material;
+            Material m = b.material();
             if (m.flammability() > 0 && random.nextFloat() < CATCHES) {
                 put(level, b.pos, Material.FLAME);
             } else if (b.ground) {
@@ -97,18 +101,18 @@ public final class Loose {
                 if (random.nextFloat() < SPLASHES) {
                     flying.add(b);
                 } else {
-                    put(level, b.pos, m);
+                    put(level, b.pos, b.cell);
                 }
             } else if (m.kind() == Material.Kind.POWDER) {
                 if (m.flammability() > 0 || random.nextFloat() < POWDER_LEFT) {
                     flying.add(b);
                 }
             } else if (m.kind() == Material.Kind.GAS) {
-                put(level, b.pos, m);
+                put(level, b.pos, b.cell);
             }
         }
         for (Broken b : flying) {
-            fling(level, b.pos, Vec3.atCenterOf(b.pos).subtract(centre), THROWN, b.material);
+            fling(level, b.pos, Vec3.atCenterOf(b.pos).subtract(centre), THROWN, b.cell);
         }
     }
 
@@ -131,11 +135,11 @@ public final class Loose {
     }
 
     /**
-     * Throws one block of a material: it flies until something is in the way and falls from there.
+     * Throws one cell of a material: it flies until something is in the way and falls from there.
      *
      * @return false if there was no room for it at all
      */
-    static boolean fling(ServerLevel level, BlockPos from, Vec3 away, int far, Material m) {
+    static boolean fling(ServerLevel level, BlockPos from, Vec3 away, int far, byte cell) {
         RandomSource random = level.getRandom();
         Vec3 way = away.normalize().add(random.nextDouble() * 0.6 - 0.3, UPWARD * random.nextDouble(),
                 random.nextDouble() * 0.6 - 0.3).normalize();
@@ -154,14 +158,18 @@ public final class Loose {
             to = level.getBlockState(from.above(up)).isAir() ? from.above(up) : null;
         }
         if (to != null) {
-            put(level, to, m);
+            put(level, to, cell);
         }
         return to != null;
     }
 
     /** Through the game's own way of setting blocks: the simulation hears about it like about any other change. */
+    static void put(ServerLevel level, BlockPos pos, byte cell) {
+        level.setBlock(pos, ModBlocks.state(cell), FLAGS);
+    }
+
     static void put(ServerLevel level, BlockPos pos, Material m) {
-        level.setBlock(pos, ModBlocks.state(m.id()), FLAGS);
+        put(level, pos, m.id());
     }
 
     /** Sets fire to everything within a radius that burns: for fire bolts and the like. */

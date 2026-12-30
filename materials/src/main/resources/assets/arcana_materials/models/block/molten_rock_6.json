@@ -1,0 +1,6 @@
+{
+  "parent": "arcana_materials:block/fill_6",
+  "textures": {
+    "all": "arcana_materials:block/molten_rock"
+  }
+}

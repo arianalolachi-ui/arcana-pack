@@ -2,6 +2,7 @@ package dev.arcana.materials.gametest;
 
 import dev.arcana.materials.ArcanaMaterials;
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.SimStats;
 import dev.arcana.materials.sim.TestBox;
@@ -107,7 +108,12 @@ public final class MaterialGameTests {
                     int rock = count(level, area, Blocks.BLACKSTONE);
                     helper.assertTrue(rock == 1, "molten rock cools to one block of rock in water, found " + rock);
                     helper.assertTrue(count(level, area, block("molten_rock")) == 0, "no molten rock is left");
-                    int water = count(level, area, block("flowing_water"));
+                    int eighths = 0;
+                    for (BlockPos pos : BlockPos.betweenClosed(area.minX(), area.minY(), area.minZ(), area.maxX(), area.maxY(), area.maxZ())) {
+                        byte cell = ModBlocks.cell(level.getBlockState(pos));
+                        eighths += Cells.material(cell) == Material.WATER ? Cells.amount(cell) : 0;
+                    }
+                    double water = eighths / 8.0;
                     helper.assertTrue(water >= 24 && water <= 25, "one block of water boils at most, " + water + " left");
                     // Clear it all, and see that the ground is still where the heightmap says.
                     sim.clear(area);
@@ -138,7 +144,8 @@ public final class MaterialGameTests {
                     for (int x = 1; x < 6; x++) {
                         helper.setBlock(x, 2, 1, block("black_powder"));
                     }
-                    near = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 2, 2));
+                    // Not something that bleeds: its blood would put the fire out.
+                    near = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new BlockPos(3, 2, 2));
                     away = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 2, 5));
                     away.setNoGravity(true);
                     away.teleportTo(away.getX(), away.getY() + 8, away.getZ());
@@ -308,7 +315,7 @@ public final class MaterialGameTests {
         LevelSim sim = Simulations.of(level);
         for (BlockPos pos : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
             byte grid = sim.sim().get(pos.getX(), pos.getY(), pos.getZ());
-            byte world = ModBlocks.materialId(level.getBlockState(pos));
+            byte world = ModBlocks.cell(level.getBlockState(pos));
             if (grid != world && !(grid == Material.ROCK.id() && world == Material.EARTH.id())) {
                 helper.fail("grid and world differ in the " + kind + " box at " + pos + ": " + grid + ", " + world);
             }
