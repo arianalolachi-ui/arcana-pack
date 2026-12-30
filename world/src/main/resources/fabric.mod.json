@@ -27,7 +27,8 @@
     "fabric-api": "*",
     "arcana_staves": "*",
     "arcana_perks": "*",
-    "arcana_bestiary": "*"
+    "arcana_bestiary": "*",
+    "arcana_materials": "*"
   },
   "mixins": [
     "arcana_world.mixins.json"

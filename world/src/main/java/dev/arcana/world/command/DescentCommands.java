@@ -61,6 +61,7 @@ public final class DescentCommands {
                 .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
                 .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff))))
                 .then(Commands.literal("heart").then(number().executes(ctx -> go(ctx, DescentCommands::toHeart))))
+                .then(Commands.literal("flask").then(number().executes(ctx -> go(ctx, DescentCommands::toFlask))))
                 .then(Commands.literal("enemy").then(number().executes(ctx -> go(ctx, DescentCommands::toEnemy)))));
     }
 
@@ -122,6 +123,13 @@ public final class DescentCommands {
                 .filter(s -> s.kind() == Spot.Kind.HEART).findFirst()
                 .ifPresentOrElse(s -> Runs.move(player, Runs.worldOf(player), s.x() - 3, s.y(), s.z()),
                         () -> player.sendSystemMessage(Component.literal("There is no heart in this layer.")));
+    }
+
+    private static void toFlask(ServerPlayer player, int index) {
+        Runs.plan(player.level().getServer(), Runs.worldOf(player)).layer(index).spots().stream()
+                .filter(s -> s.kind() == Spot.Kind.FLASK).findFirst()
+                .ifPresentOrElse(s -> Runs.move(player, Runs.worldOf(player), s.x() - 2, s.y() - 1, s.z()),
+                        () -> player.sendSystemMessage(Component.literal("There is no flask in this layer.")));
     }
 
     private static void toEnemy(ServerPlayer player, int index) {

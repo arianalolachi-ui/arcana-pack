@@ -71,7 +71,7 @@ public final class Pickup extends Entity {
         setNoGravity(true);
     }
 
-    /** A staff lying in the caves. */
+    /** A staff or a flask lying in the caves. */
     public static Pickup found(ServerLevel level, ItemStack stack, Vec3 at) {
         Pickup p = create(level, Kind.THING, stack, at);
         p.setPos(at.add(0, 0.25, 0));

@@ -105,6 +105,15 @@ cmd descent heart 5
 wait 40
 look -90 10
 shot 06b_heart
+cmd descent flask 3
+wait 40
+cmd bestiary clear
+look -90 2
+wait 5
+shot 06c_flask_on_pedestal
+key use
+wait 10
+shot 06d_flask_taken
 cmd descent portal 2
 wait 40
 look 90 5

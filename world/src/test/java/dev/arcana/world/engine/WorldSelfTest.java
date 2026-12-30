@@ -179,6 +179,7 @@ public final class WorldSelfTest {
     }
 
     private static void enemies() {
+        EnumSet<EnemyType> all = EnumSet.noneOf(EnemyType.class);
         for (int layer = 0; layer < Descent.LAYERS; layer++) {
             int empty = 0;
             Set<EnemyType> here = EnumSet.noneOf(EnemyType.class);
@@ -198,7 +199,10 @@ public final class WorldSelfTest {
             }
             check(empty > 0 && empty < 800, "some spots stay empty in layer " + layer + ": " + empty + " of 2000");
             check(here.size() >= 3, "only a few kinds in layer " + layer + ": " + here);
+            all.addAll(here);
         }
+        check(all.equals(EnumSet.allOf(EnemyType.class)), "every enemy lives somewhere, missing: "
+                + EnumSet.complementOf(all));
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");
     }
 
@@ -305,6 +309,15 @@ public final class WorldSelfTest {
             small += (int) l.spots().stream().filter(s -> s.kind() == Spot.Kind.SMALL).count();
             staffs += (int) l.spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).count();
         }
+        double[] flasks = new double[Descent.LAYERS];
+        for (int i = 0; i < 40; i++) {
+            for (int layer = 0; layer < Descent.LAYERS; layer++) {
+                flasks[layer] += new RunPlan(i).layer(layer).spots().stream()
+                        .filter(s -> s.kind() == Spot.Kind.FLASK).count() / 40.0;
+            }
+        }
+        System.out.println("flasks by layer: " + java.util.Arrays.toString(flasks));
+        check(flasks[0] > 1.5 && flasks[1] < flasks[0] / 3 && flasks[2] > flasks[3], "most flasks in layers 1 and 3");
         System.out.printf("plan %.1f ms, %d chunks at %.1f ms each; first layer on average: %.1f enemy spots, %.1f staffs%n",
                 planMs, n, each, small / 40.0, staffs / 40.0);
         check(each < 60, "a chunk is worked out in " + each + " ms");

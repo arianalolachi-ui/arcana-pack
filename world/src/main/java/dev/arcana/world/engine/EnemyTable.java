@@ -49,7 +49,8 @@ public final class EnemyTable {
                     new Row(8, EnemyType.LONGSHOT, 1, 1),
                     new Row(8, EnemyType.RATTLER, 1, 2),
                     new Row(8, EnemyType.LOBBER, 1, 2),
-                    new Row(5, EnemyType.STORM_ADEPT, 1, 1)),
+                    new Row(5, EnemyType.STORM_ADEPT, 1, 1),
+                    new Row(5, EnemyType.TREADHULK, 1, 1)),
             // The raiders are at home here, and hardly a place is empty.
             List.of(new Row(4, null, 0, 0),
                     new Row(16, EnemyType.SCATTERGUNNER, 2, 3),
@@ -58,7 +59,10 @@ public final class EnemyTable {
                     new Row(6, EnemyType.GNAWER, 2, 3),
                     new Row(20, EnemyType.RATTLER, 1, 2),
                     new Row(20, EnemyType.LOBBER, 1, 2),
-                    new Row(14, EnemyType.LONGSHOT, 1, 1)),
+                    new Row(14, EnemyType.LONGSHOT, 1, 1),
+                    new Row(4, EnemyType.TREADHULK, 1, 2),
+                    new Row(4, EnemyType.MENDER, 1, 1),
+                    new Row(8, EnemyType.WARCALLER, 1, 1)),
             // Quiet, then insects and things that spit poison.
             List.of(new Row(32, null, 0, 0),
                     new Row(8, EnemyType.CINDERFLY, 2, 4),
@@ -80,7 +84,8 @@ public final class EnemyTable {
                     new Row(6, EnemyType.SCORCHSKULL, 1, 1),
                     new Row(8, EnemyType.CINDER_ADEPT, 1, 1),
                     new Row(16, EnemyType.PYREBEARER, 1, 1),
-                    new Row(6, EnemyType.LONGSHOT, 1, 2)),
+                    new Row(6, EnemyType.LONGSHOT, 1, 2),
+                    new Row(3, EnemyType.TORCHFRAME, 1, 2)),
             // Casters and what flies and scurries around them, dead or alive; no raiders this deep.
             List.of(new Row(20, null, 0, 0),
                     new Row(20, EnemyType.DUSKWING, 2, 4),
@@ -112,14 +117,19 @@ public final class EnemyTable {
                     new Row(16, EnemyType.CRAGBACK, 1, 1),
                     new Row(12, EnemyType.STORM_ADEPT, 1, 1),
                     new Row(14, EnemyType.RATTLER, 2, 3),
-                    new Row(14, EnemyType.LOBBER, 2, 3)),
+                    new Row(14, EnemyType.LOBBER, 2, 3),
+                    new Row(5, EnemyType.FROST_ADEPT, 1, 1),
+                    new Row(9, EnemyType.TREADHULK, 1, 1),
+                    new Row(5, EnemyType.WARCALLER, 1, 2)),
             List.of(new Row(4, null, 0, 0),
                     new Row(24, EnemyType.SCATTERGUNNER, 3, 5),
                     new Row(22, EnemyType.SAPPER, 2, 3),
                     new Row(16, EnemyType.SQUIB, 2, 3),
                     new Row(26, EnemyType.RATTLER, 2, 3),
                     new Row(20, EnemyType.LOBBER, 1, 2),
-                    new Row(12, EnemyType.LONGSHOT, 1, 1)),
+                    new Row(12, EnemyType.LONGSHOT, 1, 1),
+                    new Row(16, EnemyType.TREADHULK, 1, 1),
+                    new Row(8, EnemyType.MENDER, 1, 1)),
             List.of(new Row(40, null, 0, 0),
                     new Row(18, EnemyType.BROOD_BLOAT, 1, 1),
                     new Row(16, EnemyType.KILNWASP, 1, 2),
@@ -128,14 +138,19 @@ public final class EnemyTable {
                     new Row(14, EnemyType.THORNBELL, 1, 2),
                     new Row(16, EnemyType.MIREFLY, 3, 5),
                     new Row(10, EnemyType.RATTLER, 2, 3),
-                    new Row(10, EnemyType.LOBBER, 1, 2)),
+                    new Row(10, EnemyType.LOBBER, 1, 2),
+                    new Row(6, EnemyType.MENDER, 1, 1),
+                    new Row(8, EnemyType.WARCALLER, 1, 2),
+                    new Row(8, EnemyType.TORCHFRAME, 1, 1)),
             List.of(new Row(30, null, 0, 0),
                     new Row(28, EnemyType.CINDER_ADEPT, 1, 2),
                     new Row(24, EnemyType.SCATTERGUNNER, 3, 5),
                     new Row(18, EnemyType.BROOD_BLOAT, 1, 2),
                     new Row(20, EnemyType.STORM_ADEPT, 1, 1),
                     new Row(16, EnemyType.PYREBEARER, 1, 2),
-                    new Row(10, EnemyType.RATTLER, 2, 3)),
+                    new Row(10, EnemyType.RATTLER, 2, 3),
+                    new Row(12, EnemyType.MENDER, 1, 3),
+                    new Row(12, EnemyType.TREADHULK, 1, 1)),
             List.of(new Row(16, null, 0, 0),
                     new Row(50, EnemyType.CINDER_ADEPT, 2, 3),
                     new Row(20, EnemyType.SCORCHSKULL, 2, 3),
@@ -148,7 +163,7 @@ public final class EnemyTable {
 
     /** What waits there, or null for nothing. */
     public static Group at(int layer, Spot spot) {
-        if (spot.kind() == Spot.Kind.STAFF || spot.kind() == Spot.Kind.HEART) {
+        if (spot.kind() != Spot.Kind.SMALL && spot.kind() != Spot.Kind.BIG) {
             return null;
         }
         List<Row> rows = (spot.kind() == Spot.Kind.BIG ? BIG : SMALL).get(layer);
