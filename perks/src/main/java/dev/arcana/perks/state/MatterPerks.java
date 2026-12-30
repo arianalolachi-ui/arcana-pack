@@ -1,9 +1,11 @@
 package dev.arcana.perks.state;
 
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.world.Bleeding;
+import dev.arcana.materials.world.Spray;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.engine.MatterRules;
 import dev.arcana.perks.engine.Perk;
@@ -140,11 +142,17 @@ public final class MatterPerks {
             return null;
         }
         if (m == Material.LAVA || now.is(Blocks.LAVA)) {
-            return ModBlocks.state(Material.ROCK.id());
+            return set(now, ModBlocks.state(Material.ROCK.id()));
         }
         // Oil doesn't freeze, as in Noita.
         return m.kind() == Material.Kind.LIQUID && m != Material.OIL || now.is(Blocks.WATER)
-                ? Blocks.PACKED_ICE.defaultBlockState() : null;
+                ? set(now, Blocks.PACKED_ICE.defaultBlockState()) : null;
+    }
+
+    /** A liquid as a solid: half a block of it or more makes one, less than that none. */
+    private static BlockState set(BlockState liquid, BlockState solid) {
+        int eighths = ModBlocks.isMaterial(liquid) ? Cells.amount(ModBlocks.cell(liquid)) : liquid.getFluidState().getAmount();
+        return MatterRules.sets(eighths) ? solid : Blocks.AIR.defaultBlockState();
     }
 
     /** Smoke and steam are left out: they come from fire, which would then never end. */
@@ -165,15 +173,43 @@ public final class MatterPerks {
             return;
         }
         ServerLevel level = player.level();
-        for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox().inflate(0.1))) {
-            if (material(level.getBlockState(pos)) == Material.BLOOD) {
-                level.setBlock(pos.immutable(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                player.setHealth(player.getHealth() + (float) (MatterRules.GULP_HEALS * PerkEffects.point(player)));
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_DRINK.value(),
-                        SoundSource.PLAYERS, 0.6F, 0.8F);
-                return;
+        int drunk = take(level, player.getBoundingBox().inflate(0.1), Material.BLOOD, MatterRules.GULP);
+        if (drunk > 0) {
+            swallowed(player, Material.BLOOD, drunk);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_DRINK.value(),
+                    SoundSource.PLAYERS, 0.6F, 0.8F);
+        }
+    }
+
+    /** Blood heals a Blood Drinker, out of a puddle or a flask. */
+    public static void swallowed(ServerPlayer player, Material what, int eighths) {
+        if (what == Material.BLOOD && PerkManager.has(player, Perks.BLOOD_DRINKER)) {
+            player.setHealth(player.getHealth() + (float) (MatterRules.bloodHeals(eighths) * PerkEffects.point(player)));
+        }
+    }
+
+    /** Takes up to {@code most} eighths of a liquid out of a box, and returns how much there was. */
+    static int take(ServerLevel level, AABB box, Material liquid, int most) {
+        int left = most;
+        for (BlockPos pos : BlockPos.betweenClosed(box)) {
+            byte cell = ModBlocks.cell(level.getBlockState(pos));
+            if (left > 0 && Cells.material(cell) == liquid) {
+                int some = Math.min(left, Cells.amount(cell));
+                Spray.set(level, pos.immutable(), Cells.of(liquid, Cells.amount(cell) - some));
+                left -= some;
             }
         }
+        return most - left;
+    }
+
+    /** How much of a liquid is in a box, in eighths of a block. */
+    static int amount(ServerLevel level, AABB box, Material liquid) {
+        int all = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(box)) {
+            byte cell = ModBlocks.cell(level.getBlockState(pos));
+            all += Cells.material(cell) == liquid ? Cells.amount(cell) : 0;
+        }
+        return all;
     }
 
     // ---- Harvest ----

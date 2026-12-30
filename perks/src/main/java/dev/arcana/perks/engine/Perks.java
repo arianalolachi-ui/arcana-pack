@@ -156,7 +156,7 @@ public final class Perks {
     public static final Perk SPROUTING_DEAD = reg(Perk.single("sprouting_dead", "Sprouting Dead",
             "Friendly mushrooms may sprout from dead enemies and join the fight."));
     public static final Perk OOZE_GARDEN = reg(Perk.single("ooze_garden", "Ooze Garden",
-            "Ooze near you sprouts into friendly mushrooms. Here is some to begin with."));
+            "Ooze near you sprouts into friendly mushrooms. Here is a flask of it."));
     public static final Perk RESTLESS_SPORES = reg(Perk.rare("restless_spores", "Restless Spores",
             "While enemies are close, spines and bursting pods shoot out of you.").upTo(3));
     public static final Perk WEAVERS_COMPANY = reg(Perk.single("weavers_company", "Weaver's Company",
@@ -202,7 +202,7 @@ public final class Perks {
     public static final Perk RED_TIDE = reg(Perk.stacking("red_tide", "Red Tide",
             "Everything bleeds five times as much.").listed(1).forEveryone());
     public static final Perk BLOOD_DRINKER = reg(Perk.single("blood_drinker", "Blood Drinker",
-            "Crouch in blood to drink it and heal. You have a quarter less health at most."));
+            "Drinking blood heals you: crouch in it, or use a flask. You have a quarter less health at most."));
     public static final Perk FROST_STEP = reg(Perk.single("frost_step", "Frost Step",
             "Liquids around you freeze and flames go out. Fire doesn't hurt you."));
     public static final Perk DUSTBANE = reg(Perk.single("dustbane", "Dustbane",

@@ -293,6 +293,9 @@ public final class PerkSelfTest {
         check(PocketBombs.usesAfter(Spells.BOMB, 3, false) == 2 && PocketBombs.usesAfter(Spells.BOMB, 0, false) == 0
                 && PocketBombs.usesAfter(Spells.BOMB, 3, true) == (Spells.BOMB.staysLimited() ? 2 : 3),
                 "p2: a throw costs a use, unless Endless Spells covers it");
+        check(near(MatterRules.bloodHeals(MatterRules.GULP), 6.0) && near(MatterRules.bloodHeals(1), 0.75)
+                && MatterRules.bloodHeals(0) == 0.0, "p3: blood heals by the eighth of a block");
+        check(!MatterRules.sets(3) && MatterRules.sets(4) && MatterRules.sets(8), "p4: half a block of liquid sets, a film doesn't");
     }
 
     private static void foes() {

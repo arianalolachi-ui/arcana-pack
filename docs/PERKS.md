@@ -130,8 +130,11 @@ Enemies and their shots:
 
 Materials:
 
-- **Blood Drinker:** there is no drinking, so you crouch in blood. **Harvest** speeds up your staves directly; Noita lets a
-  liquid run out of you that does it.
+- **Blood Drinker:** crouch in blood, or drink it from a flask. A gulp is a block at most and heals by how full the blocks
+  are, so a thin puddle gives little. **Harvest** speeds up your staves directly; Noita lets a liquid run out of you that
+  does it.
+- **Liquids that become something solid:** solids only come in whole blocks. Frost Step rounds: half a block of liquid or
+  more sets, a thinner film is gone. A mushroom of Ooze Garden takes a whole block's worth of ooze, from around it.
 - **Kindled Air** leaves smoke and steam alone, which come from fire and would never end. **Frost Step** doesn't freeze oil
   (nor does Noita's).
 - **Veins:** the last ones you took decide what you bleed. The protections of all of them stay.
@@ -142,7 +145,7 @@ Friends and a changed body:
   shots pass each other; they leave no gold and set nothing off when they die. They follow you, and turn up beside you when
   lost. At most 12 rats and 8 mushrooms at a time. A green sparkle tells them from enemies.
 - **Little Helpers:** one more comes when a rest room closes behind everyone, up to 2 plus one per copy.
-- **Ooze Garden** pours some ooze around your feet, where Noita gives you a flask of it. There are no flasks yet.
+- **Ooze Garden** starts with a full flask of ooze, as in Noita.
 - **First Impressions** heals for the first seven shots a staff ever fired. A staff counts as changed from the first time its
   row is edited.
 - **Skyfall Stone:** the beam comes three seconds after the kick, digs up to obsidian's hardness and spares nobody.

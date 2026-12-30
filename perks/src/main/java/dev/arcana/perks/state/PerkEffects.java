@@ -1,5 +1,7 @@
 package dev.arcana.perks.state;
 
+import dev.arcana.materials.sim.Material;
+import dev.arcana.materials.flask.FlaskItem;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.materials.registry.ModDamage;
 import dev.arcana.materials.world.StainEffects;
@@ -197,7 +199,7 @@ public final class PerkEffects {
         } else if (perk == Perks.SKYFALL_STONE) {
             SkyBeam.give(player);
         } else if (perk == Perks.OOZE_GARDEN) {
-            Allies.pourOoze(player);
+            SkyBeam.layAhead(player, FlaskItem.full(Material.SLIME), 0.0F);
         } else {
             StaffUpgrades.onTaken(player, perk);
         }

@@ -1,5 +1,8 @@
 package dev.arcana.perks.gametest;
 
+import dev.arcana.materials.flask.Flasks;
+import dev.arcana.materials.flask.Drinking;
+import dev.arcana.materials.sim.Cells;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -1113,8 +1116,27 @@ public class PerkGameTest {
             t.assertValueEqual(ann.getHealth(), health, "nobody drinks standing up");
             ann.setShiftKeyDown(true);
             MatterPerks.tick(ann, MatterRules.GULP_TICKS);
-            t.assertTrue(ann.getHealth() > health, "a gulp heals");
+            float full = ann.getHealth() - health;
+            t.assertTrue(full > 0, "a gulp heals");
             t.assertTrue(t.getLevel().getBlockState(feet).isAir(), "and takes the blood");
+            for (int eighths : new int[] {1, 3}) {
+                t.getLevel().setBlockAndUpdate(feet, ModBlocks.state(Cells.of(Material.BLOOD, eighths)));
+                ann.setHealth(health);
+                MatterPerks.tick(ann, MatterRules.GULP_TICKS);
+                t.assertTrue(Math.abs(ann.getHealth() - health - full * eighths / 8) < 0.001f,
+                        "a puddle heals by how deep it is: " + eighths + " eighths gave " + (ann.getHealth() - health));
+            }
+            t.getLevel().setBlockAndUpdate(feet, ModBlocks.state(Cells.of(Material.BLOOD, 5)));
+            t.getLevel().setBlockAndUpdate(feet.above(), ModBlocks.state(Cells.of(Material.BLOOD, 5)));
+            ann.setHealth(health);
+            MatterPerks.tick(ann, MatterRules.GULP_TICKS);
+            t.assertTrue(Math.abs(ann.getHealth() - health - full) < 0.001f, "no gulp takes more than a block");
+            t.assertValueEqual(ModBlocks.cell(t.getLevel().getBlockState(feet)) == Material.AIR.id()
+                    ? Cells.amount(ModBlocks.cell(t.getLevel().getBlockState(feet.above()))) : -1, 2, "eighths left over");
+            List.of(feet, feet.above()).forEach(p -> t.getLevel().setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
+            ann.setHealth(health);
+            Drinking.swallow(t.getLevel(), ann, Material.BLOOD, 4);
+            t.assertTrue(Math.abs(ann.getHealth() - health - full / 2) < 0.001f, "blood from a flask heals as well");
         });
     }
 
@@ -1139,6 +1161,11 @@ public class PerkGameTest {
             t.assertTrue(level.getBlockState(lava) == ModBlocks.state(Material.ROCK.id()), "molten rock sets");
             t.assertTrue(is(level, oil, Material.OIL), "oil doesn't freeze");
             t.assertTrue(is(level, far, Material.WATER), "nothing happens five blocks away");
+            level.setBlockAndUpdate(water, ModBlocks.state(Cells.of(Material.WATER, 1)));
+            level.setBlockAndUpdate(lava, ModBlocks.state(Cells.of(Material.LAVA, 5)));
+            MatterPerks.tick(ann, 3);
+            t.assertTrue(level.getBlockState(water).isAir(), "a film of water makes no block of ice");
+            t.assertTrue(level.getBlockState(lava) == ModBlocks.state(Material.ROCK.id()), "more than half a block sets");
 
             PerkManager.newRun(server, 7);
             PerkManager.take(ann, Perks.DUSTBANE);
@@ -1241,8 +1268,14 @@ public class PerkGameTest {
             ann.snapTo(aloft(t, 160), 0, 0);
             PerkManager.take(ann, Perks.OOZE_GARDEN);
             BlockPos ooze = ann.blockPosition().relative(Direction.NORTH);
-            t.assertTrue(is(level, ooze, Material.SLIME), "some ooze to begin with");
+            t.assertTrue(level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(3),
+                    e -> e.getItem().is(Flasks.FLASK)).stream().peek(Entity::discard).count() == 1, "a flask to begin with");
             int before = Allies.sprouts();
+            for (int i = 1; i <= 400; i++) {
+                level.setBlockAndUpdate(ooze, ModBlocks.state(Cells.of(Material.SLIME, 7)));
+                Allies.garden(ann, i * MatterRules.FIELD_TICKS);
+            }
+            t.assertValueEqual(Allies.sprouts(), before, "sprouts out of less than a block of ooze");
             for (int i = 1; i <= 400 && Allies.sprouts() == before; i++) {
                 level.setBlockAndUpdate(ooze, ModBlocks.state(Material.SLIME.id()));
                 Allies.garden(ann, i * MatterRules.FIELD_TICKS);

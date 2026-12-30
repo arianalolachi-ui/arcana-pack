@@ -20,6 +20,8 @@ public final class AllyRules {
     /** Ooze Garden looks for ooze this near. */
     public static final double GARDEN_RADIUS = 2.0;
     public static final double GARDEN_CHANCE = 0.1;
+    /** The ooze for a sprout comes from this far around it. */
+    public static final double GARDEN_PATCH = 1.0;
 
     private static final int HELPERS = 2;
     public static final double HELPER_SIZE = 0.55;

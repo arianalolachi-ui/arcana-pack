@@ -2,6 +2,7 @@ package dev.arcana.perks;
 
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.materials.flask.Drinking;
 import dev.arcana.materials.world.Bleeding;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.command.PerkCommands;
@@ -81,6 +82,7 @@ public class ArcanaPerks implements ModInitializer {
         EnemyHooks.setMood(FoePerks::mood);
         EnemyHooks.setTame(Allies::isTame);
         Bleeding.setAmount(MatterPerks::bleeds);
+        Drinking.onDrink(MatterPerks::swallowed);
         LOGGER.info("Arcana: Perks loaded");
     }
 }
