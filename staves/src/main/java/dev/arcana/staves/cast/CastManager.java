@@ -84,6 +84,11 @@ public final class CastManager {
         BOLTS.forEach(b -> b.become(into, self, range, out));
     }
 
+    /** Other bolts of the same caster nearby that do the same; each pair comes up for only one of the two. */
+    static List<Bolt> partners(Bolt self, Extra kind, double range) {
+        return BOLTS.stream().skip(BOLTS.indexOf(self) + 1L).filter(b -> b.isPartner(self, kind, range)).toList();
+    }
+
     /** Whether something of this kind clings to a creature already. */
     static boolean clings(LivingEntity to, Extra kind) {
         return BOLTS.stream().anyMatch(b -> b.extras().clings(to, kind));

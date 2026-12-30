@@ -849,7 +849,13 @@ place. This is what the engine and item now do (section 3).
     but a few ghosts). Minecraft lets a creature that was just hit ignore weaker hits for half a second, so of three
     bolts at once two did nothing. Hits and blasts of staffs now lift that for creatures (`SpellDamage.hit`), not for
     players. Areas that hurt at intervals still go by Minecraft's rule.
-  - *Next:* a shield on the projectile, trails of water, acid, oil and powder (needs a way to pour materials).
+  - *Batch 8, done: materials* (`cast/MatterExtras`). Trails of water, oil, acid, sludge and black powder, which also cover
+    what they hit; lines of fire, lightning, powder or sludge between projectiles that have the same one (within 8
+    blocks, for 2 seconds); changes of what it passes (water to sludge, blood to acid, molten rock to blood, sludge to
+    acid, any liquid to blasts, ground to sand, all to something random); a shot that eats the ground; ground that falls
+    where it ends; creatures covered in ooze explode; every projectile in the air becomes acid. Checked by
+    `SpellMatterGameTests` in the materials mod. Without that mod only the lines of fire and lightning do something.
+  - *Next:* a shield on the projectile, homing toward staffs, colours, light and notes, the passive ones.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
     charm, matter eater.
   - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.

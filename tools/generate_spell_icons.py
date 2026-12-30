@@ -2415,6 +2415,88 @@ def turn_voids(img):
     becomes(img, lambda: (disc(img, 10, 10, 4.2, rgb(0x8A4AD0)), disc(img, 10, 10, 2.8, rgb(0x100818))))
 
 
+def leaves(img, col, light):
+    """A projectile that drips something."""
+    disc(img, 12, 4, 1.8, rgb(0x8FD8FF))
+    line(img, 2, 8, 10, 5, rgb(col), 2)
+    for x, y in ((3, 11), (6, 13), (9, 10)):
+        disc(img, x, y, 1.2, rgb(col))
+        put(img, [(x, y)], rgb(light))
+
+
+def lines(img, col, light):
+    """Two projectiles with something running between them."""
+    pts = [(3, 3), (5, 7), (8, 6), (9, 10), (12, 12)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(col), 2)
+    put(img, pts[1:-1], rgb(light))
+    for x, y in (pts[0], pts[-1]):
+        disc(img, x, y, 1.8, rgb(0x8FD8FF))
+
+
+def changes(img, a, b):
+    """One material becomes another."""
+    disc(img, 4, 10, 3.0, rgb(a))
+    disc(img, 11, 10, 3.0, rgb(b))
+    line(img, 4, 3, 11, 3, rgb(0xFFFFFF))
+    line(img, 9, 1, 11, 3, rgb(0xFFFFFF))
+    line(img, 9, 5, 11, 3, rgb(0xFFFFFF))
+
+
+WATER, OIL, ACID, SLUDGE, POWDER = (0x3A7AFF, 0xA8D0FF), (0x3A2A1E, 0x9A7A4A), (0x7AFF5A, 0xE8FFD0), (0x4A8A2A, 0xB0E060), \
+    (0x4A4A52, 0x9A9AA4)
+for _name, _cols in (("trail_water", WATER), ("trail_oil", OIL), ("trail_acid", ACID), ("trail_sludge", SLUDGE),
+                     ("trail_powder", POWDER)):
+    ICONS[_name] = lambda img, c=_cols: leaves(img, *c)
+for _name, _cols in (("line_fire", (0xFF6A1A, 0xFFE070)), ("line_sparks", (0x9A7AFF, 0xFFFFFF)), ("line_powder", POWDER),
+                     ("line_sludge", SLUDGE)):
+    ICONS[_name] = lambda img, c=_cols: lines(img, *c)
+for _name, _cols in (("water_to_sludge", (0x3A7AFF, 0x6AAA3A)), ("blood_to_acid", (0xB01A2A, 0x7AFF5A)),
+                     ("molten_to_blood", (0xFF7A1A, 0xB01A2A)), ("sludge_to_acid", (0x4A8A2A, 0x9AFF6A)),
+                     ("ground_to_sand", (0x7A7E88, 0xE8D08A)), ("strange_change", (0x8FD8FF, 0xFF6AC8))):
+    ICONS[_name] = lambda img, c=_cols: changes(img, *c)
+
+
+@icon
+def liquid_to_blasts(img):
+    disc(img, 4, 11, 3.0, rgb(0x3A7AFF))
+    burst(img, 10, 6, 4)
+
+
+@icon
+def eat_ground(img):
+    disc(img, 7, 8, 5.6, rgb(0x7A5A3A))
+    line(img, 1, 8, 13, 8, rgb(0x1A1210), 3)
+    disc(img, 11, 8, 1.8, rgb(0xFF6AC8))
+
+
+@icon
+def crumble(img):
+    for x, y in ((3, 3), (8, 2), (12, 5), (5, 8), (10, 10), (4, 13)):
+        disc(img, x, y, 1.6, rgb(0x8A6A4A))
+        put(img, [(x, y)], rgb(0xC09A6A))
+
+
+def pops(img, r):
+    burst(img, 9, 6, r)
+    foe(img, 5, 10, 0x9A5AD0)
+
+
+@icon
+def ooze_blast(img):
+    pops(img, 3)
+
+
+@icon
+def ooze_blast_great(img):
+    pops(img, 5)
+
+
+@icon
+def turn_acid(img):
+    becomes(img, lambda: (disc(img, 10, 10, 4.0, rgb(0x5AD03A)), disc(img, 9, 9, 1.4, rgb(0xE8FFD0))))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")

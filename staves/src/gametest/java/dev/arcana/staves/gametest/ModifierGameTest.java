@@ -287,4 +287,33 @@ public class ModifierGameTest {
             SpellGameTest.leave(t, player);
         });
     }
+
+    @GameTest(maxTicks = 90)
+    public void flamesClingToAFoeAndSpareIt(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, with(Extra.CLING_FIRE));
+        float[] after = {0};
+        t.runAfterDelay(6, () -> after[0] = husk.getHealth());
+        t.runAfterDelay(80, () -> {
+            t.assertValueEqual(husk.getHealth(), after[0], "health of the one they cling to");
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void lightningRunsBetweenTwoProjectiles(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 3.5));
+        // One on either side of the husk; neither touches it.
+        for (double x : new double[] {1.5, 5.5}) {
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(x, 3.0, 2.5)), AHEAD, Spells.ARCANE_ORB,
+                    with(Extra.LINE_SPARKS).scaleSpeed(0.15));
+        }
+        t.runAfterDelay(25, () -> {
+            t.assertTrue(lost(husk) >= 3.0f, "struck in passing: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
 }

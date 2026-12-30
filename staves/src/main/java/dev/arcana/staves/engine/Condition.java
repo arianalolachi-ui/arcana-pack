@@ -5,5 +5,7 @@ public enum Condition {
     BURNING,
     WET,
     OILY,
-    BLOODY
+    BLOODY,
+    OOZY,
+    BLIGHTED
 }

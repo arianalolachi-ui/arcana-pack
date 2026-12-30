@@ -2,6 +2,7 @@ package dev.arcana.staves.cast;
 
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Condition;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Flight;
 import dev.arcana.staves.engine.Mods;
@@ -25,6 +26,7 @@ import java.util.concurrent.ThreadLocalRandom;
 final class BoltExtras {
 
     private static final BoltParams BLAST = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(2.0, true);
+    private static final BoltParams GREAT_BLAST = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(4.5, true);
     private static final BoltParams POP = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(1.1, true);
     private static final BoltParams BUBBLE = new BoltParams(0.5, 30, 4.0, 0.0, 0, "bubble").bounce(3);
     static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
@@ -40,7 +42,7 @@ final class BoltExtras {
     /** What clings to a creature: nothing by itself, or a pull. */
     private static final BoltParams CLINGING = new BoltParams(0.0, 200, 0.0, 0.0, 0, "flame").flight(Flight::ghostly);
     private static final BoltParams CLINGING_PULL = new BoltParams(0.0, 200, 0.0, 0.0, 0, "void")
-            .area(Area.Kind.PULL, 6.0, 2, 0.12).flight(Flight::ghostly);
+            .area(Area.Kind.PULL, 6.0, 2, 0.35).flight(Flight::ghostly);
 
     private static final Vec3 DOWN = new Vec3(0.0, -1.0, 0.0);
     /** Ticks between two things thrown or copied, and for how long copies are made. */
@@ -61,6 +63,7 @@ final class BoltExtras {
     private static final double JUMP_RANGE = 3.0;
     private static final double SEND_AWAY_RANGE = 12.0;
     private static final double PETRIFIES_BELOW = 0.4;
+    private static final double CRUMBLES = 3.5;
     private static final double MISFIRES = 0.1;
     private static final double ORBIT_RADIUS = 1.6;
     /** Radians a tick. */
@@ -68,6 +71,7 @@ final class BoltExtras {
 
     private final List<Extra> extras;
     private final Mods childMods;
+    private final MatterExtras matter = new MatterExtras();
     /** Which one of a {@link Extra#CHAIN} this is. */
     private int link = 1;
     private int made;
@@ -82,6 +86,9 @@ final class BoltExtras {
 
     /** Once a tick. Returns true if the bolt has fallen apart and is no more. */
     boolean fly(Bolt self, ServerLevel level, Entity caster, int age, List<Bolt> out) {
+        for (Extra extra : extras) {
+            matter.fly(extra, self, level, caster, age, out);
+        }
         for (Extra extra : extras) {
             Vec3 way = self.way();
             boolean turn = age % EVERY == 0;
@@ -188,17 +195,29 @@ final class BoltExtras {
     /** It has just hit a creature. */
     void touched(Bolt self, ServerLevel level, LivingEntity who, List<Bolt> out) {
         for (Extra extra : extras) {
+            matter.touched(extra, who);
             switch (extra) {
                 case CLING_FIRE -> cling(self, who, extra, CLINGING, Extra.THROW_FIRE, out);
                 case CLING_ZAPS -> cling(self, who, extra, CLINGING, Extra.THROW_ZAPS, out);
                 case CLING_PULL -> cling(self, who, extra, CLINGING_PULL, null, out);
                 case SEND_AWAY -> Areas.stray(level, who, SEND_AWAY_RANGE);
                 case PETRIFY -> petrify(self, level, who);
+                case OOZE_BLAST, OOZE_BLAST_GREAT -> {
+                    if (Conditions.on(who, Condition.OOZY)) {
+                        launch(self, extra == Extra.OOZE_BLAST ? BLAST : GREAT_BLAST, who.getBoundingBox().getCenter(),
+                                Vec3.ZERO, out);
+                    }
+                }
                 default -> {
                     // nothing to a creature
                 }
             }
         }
+    }
+
+    /** A blast here. */
+    void burst(Bolt self, Vec3 at, List<Bolt> out) {
+        launch(self, BLAST, at, Vec3.ZERO, out);
     }
 
     private static void petrify(Bolt self, ServerLevel level, LivingEntity who) {
@@ -263,6 +282,7 @@ final class BoltExtras {
             switch (extra) {
                 case COPIES_AT_END -> corners(self, self.params(), at, out);
                 case BOMBLETS -> corners(self, BOMBLET, at, out);
+                case CRUMBLE -> self.crumble(self.caster(), at, CRUMBLES);
                 case SURPRISE -> {
                     Vec3 way = off != null ? off : self.way().scale(-1.0);
                     BoltParams what = surprise();

@@ -413,7 +413,7 @@ final class Bolt implements AirBolt {
             dig(caster, block.getLocation().add(vel.normalize().scale(0.3)), Math.max(0.5, params.effectPower()), true);
         }
         if (params.effect() == BoltParams.Effect.CRUMBLE && block != null) {
-            crumble(caster, block.getLocation());
+            crumble(caster, block.getLocation(), params.effectPower());
         }
         moveCaster(caster, at);
         build(caster, at);
@@ -622,9 +622,13 @@ final class Bolt implements AirBolt {
         anchor = to;
     }
 
-    /** Never touches this creature. */
+    /** Never touches this creature, nor does its blast. */
     void spare(Entity e) {
         alreadyHit.put(e.getUUID(), Integer.MAX_VALUE);
+    }
+
+    private boolean isSpared(Entity e) {
+        return Integer.valueOf(Integer.MAX_VALUE).equals(alreadyHit.get(e.getUUID()));
     }
 
     /** To the middle of the nearest creature it could hit within {@code range}, if there is one. */
@@ -654,6 +658,21 @@ final class Bolt implements AirBolt {
                 p, TriggerKind.NONE, List.of(), m);
         out.add(bolt);
         return bolt;
+    }
+
+    boolean isPartner(Bolt of, Extra kind, double range) {
+        return !stopped && castBy(of.casterId) && mods.extras().contains(kind) && isNear(of.level, of.pos, range);
+    }
+
+    /** Whether it can hurt this creature, hit already or not. */
+    boolean isFoe(LivingEntity e) {
+        return e.isAlive() && !e.isSpectator() && !CastManager.spares(caster(), e);
+    }
+
+    /** Cuts away the ground around it. */
+    void eat(Entity caster, double radius) {
+        dig(caster, pos, radius, false);
+        dig(caster, pos.add(vel), radius, false);
     }
 
     private boolean isElectric() {
@@ -770,7 +789,7 @@ final class Bolt implements AirBolt {
         ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(Explosion e, Entity entity) {
-                return !CastManager.blastSpares(caster, entity) && super.shouldDamageEntity(e, entity);
+                return !CastManager.blastSpares(caster, entity) && !isSpared(entity) && super.shouldDamageEntity(e, entity);
             }
 
             @Override
@@ -939,8 +958,7 @@ final class Bolt implements AirBolt {
     }
 
     /** Soft ground within reach comes loose, lowest first, as falling blocks. */
-    private void crumble(Entity caster, Vec3 at) {
-        double r = params.effectPower();
+    void crumble(Entity caster, Vec3 at, double r) {
         int span = (int) Math.ceil(r);
         BlockPos centre = BlockPos.containing(at);
         int loosened = 0;
