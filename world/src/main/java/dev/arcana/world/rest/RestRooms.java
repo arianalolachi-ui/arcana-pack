@@ -1,7 +1,9 @@
 package dev.arcana.world.rest;
 
 import dev.arcana.perks.altar.PerkAltars;
+import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.Stock;
@@ -42,7 +44,8 @@ public final class RestRooms {
     }
 
     private static void stockShop(MinecraftServer server, ServerLevel level, RestRoom room) {
-        Stock stock = Stock.of(Runs.plan(server).seed(), room.layer());
+        Stock stock = Stock.of(Runs.plan(server).seed(), room.layer(),
+                PerkManager.run(server).countAll(Perks.FULLER_SHELVES));
         for (Stock.Offer offer : stock.offers()) {
             int x = RestRoom.shopX(offer.column());
             int z = RestRoom.shopZ(offer.row());

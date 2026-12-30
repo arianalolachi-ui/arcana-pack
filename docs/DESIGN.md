@@ -836,10 +836,14 @@ place. This is what the engine and item now do (section 3).
     5 times. Also passing through blocks, and chill. As in Noita what comes out is a plain copy, without the shot's
     modifiers or a trigger. Ours: "eight around" means the corners of a cube, a chain that ends on a wall goes on away
     from it, and one projectile brings forth at most 60 others.
-  - *Next:* things orbiting the projectile, throwers that sit on a foe, a shield on the projectile, teleports what it
-    hits, jumps to a foe nearby, a random blast.
+  - *Batch 6, done:* four discs, fireballs, bombs or copies circling the projectile; fire, sparks or a pull that clings to
+    what it hits (10 seconds, one of a kind per creature; the creature itself is spared); a pull at each bounce; sends
+    away what it hits; jumps to a foe within 3 blocks; some other dangerous spell at the end; sets alight; always
+    critical on burning, wet, oily or bloody creatures (stains come from the materials mod through `Conditions`).
+    Checked in a world by `ModifierGameTest`, with batch 5.
+  - *Next:* a shield on the projectile, trails of water, acid, oil and powder (needs a way to pour materials).
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
-    charm, curses, criticals on wet, oiled, burning or bloody foes, petrify, matter eater.
+    charm, curses, petrify, matter eater.
   - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:

@@ -67,6 +67,7 @@ public final class PerkSelfTest {
         gold();
         foes();
         wards();
+        matter();
         staves();
         flight();
         System.out.println("perk self-test: " + checks + " checks, " + failures + " failures");
@@ -269,7 +270,7 @@ public final class PerkSelfTest {
 
         String fury = Perks.BRITTLE_FURY.id();
         String edge = Perks.DESPERATE_POWER.id();
-        Mods rage = fire(PerkShots.rules(List.of(fury, edge), false, new PerkShots.Moment(true, false, false)), "double_spell", "spark_bolt", "spark_bolt")
+        Mods rage = fire(PerkShots.rules(List.of(fury, edge), false, new PerkShots.Moment(true, false, false, 0.0)), "double_spell", "spark_bolt", "spark_bolt")
                 .emissions().getFirst().mods();
         check(rage.damageMult() == 15.0, "g9: 5x and 3x multiply, once per shot and not per projectile");
         check(first(List.of(fury, edge), "spark_bolt").damageMult() == 5.0, "g9: no 3x while you are healthy");
@@ -291,11 +292,11 @@ public final class PerkSelfTest {
         run.take(ANN, Perks.BURSTING_FOES);
         check(!run.canTake(ANN, Perks.BLASTPROOF) && run.canTake(UUID.randomUUID(), Perks.BLASTPROOF),
                 "l3: Bursting Foes makes Blastproof pointless, for that player");
-        PerkShots.Moment close = new PerkShots.Moment(false, true, false);
+        PerkShots.Moment close = new PerkShots.Moment(false, true, false, 0.0);
         String bold = Perks.BOLD_STRIKES.id();
         check(near(fire(PerkShots.rules(List.of(bold, bold), false, close), "spark_bolt").emissions().getFirst().mods().critChance(), 0.8)
                 && first(List.of(bold), "spark_bolt").critChance() == 0.0, "l4: Bold Strikes only with an enemy close");
-        check(near(fire(PerkShots.rules(List.of(), false, new PerkShots.Moment(false, false, true)), "spark_bolt").emissions()
+        check(near(fire(PerkShots.rules(List.of(), false, new PerkShots.Moment(false, false, true, 0.0)), "spark_bolt").emissions()
                 .getFirst().mods().damageAdd(), PerkShots.FED_DAMAGE), "l5: a fed spirit makes shots stronger");
         check(near(PerkBody.damageTaken(List.of(Perks.WARDING_AURA.id()), true, false), 1.25)
                 && near(PerkBody.damageTaken(List.of(Perks.SLIPSTREAM.id()), false, true), 1.33)
@@ -303,6 +304,29 @@ public final class PerkSelfTest {
                 && near(PerkBody.damageTaken(List.of(Perks.RETURN_TO_SENDER.id()), false, true), 0.8)
                 && PerkBody.damageTaken(List.of(Perks.WARDING_AURA.id(), Perks.SLIPSTREAM.id()), false, false) == 1.0,
                 "l6: what they do to the damage you take");
+    }
+
+    private static void matter() {
+        String clean = Perks.SPOTLESS_GUARD.id();
+        check(MatterRules.spotless(List.of()) == 1.0 && MatterRules.spotless(List.of(clean, clean)) == 0.25,
+                "n1: every Spotless Guard halves");
+        check(MatterRules.veins(List.of()) == null && MatterRules.veins(List.of(Perks.OIL_VEINS.id(), Perks.OOZE_VEINS.id(),
+                Perks.FLEET_FEET.id())) == Perks.OOZE_VEINS, "n2: the last veins count");
+        check(MatterRules.bleeds(false, 0) == 1.0 && MatterRules.bleeds(true, 0) == 3.0 && MatterRules.bleeds(false, 1) == 5.0
+                && MatterRules.bleeds(false, 99) == 125.0, "n3: how much comes out of a wound");
+        check(PerkBody.maximum(100, List.of(Perks.BLOOD_DRINKER.id())) == 75.0
+                && PerkBody.maximum(100, List.of(Perks.BLOOD_DRINKER.id(), Perks.BRITTLE_FURY.id())) == 50.0,
+                "n4: Blood Drinker costs a quarter of the maximum");
+        check(near(PerkBody.gravity(List.of(Perks.FUME_VEINS.id())), 0.75) && PerkBody.gravity(List.of()) == 1.0,
+                "n5: Fume Veins fall softly");
+        check(near(MatterRules.harvest(100), 150.0), "n6: Harvest gives three times the charge on top");
+        PerkRun run = new PerkRun(5);
+        run.take(ANN, Perks.OIL_VEINS);
+        run.take(ANN, Perks.FUME_VEINS);
+        check(!run.canTake(ANN, Perks.FIREPROOF) && !run.canTake(ANN, Perks.BLIGHTPROOF) && run.canTake(ANN, Perks.BLASTPROOF),
+                "n7: a protection that came with another perk isn't offered");
+        check(near(fire(PerkShots.rules(List.of(), false, new PerkShots.Moment(false, false, false, 0.05)), "spark_bolt")
+                .emissions().getFirst().mods().critChance(), 0.05), "n8: blood on the caster");
     }
 
     private static void wards() {

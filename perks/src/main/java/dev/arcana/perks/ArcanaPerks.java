@@ -2,6 +2,8 @@ package dev.arcana.perks;
 
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.materials.world.Bleeding;
+import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.command.PerkCommands;
 import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
@@ -15,6 +17,7 @@ import dev.arcana.perks.state.PerkTicker;
 import dev.arcana.perks.state.WhenHurt;
 import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.perks.state.FoePerks;
+import dev.arcana.perks.state.MatterPerks;
 import dev.arcana.perks.state.Wards;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.engine.ShotRules;
@@ -48,9 +51,11 @@ public class ArcanaPerks implements ModInitializer {
         // Echoing Spells coin will fall, so it shows the shot once.
         CasterRules.set((caster, preview) -> {
             List<String> taken = PerkManager.taken(caster);
-            ShotRules rules = taken.isEmpty() ? ShotRules.NONE
+            boolean bloodied = MatterPerks.isBloodied(caster);
+            ShotRules rules = taken.isEmpty() && !bloodied ? ShotRules.NONE
                     : PerkShots.rules(taken, !preview && caster.getRandom().nextBoolean(), new PerkShots.Moment(
-                    PerkEffects.nearlyDead(caster), !preview && FoePerks.isFoeClose(caster), Wards.isFed(caster)));
+                    PerkEffects.nearlyDead(caster), !preview && FoePerks.isFoeClose(caster), Wards.isFed(caster),
+                    bloodied ? StainEffects.BLOODIED_CRIT_CHANCE : 0.0));
             return PerkManager.inRun(caster, Perks.ENDLESS_SPELLS) ? rules.withUnlimitedUses(true) : rules;
         });
         CasterRules.onFired((caster, shot, aim) -> {
@@ -64,6 +69,7 @@ public class ArcanaPerks implements ModInitializer {
         });
         Gold.setHooks(new GoldPerks());
         EnemyHooks.setMood(FoePerks::mood);
+        Bleeding.setAmount(MatterPerks::bleeds);
         LOGGER.info("Arcana: Perks loaded");
     }
 }

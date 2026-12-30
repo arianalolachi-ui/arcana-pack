@@ -60,6 +60,8 @@ dependencies {
 
 	// Most perks change staff shots, so this mod needs the staves mod: its spell engine and CasterRules.
 	implementation project(':staves')
+	// Stains, blood and the materials that some perks change.
+	implementation project(':materials')
 
 	// And the bestiary, for gold and enemies. By its jar rather than as a project: its dev runs load this mod, and two
 	// projects that need each other can't be set up. For the same reason it is not handed on to whoever uses this one.

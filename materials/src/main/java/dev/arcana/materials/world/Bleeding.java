@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Creatures bleed what they are made of, as in Noita: most of it is only drops that fade, a little is real and stays,
@@ -56,7 +57,14 @@ public final class Bleeding {
     private static final AttachmentType<String> CHANGED = AttachmentRegistry.create(ArcanaMaterials.id("blood"),
             b -> b.persistent(Codec.STRING).copyOnDeath());
 
+    private static ToDoubleFunction<LivingEntity> amount = creature -> 1.0;
+
     private Bleeding() {
+    }
+
+    /** How many times the usual amount a creature bleeds. For one mod, while the game starts; perks does. */
+    public static void setAmount(ToDoubleFunction<LivingEntity> changed) {
+        amount = changed;
     }
 
     public static void init() {
@@ -111,19 +119,25 @@ public final class Bleeding {
             return;
         }
         share = Math.min(1.0, share);
+        double times = amount.applyAsDouble(creature);
         AABB body = creature.getBoundingBox();
         Vec3 middle = body.getCenter();
         level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, ModBlocks.state(blood.id())),
-                middle.x, middle.y, middle.z, 3 + (int) (share * 24), body.getXsize() * 0.4, body.getYsize() * 0.2,
+                middle.x, middle.y, middle.z, 3 + (int) (share * 24 * Math.min(4.0, times)), body.getXsize() * 0.4, body.getYsize() * 0.2,
                 body.getZsize() * 0.4, 0);
 
         RandomSource random = level.getRandom();
         double volume = body.getXsize() * body.getYsize() * body.getZsize();
-        double amount = share * IN_A_BODY * Math.clamp(volume / PLAYER_VOLUME, 0.3, 4.0)
+        double blocks = times * share * IN_A_BODY * Math.clamp(volume / PLAYER_VOLUME, 0.3, 4.0)
                 * (blood == Material.LAVA ? MOLTEN_LESS : 1.0);
-        int left = Math.min(MOST_AT_ONCE * Cells.FULL, (int) (amount * Cells.FULL + random.nextDouble()));
+        int left = (int) Math.min((times > 1.0 ? 2 : 1) * MOST_AT_ONCE * Cells.FULL,
+                blocks * Cells.FULL + random.nextDouble());
+        boolean drops = blood.kind() == Material.Kind.LIQUID;
+        if (!drops) { // gas only comes in whole blocks
+            left = (left + random.nextInt(Cells.FULL)) / Cells.FULL * Cells.FULL;
+        }
         while (left > 0) {
-            int drop = Math.min(left, 1 + random.nextInt(DROP));
+            int drop = drops ? Math.min(left, 1 + random.nextInt(DROP)) : Cells.FULL;
             Loose.fling(level, BlockPos.containing(middle),
                     new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5), 2, Cells.of(blood, drop));
             left -= drop;

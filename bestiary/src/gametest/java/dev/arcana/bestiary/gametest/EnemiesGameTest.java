@@ -80,7 +80,8 @@ public class EnemiesGameTest {
 
     @GameTest(maxTicks = 200)
     public void aCausticBloatSpits(GameTestHelper t) {
-        hunt(t, EnemyType.CAUSTIC_BLOAT, 12.01);
+        // A bite, and acid it spat a moment before, can land in the same tick.
+        hunt(t, EnemyType.CAUSTIC_BLOAT, 18.01);
     }
 
     @GameTest(maxTicks = 200)

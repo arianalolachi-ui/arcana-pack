@@ -1,13 +1,22 @@
 package dev.arcana.bestiary.compat;
 
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
+import dev.arcana.bestiary.combat.Staffs;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.health.HitRules;
 import dev.arcana.staves.cast.BoltHit;
+import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.Purse;
+import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.rules.Kick;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /** What the bestiary and the staves mod do together. Only loaded when that mod is there. */
 public final class StavesHooks {
@@ -18,6 +27,25 @@ public final class StavesHooks {
     public static void init() {
         // A bolt knows where it struck, which makes head shots possible.
         HitRules.hitPoints = source -> source instanceof BoltHit bolt ? bolt.at() : null;
+        // Enemies fire staffs, and their bolts pass their own kind as their other shots do.
+        CasterRules.sparing((caster, target) -> caster instanceof HerdMember one && target instanceof HerdMember other
+                && one.herd() == other.herd());
+        Staffs.set(new Staffs() {
+            @Override
+            public boolean isStaff(ItemStack stack) {
+                return stack.getItem() instanceof StaffItem;
+            }
+
+            @Override
+            public boolean canFire(ItemStack staff) {
+                return isStaff(staff) && StaffStack.loadout(staff).canFire();
+            }
+
+            @Override
+            public boolean fire(ArcanaEnemy caster, ItemStack staff, Vec3 from, Vec3 at) {
+                return CastManager.tryFire(caster, staff, from, at);
+            }
+        });
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
         // Some spells turn gold into damage.

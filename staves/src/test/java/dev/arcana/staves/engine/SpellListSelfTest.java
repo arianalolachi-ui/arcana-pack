@@ -18,7 +18,8 @@ final class SpellListSelfTest {
             "blazing_ball", "rime_ball", "storm_ball", "thunder_strike", "loose_lightning", "grave_mark",
             "great_grave_mark", "plain_burst", "pale_burst", "flame_burst", "thunder_burst",
             "festival_comet", "seeking_comet", "powder_crate", "great_powder_crate", "fire_keg",
-            "burst_geese", "volatile_elk", "runaway_cart");
+            "burst_geese", "volatile_elk", "runaway_cart",
+            "blight_burst");
 
     private static final Path ICONS =
             Path.of("src/main/resources/assets/arcana_staves/textures/gui/sprites/spell");
@@ -28,6 +29,7 @@ final class SpellListSelfTest {
 
     static void run(BiConsumer<Boolean, String> check) {
         barriers(check);
+        matters(check);
         List<SpellDef> bolts = Spells.all().stream().filter(d -> d.bolt() != null).toList();
         List<String> wrong = new ArrayList<>();
         for (SpellDef d : bolts) {
@@ -93,6 +95,27 @@ final class SpellListSelfTest {
         BoltParams b = Spells.SPLINTER_VOLLEY.bolt().bounce(4).explode(1.0, false).hurtsCaster()
                 .effect(BoltParams.Effect.DIG, 1.0);
         check.accept(b.flight().count() == 3 && b.bounces() == 4, "list: changing a bolt keeps its flight");
+    }
+
+    /** Every material is one the materials mod has, and no spell makes a flood of it at once. */
+    private static void matters(BiConsumer<Boolean, String> check) {
+        Path blocks = Path.of("../materials/src/main/resources/assets/arcana_materials/blockstates");
+        List<String> wrong = new ArrayList<>();
+        for (SpellDef d : Spells.all()) {
+            Matter m = d.bolt() == null ? null : d.bolt().matter();
+            if (m == null) {
+                continue;
+            }
+            boolean known = m.how() == Matter.How.SUCK ? List.of("powder", "liquid").contains(m.block())
+                    : !Files.isDirectory(blocks) || Files.exists(blocks.resolve(m.block() + ".json"));
+            if (!known || m.every() < 1 || m.radius() > 8.0 || m.cells() > 20.0) {
+                wrong.add(d.id());
+            }
+        }
+        check.accept(wrong.isEmpty(), "matter: known materials, in measure: " + wrong);
+        check.accept(Spells.OIL_CLOUD.lasting(5).bolt().matter().equals(Spells.OIL_CLOUD.bolt().matter())
+                && Spells.ACID_BALL.bolt().bounce(2).explode(1.0, true).hurtsCaster().eats(1.0, 2).matter() != null,
+                "matter: a changed bolt keeps it");
     }
 
     /** What a barrier touches: boxes of a person's size around it. */

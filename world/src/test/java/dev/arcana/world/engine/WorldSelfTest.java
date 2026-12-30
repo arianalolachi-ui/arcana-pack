@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 /** Checks of the run layout, without Minecraft: {@code ./gradlew :world:worldSelfTest}. */
 public final class WorldSelfTest {
@@ -138,6 +139,12 @@ public final class WorldSelfTest {
         check(Math.abs(withStaffs - 400) < 80, "half of the shops sell staffs: " + withStaffs + " of 800");
         check(average[1] > average[0] * 1.1, "deeper shops ask more");
         check(Stock.of(7, 0).equals(Stock.of(7, 0)), "same seed, same shop");
+        Stock more = Stock.of(7, 0, 9);
+        check(more.offers().size() == Stock.MOST_COLUMNS * (more.staffs() ? 1 : 2)
+                && more.offers().subList(0, Stock.of(7, 0).offers().size()).equals(Stock.of(7, 0).offers()),
+                "a fuller shop holds the same things and more");
+        check(IntStream.range(0, Stock.MOST_COLUMNS).map(RestRoom::shopX).distinct().count() == Stock.MOST_COLUMNS,
+                "every column has a place of its own");
         System.out.printf("average prices: %.0f, then %.0f%n", average[0], average[1]);
     }
 
@@ -191,7 +198,7 @@ public final class WorldSelfTest {
             // Through the portal.
             seen = grid.reach(RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z);
             check(seen[Grid.id(RestRoom.ALTAR_X, rest.floor(), RestRoom.MID_Z)], "altar can be reached" + in);
-            for (int c = 0; c < Stock.COLUMNS; c++) {
+            for (int c = 0; c < Stock.MOST_COLUMNS; c++) {
                 check(grid.fits(RestRoom.shopX(c), rest.floor() + 2, RestRoom.shopZ(1))
                         && seen[Grid.id(RestRoom.shopX(c), rest.floor(), RestRoom.shopZ(0))], "room for the shop" + in);
             }

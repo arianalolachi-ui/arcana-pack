@@ -13,6 +13,7 @@
       "dev.arcana.staves.gametest.StaffGameTest",
       "dev.arcana.staves.gametest.MobStaffGameTest",
       "dev.arcana.staves.gametest.SpellGameTest",
+      "dev.arcana.staves.gametest.ModifierGameTest",
       "dev.arcana.staves.gametest.LevitationGameTest",
       "dev.arcana.staves.gametest.MinecraftFeaturesGameTest"
     ]

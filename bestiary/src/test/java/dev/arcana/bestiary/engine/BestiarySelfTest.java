@@ -664,6 +664,9 @@ public final class BestiarySelfTest {
         check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 8, "herds: eight of them fly");
         check(Herd.RODENTS.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.RODENTS), "herds: rats and burning skulls hate each other");
 
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)
+                && !EnemyType.SHAMBLER.takesStaffs() && !EnemyType.SQUIB.takesStaffs(), "staffs: only those with a trade take them");
+
         // Broods.
         double full = EnemyType.BROOD_BLOAT.stats().maxHealth();
         check(!Brood.splits(EnemyType.BROOD_BLOAT, full, Brood.SPLIT_HEALTH + 1), "brood: still whole");

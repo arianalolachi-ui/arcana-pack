@@ -2,6 +2,7 @@ package dev.arcana.materials.world;
 
 import com.mojang.serialization.Codec;
 import dev.arcana.materials.ArcanaMaterials;
+import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.sim.Stains;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -91,7 +92,7 @@ public final class StainEffects {
             creature.setAttached(WORN, now);
         }
         set(creature, Attributes.MOVEMENT_SPEED, OOZY_SPEED,
-                stains.has(Stain.OOZY) ? -OOZY_SLOWS * stains.cover(Stain.OOZY) : 0);
+                stains.has(Stain.OOZY) && Bleeding.of(creature) != Material.SLIME ? -OOZY_SLOWS * stains.cover(Stain.OOZY) : 0);
         set(creature, Attributes.FRICTION_MODIFIER, OILY_FRICTION,
                 stains.has(Stain.OILY) ? -OILY_SLIPS * stains.cover(Stain.OILY) : 0);
     }

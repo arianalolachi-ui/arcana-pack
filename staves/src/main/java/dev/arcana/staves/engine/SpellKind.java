@@ -13,5 +13,7 @@ public enum SpellKind {
     OTHER,
     UTILITY,
     AREA,
+    /** Makes or changes a material and little else, see {@link Matter}. */
+    MATERIAL,
     SUMMON
 }
