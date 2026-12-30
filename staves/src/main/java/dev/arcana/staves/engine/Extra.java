@@ -30,6 +30,8 @@ public enum Extra {
     STING,
     /** Is suddenly at a foe that comes near. */
     JUMP,
+    /** Now and then goes out as soon as it is cast. */
+    MISFIRE,
 
     // Once.
     /** Takes in its caster's other projectiles nearby, and their damage. */
@@ -53,6 +55,8 @@ public enum Extra {
     CLING_PULL,
     /** The creature is suddenly somewhere else nearby. */
     SEND_AWAY,
+    /** Kills it if it has little health left. */
+    PETRIFY,
 
     // Where it ends.
     COPIES_AT_END,

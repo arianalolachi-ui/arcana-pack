@@ -453,6 +453,41 @@
         }
       },
       {
+        "when": "curse_blasts",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_blasts"
+        }
+      },
+      {
+        "when": "curse_bolts",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_bolts"
+        }
+      },
+      {
+        "when": "curse_kicks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_kicks"
+        }
+      },
+      {
+        "when": "curse_sparks",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_sparks"
+        }
+      },
+      {
+        "when": "curse_wasting",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/curse_wasting"
+        }
+      },
+      {
         "when": "cutting_lantern",
         "model": {
           "type": "minecraft:model",
@@ -681,6 +716,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/formation_trident"
+        }
+      },
+      {
+        "when": "from_caster",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/from_caster"
         }
       },
       {
@@ -1139,6 +1181,13 @@
         }
       },
       {
+        "when": "misfire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/misfire"
+        }
+      },
+      {
         "when": "no_blast",
         "model": {
           "type": "minecraft:model",
@@ -1311,6 +1360,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/patient_cast"
+        }
+      },
+      {
+        "when": "petrify",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/petrify"
         }
       },
       {
@@ -1808,6 +1864,41 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/triplet_fan"
+        }
+      },
+      {
+        "when": "turn_cataclysms",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_cataclysms"
+        }
+      },
+      {
+        "when": "turn_comets",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_comets"
+        }
+      },
+      {
+        "when": "turn_graves",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_graves"
+        }
+      },
+      {
+        "when": "turn_saws",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_saws"
+        }
+      },
+      {
+        "when": "turn_voids",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/turn_voids"
         }
       },
       {

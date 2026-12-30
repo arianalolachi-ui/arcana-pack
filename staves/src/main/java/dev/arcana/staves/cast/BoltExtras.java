@@ -8,6 +8,8 @@ import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +27,7 @@ final class BoltExtras {
     private static final BoltParams BLAST = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(2.0, true);
     private static final BoltParams POP = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(1.1, true);
     private static final BoltParams BUBBLE = new BoltParams(0.5, 30, 4.0, 0.0, 0, "bubble").bounce(3);
-    private static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
+    static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
     private static final BoltParams FIRE = new BoltParams(0.7, 16, 2.0, 0.0, 3, "flame").explode(0.9, false);
     private static final BoltParams DART = new BoltParams(0.5, 80, 6.0, 0.02, 0, "star").explode(1.0, true);
     private static final BoltParams BOMBLET = new BoltParams(0.45, 50, 3.0, 0.04, 0, "bomb").bounce(3).explode(1.0, true);
@@ -58,6 +60,8 @@ final class BoltExtras {
     private static final double DEVOUR_RANGE = 16.0;
     private static final double JUMP_RANGE = 3.0;
     private static final double SEND_AWAY_RANGE = 12.0;
+    private static final double PETRIFIES_BELOW = 0.4;
+    private static final double MISFIRES = 0.1;
     private static final double ORBIT_RADIUS = 1.6;
     /** Radians a tick. */
     private static final double ORBIT_TURN = 0.3;
@@ -109,6 +113,13 @@ final class BoltExtras {
                     }
                 }
                 case JUMP -> self.jump(caster, JUMP_RANGE);
+                case MISFIRE -> {
+                    if (age == 1 && ThreadLocalRandom.current().nextDouble() < MISFIRES) {
+                        level.sendParticles(ParticleTypes.SMOKE, self.pos().x, self.pos().y, self.pos().z, 10, 0.1, 0.1,
+                                0.1, 0.03);
+                        return true;
+                    }
+                }
                 case ORBIT_DISCS -> orbit(age, self, DISC, out);
                 case ORBIT_FIRE -> orbit(age, self, FIREBALL, out);
                 case ORBIT_BOMBS -> orbit(age, self, BOMB, out);
@@ -182,10 +193,22 @@ final class BoltExtras {
                 case CLING_ZAPS -> cling(self, who, extra, CLINGING, Extra.THROW_ZAPS, out);
                 case CLING_PULL -> cling(self, who, extra, CLINGING_PULL, null, out);
                 case SEND_AWAY -> Areas.stray(level, who, SEND_AWAY_RANGE);
+                case PETRIFY -> petrify(self, level, who);
                 default -> {
                     // nothing to a creature
                 }
             }
+        }
+    }
+
+    private static void petrify(Bolt self, ServerLevel level, LivingEntity who) {
+        if (who.isAlive() && who.getHealth() <= who.getMaxHealth() * PETRIFIES_BELOW) {
+            Entity caster = self.caster();
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
+                    who.getX(), who.getY(0.5), who.getZ(), 60, who.getBbWidth() / 2, who.getBbHeight() / 3,
+                    who.getBbWidth() / 2, 0.05);
+            // Much more than it has, whatever protects it.
+            SpellDamage.hit(level, who, level.damageSources().indirectMagic(caster, caster), who.getMaxHealth() * 10);
         }
     }
 
@@ -270,7 +293,7 @@ final class BoltExtras {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2, r * 2, r * 2),
                 e -> e.isAlive() && !(e instanceof Player) && !(e instanceof ArmorStand)
                         && e.getBoundingBox().distanceToSqr(at) <= r * r)) {
-            e.hurtServer(level, level.damageSources().indirectMagic(caster, caster), STING);
+            SpellDamage.hit(level, e, level.damageSources().indirectMagic(caster, caster), STING);
         }
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 6, r * 0.4, r * 0.4, r * 0.4, 0.0);
     }

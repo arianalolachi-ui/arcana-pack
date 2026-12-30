@@ -13,6 +13,12 @@ import java.util.Map;
 public final class Spells {
     private static final Map<String, SpellDef> REGISTRY = new LinkedHashMap<>();
 
+    /** Turns every other bolt within 48 blocks into what another spell casts. */
+    private static SpellDef turn(String id, String name, int mana, SpellDef into) {
+        return SpellDef.bolt(id, name, mana, new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").area(Area.Kind.TURN, 48.0, 1, 0.0)
+                .shards(1, into.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY);
+    }
+
     private static SpellDef reg(SpellDef d) {
         REGISTRY.put(d.id(), d);
         return d;
@@ -699,6 +705,35 @@ public final class Spells {
             m -> m.addCritOn(Condition.OILY)).desc("Hits on oily creatures are always critical"));
     public static final SpellDef CRIT_BLOODY = reg(SpellDef.modifier("crit_bloody", "Smell of Blood", 10,
             m -> m.addCritOn(Condition.BLOODY)).desc("Hits on bloody creatures are always critical"));
+    public static final SpellDef CURSE_WASTING = reg(SpellDef.modifier("curse_wasting", "Wasting Curse", 30,
+            m -> m.addCurse(Curse.WASTING)).desc("What it hits wastes away for 5 seconds; more of them add up"));
+    public static final SpellDef CURSE_BOLTS = reg(SpellDef.modifier("curse_bolts", "Curse of Arrows", 45,
+            m -> m.addCurse(Curse.BOLTS)).desc("What it hits takes a quarter more from projectiles for 5 seconds"));
+    public static final SpellDef CURSE_BLASTS = reg(SpellDef.modifier("curse_blasts", "Curse of Embers", 45,
+            m -> m.addCurse(Curse.BLASTS)).desc("What it hits takes a quarter more from explosions for 5 seconds"));
+    public static final SpellDef CURSE_KICKS = reg(SpellDef.modifier("curse_kicks", "Curse of Boots", 45,
+            m -> m.addCurse(Curse.KICKS)).desc("What it hits takes a quarter more from kicks for 5 seconds"));
+    public static final SpellDef CURSE_SPARKS = reg(SpellDef.modifier("curse_sparks", "Curse of Storms", 45,
+            m -> m.addCurse(Curse.SPARKS)).desc("What it hits takes a quarter more from lightning for 5 seconds"));
+    public static final SpellDef PETRIFY = reg(SpellDef.modifier("petrify", "Turn to Stone", 10,
+            m -> m.addExtra(Extra.PETRIFY)).desc("Kills what it hits if less than 40% of its health is left"));
+    public static final SpellDef MISFIRE = reg(SpellDef.modifier("misfire", "Loose Thread", 0,
+            m -> m.addExtra(Extra.MISFIRE).scaleSpeed(1.2)).delays(-3, 0)
+            .desc("Faster, and quicker to cast, but one in ten goes out at once"));
+    public static final SpellDef FROM_CASTER = reg(SpellDef.modifier("from_caster", "Close to Home", 10,
+            m -> m.withFromCaster().addSpread(-24.0)).desc("Starts from you, even when a trigger casts it far away"));
+
+    // Every other projectile in the air becomes one kind.
+    public static final SpellDef TURN_CATACLYSMS = reg(turn("turn_cataclysms", "All to Ruin", 400, CATACLYSM)
+            .delays(33, 33).uses(2).alwaysLimited().desc("Every projectile in the air becomes a Cataclysm. Think twice"));
+    public static final SpellDef TURN_SAWS = reg(turn("turn_saws", "All to Saws", 100, GREAT_SAW_DISC)
+            .delays(17, 17).desc("Every projectile in the air becomes a Great Saw Disc"));
+    public static final SpellDef TURN_COMETS = reg(turn("turn_comets", "All to Comets", 100, COMET_DART)
+            .delays(17, 17).uses(10).desc("Every projectile in the air becomes a Comet Dart"));
+    public static final SpellDef TURN_GRAVES = reg(turn("turn_graves", "All to Graves", 80, GRAVE_MARK)
+            .delays(13, 13).uses(15).desc("Every projectile in the air becomes a Grave Mark"));
+    public static final SpellDef TURN_VOIDS = reg(turn("turn_voids", "All to Voids", 200, HUNGRY_VOID)
+            .delays(33, 33).uses(10).desc("Every projectile in the air becomes a Hungry Void"));
 
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,

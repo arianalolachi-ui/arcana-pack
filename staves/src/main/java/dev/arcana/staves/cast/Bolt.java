@@ -3,6 +3,7 @@ package dev.arcana.staves.cast;
 import dev.arcana.staves.block.PassingBlock;
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Curse;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
@@ -168,6 +169,9 @@ final class Bolt implements AirBolt {
         double speed = BoltMotion.speed(p, m);
         int life = BoltMotion.lifetime(p, m);
         double dmg = m.harmless() ? 0.0 : Math.max(0.0, (p.damage() + m.damageAdd()) * m.damageMult());
+        if (m.fromCaster()) {
+            origin = caster.getBoundingBox().getCenter();
+        }
         for (int i = 0; i < p.flight().count() && CastManager.hasRoom(out.size()); i++) {
             Vec3 d = withSpread(withSpread(dir, spread), p.flight().fanDeg());
             Bolt bolt = new Bolt(level, caster.getUUID(), origin, d.scale(speed), life, dmg, p, e.trigger(),
@@ -231,6 +235,7 @@ final class Bolt implements AirBolt {
             switch (params.area().kind()) {
                 case EMIT -> emit(spawned);
                 case BLASTS -> barrage(caster, spawned);
+                case TURN -> CastManager.turn(this, params.shards().bolt(), params.area().radius(), spawned);
                 case RAIN -> rain(caster, spawned);
                 case FLOOR, WALL, CAGE -> barrier(caster);
                 default -> Areas.act(level, this, caster, pos, params.area(), mods.harmless() ? 0.0 : mods.damageMult());
@@ -308,6 +313,7 @@ final class Bolt implements AirBolt {
             if (mods.ignite() > 0) {
                 struck.igniteForSeconds(mods.ignite());
             }
+            Curses.lay(struck, mods.curses(), caster);
             extras.touched(this, level, struck, spawned);
             alreadyHit.put(target.getUUID(), age);
             if (pierceLeft > 0) {
@@ -582,6 +588,10 @@ final class Bolt implements AirBolt {
         return extras;
     }
 
+    Entity caster() {
+        return level.getEntity(casterId);
+    }
+
     /** Whether it is over: it hit something, ran out or was taken away. */
     boolean stopped() {
         return stopped;
@@ -623,6 +633,23 @@ final class Bolt implements AirBolt {
                 p, TriggerKind.NONE, List.of(), m);
         out.add(bolt);
         return bolt;
+    }
+
+    private boolean isElectric() {
+        return params.particle().equals("storm") || params.particle().equals("spark") && params == BoltExtras.ZAP;
+    }
+
+    /** Becomes another bolt of the same caster on the same way, without its blast or payload. */
+    void become(BoltParams what, Bolt by, double range, List<Bolt> out) {
+        if (this == by || stopped || params == what || params.area().kind() == Area.Kind.TURN
+                || !isNear(by.level, by.pos, range)) {
+            return;
+        }
+        stopped = true;
+        Bolt now = launch(what, pos, vel, Mods.NONE, out);
+        if (now != null) {
+            now.heading = heading;
+        }
     }
 
     void strengthen(double by) {
@@ -697,7 +724,8 @@ final class Bolt implements AirBolt {
         }
         // Checked against the 26.3 jar: DamageSources.indirectMagic, hurtServer, igniteForSeconds(float).
         DamageSource source = new BoltHit(level.damageSources().indirectMagic(caster, caster), at);
-        living.hurtServer(level, source, (float) dmg);
+        dmg *= Curses.more(living, isElectric() ? Curse.SPARKS : Curse.BOLTS);
+        SpellDamage.hit(level, living, source, (float) dmg);
         if (knockback > 0) {
             // On top of the push every hit gives, along the bolt's path. It respects knockback resistance.
             Vec3 way = vel.normalize();
@@ -726,7 +754,9 @@ final class Bolt implements AirBolt {
 
             @Override
             public float getEntityDamageAmount(Explosion e, Entity entity, float exposure) {
-                return (float) (super.getEntityDamageAmount(e, entity, exposure) * blastMult);
+                SpellDamage.unprotect(entity);
+                double more = entity instanceof LivingEntity living ? Curses.more(living, Curse.BLASTS) : 1.0;
+                return (float) (super.getEntityDamageAmount(e, entity, exposure) * blastMult * more);
             }
         };
         DamageSource source = SpellDamage.blast(level, caster);

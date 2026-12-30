@@ -2218,6 +2218,99 @@ def crit_bloody(img):
     crit_mark(img, 0xB01A2A, 0x6A0A1A)
 
 
+def hexed(img, fn):
+    """A creature under a curse of some sort."""
+    foe(img, 5, 9, 0x8A3AB0)
+    for x, y in ((1, 5), (9, 5), (1, 13), (9, 13)):
+        put(img, [(x, y)], rgb(0xD07AFF))
+    fn()
+
+
+@icon
+def curse_wasting(img):
+    hexed(img, lambda: (drop(img, 12, 4, 0x7ACB3A), put(img, [(12, 10), (12, 13)], rgb(0x7ACB3A))))
+
+
+@icon
+def curse_bolts(img):
+    hexed(img, lambda: (line(img, 14, 1, 9, 6, rgb(0x8FD8FF)), disc(img, 13, 2, 1.4, rgb(0xFFFFFF))))
+
+
+@icon
+def curse_blasts(img):
+    hexed(img, lambda: burst(img, 12, 4, 3))
+
+
+@icon
+def curse_kicks(img):
+    hexed(img, lambda: (line(img, 11, 1, 11, 6, rgb(0x9A6A3A), 2), line(img, 11, 6, 14, 6, rgb(0x6A4420), 2)))
+
+
+@icon
+def curse_sparks(img):
+    hexed(img, lambda: (line(img, 13, 0, 10, 4, rgb(0xFFE070)), line(img, 10, 4, 13, 4, rgb(0xFFE070)),
+                        line(img, 13, 4, 10, 8, rgb(0xFFFFFF))))
+
+
+@icon
+def petrify(img):
+    disc(img, 7, 9, 5.0, rgb(0x6A6E78))
+    foe(img, 7, 9, 0xB8BCC6)
+    line(img, 3, 5, 6, 9, rgb(0x3A3E48))
+    line(img, 6, 9, 4, 13, rgb(0x3A3E48))
+
+
+@icon
+def misfire(img):
+    line(img, 1, 11, 6, 8, rgb(0x8FD8FF))
+    line(img, 9, 7, 11, 5, rgb(0x5A6A7A))
+    put(img, [(8, 9), (12, 8), (13, 4)], rgb(0xFF8A2A))
+    disc(img, 7, 7, 1.4, rgb(0xFFE070))
+
+
+@icon
+def from_caster(img):
+    disc(img, 4, 4, 2.0, rgb(0xFFD9B0))
+    line(img, 4, 7, 4, 12, rgb(0x4A8AFF), 3)
+    line(img, 7, 9, 13, 9, rgb(0x8FD8FF))
+    line(img, 11, 7, 13, 9, rgb(0x8FD8FF))
+    line(img, 11, 11, 13, 9, rgb(0x8FD8FF))
+
+
+def becomes(img, fn):
+    """Three projectiles turn into one kind of thing."""
+    for x, y in ((2, 2), (6, 1), (1, 6)):
+        disc(img, x, y, 1.0, rgb(0x8FD8FF))
+    line(img, 4, 4, 6, 6, rgb(0xFFFFFF))
+    fn()
+
+
+@icon
+def turn_cataclysms(img):
+    becomes(img, lambda: burst(img, 10, 10, 5))
+
+
+@icon
+def turn_saws(img):
+    becomes(img, lambda: (disc(img, 10, 10, 4.2, rgb(0xD8DCE4)), disc(img, 10, 10, 1.3, rgb(0x4A4E5A))))
+
+
+@icon
+def turn_comets(img):
+    becomes(img, lambda: (disc(img, 11, 11, 2.6, rgb(0xFF8AD0)), line(img, 6, 13, 9, 11, rgb(0xFFD0F0)),
+                          line(img, 12, 6, 11, 8, rgb(0xFFD0F0))))
+
+
+@icon
+def turn_graves(img):
+    becomes(img, lambda: (line(img, 10, 5, 10, 14, rgb(0xFF5A5A), 2), line(img, 7, 8, 14, 8, rgb(0xFF5A5A), 2)))
+
+
+@icon
+def turn_voids(img):
+    becomes(img, lambda: (disc(img, 10, 10, 4.2, rgb(0x8A4AD0)), disc(img, 10, 10, 2.8, rgb(0x100818))))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")

@@ -568,6 +568,10 @@ public final class EngineSelfTest {
                 && mods("chain", "spark_bolt").lifetimeAdd() == -10, "extras: through blocks, chill, chain");
         check(mods("crit_wet", "crit_burning", "ignite", "spark_bolt").critOn().equals(java.util.Set.of(Condition.WET,
                 Condition.BURNING)) && mods("ignite", "spark_bolt").ignite() == 4, "extras: criticals by condition, fire");
+        check(mods("curse_wasting", "curse_wasting", "curse_bolts", "from_caster", "spark_bolt").curses().equals(
+                List.of(Curse.WASTING, Curse.WASTING, Curse.BOLTS))
+                && mods("from_caster", "spark_bolt").fromCaster() && !mods("spark_bolt").fromCaster(),
+                "extras: curses add up; cast from the caster");
         for (Extra extra : Extra.values()) {
             check(Spells.all().stream().filter(d -> d.modifier() != null
                     && d.modifier().apply(Mods.NONE).extras().contains(extra)).count() == 1, "extras: a spell for " + extra);

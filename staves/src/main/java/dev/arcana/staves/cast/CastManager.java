@@ -63,7 +63,10 @@ public final class CastManager {
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(CastManager::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BOLTS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            BOLTS.clear();
+            Curses.clear();
+        });
     }
 
     /** How many bolts are in the air around a point. */
@@ -74,6 +77,11 @@ public final class CastManager {
     /** Takes away the caster's other bolts near this one. Returns the damage they would have done. */
     static double devour(Bolt self, double range) {
         return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
+    }
+
+    /** Turns every other bolt near this one into another kind. */
+    static void turn(Bolt self, BoltParams into, double range, List<Bolt> out) {
+        BOLTS.forEach(b -> b.become(into, self, range, out));
     }
 
     /** Whether something of this kind clings to a creature already. */
@@ -336,6 +344,7 @@ public final class CastManager {
             }
         }
         BOLTS.addAll(spawned);
+        Curses.tick();
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }
