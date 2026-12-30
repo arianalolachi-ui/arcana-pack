@@ -87,6 +87,9 @@ final class Bolt implements AirBolt {
     private static final int RING_DOTS = 5;
     private static final int RING_REST = 7;
     private static final int SHIELD_DOTS = 40;
+    private static final double SWARM_JITTER = 0.07;
+    private static final double SWARM_DRAG = 0.9;
+    private static final double SWARM_PULL = 0.045;
     private static final float RING_DAMAGE = 1.2F;
     /** The fastest a shot goes, more or less: how far outside a shield it has to be looked for. */
     private static final double SHOT_SPEED = 4.0;
@@ -142,7 +145,7 @@ final class Bolt implements AirBolt {
     private int pierceLeft;
     private int bouncesLeft;
     private boolean payloadFired;
-    /** Turned into another bolt ({@link #become}), or stopped by a shield. */
+    /** Stopped by a shield. */
     private boolean gone;
     /** Lies still on the ground. */
     private boolean resting;
@@ -314,6 +317,7 @@ final class Bolt implements AirBolt {
                 case TRAIL -> shard(randomSpot(params.area().radius()), Vec3.ZERO, spawned);
                 case SHIELD, RING -> guard(caster);
                 case STRIKE -> strike(spawned);
+                case LASH -> lash(caster, spawned);
                 case BEND -> {
                     for (OtherShots.Shot shot : CastManager.shots(level, this, pos, params.area().radius())) {
                         shot.send(shot.velocity().add(Areas.pull(pos, shot.pos(), params.area().radius(),
@@ -356,6 +360,9 @@ final class Bolt implements AirBolt {
             steer(caster);
         }
 
+        if (params.effect() == BoltParams.Effect.SWARM) {
+            buzz(caster);
+        }
         pos = path.skip(pos, vel, age);
         vel = path.bend(level, caster, pos, vel, age);
         Vec3 from = pos;
@@ -760,16 +767,17 @@ final class Bolt implements AirBolt {
     }
 
     /** Becomes another bolt of the same caster on the same way, without its blast or payload. */
-    void become(BoltParams what, Bolt by, double range, List<Bolt> out) {
+    boolean become(BoltParams what, Bolt by, double range, List<Bolt> out) {
         if (this == by || stopped || params == what || params.area().kind() == Area.Kind.TURN
                 || !isNear(by.level, by.pos, range)) {
-            return;
+            return false;
         }
         stopped = true;
         Bolt now = launch(what, pos, vel, Mods.NONE, out);
         if (now != null) {
             now.heading = heading;
         }
+        return true;
     }
 
     void strengthen(double by) {
@@ -917,9 +925,9 @@ final class Bolt implements AirBolt {
         }
     }
 
-    /** Whether its shards fly out as it ends. A field sends them out all along, and BECOME puts them in others' places. */
+    /** Whether its shards fly out as it ends. A field sends them out all along. */
     private boolean scatters() {
-        return params.shards() != null && !params.area().sends() && params.effect() != BoltParams.Effect.BECOME;
+        return params.shards() != null && !params.area().sends();
     }
 
     /** Flies apart. Half of the pieces go upward, so that a burst on the ground doesn't bury itself. */
@@ -1134,7 +1142,7 @@ final class Bolt implements AirBolt {
         switch (params.effect()) {
             case HUGE_BLAST -> HugeBlasts.start(level, caster, at, params.effectPower(),
                     mods.harmless() ? 0.0 : mods.damageMult() * mods.blastDamage());
-            case BECOME -> CastManager.become(level, this, at, params.effectPower(), params.shards().bolt());
+            case HATCH -> Thralls.hatch(level, at);
             case ERASE -> {
                 for (LivingEntity e : Areas.inside(level, at, params.effectPower())) {
                     if (e != caster && !(e instanceof Player) && canHit(e) && !e.is(ConventionalEntityTypeTags.BOSSES)) {
@@ -1179,6 +1187,41 @@ final class Bolt implements AirBolt {
                 }
             }
         }
+    }
+
+    /** Three times in four, and three in four of those at somebody; otherwise anywhere. */
+    private void lash(Entity caster, List<Bolt> spawned) {
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        if (r.nextInt(4) == 0) {
+            return;
+        }
+        Vec3 way = withSpread(new Vec3(0.0, 1.0, 0.0), 360.0);
+        List<LivingEntity> foes = r.nextInt(4) == 0 ? List.of() : Areas.inside(level, pos, params.area().radius()).stream()
+                .filter(e -> e != caster && !(e instanceof ArmorStand) && canHit(e)).toList();
+        if (!foes.isEmpty()) {
+            Vec3 to = foes.get(r.nextInt(foes.size())).getBoundingBox().getCenter().subtract(pos);
+            way = to.lengthSqr() < 1.0e-6 ? way : to.normalize();
+        }
+        shard(pos, way, spawned);
+    }
+
+    private void buzz(Entity caster) {
+        Entity goal = caster;
+        double reach = params.effectPower();
+        if (reach > 0) {
+            double best = Double.MAX_VALUE;
+            for (LivingEntity e : Areas.inside(level, caster.position(), reach)) {
+                double d = e.distanceToSqr(caster);
+                if (e != caster && d < best && !(e instanceof ArmorStand) && e.isAlive()
+                        && !CastManager.spares(caster, e)) {
+                    best = d;
+                    goal = e;
+                }
+            }
+        }
+        Vec3 to = goal.getBoundingBox().getCenter().subtract(pos);
+        Vec3 jitter = withSpread(new Vec3(0.0, 1.0, 0.0), 360.0).scale(SWARM_JITTER);
+        vel = vel.scale(SWARM_DRAG).add(to.lengthSqr() < 1.0e-6 ? Vec3.ZERO : to.normalize().scale(SWARM_PULL)).add(jitter);
     }
 
     private void strike(List<Bolt> spawned) {
@@ -1238,19 +1281,6 @@ final class Bolt implements AirBolt {
         return where == level && !gone;
     }
 
-    boolean flies(BoltParams as) {
-        return params.equals(as);
-    }
-
-    /** Is no more, from now on: no blast, no payload. In its place there is a bolt of another kind on the same way. */
-    Bolt become(BoltParams other) {
-        gone = true;
-        Vec3 way = vel.lengthSqr() < 1.0e-6 ? heading : vel;
-        Bolt bolt = new Bolt(level, casterId, pos, way.normalize().scale(other.speed()), other.lifetimeTicks(),
-                other.damage(), other, TriggerKind.NONE, List.of(), Mods.NONE);
-        bolt.heading = way;
-        return bolt;
-    }
 
     private void leaveMatter(Entity caster, Vec3 at) {
         if (params.matter() != null) {

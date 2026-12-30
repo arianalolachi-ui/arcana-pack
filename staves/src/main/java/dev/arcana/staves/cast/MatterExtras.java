@@ -9,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /** The part of {@link BoltExtras} that has to do with materials, and the lines between bolts. Numbers are ours. */
 final class MatterExtras {
@@ -24,7 +26,7 @@ final class MatterExtras {
     private record Trail(String block, double chance, Condition covers) {
     }
 
-    private record Change(Set<String> from, String to) {
+    private record Change(Predicate<BlockState> from, String to) {
     }
 
     private static final Map<Extra, Trail> TRAILS = Map.of(
@@ -34,10 +36,10 @@ final class MatterExtras {
             Extra.TRAIL_SLUDGE, new Trail("blight_sludge", 0.3, Condition.BLIGHTED),
             Extra.TRAIL_POWDER, new Trail("black_powder", 0.6, null));
     private static final Map<Extra, Change> CHANGES = Map.of(
-            Extra.WATER_TO_SLUDGE, new Change(Set.of("flowing_water"), "blight_sludge"),
-            Extra.BLOOD_TO_ACID, new Change(Set.of("blood"), "acid"),
-            Extra.MOLTEN_TO_BLOOD, new Change(Set.of("molten_rock"), "blood"),
-            Extra.SLUDGE_TO_ACID, new Change(Set.of("blight_sludge"), "acid"));
+            Extra.WATER_TO_SLUDGE, new Change(Matters.named(Set.of("flowing_water")), "blight_sludge"),
+            Extra.BLOOD_TO_ACID, new Change(Matters.named(Set.of("blood")), "acid"),
+            Extra.MOLTEN_TO_BLOOD, new Change(Matters.named(Set.of("molten_rock")), "blood"),
+            Extra.SLUDGE_TO_ACID, new Change(Matters.named(Set.of("blight_sludge")), "acid"));
     /** What a {@link Extra#STRANGE_CHANGE} can turn things into. */
     private static final List<String> STRANGE = List.of("flowing_water", "oil", "molten_rock", "acid", "blight_sludge",
             "ooze", "loose_sand", "blood", "black_powder");

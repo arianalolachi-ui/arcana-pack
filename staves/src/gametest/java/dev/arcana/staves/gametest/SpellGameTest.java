@@ -21,6 +21,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /** What the projectile spells do in a real world: hit, push, bounce, heal, pull... (engine numbers: SpellListSelfTest). */
 public class SpellGameTest {
 
@@ -97,7 +99,8 @@ public class SpellGameTest {
         });
     }
 
-    @GameTest(maxTicks = 60)
+    /** Runs apart from the others: it pulls at every bolt within 16 blocks, such as a crystal that still tumbles. */
+    @GameTest(maxTicks = 60, environment = "arcana_staves_gametest:pulls")
     public void aHungryVoidDragsCreaturesIn(GameTestHelper t) {
         ServerPlayer player = join(t);
         Husk husk = target(t);
@@ -290,10 +293,16 @@ public class SpellGameTest {
         CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.5, 3.5)), new Vec3(0.0, -1.0, 0.0), Spells.CLOD_OF_EARTH);
         t.runAfterDelay(3, () -> t.assertValueEqual(count(t, "loose_earth"), 10, "blocks of loose earth"));
         t.runAfterDelay(5, () -> {
+            for (String more : List.of("loose_coal", "loose_snow")) { // whatever the materials mod calls a powder
+                t.setBlock(more.equals("loose_coal") ? 1 : 5, 2, 1, BuiltInRegistries.BLOCK.getValue(
+                        Identifier.fromNamespaceAndPath("arcana_materials", more)));
+            }
+            t.assertValueEqual(count(t, "loose_coal") + count(t, "loose_snow"), 2, "coal and snow");
             CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 3.5)), AHEAD, Spells.POWDER_VACUUM);
         });
         t.runAfterDelay(30, () -> {
             t.assertValueEqual(count(t, "loose_earth"), 0, "blocks of loose earth beside a vacuum");
+            t.assertValueEqual(count(t, "loose_coal") + count(t, "loose_snow"), 0, "coal and snow beside a vacuum");
             leave(t, player);
         });
     }
@@ -335,22 +344,6 @@ public class SpellGameTest {
             t.assertTrue(level.getBlockState(up.offset(3, -1, 3)).isAir(), "the floor is gone");
             t.assertTrue(level.getBlockState(up.offset(0, -1, 0)).is(Blocks.OBSIDIAN), "obsidian holds");
             level.setBlockAndUpdate(up.offset(0, -1, 0), Blocks.AIR.defaultBlockState());
-            leave(t, player);
-        });
-    }
-
-    /** Far above the other tests, whose bolts would turn as well. */
-    @GameTest(maxTicks = 40)
-    public void everyBoltInTheAirTurnsButTheirNumberStays(GameTestHelper t) {
-        ServerPlayer player = join(t);
-        for (int i = 0; i < 3; i++) {
-            CastManager.fireFrom(player, t.absoluteVec(new Vec3(2.5 + i, 150.0, 3.5)), AHEAD, Spells.STORM_FIELD);
-        }
-        t.runAfterDelay(2, () -> CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 150.0, 1.5)), AHEAD,
-                Spells.ALL_IS_GRAVES));
-        t.runAfterDelay(6, () -> t.assertValueEqual(CastManager.countOf(player), 3, "grave marks"));
-        t.runAfterDelay(32, () -> {
-            t.assertValueEqual(CastManager.countOf(player), 0, "bolts once the marks have burst");
             leave(t, player);
         });
     }
@@ -404,6 +397,42 @@ public class SpellGameTest {
         t.runAfterDelay(20, () -> {
             t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the flames hurt the husk");
             t.assertTrue(CastManager.countOf(player) <= 32, "no more flames than can burn at once");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 70)
+    public void aFaithfulFlyGoesForAFoeAndASwarmStays(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, Spells.FAITHFUL_FLY);
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, Spells.FLY_SWARM);
+        t.runAfterDelay(60, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the fly stings the husk");
+            t.assertValueEqual(player.getHealth(), player.getMaxHealth(), "their caster's health");
+            t.assertValueEqual(CastManager.countOf(player), 5, "flies still about");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 100)
+    public void vinesStrikeOutOfTheirGate(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        CastManager.fireFrom(player, t.absoluteVec(FROM), AHEAD, Spells.VINE_GATE);
+        t.runAfterDelay(90, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "a vine strikes the husk");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void groundTurnsToSpirits(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 3.5)), AHEAD, Spells.TURN_TO_SPIRITS);
+        t.runAfterDelay(4, () -> {
+            t.assertTrue(count(t, "spirits") > 5, "the floor is spirits");
             leave(t, player);
         });
     }

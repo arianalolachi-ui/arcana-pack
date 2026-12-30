@@ -1,0 +1,128 @@
+# The spells of batches 9 and 10 that their own scenarios leave out, seen from behind by day.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd gamemode creative
+look 0 0
+cmd staff clear
+cmd staff set 1 endless_overflow
+wait 25
+key use 1
+wait 45
+shot 01_endless_overflow
+wait 10
+cmd tp @s ~80 ~ ~ 0 0
+wait 40
+look 0 0
+cmd summon arcana_bestiary:shambler ~ ~ ~10
+cmd summon arcana_bestiary:sapper ~3 ~ ~11
+wait 10
+shot 02_before_great_silence
+cmd staff clear
+cmd staff set 1 great_silence
+wait 25
+key use 1
+wait 3
+shot 03_great_silence
+wait 10
+cmd staff stat spells_per_cast 4
+look 0 0
+cmd staff clear
+cmd staff set 1 crackle
+cmd staff set 2 crackle
+cmd staff set 3 crackle
+cmd staff set 4 turn_acid
+wait 45
+key use 1
+wait 8
+shot 04_turn_acid
+wait 10
+cmd tp @s ~60 ~ ~ 0 0
+wait 40
+look 0 0
+cmd staff clear
+cmd staff set 1 crackle
+cmd staff set 2 crackle
+cmd staff set 3 crackle
+cmd staff set 4 turn_comets
+wait 45
+key use 1
+wait 8
+shot 05_turn_comets
+wait 10
+cmd tp @s ~60 ~ ~ 0 0
+wait 40
+look 0 0
+cmd staff clear
+cmd staff set 1 crackle
+cmd staff set 2 crackle
+cmd staff set 3 crackle
+cmd staff set 4 turn_graves
+wait 45
+key use 1
+wait 8
+shot 06_turn_graves
+wait 10
+cmd tp @s ~60 ~ ~ 0 0
+wait 40
+look 0 0
+cmd staff clear
+cmd staff set 1 crackle
+cmd staff set 2 crackle
+cmd staff set 3 crackle
+cmd staff set 4 turn_voids
+wait 45
+key use 1
+wait 8
+shot 07_turn_voids
+wait 10
+cmd tp @s ~60 ~ ~ 0 0
+wait 40
+look 0 0
+cmd staff clear
+cmd staff set 1 crackle
+cmd staff set 2 crackle
+cmd staff set 3 crackle
+cmd staff set 4 turn_cataclysms
+wait 45
+key use 1
+wait 8
+shot 08_turn_cataclysms
+wait 10
+cmd tp @s ~60 ~ ~ 0 0
+wait 40
+look 0 0
+cmd staff stat spells_per_cast 1
+cmd staff clear
+cmd staff set 1 shot_well
+wait 25
+key use 1
+wait 5
+shot 09_shot_well
+wait 10
+cmd tp @s ~ ~ ~-8 0 0
+cmd staff clear
+cmd staff set 1 arcane_orb
+wait 25
+look 8 0
+key use 1
+wait 14
+shot 10_shot_well_bends
+cmd tp @s ~60 ~ ~ 0 0
+wait 40
+look 0 10
+cmd staff clear
+cmd staff set 1 hallowed_colossus
+wait 25
+key use 1
+wait 30
+shot 11_hallowed_colossus
+cmd tp @s ~ ~6 ~-22 0 20
+wait 65
+shot 12_colossus_blast
+wait 30
+shot 13_colossus_after
+wait 10

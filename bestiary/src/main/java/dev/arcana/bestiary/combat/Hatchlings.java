@@ -15,10 +15,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /** Enemies that come out of other enemies ({@link Brood}). */
 public final class Hatchlings {
 
     private static final double AROUND = 24.0;
+    /** What can be in a player's egg. */
+    private static final List<EnemyType> EGGS =
+            List.of(EnemyType.GNAWER, EnemyType.BLIGHT_BLOAT, EnemyType.DUSKWING, EnemyType.CINDERFLY);
+    private static final int MOST_FRIENDS = 12;
 
     private Hatchlings() {
     }
@@ -29,6 +35,18 @@ public final class Hatchlings {
                 e -> e.kind() == EnemyType.DUSKWING && e.isAlive()).size();
         if (Brood.hatches(around)) {
             hatch(level, EnemyType.DUSKWING, at, Vec3.ZERO);
+        }
+    }
+
+    /** Out of an egg that a player threw, and on the players' side for good, unless there are plenty already. */
+    public static void friend(ServerLevel level, Vec3 at) {
+        int around = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(at, at).inflate(AROUND),
+                e -> e.isFriend() && e.isAlive()).size();
+        if (around < MOST_FRIENDS) {
+            ArcanaEnemy young = hatch(level, EGGS.get(level.getRandom().nextInt(EGGS.size())), at, Vec3.ZERO);
+            if (young != null) {
+                young.befriend(0);
+            }
         }
     }
 
@@ -67,14 +85,15 @@ public final class Hatchlings {
         }
     }
 
-    private static void hatch(ServerLevel level, EnemyType kind, Vec3 at, Vec3 push) {
+    private static ArcanaEnemy hatch(ServerLevel level, EnemyType kind, Vec3 at, Vec3 push) {
         ArcanaEnemy young = BestiaryEntities.of(kind).create(level, EntitySpawnReason.MOB_SUMMONED);
         if (young == null) {
-            return;
+            return null;
         }
         young.snapTo(at.x, at.y - young.getBbHeight() / 2, at.z, young.getRandom().nextFloat() * 360.0f, 0.0f);
         young.setDeltaMovement(push);
         level.addFreshEntity(young);
         level.sendParticles(ParticleTypes.POOF, at.x, at.y, at.z, 6, 0.2, 0.2, 0.2, 0.03);
+        return young;
     }
 }

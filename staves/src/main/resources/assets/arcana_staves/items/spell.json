@@ -61,48 +61,6 @@
         }
       },
       {
-        "when": "all_is_acid",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/spell/all_is_acid"
-        }
-      },
-      {
-        "when": "all_is_comets",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/spell/all_is_comets"
-        }
-      },
-      {
-        "when": "all_is_graves",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/spell/all_is_graves"
-        }
-      },
-      {
-        "when": "all_is_hunger",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/spell/all_is_hunger"
-        }
-      },
-      {
-        "when": "all_is_ruin",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/spell/all_is_ruin"
-        }
-      },
-      {
-        "when": "all_is_saws",
-        "model": {
-          "type": "minecraft:model",
-          "model": "arcana_staves:item/spell/all_is_saws"
-        }
-      },
-      {
         "when": "anti_gravity",
         "model": {
           "type": "minecraft:model",
@@ -775,6 +733,13 @@
         }
       },
       {
+        "when": "ember_swarm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/ember_swarm"
+        }
+      },
+      {
         "when": "endless_hunger",
         "model": {
           "type": "minecraft:model",
@@ -800,6 +765,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/extended_range"
+        }
+      },
+      {
+        "when": "faithful_fly",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/faithful_fly"
         }
       },
       {
@@ -884,6 +856,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/flame_jet"
+        }
+      },
+      {
+        "when": "fly_swarm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/fly_swarm"
         }
       },
       {
@@ -2112,6 +2091,13 @@
         }
       },
       {
+        "when": "sea_of_spirits",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/sea_of_spirits"
+        }
+      },
+      {
         "when": "sea_of_water",
         "model": {
           "type": "minecraft:model",
@@ -2280,6 +2266,20 @@
         }
       },
       {
+        "when": "spirit_burst",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/spirit_burst"
+        }
+      },
+      {
+        "when": "spirit_mist",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/spirit_mist"
+        }
+      },
+      {
         "when": "splinter_volley",
         "model": {
           "type": "minecraft:model",
@@ -2368,6 +2368,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/strange_change"
+        }
+      },
+      {
+        "when": "strange_egg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/strange_egg"
         }
       },
       {
@@ -2665,6 +2672,13 @@
         }
       },
       {
+        "when": "turn_to_spirits",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/turn_to_spirits"
+        }
+      },
+      {
         "when": "turn_to_water",
         "model": {
           "type": "minecraft:model",
@@ -2707,6 +2721,13 @@
         }
       },
       {
+        "when": "vine_gate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/vine_gate"
+        }
+      },
+      {
         "when": "violet_barrage",
         "model": {
           "type": "minecraft:model",
@@ -2732,6 +2753,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/ward"
+        }
+      },
+      {
+        "when": "wasp_swarm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/wasp_swarm"
         }
       },
       {

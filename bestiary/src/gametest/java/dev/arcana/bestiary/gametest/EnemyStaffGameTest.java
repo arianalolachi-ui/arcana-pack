@@ -125,6 +125,18 @@ public class EnemyStaffGameTest {
         });
     }
 
+    @GameTest(maxTicks = 60)
+    public void aFriendHatchesFromAnEgg(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 3.5)), new Vec3(0.0, -1.0, 0.0), Spells.STRANGE_EGG);
+        t.runAfterDelay(20, () -> ShotsGameTest.end(t, player, () -> {
+            List<ArcanaEnemy> hatched = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds());
+            t.assertTrue(hatched.size() == 1 && hatched.getFirst().isFriend(), "one friend, not " + hatched);
+            hatched.forEach(ArcanaEnemy::discard);
+        }));
+    }
+
     /** The staves' shields know an enemy's shots. */
     @GameTest(maxTicks = 60)
     public void aShieldFieldStopsAnEnemysShot(GameTestHelper t) {

@@ -1,0 +1,56 @@
+# The eleventh batch: spirits, swarms and what comes out of things, seen from behind by day.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 10
+cmd staff clear
+cmd staff set 1 sea_of_spirits
+wait 25
+key use 1
+wait 25
+shot 01_sea_of_spirits
+wait 10
+cmd tp @s ~30 ~ ~ 0 0
+wait 20
+look 0 0
+cmd staff clear
+cmd staff set 1 wasp_swarm
+wait 25
+key use 1
+wait 40
+shot 02_wasp_swarm
+wait 10
+cmd tp @s ~30 ~ ~ 0 0
+wait 330
+cmd staff clear
+cmd staff set 1 vine_gate
+wait 25
+key use 1
+wait 30
+shot 03_vine_gate
+wait 10
+cmd tp @s ~30 ~ ~ 0 0
+wait 20
+look 0 10
+cmd staff clear
+cmd staff set 1 strange_egg
+wait 25
+key use 1
+wait 40
+shot 04_strange_egg
+wait 10
+cmd tp @s ~30 ~ ~ 0 0
+wait 20
+look 0 0
+cmd staff clear
+cmd staff set 1 faithful_fly
+wait 25
+key use 1
+wait 30
+shot 05_faithful_fly
+wait 10
