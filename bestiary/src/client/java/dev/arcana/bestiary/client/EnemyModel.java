@@ -29,10 +29,14 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
     /** The Cinder Adept's robe, which hides the legs. Null for the others. */
     private final ModelPart robe;
 
+    /** What circles a Storm Adept. None for the others. */
+    private final ModelPart[] orbs;
+
     public EnemyModel(ModelPart root) {
         super(root);
         this.bomb = rightArm.hasChild("bomb") ? rightArm.getChild("bomb") : null;
         this.gun = rightArm.hasChild("barrel") ? new ModelPart[] {rightArm.getChild("barrel"), rightArm.getChild("stock")} : null;
+        this.orbs = root.hasChild("orb0") ? new ModelPart[] {root.getChild("orb0"), root.getChild("orb1")} : new ModelPart[0];
         this.robe = root.hasChild("robe") ? root.getChild("robe") : null;
     }
 
@@ -80,6 +84,59 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
                 root.getChild("body").addOrReplaceChild("pouch", box(28, 32, -4.5f, 8.0f, -3.0f, 9, 4, 6), PartPose.ZERO);
                 root.getChild("right_arm").addOrReplaceChild("bomb", box(44, 48, -3.0f, 8.5f, -2.5f, 5, 5, 5), PartPose.ZERO);
             }
+            case LONGSHOT -> {
+                PartDefinition arm = root.getChild("right_arm");
+                PartDefinition barrel = arm.addOrReplaceChild("barrel", box(56, 32, -1.5f, 5.0f, -2.5f, 2, 21, 2), PartPose.ZERO);
+                barrel.addOrReplaceChild("scope", box(0, 32, -1.0f, 8.0f, -4.5f, 1, 5, 2), PartPose.ZERO);
+                arm.addOrReplaceChild("stock", box(38, 50, -2.0f, 1.0f, -2.0f, 3, 8, 3), PartPose.ZERO);
+                root.getChild("body").addOrReplaceChild("cape", box(8, 32, -5.0f, 0.0f, 0.0f, 10, 17, 1),
+                        PartPose.offsetAndRotation(0.0f, 0.0f, 2.2f, 0.1f, 0.0f, 0.0f));
+            }
+            case RATTLER, LOBBER -> {
+                CubeListBuilder tank = box(0, 32, -1.5f, 0.0f, 0.0f, 3, 9, 3);
+                PartDefinition body = root.getChild("body");
+                body.addOrReplaceChild("right_tank", tank, PartPose.offset(-2.0f, 0.5f, 2.0f));
+                body.addOrReplaceChild("left_tank", tank, PartPose.offset(2.0f, 0.5f, 2.0f));
+                root.getChild("head").addOrReplaceChild("helmet", box(0, 46, -4.5f, -9.0f, -4.5f, 9, 4, 9), PartPose.ZERO);
+                PartDefinition arm = root.getChild("right_arm");
+                if (kind == EnemyType.RATTLER) {
+                    arm.addOrReplaceChild("barrel", box(54, 32, -2.0f, 8.0f, -3.0f, 2, 9, 3), PartPose.ZERO);
+                    arm.addOrReplaceChild("stock", box(38, 48, -2.5f, 5.0f, -2.5f, 3, 6, 4), PartPose.ZERO)
+                            .addOrReplaceChild("drum", box(40, 32, -2.0f, 8.0f, -7.0f, 2, 4, 4), PartPose.ZERO);
+                } else {
+                    root.getChild("head").addOrReplaceChild("snout", box(14, 32, -2.0f, -3.5f, -7.0f, 4, 3, 3), PartPose.ZERO);
+                    arm.addOrReplaceChild("bomb", box(44, 48, -3.0f, 8.5f, -2.5f, 5, 5, 5), PartPose.ZERO);
+                }
+            }
+            case STORM_ADEPT -> {
+                root.addOrReplaceChild("robe", box(0, 32, -5.0f, 0.0f, -3.5f, 10, 13, 7), PartPose.offset(0.0f, 10.5f, 0.0f));
+                root.getChild("body").addOrReplaceChild("mantle", box(0, 53, -8.5f, -0.6f, -3.0f, 17, 4, 6), PartPose.ZERO);
+                CubeListBuilder spike = box(36, 32, -1.0f, -6.0f, -1.0f, 2, 6, 2);
+                for (int i = 0; i < 3; i++) {
+                    root.getChild("head").addOrReplaceChild("spike" + i, spike,
+                            PartPose.offsetAndRotation(i * 3.0f - 3.0f, i == 1 ? -8.5f : -7.5f, -2.5f, 0.15f, 0.0f, (i - 1) * 0.35f));
+                }
+                for (int i = 0; i < 2; i++) {
+                    root.addOrReplaceChild("orb" + i, box(46, 32, -1.5f, -1.5f, -1.5f, 3, 3, 3), PartPose.ZERO);
+                }
+            }
+            case CRAGBACK -> {
+                root.getChild("head").addOrReplaceChild("brow", box(0, 32, -4.5f, -6.5f, -5.5f, 9, 3, 3), PartPose.ZERO);
+                CubeListBuilder slab = box(0, 40, -3.0f, -4.0f, -3.0f, 6, 5, 6);
+                root.getChild("right_arm").addOrReplaceChild("slab", slab, PartPose.offsetAndRotation(-1.5f, 0.0f, 0.0f, 0.0f, 0.2f, -0.2f));
+                root.getChild("left_arm").addOrReplaceChild("slab", slab, PartPose.offsetAndRotation(1.5f, 0.0f, 0.0f, 0.0f, -0.2f, 0.2f));
+                root.getChild("body").addOrReplaceChild("ridge", box(26, 32, -4.0f, -1.0f, 1.8f, 8, 9, 3), PartPose.ZERO);
+                root.getChild("right_arm").addOrReplaceChild("bomb", box(26, 46, -5.0f, 8.0f, -4.0f, 8, 8, 8), PartPose.ZERO);
+            }
+            case PYREBEARER -> {
+                root.getChild("body").addOrReplaceChild("hump", box(0, 32, -4.0f, -2.0f, 1.0f, 8, 7, 4), PartPose.ZERO);
+                root.getChild("head").addOrReplaceChild("jaw", box(0, 44, -3.0f, 0.0f, -5.5f, 6, 2, 6),
+                        PartPose.offsetAndRotation(0.0f, -1.0f, 0.5f, 0.2f, 0.0f, 0.0f));
+                for (int i = 0; i < 2; i++) {
+                    root.getChild("body").addOrReplaceChild("flame" + i, box(26, 32, -5.0f, -9.0f, 0.0f, 10, 9, 0),
+                            PartPose.offsetAndRotation(0.0f, -1.5f, 3.0f, 0.0f, i == 0 ? 0.785f : -0.785f, 0.0f));
+                }
+            }
             default -> throw new IllegalArgumentException(kind + " does not stand on two legs");
         }
         return LayerDefinition.create(mesh, 64, 64);
@@ -96,9 +153,15 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             wield(s);
         } else switch (s.kind) {
             case SHAMBLER -> shamble(s);
-            case SAPPER, SQUIB -> lob(s);
-            case SCATTERGUNNER -> aim(s);
-            case CINDER_ADEPT -> cast(s);
+            case SAPPER, SQUIB, LOBBER, CRAGBACK -> lob(s);
+            case PYREBEARER -> {
+                shamble(s);
+                if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
+                    cast(s);
+                }
+            }
+            case SCATTERGUNNER, LONGSHOT, RATTLER -> aim(s);
+            case CINDER_ADEPT, STORM_ADEPT -> cast(s);
             default -> {
             }
         }
@@ -112,6 +175,14 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             for (ModelPart part : gun) {
                 part.visible = !s.hasStaff();
             }
+        }
+        for (int i = 0; i < 2 && s.kind == EnemyType.PYREBEARER; i++) {
+            body.getChild("flame" + i).yScale = 1.0f + 0.2f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
+        }
+        for (int i = 0; i < orbs.length; i++) {
+            float turn = s.ageInTicks * 0.09f + i * Mth.PI;
+            orbs[i].setPos(Mth.cos(turn) * 11.0f, 2.0f + Mth.sin(s.ageInTicks * 0.13f + i) * 2.0f, Mth.sin(turn) * 11.0f);
+            orbs[i].yRot = -turn * 2.0f;
         }
         if (robe != null) {
             robe.xRot = 0.06f * s.walkAnimationSpeed + Mth.cos(s.walkAnimationPos * 0.6662f) * 0.12f * s.walkAnimationSpeed;
@@ -148,7 +219,7 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
 
     /** Bent under its pack. To throw, the right arm goes back over the shoulder and whips forward. */
     private void lob(EnemyRenderState s) {
-        lean(0.16f);
+        lean(s.kind == EnemyType.LOBBER ? 0.05f : 0.16f);
         if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
             rightArm.xRot = s.after() > 0.0f ? Mth.lerp(ease(s.after()), -170.0f, -20.0f) * DOWN
                     : Mth.lerp(s.windup(), -60.0f, -200.0f) * DOWN;

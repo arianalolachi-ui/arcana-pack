@@ -78,7 +78,7 @@ public final class BestiaryEntities {
                     .add(Attributes.MOVEMENT_SPEED, movementSpeed(stats.speed()))
                     .add(Attributes.FOLLOW_RANGE, stats.sightRange() * 1.25)
                     .add(Attributes.BURNING_TIME, PlayerRules.BURNING_TIME)
-                    .add(Attributes.KNOCKBACK_RESISTANCE, stats.maxHealth() >= 50 ? 0.5 : 0.0));
+                    .add(Attributes.KNOCKBACK_RESISTANCE, kind.rooted() ? 1.0 : stats.maxHealth() >= 50 ? 0.5 : 0.0));
             EGGS.put(kind, egg(kind, type));
         }
         CreativeModeTabEvents.modifyOutputEvent(EGG_TAB).register(output -> EGGS.values().forEach(output::accept));
@@ -103,6 +103,15 @@ public final class BestiaryEntities {
             case GLOAMWING -> builder.sized(1.15f, 1.3f).eyeHeight(0.85f);
             case KILNWASP -> builder.sized(1.0f, 0.95f).eyeHeight(0.6f);
             case SQUIB -> builder.sized(0.5f, 1.15f).eyeHeight(0.95f);
+            case RIMESKULL -> builder.sized(0.7f, 0.75f).eyeHeight(0.4f);
+            case LONGSHOT -> builder.sized(0.6f, 1.9f).eyeHeight(1.65f);
+            case RATTLER, LOBBER -> builder.sized(0.6f, 1.7f).eyeHeight(1.45f);
+            case STORM_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
+            case CRAGBACK -> builder.sized(1.1f, 2.7f).eyeHeight(2.3f);
+            case MIREFLY -> builder.sized(0.75f, 0.7f).eyeHeight(0.42f);
+            case THORNBELL -> builder.sized(0.8f, 1.5f).eyeHeight(1.1f);
+            case PYREBEARER -> builder.sized(0.8f, 2.25f).eyeHeight(1.95f);
+            case GRAVEGNAW -> builder.sized(0.7f, 0.65f).eyeHeight(0.35f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
             builder.fireImmune();

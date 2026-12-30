@@ -35,7 +35,7 @@ wait 10
 cmd bestiary spawn brood_bloat
 wait 60
 shot 10_brood_comes
-cmd damage @e[type=arcana_bestiary:brood_bloat,limit=1] 9 minecraft:generic
+cmd damage @e[type=arcana_bestiary:brood_bloat,limit=1] 8.5 minecraft:generic
 wait 11
 cmd damage @e[type=arcana_bestiary:brood_bloat,limit=1] 1 minecraft:generic
 wait 4
