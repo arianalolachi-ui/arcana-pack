@@ -298,7 +298,7 @@ floor. `:materials:runLoadCheck` has 9 in-world tests for these and the simulati
 
 **Fill levels and flasks, seen on 2026-12-29** (scenarios `liquids` and `flasks`): pools and troughs level and flat, a single
 block spreading to a thin puddle; a flask filling in a pool, spraying, breaking on a Shambler, and drunk from. The world
-tests, 21 by now, passed ten times in a row that day, the self-test has 373 checks.
+tests, 21 by now, passed ten times in a row that day; the self-test has 373 checks.
 
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
