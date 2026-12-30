@@ -2,8 +2,8 @@ package dev.arcana.staves.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.arcana.staves.rules.MinecraftFeatures;
-import dev.arcana.staves.rules.NoMinecraftGear;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -29,6 +30,7 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -112,16 +114,61 @@ public class MinecraftFeaturesGameTest {
     }
 
     @GameTest
-    public void minecraftsLootHasNoGear(GameTestHelper t) {
+    public void minecraftsLootIsEmpty(GameTestHelper t) {
         for (String chest : List.of("village/village_weaponsmith", "ruined_portal", "end_city_treasure",
-                "bastion_treasure", "stronghold_library")) {
-            offUnlessTheRuleIsOn(t, "gear in " + chest,
-                    () -> loot(t, "minecraft:chests/" + chest, 100).stream().anyMatch(NoMinecraftGear::isGear));
-            t.assertTrue(!loot(t, "minecraft:chests/" + chest, 100).isEmpty() || chest.equals("stronghold_library"),
-                    chest + " still holds something");
+                "simple_dungeon", "abandoned_mineshaft")) {
+            offUnlessTheRuleIsOn(t, "loot in " + chest, () -> !loot(t, "minecraft:chests/" + chest, 20).isEmpty());
         }
         t.assertTrue(loot(t, "arcana_staves_gametest:own", 1).size() == 1, "a mod's own loot is left alone");
         t.succeed();
+    }
+
+    @GameTest
+    public void bucketsBoatsAndGearDoNothing(GameTestHelper t) {
+        t.setBlock(POS.below(), Blocks.STONE);
+        offUnlessTheRuleIsOn(t, "pouring water", () -> places(t, GameType.SURVIVAL, Items.WATER_BUCKET));
+        t.assertTrue(places(t, GameType.CREATIVE, Items.WATER_BUCKET), "Creative still pours");
+        t.setBlock(POS.below(), Blocks.STONE);
+        offUnlessTheRuleIsOn(t, "a boat", () -> uses(t, Items.OAK_BOAT));
+        offUnlessTheRuleIsOn(t, "putting on a helmet", () -> uses(t, Items.IRON_HELMET));
+        offUnlessTheRuleIsOn(t, "raising a shield", () -> uses(t, Items.SHIELD));
+        t.assertTrue(uses(t, Items.POTION), "potions are still drunk");
+
+        t.setBlock(POS, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+        offUnlessTheRuleIsOn(t, "emptying a cauldron", () -> use(t, player(t), new ItemStack(Items.BUCKET)).consumesAction());
+        t.setBlock(POS, Blocks.CHEST);
+        t.assertTrue(use(t, player(t), new ItemStack(Items.BUCKET)).consumesAction(), "a chest opens, bucket in hand");
+        t.succeed();
+    }
+
+    /** The kick takes its place (rules/Kick); the client never sends a hit. */
+    @GameTest
+    public void nothingInTheHandHits(GameTestHelper t) {
+        offUnlessTheRuleIsOn(t, "hitting with a sword", () -> hits(t, GameType.SURVIVAL));
+        t.assertTrue(hits(t, GameType.CREATIVE), "Creative still hits");
+        t.succeed();
+    }
+
+    /** What the game does when a player's hit arrives: ask everyone, then strike. */
+    private static boolean hits(GameTestHelper t, GameType mode) {
+        ServerPlayer player = player(t);
+        player.setGameMode(mode);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        return AttackEntityCallback.EVENT.invoker().interact(player, t.getLevel(), InteractionHand.MAIN_HAND, player, null)
+                == InteractionResult.PASS;
+    }
+
+    /** Right-clicks with the item, looking down at the block under {@link #POS}. */
+    private static boolean uses(GameTestHelper t, Item item) {
+        ServerPlayer player = player(t);
+        player.setGameMode(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        Vec3 on = t.absoluteVec(Vec3.atBottomCenterOf(POS));
+        player.snapTo(on.x, on.y + 1.5, on.z, 0.0f, 90.0f);
+        boolean used = player.gameMode.useItem(player, t.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND)
+                .consumesAction();
+        t.getEntities(EntityTypes.OAK_BOAT).forEach(Entity::discard);
+        return used;
     }
 
     @GameTest
@@ -197,10 +244,14 @@ public class MinecraftFeaturesGameTest {
 
     /** Right-clicks the block at {@link #POS} with a staff-less hand, first with an item, then without. */
     private static InteractionResult use(GameTestHelper t, ServerPlayer player) {
+        return use(t, player, new ItemStack(Items.STICK));
+    }
+
+    private static InteractionResult use(GameTestHelper t, ServerPlayer player, ItemStack held) {
         BlockPos at = t.absolutePos(POS);
         BlockState state = t.getLevel().getBlockState(at);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
-        InteractionResult result = state.useItemOn(new ItemStack(Items.STICK), t.getLevel(), player,
+        InteractionResult result = state.useItemOn(held, t.getLevel(), player,
                 InteractionHand.MAIN_HAND, hit);
         return result.consumesAction() ? result : state.useWithoutItem(t.getLevel(), player, hit);
     }

@@ -1,0 +1,54 @@
+# Picking up with the staff's mouse buttons swapped (left casts, right aims). The setting is kept, so the end swaps back.
+cmd gamemode survival
+cmd time set noon
+cmd clear @s
+cmd item replace entity @s hotbar.0 with arcana_staves:apprentice_staff
+cmd staff set 1 spark_bolt
+wait 5
+gui 2
+key open_staff
+wait 5
+cursor 1040 36
+click
+wait 3
+shot 01_buttons_swapped
+escape
+gui 0
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"arcana_staves:adept_staff"},Motion:[0.0,0.0,0.0]}
+look 0 35
+wait 30
+shot 02_aim_at_a_staff
+# Held for a second: it takes the staff, and neither aims nor casts when let go
+hold use
+wait 20
+shot 03_taken_with_the_key_held
+release use
+wait 3
+shot 04_let_go
+# The next press aims as usual, and letting go casts
+wait 20
+hold use
+wait 10
+shot 05_aims_again
+release use
+wait 2
+shot 06_cast
+# No room: it changes places, and still doesn't aim
+cmd give @s minecraft:stone 2304
+wait 5
+cmd kill @e[type=minecraft:item]
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"arcana_staves:master_staff"},Motion:[0.0,0.0,0.0]}
+wait 40
+key use 3
+wait 10
+shot 07_changed_places
+cmd kill @e[type=minecraft:item]
+gui 2
+key open_staff
+wait 5
+cursor 1040 36
+click
+wait 3
+shot 08_swapped_back
+escape
+gui 0
