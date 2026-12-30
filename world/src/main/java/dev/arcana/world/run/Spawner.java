@@ -88,6 +88,7 @@ final class Spawner {
             if (enemy == null) {
                 continue;
             }
+            enemy.fromLayer(layer); // tougher further down
             // Close enough together that all of them stand on the ground the spot was chosen for.
             double off = group.count() == 1 ? 0 : 0.7;
             enemy.snapTo(at.x + r.between(-off, off), at.y, at.z + r.between(-off, off), (float) r.between(-180, 180), 0);

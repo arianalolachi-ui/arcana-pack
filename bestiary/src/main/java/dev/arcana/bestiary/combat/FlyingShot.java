@@ -118,6 +118,9 @@ final class FlyingShot implements AirShot {
         if (kind.turnDeg() > 0.0 && shooter instanceof Mob mob && mob.getTarget() != null) {
             steer(mob.getTarget().getBoundingBox().getCenter());
         }
+        if (kind.speedsUpTo() > 0.0 && vel.length() < kind.speedsUpTo()) {
+            vel = vel.scale(1.06);
+        }
         Vec3 from = pos;
         Vec3 to = pos.add(vel);
         // Fire ends in water; the rest flies through it.
@@ -216,6 +219,9 @@ final class FlyingShot implements AirShot {
     private void hit(LivingEntity target) {
         if (!target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))) {
             return;
+        }
+        if (kind.rainTicks() > 0) {
+            RainClouds.over(target, kind.rainTicks());
         }
         if (kind.burnSeconds() > 0) {
             target.igniteForSeconds(kind.burnSeconds());

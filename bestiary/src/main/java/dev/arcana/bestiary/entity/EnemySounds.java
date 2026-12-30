@@ -43,6 +43,11 @@ final class EnemySounds {
             case TREADHULK -> SoundEvents.IRON_GOLEM_STEP;
             case TORCHFRAME -> SoundEvents.IRON_GOLEM_STEP;
             case FROST_ADEPT -> SoundEvents.EVOKER_AMBIENT;
+            case GRITWORM -> SoundEvents.SILVERFISH_AMBIENT;
+            case DELVEWORM -> SoundEvents.SNIFFER_DIGGING;
+            case HEXER -> SoundEvents.WITCH_AMBIENT;
+            case STOKER -> SoundEvents.PILLAGER_AMBIENT;
+            case BREWER -> SoundEvents.WITCH_AMBIENT;
         };
     }
 
@@ -79,6 +84,11 @@ final class EnemySounds {
             case TREADHULK -> SoundEvents.IRON_GOLEM_REPAIR;
             case TORCHFRAME -> SoundEvents.FLINTANDSTEEL_USE;
             case FROST_ADEPT -> SoundEvents.EVOKER_PREPARE_WOLOLO;
+            case GRITWORM -> SoundEvents.SILVERFISH_STEP;
+            case DELVEWORM -> SoundEvents.WARDEN_ROAR;
+            case HEXER -> SoundEvents.EVOKER_PREPARE_SUMMON;
+            case STOKER -> SoundEvents.PILLAGER_CELEBRATE;
+            case BREWER -> SoundEvents.WITCH_CELEBRATE;
         };
     }
 
@@ -114,6 +124,11 @@ final class EnemySounds {
             case TREADHULK -> SoundEvents.IRON_GOLEM_HURT;
             case TORCHFRAME -> SoundEvents.IRON_GOLEM_HURT;
             case FROST_ADEPT -> SoundEvents.EVOKER_HURT;
+            case GRITWORM -> SoundEvents.SILVERFISH_HURT;
+            case DELVEWORM -> SoundEvents.RAVAGER_HURT;
+            case HEXER -> SoundEvents.WITCH_HURT;
+            case STOKER -> SoundEvents.PILLAGER_HURT;
+            case BREWER -> SoundEvents.WITCH_HURT;
         };
     }
 
@@ -149,6 +164,11 @@ final class EnemySounds {
             case TREADHULK -> SoundEvents.IRON_GOLEM_DEATH;
             case TORCHFRAME -> SoundEvents.IRON_GOLEM_DEATH;
             case FROST_ADEPT -> SoundEvents.EVOKER_DEATH;
+            case GRITWORM -> SoundEvents.SILVERFISH_DEATH;
+            case DELVEWORM -> SoundEvents.RAVAGER_DEATH;
+            case HEXER -> SoundEvents.WITCH_DEATH;
+            case STOKER -> SoundEvents.PILLAGER_DEATH;
+            case BREWER -> SoundEvents.WITCH_DEATH;
         };
     }
 
@@ -159,6 +179,7 @@ final class EnemySounds {
             case GNAWER -> SoundEvents.FOX_BITE;
             case DUSKWING, GLOAMWING, SCORCHSKULL, RIMESKULL, GRAVEGNAW -> SoundEvents.PHANTOM_BITE;
             case CINDERFLY, KILNWASP, MIREFLY -> SoundEvents.BEE_STING;
+            case GRITWORM, DELVEWORM -> SoundEvents.FOX_BITE;
             default -> SoundEvents.PLAYER_ATTACK_SWEEP;
         };
     }
@@ -192,18 +213,24 @@ final class EnemySounds {
             case MENDER -> 1.3f;
             case TREADHULK -> 0.6f;
             case TORCHFRAME, FROST_ADEPT -> 1.2f;
+            case GRITWORM -> 0.7f;
+            case DELVEWORM -> 0.6f;
+            case HEXER -> 0.65f;
+            case STOKER -> 0.8f;
+            case BREWER -> 1.2f;
         };
     }
 
     static SoundEvent fire(EnemyShot shot) {
         return switch (shot) {
-            case BOMB, GLITTERBOMB, GRENADE, BOULDER, SHELL -> SoundEvents.SNOWBALL_THROW;
+            case BOMB, GLITTERBOMB, GRENADE, BOULDER, SHELL, COCKTAIL, FLASK -> SoundEvents.SNOWBALL_THROW;
             case PELLET -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
             case FIREBALL, EMBER, FLARE, FLAME -> SoundEvents.FIRECHARGE_USE;
             case SLUDGE, ACID, ACID_BURST, SEED -> SoundEvents.LLAMA_SPIT;
             case BROOD -> SoundEvents.PHANTOM_FLAP;
             case ICE_SHARD, FROST_BALL -> SoundEvents.PLAYER_HURT_FREEZE;
             case HEAL -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case CURSE -> SoundEvents.ILLUSIONER_CAST_SPELL;
             case RIFLE_ROUND -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
             case SLUG -> SoundEvents.FIREWORK_ROCKET_BLAST;
             case STORM_ORB -> SoundEvents.TRIDENT_RIPTIDE_1.value();
@@ -222,6 +249,8 @@ final class EnemySounds {
             case EMBER, ICE_SHARD, SLUG -> 1.6f;
             case RIFLE_ROUND, GRENADE, SHELL, FROST_BALL -> 0.75f;
             case HEAL -> 1.8f;
+            case CURSE -> 0.7f;
+            case COCKTAIL, FLASK -> 0.9f;
             case FLAME -> 0.6f;
             case BOULDER -> 0.4f;
             case SEED -> 1.3f;
@@ -250,6 +279,9 @@ final class EnemySounds {
             case WARCALLER, MENDER -> 0xA01822;
             case TREADHULK, TORCHFRAME -> 0x2A2422;
             case FROST_ADEPT -> 0xB8E8FF;
+            case GRITWORM, DELVEWORM -> 0xD8B030;
+            case HEXER -> 0x4A6A3A;
+            case STOKER, BREWER -> 0xA01822;
         };
     }
 }

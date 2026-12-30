@@ -1,5 +1,7 @@
 package dev.arcana.bestiary.gametest;
 
+import dev.arcana.bestiary.combat.RainClouds;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.block.Block;
@@ -381,6 +383,100 @@ public class EnemiesGameTest {
 
     private static Block material(String name) {
         return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("arcana_materials", name));
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aHexerCurses(GameTestHelper t) {
+        hunt(t, EnemyType.HEXER, 30.01);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aStokerThrowsFire(GameTestHelper t) {
+        hunt(t, EnemyType.STOKER, 25);
+    }
+
+    /** It eats its way through rock to a player it can't see, and the harder shell around keeps it in. */
+    @GameTest(maxTicks = 400)
+    public void aDelvewormEatsItsWay(GameTestHelper t) {
+        worm(t, EnemyType.DELVEWORM, true);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aGritwormSlipsThrough(GameTestHelper t) {
+        worm(t, EnemyType.GRITWORM, false);
+    }
+
+    private static void worm(GameTestHelper t, EnemyType kind, boolean eats) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 7, 7, 7)) {
+            boolean shell = p.getX() % 7 == 0 || p.getZ() % 7 == 0 || p.getY() == 1 || p.getY() == 7;
+            boolean cave = p.getX() == 6 && p.getZ() == 6 && (p.getY() == 2 || p.getY() == 3);
+            t.setBlock(p, shell ? Blocks.OBSIDIAN : cave ? Blocks.AIR : Blocks.STONE);
+        }
+        ServerPlayer player = TestPlayers.join(t, new Vec3(6.5, 2, 6.5));
+        ArcanaEnemy worm = put(t, kind, new Vec3(2.0, 4, 2.0));
+        AABB inside = new AABB(t.absoluteVec(new Vec3(0.5, 1.5, 0.5)), t.absoluteVec(new Vec3(7.5, 7.5, 7.5)));
+        int[] bitten = {0};
+        t.onEachTick(() -> {
+            t.assertTrue(inside.contains(worm.getBoundingBox().getCenter()), "it got out, to " + worm.position());
+            if (player.getHealth() < 100 && bitten[0]++ == 0) {
+                float taken = 100 - player.getHealth();
+                t.assertTrue(taken >= (eats ? 19.9 : 6.9) && taken <= (eats ? 24.1 : 9.1), "one bite took " + taken);
+            }
+            // A while longer, so that it runs into the shell too.
+            if (bitten[0] == 60) {
+                int gone = 0;
+                for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 6, 6, 6)) {
+                    gone += t.getBlockState(p).is(Blocks.STONE) ? 0 : 1;
+                }
+                int holes = gone - 2;
+                ShotsGameTest.end(t, player, () -> t.assertTrue(eats ? holes > 15 : holes == 0, holes + " blocks eaten"));
+            }
+        });
+    }
+
+    /** Whatever is in the flask, the materials mod has it. */
+    @GameTest
+    public void everyBrewExists(GameTestHelper t) {
+        for (String brew : EnemyShot.BREWS) {
+            t.assertTrue(brew.equals("fire") || material(brew) != Blocks.AIR, "there is no " + brew);
+        }
+        t.succeed();
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aBrewerThrowsFlasks(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        put(t, EnemyType.BREWER, HERE);
+        t.onEachTick(() -> {
+            int spilt = 0;
+            for (BlockPos p : BlockPos.betweenClosed(0, 2, 0, 7, 5, 7)) {
+                spilt += t.getBlockState(p).isAir() ? 0 : 1;
+            }
+            if (spilt > 0 && player.getHealth() < 100) {
+                ShotsGameTest.end(t, player, () -> { });
+            }
+        });
+    }
+
+    /** The cloud a curse leaves puts its victim out, and is gone in the end. */
+    @GameTest(maxTicks = 300)
+    public void aCurseBringsRain(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy hexer = still(t, EnemyType.HEXER);
+        Shots.fire(hexer, EnemyShot.CURSE, player.getEyePosition().subtract(1.0, 0.5, 0.0), player.getEyePosition().subtract(0.0, 0.5, 0.0));
+        boolean[] rained = {false};
+        t.onEachTick(() -> {
+            int left = RainClouds.left(player);
+            if (left > 0 && !rained[0]) {
+                rained[0] = true;
+                player.igniteForSeconds(20);
+            }
+            if (rained[0] && left == 0) {
+                ShotsGameTest.end(t, player, () -> t.assertTrue(!player.isOnFire(), "the rain put the fire out"));
+            }
+        });
     }
 
     /** Its seeds fly off in every direction, and still find you. It never moves, not even when hit. */

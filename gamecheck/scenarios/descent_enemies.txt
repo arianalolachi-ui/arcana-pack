@@ -1,0 +1,17 @@
+# The rarer enemies where they wait in the descent, each in a layer it belongs to, held still for the picture.
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+# After "new", which puts everyone in Survival.
+cmd gamemode creative
+for KIND in warcaller mender treadhulk torchframe frost_adept gritworm delveworm hexer stoker brewer
+check descent find {KIND}
+wait 15
+cmd execute as @e[type=!player,distance=..60] run data merge entity @s {NoAI:1b}
+check execute if entity @e[type=arcana_bestiary:{KIND},distance=..30]
+# The layer's name has to fade first.
+wait 65
+cmd execute anchored eyes facing entity @e[type=arcana_bestiary:{KIND},limit=1,sort=nearest] eyes run tp @s ~ ~ ~ ~ ~
+wait 5
+shot {KIND}
+end

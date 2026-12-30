@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.engine;
 
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
@@ -70,9 +71,24 @@ public enum EnemyShot {
     /** A fireball's opposite: whoever it hits is stiff for a moment, and its burst breaks more than it burns. */
     FROST_BALL(new Hit(8.0, DamageType.PROJECTILE, 0.3), new Blast(40.0, 1.7, 0.6, false, false),
             new Flight(1.1, 0.03, 24, 2.0, 0, 0.0, 0.0, 0.0)),
+    /** It leaves the hand slowly and gets faster. Whoever it hits has a rain cloud over their head for a while. */
+    CURSE(new Hit(15.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(0.35, 0.0, 40, 17.0, 2, 90.0, 0.5, 1.0)),
+    /** A bottle of fire. Its thrower is not safe from it, but stands more of it than most. */
+    COCKTAIL(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(45.0, 1.7, 0.3, true, false),
+            new Flight(0.7, 0.04, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash("fire", 4, 0.0, 0.0)),
+    /** A flask, and nobody knows what is in it. The glass hardly hurts. */
+    FLASK(new Hit(3.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(0.7, 0.04, 60, 3.0, 0, 0.0, 0.0, 0.0), new Splash(EnemyShot.ANY_BREW, 6, 0.0, 0.0)),
     /** Not fired at anyone: how a Brood Bloat ends. */
     ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
             new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 10, 0.0, 0.0));
+
+    /** What a {@link #FLASK} spills: one of {@link #BREWS}, picked when it breaks. */
+    public static final String ANY_BREW = "any brew";
+    /** Good and bad ones, as in Noita: many of them hurt the thrower's friends as much as you. */
+    public static final List<String> BREWS = List.of("flowing_water", "molten_rock", "blood", "spirits", "oil", "ooze", "acid",
+            "blight_sludge", "black_powder", "venom", "fire");
 
     /**
      * What touching it does.
@@ -185,6 +201,16 @@ public enum EnemyShot {
     /** For how many seconds whoever it hits burns. */
     public int burnSeconds() {
         return this == FLAME ? 1 : 0;
+    }
+
+    /** The speed it works itself up to, or 0 if it flies as it was fired. */
+    public double speedsUpTo() {
+        return this == CURSE ? 0.8 : 0.0;
+    }
+
+    /** For how many ticks a cloud then rains on whoever it hits. */
+    public int rainTicks() {
+        return this == CURSE ? 200 : 0;
     }
 
     /** Whether being hit by it is a shock (its explosion isn't). */
