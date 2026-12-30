@@ -59,11 +59,13 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 ### Staff screen and cast swing
 
 Hold a staff and press **I** for the staff screen. Its stats (slots, mana, mana charge, cast delay, recharge,
-spread) are on the left, its row of spell slots on the right, and every spell below. Click a spell and then a slot,
-or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
-it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. The list
-has a tab for each kind, a search box and a scroll bar (mouse wheel or drag). For now it is unlimited; later phases
-limit it to spells you have found.
+spread) are on the left, its row of spell slots on the right, and spells to put on it below. Click a spell and then a
+slot, or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
+it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot.
+
+On a run in the descent the spells below are the ones you own, 16 at most: bought, or taken off a staff. They keep the
+uses they have left. In Creative, and outside the descent, every spell is there for free, with a tab for each kind, a
+search box and a scroll bar (mouse wheel or drag).
 
 Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
 left to top right. A smooth white line follows the staff's crystal. Other players see the same swing and line.
@@ -419,7 +421,6 @@ Still unverified (needs a game run):
 
 ## Known limits (Phase 1)
 
-- The staff screen offers every spell for free (no spell items yet).
 - All spell and tier numbers are placeholders.
 
 ## Verify against the real Noita (you own it)

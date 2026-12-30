@@ -53,7 +53,7 @@ pulling the trigger, one shot every time the wait is over. The staff remembers i
    the client's aim preview work it out alike. The screen and HUD don't mark the next spell of a shuffle staff.
 8. Changing the spell row (the staff screen on I, or `/staff set`, `remove`, `clear`) sends the staff back to its
    first spell. The screen sends the whole new row to the server, which checks it (staff in hand, slot count, known
-   spells) before saving.
+   spells, and that each one is where the screen says) before saving.
 9. A shot draws as many spells as the staff's **spells per cast** says. Every tier has 1; a staff with stats of its own
    (below) can have more. If the row runs out during the shot's own draw, it fires what it got and recharges.
 10. **Wrap-around.** When a modifier, multicast or trigger needs another spell and the row has run out, it draws from
@@ -116,6 +116,16 @@ The same seed and level give the same staff. In the game: `StaffStack.found(seed
    staff has the mana for, so none comes useless; that guarantee is ours. Which spells turn up how deep:
    `engine/SpellDepth`, from what a spell is worth, so new spells need no entry. Shop prices use the same worth.
 6. **Look:** the tier whose stats are closest. Noita picks its wand pictures by the stats too.
+
+### Loose spells
+
+A spell is one thing that is in one place: on a staff, or loose among what its owner carries (`arcana_staves:spell`,
+`component/SpellStack`). It keeps the uses it has left wherever it goes. A player has room for 16 loose spells
+(`SpellStock`); they are ordinary items, in the upper inventory before the hotbar. The staff screen shows them below the
+row and moves them on and off the staff; a spell dropped onto another one changes places with it. A change is worked out
+in full first (`engine/RowChange`) and then happens as a whole or not at all: without room, a spell can't come off, but it
+can still be swapped. In Creative, and wherever `SpellStock.ownedOnly` doesn't say otherwise, every spell is free and the
+screen shows the full list instead.
 
 ### Creatures with staffs
 
@@ -463,7 +473,8 @@ liquid fill levels, coal that burns, corpses, and spells that put materials down
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs and spells lying around** are taken with the use key; with full hands they change places with what you hold.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
-- **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
+- **Spells one owns:** in the descent the staff screen only has the loose spells the player carries (section 3); in other
+  dimensions, where we test, all of them for free. A shop sells no spell to someone with no room for it.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
   dimension needs more height for them), and enemies dropping staffs.
 - **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
@@ -594,6 +605,11 @@ place. This is what the engine and item now do (section 3).
   whose projectile changes more often deeper down. Which spells come at which level is listed spell by spell. A second
   script (`gun_procedural_better.lua`) has tighter ranges for some places; we have no counterpart. Not built: the light
   of rare ones (ours have the purple name).
+- [x] **Loose spells (2026-12-29, `Inventory2Component` in `data/entities/player_base.xml`; `ItemComponent` and
+  `ItemActionComponent` in `component_documentation.txt`; `scripts/items/spell_refresh.lua`; confirmed from the files).**
+  The player has one row of 16 places for spells, apart from the ten quick places for wands and items. The uses left
+  belong to the spell itself, so they go with it. The refresher works on the whole player, not on the held wand; that this
+  includes loose spells follows from the name of the engine call and needs an in-game look.
 - [x] **Enemies with wands (2026-12-28, `ItemPickUpperComponent` in `data/entities/animals/*.xml`, its entry in
   `component_documentation.txt`, `wand_ghost.lua`; confirmed from the scripts and the component's own notes).** Most
   two-legged enemies (miners, gunners, the scavenger family, mages, some robots) can pick up a wand that lies about, and
@@ -898,7 +914,7 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | Still in survival | Is this in Noita? | Suggestion |
 |---|---|---|
 | Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
-| 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
+| 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | At most 16 loose spells, kept out of the hotbar and shown as a row in the staff screen (section 3). The rest needs a design |
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
 | Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |

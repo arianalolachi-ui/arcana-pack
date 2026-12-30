@@ -1,0 +1,58 @@
+# On a run the staff screen only has the spells one owns: buy one, put it on a staff, take others off.
+cmd gamemode survival
+cmd descent new
+wait 60
+cmd descent rest 1
+wait 60
+cmd bestiary gold 9000
+key open_staff
+wait 5
+shot 01_nothing_loose
+escape
+# The nearest spell for sale, from three blocks in front of it
+cmd execute at @e[type=arcana_world:pickup,nbt={kind:"THING",item:{id:"arcana_staves:spell"}},sort=nearest,limit=1] run tp @s ~ ~-1 ~3 180 0
+wait 10
+shot 02_for_sale
+key use
+wait 10
+shot 03_bought
+key inventory
+wait 5
+cursor 585 477
+wait 3
+shot 04_inventory
+escape
+# And a bomb with one use left
+cmd give @s arcana_staves:spell[arcana_staves:spell="bomb",arcana_staves:spell_uses=1]
+key open_staff
+wait 5
+cursor 192 627
+wait 3
+shot 05_screen
+# The bought one into the empty third slot
+drag 743 333
+wait 5
+shot 06_on_the_staff
+# The bomb, now the first loose spell, onto the spark bolt in the second, which comes off
+cursor 192 627
+drag 677 333
+wait 5
+cursor 677 333
+wait 3
+shot 07_swapped
+# The first one off
+cursor 612 333
+click right
+wait 5
+shot 08_taken_off
+# The server has the same: closed and opened again
+escape
+wait 20
+key open_staff
+wait 5
+shot 09_opened_again
+escape
+wait 5
+key use
+wait 6
+shot 10_fires
