@@ -1,5 +1,7 @@
 package dev.arcana.bestiary.client;
 
+import dev.arcana.bestiary.engine.Burrow;
+import net.minecraft.world.phys.Vec3;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.EnemyType;
 import net.minecraft.client.model.EntityModel;
@@ -137,9 +139,21 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                 hull.addOrReplaceChild("head", box(0, 49, -4, -5, -4, 8, 5, 8), PartPose.offset(0, -3, 0))
                         .addOrReplaceChild("barrel", box(32, 49, -1, -3.5f, -14, 2, 2, 10), PartPose.ZERO);
             }
+            case GRITWORM, DELVEWORM -> {
+                PartDefinition head = root.addOrReplaceChild("body", box(0, 0, -7, -7, -6, 14, 14, 12), PartPose.ZERO);
+                CubeListBuilder jaw = box(52, 0, -1.5f, -3, -7, 3, 6, 2).texOffs(52, 10).addBox(-1, -2, -9, 2, 4, 2);
+                for (int i = 0; i < 4; i++) {
+                    head.addOrReplaceChild("limb" + i, jaw, PartPose.offsetAndRotation(Mth.cos(i * Mth.HALF_PI) * 5, Mth.sin(i * Mth.HALF_PI) * 5, 0,
+                            0, 0, i * Mth.HALF_PI));
+                }
+                for (int i = 0; i < Burrow.PARTS - 1; i++) {
+                    root.addOrReplaceChild("part" + i, box(0, 26, -6, -6, -7, 12, 12, 14), PartPose.ZERO);
+                }
+                root.addOrReplaceChild("part" + (Burrow.PARTS - 1), box(0, 52, -3, -3, -7, 6, 6, 6), PartPose.ZERO);
+            }
             default -> throw new IllegalArgumentException(kind + " is not one of these");
         }
-        return LayerDefinition.create(mesh, 64, kind == EnemyType.TREADHULK ? 64 : 32);
+        return LayerDefinition.create(mesh, 64, kind == EnemyType.TREADHULK || kind.burrow() != null ? 64 : 32);
     }
 
     private static CubeListBuilder box(int u, int v, float x, float y, float z, int w, int h, int d) {
@@ -160,6 +174,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
             case THORNBELL -> bloom(s);
             case GRAVEGNAW -> writhe(s);
             case TREADHULK -> roll(s);
+            case GRITWORM, DELVEWORM -> crawl(s);
             case SCORCHSKULL, RIMESKULL -> hover(s);
             default -> drift(s);
         }
@@ -259,6 +274,34 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
             head.getChild("barrel").z += 1.0f + Mth.sin(s.ageInTicks * 2.5f);
         }
+    }
+
+    /** Each part lies where the head has been and points to the one before it; the jaws never stop. */
+    private void crawl(EnemyRenderState s) {
+        if (s.parts.length == 0) {
+            return;
+        }
+        Vec3 before = new Vec3(0.0, s.boundingBoxHeight / 2, 0.0);
+        put(body, before, s.heading, s.size);
+        for (ModelPart jaw : limbs) {
+            jaw.yRot = 0.0f;
+            jaw.xScale = jaw.yScale = 1.0f + 0.25f * Mth.sin(s.ageInTicks * 0.5f);
+        }
+        for (int i = 0; i < s.parts.length; i++) {
+            ModelPart part = root().getChild("part" + i);
+            put(part, s.parts[i], before.subtract(s.parts[i]).normalize(), s.size);
+            float swell = 1.0f - 0.05f * i + 0.05f * Mth.sin(s.ageInTicks * 0.3f - i);
+            part.xScale = part.yScale = swell;
+            before = s.parts[i];
+        }
+    }
+
+    /** From blocks in the world to the model's pixels, which run the other way in x and y. */
+    private static void put(ModelPart part, Vec3 at, Vec3 way, float size) {
+        part.setPos((float) (-at.x * 16 / size), (float) (24.016 - at.y * 16 / size), (float) (at.z * 16 / size));
+        part.yRot = (float) Math.atan2(way.x, -way.z);
+        part.xRot = (float) -Math.asin(Math.clamp(way.y, -1.0, 1.0));
+        part.zRot = 0.0f;
     }
 
     private void look(EnemyRenderState s) {

@@ -216,7 +216,23 @@ def ball(core, edge, size=12, seed_=61):
     return img
 
 
+def bottle(glass, fill, rag):
+    """A bottle, corked or with a burning rag in its neck."""
+    img = Image.new("RGBA", (12, 12))
+    rows = ("....rr......", "...rRr......", "....gg......", "....gg......", "...gffg.....", "..gffffg....",
+            "..gfwffg....", "..gfwffg....", "..gffffg....", "..gffffg....", "...gggg.....", "............")
+    colours = {"r": rag, "R": mix(rag, (255, 255, 255), 0.5), "g": glass, "f": fill, "w": mix(fill, (255, 255, 255), 0.6)}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x + 1, y), mix(colours[ch], (0, 0, 0), 0.03 * max(0, y - 5)) + (255,))
+    return img
+
+
 def shots():
+    save(ball((255, 214, 204), (214, 24, 48), 10, 66), "particle", "shot_curse")
+    save(bottle((70, 96, 60), (206, 120, 40), (255, 150, 40)), "particle", "shot_cocktail")
+    save(bottle((196, 214, 224), (150, 92, 206), (150, 108, 66)), "particle", "shot_flask")
     save(ball((150, 156, 164), (52, 46, 50), 9, 62), "particle", "shot_shell")
     save(ball((240, 255, 244), (84, 226, 140), 8, 63), "particle", "shot_heal")
     save(ball((255, 240, 170), (255, 96, 20), 10, 64), "particle", "shot_flame")
@@ -1065,6 +1081,120 @@ def frost_adept():
     s.save()
 
 
+def worm(name, seed_, hide, belly, maw):
+    """A worm: ringed hide, a round mouth full of teeth, no eyes. Both sizes share one plan."""
+    s = Skin(name, 64, seed_)
+    head, ring, tail, jaw, tip = (0, 0, 14, 14, 12), (0, 26, 12, 12, 14), (0, 52, 6, 6, 6), (52, 0, 3, 6, 2), (52, 10, 2, 4, 2)
+    tooth, dark = (238, 226, 196), mix(hide, (20, 10, 14), 0.6)
+    for part in (head, ring, tail):
+        s.box(part, hide, 9, 0.2)
+        s.box(part, belly, 8, faces=("bottom",))
+        for face in ("left", "right", "top", "bottom"):
+            fw, fh = s.faces(*part)[face][2:]
+            for i in range(2, (fh if face in ("top", "bottom") else fw), 4):
+                if face in ("top", "bottom"):
+                    s.dot(part, face, 0, i, dark, w=fw)
+                else:
+                    s.dot(part, face, i, 0, dark, h=fh)
+    for y in range(14):
+        for x in range(14):
+            d = math.hypot(x - 6.5, y - 6.5)
+            if d < 5.6:
+                teeth = 3.6 < d < 5.0 and int(math.atan2(y - 6.5, x - 6.5) * 14 / math.pi) % 2 == 0
+                s.dot(head, "front", x, y, tooth if teeth else mix((26, 8, 16), maw, max(0.0, 1.0 - d / 3.0)), d < 2.0)
+    s.box(jaw, dark, 6)
+    s.box(tip, tooth, 6)
+    s.save()
+
+
+def hexer():
+    """A shaman in moss and hides, antlers on its hood, a green lantern in its hand."""
+    s = Skin("hexer", 64, 281)
+    moss, hide, bone, glow = (74, 92, 58), (104, 78, 54), (214, 202, 172), (110, 255, 120)
+    robe, mantle, antler, tine, lantern = (0, 32, 10, 13, 7), (0, 53, 17, 4, 6), (36, 32, 2, 7, 2), (36, 42, 1, 4, 1), (46, 32, 4, 5, 4)
+    s.box(HEAD, moss, 9, 0.2)
+    s.box(BODY, hide, 9, 0.2)
+    s.box(ARM, moss, 9, 0.2)
+    s.box(LEG, hide, 8)
+    for x, y, w, h in ((1, 2, 6, 5), (2, 7, 4, 1)):
+        s.dot(HEAD, "front", x, y, bone, w=w, h=h)
+    for x in (2, 5):
+        s.dot(HEAD, "front", x, 3, (20, 26, 18), h=2)
+        s.dot(HEAD, "front", x, 4, glow, True)
+    for x in (2, 4):
+        s.dot(HEAD, "front", x, 6, (60, 48, 38), h=2)
+    for y in (2, 5, 8):
+        s.dot(BODY, "front", 1, y, bone, w=6)
+    s.rows(ARM, 9, 12, (120, 132, 96), 6)
+    s.box(robe, moss, 10, 0.35)
+    s.rows(robe, 8, 9, bone, 8)
+    s.tear(robe, 4, 29)
+    s.box(mantle, hide, 12, 0.3)
+    s.rows(mantle, 3, 4, (70, 50, 36), 8)
+    s.box(antler, bone, 8, 0.2)
+    s.box(tine, bone, 8)
+    s.box(lantern, (60, 56, 50), 6)
+    for face in ("front", "back", "left", "right"):
+        s.dot(lantern, face, 1, 1, glow, True, w=2, h=3)
+    s.save()
+
+
+def stoker():
+    """A raider in a scorched hood and apron, bottles on its back and one in its hand."""
+    s = Skin("stoker", 64, 292)
+    skin, suit, apron, soot, fire = (152, 122, 100), (112, 74, 48), (72, 58, 52), (44, 38, 38), (255, 150, 40)
+    hood, belt, pack, neck, flask = (0, 46, 9, 5, 9), (0, 32, 9, 3, 5), (28, 32, 6, 7, 3), (46, 32, 2, 3, 2), (44, 48, 3, 6, 3)
+    s.box(HEAD, skin, 7, 0.12)
+    s.box(BODY, suit, 8, 0.2)
+    s.box(ARM, suit, 8, 0.2)
+    s.box(LEG, soot, 7, 0.2)
+    s.dot(BODY, "front", 1, 2, apron, w=6, h=10)
+    s.dot(HEAD, "front", 0, 4, soot, w=8)
+    for x in (1, 5):
+        s.dot(HEAD, "front", x, 4, fire, True, w=2)
+    s.dot(HEAD, "front", 1, 6, (188, 70, 40), w=6, h=2)
+    s.box(hood, (170, 84, 36), 10, 0.3)
+    s.rows(hood, 4, 5, soot, 6)
+    s.rows(ARM, 8, 12, soot, 6)
+    s.box(belt, soot, 6)
+    s.dot(belt, "front", 3, 0, (206, 162, 72), w=3, h=3)
+    s.box(pack, (96, 70, 44), 8, 0.2)
+    s.box(neck, (92, 124, 78), 7)
+    s.rows(neck, 0, 1, (196, 184, 160), 8)
+    s.box(flask, (84, 116, 70), 8)
+    s.rows(flask, 0, 2, fire, 10, glow=True)
+    s.rows(flask, 3, 5, (206, 120, 40), 8)
+    s.save()
+
+
+def brewer():
+    """A raider in violet with a crooked hat, stained gloves and a rack of vials."""
+    s = Skin("brewer", 64, 303)
+    skin, coat, dark, gold_ = (156, 130, 104), (88, 62, 116), (48, 38, 58), (206, 162, 72)
+    brim, hat, rack, flask = (0, 32, 10, 1, 10), (0, 45, 6, 5, 6), (24, 45, 8, 8, 3), (48, 48, 4, 5, 4)
+    s.box(HEAD, skin, 7, 0.12)
+    s.box(BODY, coat, 8, 0.2)
+    s.box(ARM, coat, 8, 0.15)
+    s.box(LEG, dark, 7, 0.2)
+    for x in (1, 5):
+        s.dot(HEAD, "front", x, 3, (190, 255, 140), True, w=2, h=2)
+        s.dot(HEAD, "front", x, 2, gold_, w=2)
+    s.dot(HEAD, "front", 3, 3, gold_, w=2)
+    s.dot(HEAD, "front", 1, 6, (206, 198, 186), w=6, h=2)
+    for y in (2, 5, 8):
+        s.dot(BODY, "front", 3, y, gold_, w=2)
+    s.rows(ARM, 8, 12, (120, 146, 60), 14)
+    s.box(brim, dark, 6)
+    s.box(hat, dark, 8, 0.2)
+    s.rows(hat, 4, 5, gold_, 6)
+    s.box(rack, (92, 66, 44), 8, 0.2)
+    for i, c in enumerate(((220, 60, 50), (90, 200, 90), (90, 140, 230), (230, 180, 60))):
+        s.dot(rack, "back", i * 2, 2, c, True, h=4)
+    s.box(flask, (190, 208, 218), 6)
+    s.rows(flask, 2, 5, (150, 92, 206), 10, glow=True)
+    s.save()
+
+
 def egg(name, shell, spots, mark):
     """A spawn egg in the enemy's colours."""
     rnd = random.Random(name)
@@ -1150,6 +1280,16 @@ def enemies():
     treadhulk()
     torchframe()
     frost_adept()
+    worm("gritworm", 311, (196, 142, 110), (226, 190, 156), (214, 90, 90))
+    worm("delveworm", 312, (142, 74, 66), (196, 142, 110), (255, 92, 60))
+    hexer()
+    stoker()
+    brewer()
+    egg("gritworm", (196, 142, 110), (226, 190, 156), (90, 30, 30))
+    egg("delveworm", (142, 74, 66), (84, 40, 40), (238, 226, 196))
+    egg("hexer", (74, 92, 58), (214, 202, 172), (110, 255, 120))
+    egg("stoker", (112, 74, 48), (170, 84, 36), (255, 150, 40))
+    egg("brewer", (88, 62, 116), (206, 162, 72), (190, 255, 140))
     egg("warcaller", (126, 38, 36), (206, 162, 72), (255, 214, 90))
     egg("mender", (222, 226, 220), (126, 156, 128), (124, 255, 176))
     egg("treadhulk", (108, 112, 96), (124, 78, 48), (255, 70, 40))

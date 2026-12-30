@@ -59,6 +59,10 @@ final class Spill {
 
     static void at(ServerLevel level, Vec3 pos, EnemyShot kind, Entity shooter, LivingEntity struck) {
         EnemyShot.Splash splash = kind.splash();
+        if (splash.material().equals(EnemyShot.ANY_BREW)) {
+            String brew = EnemyShot.BREWS.get(level.getRandom().nextInt(EnemyShot.BREWS.size()));
+            splash = new EnemyShot.Splash(brew, splash.cells(), splash.damage(), splash.radius());
+        }
         if (splash.radius() > 0.0) {
             for (Entity e : level.getEntities(shooter, new AABB(pos, pos).inflate(splash.radius()),
                     e -> e instanceof LivingEntity && e != struck && e.isAlive() && !e.isSpectator()
@@ -70,9 +74,8 @@ final class Spill {
             }
         }
         boolean fire = splash.material().equals("fire");
-        boolean acid = splash.material().equals("acid");
         ParticleOptions bits = fire ? ParticleTypes.FLAME
-                : new DustParticleOptions(acid ? 0xB8E03A : 0x4FBF5A, 1.1f);
+                : new DustParticleOptions(colour(splash.material()), 1.1f);
         double spread = splash.cells() > 6 ? 0.8 : 0.18;
         level.sendParticles(bits, pos.x, pos.y, pos.z, fire ? 8 : 15 + splash.cells() * 3, spread, spread, spread, 0.04);
         level.playSound(null, pos.x, pos.y, pos.z, fire ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.SLIME_SQUISH_SMALL,
@@ -80,6 +83,15 @@ final class Spill {
         if (level.getGameRules().get(GameRules.MOB_GRIEFING) && !(isFriendly(shooter) && !(shooter instanceof Player))) {
             leave(level, BlockPos.containing(pos), splash, fire);
         }
+    }
+
+    private static int colour(String material) {
+        return switch (material) {
+            case "acid" -> 0xB8E03A;
+            case "blight_sludge" -> 0x4FBF5A;
+            default -> BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("arcana_materials", material))
+                    .map(b -> b.defaultMapColor().col).orElse(0xC8D8E0);
+        };
     }
 
     /** Players and whoever fights for them: they don't splash each other, and friends leave no mess behind. */

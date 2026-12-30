@@ -1,5 +1,10 @@
 package dev.arcana.bestiary.client;
 
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.core.BlockPos;
+import dev.arcana.bestiary.engine.Burrow;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.arcana.bestiary.ArcanaBestiary;
 import dev.arcana.bestiary.engine.EnemyType;
@@ -59,11 +64,12 @@ public final class EnemyRenderers {
         return switch (kind) {
             case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB,
                  LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, CRAGBACK, PYREBEARER,
-                 WARCALLER, MENDER, TORCHFRAME, FROST_ADEPT -> Shape.HUMAN;
+                 WARCALLER, MENDER, TORCHFRAME, FROST_ADEPT,
+                 HEXER, STOKER, BREWER -> Shape.HUMAN;
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
                  BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
-                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK -> Shape.CRITTER;
+                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK, GRITWORM, DELVEWORM -> Shape.CRITTER;
         };
     }
 
@@ -84,7 +90,10 @@ public final class EnemyRenderers {
             case SHAMBLER, SCATTERGUNNER, LONGSHOT -> 0.95f;
             case SKITTERLING -> 0.42f;
             case SAPPER -> 0.8f;
-            case WARCALLER, TORCHFRAME -> 0.97f;
+            case WARCALLER, TORCHFRAME, HEXER -> 0.97f;
+            case STOKER, BREWER -> 0.88f;
+            case GRITWORM -> 0.5f;
+            case DELVEWORM -> 1.25f;
             case MENDER -> 0.86f;
             case TREADHULK -> 1.25f;
             case CINDER_ADEPT, STORM_ADEPT, FROST_ADEPT -> 1.12f;
@@ -127,6 +136,45 @@ public final class EnemyRenderers {
             state.roused = enemy.isAggressive();
             state.attack = enemy.attack();
             state.attackAge = enemy.attackAge(partialTicks);
+            if (kind.burrow() != null) {
+                Vec3 feet = enemy.getPosition(partialTicks);
+                Vec3 middle = new Vec3(0.0, enemy.getBbHeight() / 2, 0.0);
+                state.heading = enemy.getViewVector(partialTicks);
+                state.parts = enemy.bodyBehind(feet.add(middle), state.heading.reverse());
+                for (int i = 0; i < state.parts.length; i++) {
+                    state.parts[i] = state.parts[i].subtract(feet);
+                }
+                state.size = size(kind);
+                // The model turns every part by itself.
+                state.bodyRot = 180.0f;
+            }
+        }
+
+        @Override
+        protected int getSkyLightLevel(ArcanaEnemy enemy, BlockPos at) {
+            return brightest(enemy, super.getSkyLightLevel(enemy, at), LightLayer.SKY);
+        }
+
+        @Override
+        protected int getBlockLightLevel(ArcanaEnemy enemy, BlockPos at) {
+            return brightest(enemy, super.getBlockLightLevel(enemy, at), LightLayer.BLOCK);
+        }
+
+        /** It is black inside a block. A worm with its head in one is lit by whatever part of it still sticks out. */
+        private int brightest(ArcanaEnemy enemy, int light, LightLayer layer) {
+            if (kind.burrow() != null) {
+                for (Vec3 part : enemy.bodyBehind(enemy.getBoundingBox().getCenter(), enemy.getLookAngle().reverse())) {
+                    light = Math.max(light, enemy.level().getBrightness(layer, BlockPos.containing(part)));
+                }
+            }
+            return light;
+        }
+
+        /** A worm is longer than the head that counts as its body. */
+        @Override
+        protected AABB getBoundingBoxForCulling(ArcanaEnemy enemy, float partialTicks) {
+            AABB box = super.getBoundingBoxForCulling(enemy, partialTicks);
+            return kind.burrow() == null ? box : box.inflate(Burrow.PARTS * kind.burrow().spacing());
         }
 
         @Override

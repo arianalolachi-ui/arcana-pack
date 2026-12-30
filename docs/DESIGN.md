@@ -272,6 +272,14 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   mod's water, blood, sludge, acid, ooze and venom freeze too, oil and spirits don't, as in Noita; there each has an ice of its
   own colour, ours is all plain ice. A thin film becomes a whole block only as often as it is full, so that freezing and
   thawing makes no water out of nothing (`entity/Frost`).
+- **The seventh five** were still missing from the first two layers. Worms don't think like the others
+  (`entity/Burrowing`, rules in `engine/Burrow`): they feel anyone within 16 blocks through any wall, swim through the
+  ground with a turn they can't tighten, and fly like a thrown stone where there is none. A Gritworm leaves no trace, a
+  Delveworm a tunnel you can walk through. Blocks harder than 6 turn them away, so rest rooms (30) and the wall between
+  worlds are safe; without `mob_griefing` nothing is eaten. Only the head can be hit. A Hexer's curse starts slowly and
+  bounces, and a cloud then rains on whoever it hit for ten seconds (`combat/RainClouds`): that puts fires out and wets the
+  ground with the materials mod's water. A Stoker throws bottles of fire. A Brewer's flask spills one of eleven materials,
+  picked when it breaks.
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -905,7 +913,7 @@ place. This is what the engine and item now do (section 3).
   The first two are rare in both biomes, the other three live in the second. `fire` and `rat` hate each other. **Needs an
   in-game test:** whether the big spitter's burst kills its own young when one hit finishes it (ours spares them), and
   whether the skull's blood, an unstable gunpowder, blows up in its own fire (ours doesn't). Still without a version of
-  ours from these biomes: the worm, shaman, the miner with fire bottles, the drone, the tank, the mine layer, the
+  ours from these biomes: the drone, the mine layer, the
   spirit, and the mages of the big spots. Frogs live in the side cave of the first biome and in the fungus caves.
 - [x] **Who picks up wands** (2026-12-29, `ItemPickUpperComponent` in `data/entities/animals/*.xml`,
   `base_wand_ghost.xml`, `base_apparition.xml`, `component_documentation.txt`; from the files). Miners, shotgunners, all
@@ -926,7 +934,7 @@ place. This is what the engine and item now do (section 3).
 
   Three of the numbers are lower in ours (Rattler, Rimeskull, Storm Adept). `ice` and `orcs` tolerate each other.
   Still without a version of ours from these two biomes: the rocket tanks, the raiders' coward, the
-  glue thrower, laser and shield drones, thunder skull, worms, and the rare wizards.
+  glue thrower, laser and shield drones, thunder skull, the big worm, and the rare wizards.
 - [x] **One or two enemies for each of the deeper biomes** (2026-12-29, `snowcave.lua`, `rainforest.lua`, `vault.lua`,
   `crypt.lua`, `data/entities/animals/*.xml`, the biome versions beside them, `pebble_spawn.lua`; from the files).
 
@@ -965,6 +973,24 @@ place. This is what the engine and item now do (section 3).
   **Different in ours:** the gun and the flames do far less a second (about 20 points; the files add up to several
   times that). The Mender leaves staffs alone, as it would fire them at its friends. **Needs an in-game test:** whom the
   medic counts as a friend besides raiders, and whether its shot also heals the player.
+- [x] **Worms, the shaman, the two bottle throwers** (2026-12-29, `data/entities/animals/worm*.xml`, `shaman.xml`,
+  `miner_fire.xml`, `alchemist.xml`, their projectiles, `potion_aggressive.lua`, `effect_curse_cloud_01.xml`,
+  `genome_relations.csv`, `WormComponent` in `tools_modding/component_documentation.txt`; from the files).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Gritworm (`worm_tiny`) | 75 | bite, 7.5 | through the ground at 3 px a frame when it hunts; only stains it; up to three together in the snowy depths |
+  | Delveworm (`worm`) | 500, 3000 in the temple | bite, 25 | 4 px a frame, eats a tunnel of 6 px radius; rare in the mines and the snowy depths |
+  | Hexer (`shaman`) | 125 | two cursed orbs every 2.5 s, 15 each, speeding up, two bounces | the hit gets a rain cloud for 10 s; flees at 35 %; herd of the mages |
+  | Stoker (`miner_fire`) | 50 | a bottle of fire every 2 s, blast 62 | takes 0.4 of explosions and 0.2 of fire; no melee |
+  | Brewer (`alchemist`) | 75 | a flask every 1.3 s with one of 14 liquids, good or bad | hardly ever flees; no melee |
+
+  Worms look for someone in a box of 256 px every two seconds, walls or not, and give up after four seconds near them without
+  a bite. Drills do 0.4 of their damage to them; holy mountains have a crystal that turns them away. Nearly every herd is
+  at war with them except slimes, robots, spiders and bats.
+  **Different in ours:** worms are about half as fast; no drill resistance (we have no such kind of damage); bottles and
+  flasks don't stop being thrown when 15 lie around. The big worm of the snowy depths (3500 health) isn't built. **Needs an
+  in-game test:** whether a worm's body can be hit, or only its head (the engine decides; ours: the head).
 - [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
   sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).

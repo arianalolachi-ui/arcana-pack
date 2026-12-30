@@ -9,9 +9,9 @@ public enum Herd {
     DEAD,
     /** Skitterlings. */
     VERMIN,
-    /** Sappers, Scattergunners, Squibs, Longshots, Rattlers, Lobbers, Warcallers and Treadhulks: they can't stand the dead, who don't mind them. */
+    /** Sappers, Scattergunners, Squibs, Longshots, Rattlers, Lobbers, Warcallers, Treadhulks, Stokers and Brewers: they can't stand the dead, who don't mind them. */
     RAIDERS,
-    /** Cinder, Storm and Frost Adepts. */
+    /** Cinder, Storm and Frost Adepts, and Hexers. */
     CASTERS,
     /** Blight, Caustic and Brood Bloats. */
     BLOATS,
@@ -35,6 +35,8 @@ public enum Herd {
     MENDERS,
     /** Torchframes: machines hate ice, and it hates them. Rats they can't stand either. */
     MACHINES,
+    /** Gritworms and Delveworms: to them nearly everyone is food, and nearly everyone knows. */
+    WORMS,
     /** Whoever fights for the players (the perks mod calls them). Every other herd is their enemy, whatever its mood. */
     FRIENDS;
 
@@ -61,6 +63,14 @@ public enum Herd {
         if ((this == MENDERS || this == MACHINES) && other == RODENTS || this == MACHINES && other == FROST
                 || this == FROST && other == MACHINES) {
             return 10;
+        }
+        if (this == WORMS) {
+            return other == CASTERS || other == BATS || other == VERMIN || other == FLOWERS || other == SPIRITS || other == MENDERS
+                    ? 80 : 0;
+        }
+        if (other == WORMS) {
+            return this == BLOATS || this == MACHINES || this == VERMIN || this == FLOWERS || this == SPIRITS || this == BATS
+                    || this == MENDERS ? 90 : 0;
         }
         if (this == GIANTS && (other == DEAD || other == RAIDERS || other == BLOATS || other == RODENTS || other == FLAMES)
                 || other == GIANTS && (this == DEAD || this == RODENTS || this == FLAMES || this == FLIES || this == CASTERS)) {

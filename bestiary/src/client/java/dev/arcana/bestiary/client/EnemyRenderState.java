@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.client;
 
+import net.minecraft.world.phys.Vec3;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.EnemyType;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -12,6 +13,11 @@ public class EnemyRenderState extends HumanoidRenderState {
     /** The attack it is busy with, or null, and how many ticks ago that began. */
     public Attack attack;
     public float attackAge;
+
+    /** A worm's body: where the middle of each part is, seen from its feet; the way its head points; how big it is drawn. */
+    public Vec3[] parts = {};
+    public Vec3 heading = Vec3.ZERO;
+    public float size = 1.0f;
 
     /** Nothing else ever gets into its hand. */
     boolean hasStaff() {

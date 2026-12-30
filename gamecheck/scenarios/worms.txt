@@ -1,0 +1,173 @@
+# Two worms, the shaman, and the two who throw bottles: looks, then each one at work.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:delveworm ~-3.6 ~0.4 ~7 {NoAI:1b,Rotation:[130f,0f]}
+cmd summon arcana_bestiary:gritworm ~-1.4 ~0.4 ~4.5 {NoAI:1b,Rotation:[130f,0f]}
+cmd summon arcana_bestiary:hexer ~0.2 ~ ~5 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:stoker ~1.9 ~ ~4.8 {NoAI:1b,Rotation:[192f,0f]}
+cmd summon arcana_bestiary:brewer ~3.5 ~ ~5 {NoAI:1b,Rotation:[205f,0f]}
+look 0 8
+wait 30
+shot 01_lineup
+cmd time set midnight
+wait 20
+shot 02_night
+cmd bestiary clear
+cmd time set noon
+wait 5
+cmd summon arcana_bestiary:hexer ~-1.6 ~ ~4 {NoAI:1b,Rotation:[-15f,0f]}
+cmd summon arcana_bestiary:stoker ~0.2 ~ ~4 {NoAI:1b,Rotation:[-3f,0f]}
+cmd summon arcana_bestiary:brewer ~1.9 ~ ~4 {NoAI:1b,Rotation:[9f,0f]}
+wait 20
+shot 03_backs
+cmd bestiary clear
+
+cmd gamemode survival
+
+cmd bestiary health 100
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~
+look 0 -4
+wait 10
+cmd fill ~-6 ~ ~5 ~6 ~5 ~16 minecraft:stone
+cmd summon arcana_bestiary:delveworm ~ ~2 ~13
+wait 25
+shot 10_delveworm0
+wait 6
+shot 10_delveworm1
+wait 6
+shot 10_delveworm2
+wait 6
+shot 10_delveworm3
+wait 6
+shot 10_delveworm4
+wait 6
+shot 10_delveworm5
+wait 6
+shot 10_delveworm6
+wait 6
+shot 10_delveworm7
+wait 6
+shot 10_delveworm8
+wait 6
+shot 10_delveworm9
+wait 6
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~
+look 0 2
+wait 10
+cmd fill ~-6 ~ ~5 ~6 ~5 ~16 minecraft:stone
+cmd summon arcana_bestiary:gritworm ~ ~2 ~13
+wait 25
+shot 20_gritworm0
+wait 8
+shot 20_gritworm1
+wait 8
+shot 20_gritworm2
+wait 8
+shot 20_gritworm3
+wait 8
+shot 20_gritworm4
+wait 8
+shot 20_gritworm5
+wait 8
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~
+look 0 0
+wait 10
+cmd summon arcana_bestiary:hexer ~ ~ ~8
+wait 18
+shot 30_hexer0
+wait 9
+shot 30_hexer1
+wait 9
+shot 30_hexer2
+wait 9
+shot 30_hexer3
+wait 9
+shot 30_hexer4
+wait 9
+shot 30_hexer5
+look 0 -70
+wait 6
+shot 31_cloud
+wait 9
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:stoker ~ ~ ~9
+wait 14
+shot 40_stoker0
+wait 8
+shot 40_stoker1
+wait 8
+shot 40_stoker2
+wait 8
+shot 40_stoker3
+wait 8
+shot 40_stoker4
+wait 8
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~
+look 0 6
+wait 10
+cmd summon arcana_bestiary:brewer ~ ~ ~8
+wait 14
+shot 50_brewer0
+wait 14
+shot 50_brewer1
+wait 14
+shot 50_brewer2
+wait 14
+shot 50_brewer3
+wait 14
+shot 50_brewer4
+wait 14
+shot 50_brewer5
+wait 14
+shot 50_brewer6
+wait 14
+shot 50_brewer7
+wait 14
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd gamemode creative
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~
+look 0 8
+wait 10
+cmd summon arcana_bestiary:shambler ~3 ~ ~9
+cmd summon arcana_bestiary:delveworm ~-7 ~-2 ~9
+wait 7
+shot 60_side00
+wait 7
+shot 60_side01
+wait 7
+shot 60_side02
+wait 7
+shot 60_side03
+wait 7
+shot 60_side04
+wait 7
+shot 60_side05
+wait 7
+shot 60_side06
+wait 7
+shot 60_side07
+wait 7
+shot 60_side08
+wait 7
+shot 60_side09
+wait 7
+shot 60_side10
+wait 7
+shot 60_side11
+cmd bestiary clear
