@@ -179,6 +179,7 @@ public final class WorldSelfTest {
     }
 
     private static void enemies() {
+        EnumSet<EnemyType> all = EnumSet.noneOf(EnemyType.class);
         for (int layer = 0; layer < Descent.LAYERS; layer++) {
             int empty = 0;
             Set<EnemyType> here = EnumSet.noneOf(EnemyType.class);
@@ -198,7 +199,10 @@ public final class WorldSelfTest {
             }
             check(empty > 0 && empty < 800, "some spots stay empty in layer " + layer + ": " + empty + " of 2000");
             check(here.size() >= 3, "only a few kinds in layer " + layer + ": " + here);
+            all.addAll(here);
         }
+        check(all.equals(EnumSet.allOf(EnemyType.class)), "every enemy lives somewhere, missing: "
+                + EnumSet.complementOf(all));
         check(EnemyTable.at(0, new Spot(Spot.Kind.STAFF, 0, 0, 0, 0, 1)) == null, "no enemies on the pedestals");
     }
 
@@ -253,18 +257,23 @@ public final class WorldSelfTest {
         check(closed, "the rim is whole" + of);
         // To the sides stands cursed rock, all the way to the next world, and nobody finds anything where it hurts.
         boolean walled = true;
+        boolean lid = true;
         for (int cx = 0; cx < Descent.WORLD_SPACING / 16; cx++) {
             for (int cz = 0; cz < Descent.DEPTH / 16; cz++) {
                 boolean gap = cx * 16 >= Descent.WIDTH;
-                byte[] column = gap || cx == 0 || (cx + 1) * 16 == Descent.WIDTH ? plan.column(cx, cz) : null;
-                for (int i = 0; column != null && i < 256; i++) {
+                byte[] column = plan.column(cx, cz);
+                for (int i = 0; i < 256; i++) {
                     int x = cx * 16 + (i & 15);
                     int z = cz * 16 + (i >> 4);
+                    boolean front = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM;
                     if (!gap && x >= Descent.RIM && x < Descent.WIDTH - Descent.RIM) {
+                        // In between, nobody climbs out.
+                        lid &= RunPlan.read(column, i & 15, Descent.MAX_Y - 1, i >> 4) == (front ? Mat.DENSE : Mat.LID);
+                        lid &= front || RunPlan.read(column, i & 15, Descent.MAX_Y - 6, i >> 4) == Mat.AIR;
                         continue;
                     }
-                    Mat want = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM ? Mat.DENSE : Mat.CURSED;
-                    for (int y = Descent.MIN_Y; y < Descent.GROUND; y++) {
+                    Mat want = front ? Mat.DENSE : Mat.CURSED;
+                    for (int y = Descent.MIN_Y; y < Descent.MAX_Y; y++) {
                         walled &= RunPlan.read(column, i & 15, y, i >> 4) == want;
                     }
                     walled &= Descent.cursed(x + 0.5);
@@ -272,6 +281,7 @@ public final class WorldSelfTest {
             }
         }
         check(walled, "cursed rock to the sides" + of);
+        check(lid, "closed at the top" + of);
         for (int i = 0; i < Descent.LAYERS; i++) {
             LayerPlan layer = plan.layer(i);
             check(java.util.stream.Stream.concat(layer.spots().stream(), layer.portals().stream())
@@ -299,6 +309,15 @@ public final class WorldSelfTest {
             small += (int) l.spots().stream().filter(s -> s.kind() == Spot.Kind.SMALL).count();
             staffs += (int) l.spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).count();
         }
+        double[] flasks = new double[Descent.LAYERS];
+        for (int i = 0; i < 40; i++) {
+            for (int layer = 0; layer < Descent.LAYERS; layer++) {
+                flasks[layer] += new RunPlan(i).layer(layer).spots().stream()
+                        .filter(s -> s.kind() == Spot.Kind.FLASK).count() / 40.0;
+            }
+        }
+        System.out.println("flasks by layer: " + java.util.Arrays.toString(flasks));
+        check(flasks[0] > 1.5 && flasks[1] < flasks[0] / 3 && flasks[2] > flasks[3], "most flasks in layers 1 and 3");
         System.out.printf("plan %.1f ms, %d chunks at %.1f ms each; first layer on average: %.1f enemy spots, %.1f staffs%n",
                 planMs, n, each, small / 40.0, staffs / 40.0);
         check(each < 60, "a chunk is worked out in " + each + " ms");

@@ -192,7 +192,7 @@ places on 2026-12-29: in a world with a run from before that, start another with
 /descent info           its seed and progress
 /descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
 /descent world 1        for testing: the same layer in a parallel world; -1 is the first to the left, 0 the main one
-/descent layer 1       for testing: to the top of a layer (1 to 7); also staff, heart, enemy, portal (its way down), rest
+/descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
 ```
 Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
 Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
@@ -285,7 +285,11 @@ instead (numbers in `docs/DESIGN.md` section 7). **Seen in the running game on 2
 their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out, taking a staff, stepping into
 the pool, being too poor for a spell, buying it and finding it in the staff screen; and (scenario `death`, with a second
 player nobody plays) waking a friend at the stone, watching one while dead, being woken, the end screen and its New run.
-Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
+The host's Quit to menu (scenario `quit`)
+asks Minecraft for the menu and closes and saves the world; the menu itself can't be seen in a scripted game. Parallel worlds
+(scenario `parallel`): the wall from above and beside it, being hurt by it, digging in with Light Chisel, layers on both sides,
+a way down to the main rest room and the rest room next door. Taking a flask in the third layer (scenario `world`).
+Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
 The **perks mod** (100 perks on 2026-12-29, `docs/PERKS.md`) has 131 self-test checks (`:perks:perkSelfTest`) and 54
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,

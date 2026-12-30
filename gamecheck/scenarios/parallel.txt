@@ -4,13 +4,22 @@ cmd time set noon
 cmd descent new
 wait 80
 cmd gamerule sendCommandFeedback false
-# On the surface, looking at the wall on the right side of the main world, then beside it, where it hurts.
-cmd tp @s ~118 ~2 ~ -90 0
-wait 30
-shot 01_wall_from_afar
-cmd tp @s ~12.5 ~ ~ -90 0
+# From high above the gully towards the wall on the right, which goes all the way up. The block holds the player.
+cmd tp @s ~66 ~32 ~ -90 15
+cmd setblock ~ ~-1 ~ glass
+cmd tp @s ~ ~1 ~ -90 15
 wait 40
-shot 02_beside_the_wall_it_hurts
+shot 01_wall_from_above
+# Beside it, in a hollow made for the picture. It hurts from 2 blocks away.
+cmd tp @s ~60 ~-33 ~
+cmd fill ~-6 ~ ~-3 ~5 ~4 ~3 air
+cmd fill ~-6 ~-1 ~-3 ~5 ~-1 ~3 arcana_world:lamp
+cmd tp @s ~ ~ ~ -90 0
+wait 20
+shot 02_near_the_wall
+cmd tp @s ~4.5 ~ ~ -90 0
+wait 40
+shot 02a_beside_the_wall_it_hurts
 # The one spell that gets through it.
 cmd gamemode creative
 cmd staff clear
@@ -59,11 +68,10 @@ release forward
 wait 40
 look -90 0
 shot 09_main_rest_room
-# The rest room beside it, reached from below: same place, 192 blocks to the right.
-cmd descent rest 1
-wait 20
-cmd tp @s ~230 ~ ~ 90 5
-wait 40
-cmd tp @s ~-45 ~ ~ 90 5
-wait 40
+# The rest room beside it: the same place 192 blocks to the right, with a shop and perks of its own.
+cmd tp @s ~222 ~ ~ 90 5
+wait 60
 shot 10_parallel_rest_room
+cmd tp @s ~23 ~ ~ 90 5
+wait 20
+shot 10b_its_altar
