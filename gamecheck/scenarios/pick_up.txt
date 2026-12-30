@@ -50,3 +50,21 @@ shot 07_other_items
 key use 3
 wait 10
 shot 08_taken
+# A loose spell goes into the stock, not the hotbar; with 16 of them the next one stays
+cmd clear @s
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"arcana_staves:spell",components:{"arcana_staves:spell":"bomb"}},Motion:[0.0,0.0,0.0]}
+wait 20
+shot 09_aim_at_a_spell
+key use 3
+wait 10
+shot 10_spell_taken
+for N in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+cmd give @s arcana_staves:spell[arcana_staves:spell="bomb"]
+end
+cmd kill @e[type=minecraft:item]
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"arcana_staves:spell",components:{"arcana_staves:spell":"fire_bolt"}},Motion:[0.0,0.0,0.0]}
+wait 20
+shot 11_stock_is_full
+key use 3
+wait 10
+shot 12_still_there

@@ -299,7 +299,7 @@ tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks n
 
 **Picking up with the use key, seen the same day** (scenario `pick_up`): the glow and the line under the crosshair,
 walking over a staff without taking it, taking it with the key held and no shot fired, swapping with a full inventory,
-other items. 9 in-world tests check the server's side.
+other items. 10 in-world tests check the server's side.
 
 On 2026-12-29 the same was seen with the staff's mouse buttons swapped (scenario `pick_up_swapped`): the press that takes
 a staff neither aims nor casts, and the next one aims again. Two players reaching for the same item, swapping it and
