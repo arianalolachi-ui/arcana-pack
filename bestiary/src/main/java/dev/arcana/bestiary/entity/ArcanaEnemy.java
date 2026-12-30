@@ -45,6 +45,8 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -64,6 +66,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private static final EntityDataAccessor<Integer> ATTACK =
             SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
 
+    /** It fights for the players. */
+    private static final EntityDataAccessor<Boolean> FRIEND =
+            SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.BOOLEAN);
+
     /** Whom a Longshot aims at, as an entity id plus one; 0 = nobody. The client draws the line to them. */
     private static final EntityDataAccessor<Integer> AIMED_AT =
             SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
@@ -82,6 +88,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private static final double WANDER_SPEED = 0.6;
     /** Nothing here is hurt by falling, so it drops further after a target than Minecraft's mobs do. */
     private static final int MAX_DROP = 10;
+
+    /** A friend with nothing to do stays this close to a player, and turns up beside them when it is lost. */
+    private static final double FRIEND_NEAR = 5.0;
+    private static final double FRIEND_LOST = 24.0;
 
     private static final int LUNGE_TICKS = 12;
     private static final double LUNGE_PER_BLOCK = 0.21;
@@ -109,6 +119,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private final SplittableRandom dice;
     private final Brain mind;
 
+    /** Ticks a friend still has, 0 = no end. */
+    private int friendFor;
     private LivingEntity prey;
     private Vec3 lastSeen;
     /** Someone hurt it since the last tick. */
@@ -161,7 +173,33 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     @Override
     public Herd herd() {
-        return kind.herd();
+        return isFriend() ? Herd.FRIENDS : kind.herd();
+    }
+
+    /** Known on the client too. */
+    public boolean isFriend() {
+        return entityData.get(FRIEND);
+    }
+
+    /** From now on it fights for the players and leaves no gold. @param ticks how long it stays, 0 = no end */
+    public void befriend(int ticks) {
+        entityData.set(FRIEND, true);
+        friendFor = ticks;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("friend_for", isFriend() ? friendFor : -1);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        int ticks = input.getIntOr("friend_for", -1);
+        if (ticks >= 0) {
+            befriend(ticks);
+        }
     }
 
     /** What it is doing, for tests and the command. */
@@ -173,6 +211,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     protected void defineSynchedData(SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(ATTACK, 0);
+        entityData.define(FRIEND, false);
         entityData.define(AIMED_AT, 0);
     }
 
@@ -236,8 +275,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private boolean lookAround(ServerLevel level) {
         double range = kind.stats().sightRange();
         List<LivingEntity> near = new ArrayList<>();
+        boolean tame = isFriend() || EnemyHooks.isTame(level, herd());
         for (Player player : level.players()) {
-            if (fair(player) && distanceToSqr(player) <= range * range) {
+            if (!tame && fair(player) && distanceToSqr(player) <= range * range) {
                 near.add(player);
             }
         }
@@ -266,7 +306,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Whether it may go for someone at all: alive, here, and not in Creative or Spectator. */
     private boolean fair(LivingEntity other) {
-        return other.isAlive() && !other.isRemoved() && other.level() == level() && other.canBeSeenAsEnemy();
+        return other.isAlive() && !other.isRemoved() && other.level() == level() && other.canBeSeenAsEnemy()
+                && !(isFriend() && other instanceof Player);
     }
 
     private void go(Brain.Move move) {
@@ -278,6 +319,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         switch (move) {
             case STAY -> getNavigation().stop();
             case WANDER -> {
+                if (isFriend() && followPlayer()) {
+                    return;
+                }
                 if (getNavigation().isDone() && dice.nextInt(WANDER_CHANCE) == 0) {
                     walk(airborne() ? airNearby(Vec3.ZERO) : DefaultRandomPos.getPos(this, 6, 3), WANDER_SPEED);
                 }
@@ -306,6 +350,34 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                     repathIn = REPATH_TICKS / 2;
                 }
             }
+        }
+    }
+
+    /** Goes after the nearest player if they are not close. Returns false if there is nothing to follow. */
+    private boolean followPlayer() {
+        Player player = level().getNearestPlayer(this, -1.0);
+        if (player == null || player.isSpectator() || distanceToSqr(player) <= FRIEND_NEAR * FRIEND_NEAR) {
+            return false;
+        }
+        if (distanceToSqr(player) > FRIEND_LOST * FRIEND_LOST) {
+            snapTo(player.position().add(0.0, kind.flies() ? 1.0 : 0.0, 0.0), getYRot(), 0.0f);
+            getNavigation().stop();
+        } else if (repathIn == 0) {
+            walk(kind.flies() ? player.getEyePosition() : player.position(), 1.0);
+            repathIn = REPATH_TICKS;
+        }
+        return true;
+    }
+
+    /** A friend is told from an enemy by its sparkle, and it goes when its time is up. */
+    private void befriended() {
+        if (level() instanceof ServerLevel level) {
+            if (friendFor > 0 && --friendFor == 0) {
+                level.sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 8, 0.2, 0.2, 0.2, 0.02);
+                discard();
+            }
+        } else if (tickCount % 8 == 0) {
+            level().addParticle(ParticleTypes.HAPPY_VILLAGER, getRandomX(0.6), getRandomY(), getRandomZ(0.6), 0.0, 0.0, 0.0);
         }
     }
 
@@ -435,7 +507,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Picks up a staff it walks over, and keeps firing the one it holds while it is at it. */
     private void handleStaff(ServerLevel level) {
-        if (!kind.takesStaffs()) {
+        if (!kind.takesStaffs() || isFriend()) {
             return;
         }
         boolean has = Staffs.get().isStaff(getMainHandItem());
@@ -573,6 +645,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (isFriend() && isAlive()) {
+            befriended();
+        }
         if (kind == EnemyType.SCORCHSKULL && isAlive()) {
             smoulder();
         }
@@ -667,6 +742,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every kill pays, whoever made it. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+        if (isFriend()) {
+            return;
+        }
         boolean trick = GoldHooks.isTrick(source);
         GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth())
                 * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));

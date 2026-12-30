@@ -1,7 +1,6 @@
 package dev.arcana.bestiary.compat;
 
 import dev.arcana.bestiary.api.Gold;
-import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -27,9 +26,6 @@ public final class StavesHooks {
     public static void init() {
         // A bolt knows where it struck, which makes head shots possible.
         HitRules.hitPoints = source -> source instanceof BoltHit bolt ? bolt.at() : null;
-        // Enemies fire staffs, and their bolts pass their own kind as their other shots do.
-        CasterRules.sparing((caster, target) -> caster instanceof HerdMember one && target instanceof HerdMember other
-                && one.herd() == other.herd());
         Staffs.set(new Staffs() {
             @Override
             public boolean isStaff(ItemStack stack) {
@@ -48,6 +44,9 @@ public final class StavesHooks {
         });
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
+        // Enemies fire staffs, and bolts pass their caster's own side: a herd's, or the players' friends. Player against player is up to staves.
+        CasterRules.sparing((caster, target) -> !(caster instanceof Player && target instanceof Player)
+                && Shots.sameSide(caster, target));
         // Some spells turn gold into damage.
         Purse.set(new Purse.Source() {
             @Override

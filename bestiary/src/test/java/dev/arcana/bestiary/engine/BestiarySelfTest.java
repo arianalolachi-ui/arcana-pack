@@ -686,6 +686,8 @@ public final class BestiarySelfTest {
                 && !Herd.GIANTS.attacks(Herd.FLOWERS), "herds: giants spare ice and flowers");
         check(Herd.RODENTS.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.RODENTS), "herds: rats and burning skulls hate each other");
 
+        check(Herd.FRIENDS.attacks(Herd.DEAD, 9) && Herd.CASTERS.attacks(Herd.FRIENDS, 9),
+                "herds: friends of the players are everyone's enemy, however much love there is");
         check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)
                 && !EnemyType.SHAMBLER.takesStaffs() && !EnemyType.SQUIB.takesStaffs(), "staffs: only those with a trade take them");
 

@@ -140,6 +140,33 @@ public final class Perks {
     public static final Perk SIDESTEP = reg(Perk.single("sidestep", "Sidestep",
             "When a shot is about to hit you, you are suddenly somewhere else. Then it needs two seconds."));
 
+    // ---- Friends, and a body that changes (AllyRules) ----
+    public static final Perk BRACED_STANCE = reg(Perk.single("braced_stance", "Braced Stance",
+            "Casting hardly pushes you back. Your spells fly a little slower."));
+    public static final Perk FIRST_IMPRESSIONS = reg(Perk.rare("first_impressions", "First Impressions",
+            "The first few shots of a staff heal you, as long as you have never changed its spells."));
+    public static final Perk VENGEFUL_VERMIN = reg(Perk.single("vengeful_vermin", "Vengeful Vermin",
+            "When you are hurt, rats may jump out and take your side. Wild rats don't bother you."));
+    public static final Perk TEEMING_CARCASSES = reg(Perk.rare("teeming_carcasses", "Teeming Carcasses",
+            "Rats may crawl out of dead enemies and take your side. Wild rats don't bother you.").upTo(5));
+    public static final Perk SPROUTING_DEAD = reg(Perk.single("sprouting_dead", "Sprouting Dead",
+            "Friendly mushrooms may sprout from dead enemies and join the fight."));
+    public static final Perk OOZE_GARDEN = reg(Perk.single("ooze_garden", "Ooze Garden",
+            "Ooze near you sprouts into friendly mushrooms. Here is some to begin with."));
+    public static final Perk RESTLESS_SPORES = reg(Perk.rare("restless_spores", "Restless Spores",
+            "While enemies are close, spines and bursting pods shoot out of you.").upTo(3));
+    public static final Perk WEAVERS_COMPANY = reg(Perk.single("weavers_company", "Weaver's Company",
+            "A spider keeps you company and bites what comes near you."));
+    public static final Perk LITTLE_HELPERS = reg(Perk.stacking("little_helpers", "Little Helpers",
+            "A small creature joins you after every rest room.").upTo(10));
+    public static final Perk SKYFALL_STONE = reg(Perk.stacking("skyfall_stone", "Skyfall Stone",
+            "A stone drops at your feet. Kick it and get away: a beam comes down on it from the sky.").once());
+    public static final Perk MANY_LEGS = reg(Perk.rare("many_legs", "Many Legs",
+            "You grow legs that run faster, hold on to walls and strike at enemies.").upTo(3));
+    /** Never in the offer list: altars show it once there is nothing else left. */
+    public static final Perk LONG_LEGS = reg(Perk.rare("long_legs", "Long Legs",
+            "You grow long legs that run faster, hold on to walls and strike at enemies.").listed(0));
+
     // ---- Gold (GoldTuning) ----
     public static final Perk GOLDEN_TOUCH = reg(Perk.stacking("golden_touch", "Golden Touch",
             "Gold you pick up is worth twice as much."));
@@ -171,7 +198,7 @@ public final class Perks {
     public static final Perk RED_TIDE = reg(Perk.stacking("red_tide", "Red Tide",
             "Everything bleeds five times as much.").listed(1).forEveryone());
     public static final Perk BLOOD_DRINKER = reg(Perk.single("blood_drinker", "Blood Drinker",
-            "Crouch in blood to drink it and heal. Your maximum health is a quarter lower."));
+            "Crouch in blood to drink it and heal. You have a quarter less health at most."));
     public static final Perk FROST_STEP = reg(Perk.single("frost_step", "Frost Step",
             "Liquids around you freeze and flames go out. Fire doesn't hurt you."));
     public static final Perk DUSTBANE = reg(Perk.single("dustbane", "Dustbane",

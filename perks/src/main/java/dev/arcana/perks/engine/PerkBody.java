@@ -58,6 +58,7 @@ public final class PerkBody {
             share *= Math.pow(0.8, PerkRun.count(taken, Perks.RETURN_TO_SENDER));
         }
         if (explosion) {
+            share *= AllyRules.explosion(taken);
             share *= Math.pow(0.75, PerkRun.count(taken, Perks.SHORT_FUSE));
         }
         return share;

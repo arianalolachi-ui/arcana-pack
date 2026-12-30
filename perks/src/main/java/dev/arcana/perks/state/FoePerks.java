@@ -49,9 +49,12 @@ public final class FoePerks {
 
     /** Whether an enemy is close enough for Bold Strikes. */
     public static boolean isFoeClose(Player player) {
-        double r = FoeRules.BOLD_RADIUS;
-        return PerkManager.has(player, Perks.BOLD_STRIKES) && !player.level().getEntities(player,
-                player.getBoundingBox().inflate(r), e -> isFoe(e) && e.distanceToSqr(player) <= r * r).isEmpty();
+        return PerkManager.has(player, Perks.BOLD_STRIKES) && isFoeWithin(player, FoeRules.BOLD_RADIUS);
+    }
+
+    static boolean isFoeWithin(Player player, double r) {
+        return !player.level().getEntities(player, player.getBoundingBox().inflate(r),
+                e -> isFoe(e) && e.distanceToSqr(player) <= r * r).isEmpty();
     }
 
     // ---- Unseen ----
@@ -127,8 +130,9 @@ public final class FoePerks {
         }
     }
 
-    private static boolean isFoe(Entity e) {
-        return e instanceof Enemy && e instanceof LivingEntity && e.isAlive();
+    /** An enemy that is alive and doesn't fight for the players. Works on both sides. */
+    public static boolean isFoe(Entity e) {
+        return e instanceof Enemy && e instanceof LivingEntity && e.isAlive() && !Allies.isFriend(e);
     }
 
     private static int count(ServerPlayer player, Perk perk) {

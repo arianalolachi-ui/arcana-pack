@@ -197,9 +197,9 @@ final class FlyingShot implements AirShot {
                 && (herd == null || Shots.herdOf(e) != herd) && !spares(e);
     }
 
-    /** A player's own shot (one they sent back) is no danger to players. */
+    /** The shot of a player (one they sent back) or of a friend is no danger to either. */
     private boolean spares(Entity e) {
-        return shooter instanceof Player && e instanceof Player;
+        return Shots.sameSide(shooter, e);
     }
 
     private void hit(LivingEntity target) {

@@ -60,6 +60,7 @@ cmd kill @e[tag=g]
 cmd perk clear
 # Unseen: a shooter that looks at the player and does nothing
 cmd bestiary health 100
+cmd arcana stain clean
 cmd perk give unseen
 wait 70
 cmd summon arcana_bestiary:scattergunner ~ ~ ~8 {Tags:["g"]}

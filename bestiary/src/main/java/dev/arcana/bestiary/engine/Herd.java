@@ -30,7 +30,9 @@ public enum Herd {
     /** Thornbells: nobody minds a flower. */
     FLOWERS,
     /** Gravegnaws: nobody hunts what is dead twice over. */
-    SPIRITS;
+    SPIRITS,
+    /** Whoever fights for the players (the perks mod calls them). Every other herd is their enemy, whatever its mood. */
+    FRIENDS;
 
     /** A herd attacks whom it likes less than this. */
     private static final int HOSTILE = 25;
@@ -65,13 +67,16 @@ public enum Herd {
         return this == VERMIN || other == VERMIN ? 60 : 80;
     }
 
-    /** Whether one of this herd attacks one of the other on sight. Every herd attacks players. */
+    /** Whether one of this herd attacks one of the other on sight. Every herd but the friends attacks players. */
     public boolean attacks(Herd other) {
         return attacks(other, 0);
     }
 
     /** @param mood 0 as usual, less = more hatred, more = more love. Nobody ever attacks their own herd */
     public boolean attacks(Herd other, int mood) {
+        if (this == FRIENDS || other == FRIENDS) {
+            return this != other;
+        }
         return this != other && feeling(other) + MOOD_STEP * mood < HOSTILE;
     }
 }

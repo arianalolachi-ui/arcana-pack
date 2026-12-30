@@ -13,6 +13,15 @@ import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.bestiary.engine.Herd;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.perks.engine.AllyRules;
+import dev.arcana.perks.registry.PerkItems;
+import dev.arcana.perks.spirit.Weaver;
+import dev.arcana.perks.state.Allies;
+import dev.arcana.perks.state.Legs;
+import dev.arcana.perks.state.SkyBeam;
+import dev.arcana.perks.state.Spores;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.registry.ModDamage;
 import dev.arcana.materials.sim.Material;
@@ -1127,6 +1136,205 @@ public class PerkGameTest {
             MatterPerks.tick(ann, 10);
             t.assertTrue(StaffStack.mana(staff, level.getGameTime()) > 0, "mana after a kill nearby");
             foe.discard();
+        });
+    }
+
+    @GameTest
+    public void ratsAndSproutsJoinIn(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 144), 0, 0);
+            t.assertTrue(!EnemyHooks.isTame(level, Herd.RODENTS), "wild rats bite");
+            PerkManager.take(ann, Perks.VENGEFUL_VERMIN);
+            t.assertTrue(EnemyHooks.isTame(level, Herd.RODENTS) && !EnemyHooks.isTame(level, Herd.DEAD), "now they don't, others do");
+            int before = Allies.rats();
+            for (int i = 0; i < 60; i++) {
+                ann.setHealth(ann.getMaxHealth());
+                hit(ann, 5);
+                WhenHurt.tick(server);
+            }
+            t.assertTrue(Allies.rats() > before && Allies.rats() <= AllyRules.MOST_RATS, "rats come, but not too many: " + Allies.rats());
+            List<ArcanaEnemy> rats = level.getEntitiesOfClass(ArcanaEnemy.class, ann.getBoundingBox().inflate(4), Allies::isFriend);
+            ArcanaEnemy rat = rats.getFirst();
+            t.assertTrue(rat.herd() == Herd.FRIENDS && !FoePerks.isFoe(rat), "a friend, no foe");
+            t.assertTrue(Shots.sameSide(ann, rat) && Shots.sameSide(rat, ann), "shots pass between them");
+
+            PerkManager.take(ann, Perks.SPROUTING_DEAD);
+            for (int i = 0; i < 12 && Allies.sprouts() == 0; i++) {
+                Zombie foe = enemy(t, ann.position().add(0, 0, 3));
+                foe.hurtServer(level, level.damageSources().generic(), 5000);
+                foe.discard();
+            }
+            t.assertTrue(Allies.sprouts() > 0, "a sprout grew out of one of twelve");
+            int sprouts = Allies.sprouts();
+            rat.hurtServer(level, level.damageSources().generic(), 5000);
+            t.assertValueEqual(Allies.sprouts(), sprouts, "sprouts after a friend died");
+            level.getEntitiesOfClass(ArcanaEnemy.class, ann.getBoundingBox().inflate(24), Allies::isFriend).forEach(Entity::discard);
+        });
+    }
+
+    @GameTest
+    public void helpersComeAlong(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 144), 0, 0);
+            Allies.leftRestRoom(ann);
+            t.assertTrue(Allies.helpersOf(ann).isEmpty(), "none without the perk");
+            PerkManager.take(ann, Perks.LITTLE_HELPERS);
+            for (int i = 0; i < 6; i++) {
+                Allies.leftRestRoom(ann);
+            }
+            t.assertValueEqual(Allies.helpersOf(ann).size(), AllyRules.mostHelpers(1), "helpers after six rest rooms");
+            ArcanaEnemy helper = Allies.helpersOf(ann).getFirst();
+            t.assertValueEqual(helper.getHealth(), ann.getMaxHealth() * 2, "health of a helper");
+            Allies.helpersOf(ann).forEach(Entity::discard);
+        });
+    }
+
+    @GameTest
+    public void oozeGrows(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 160), 0, 0);
+            PerkManager.take(ann, Perks.OOZE_GARDEN);
+            BlockPos ooze = ann.blockPosition().relative(Direction.NORTH);
+            t.assertTrue(is(level, ooze, Material.SLIME), "some ooze to begin with");
+            int before = Allies.sprouts();
+            for (int i = 1; i <= 400 && Allies.sprouts() == before; i++) {
+                level.setBlockAndUpdate(ooze, ModBlocks.state(Material.SLIME.id()));
+                Allies.garden(ann, i * MatterRules.FIELD_TICKS);
+            }
+            t.assertTrue(Allies.sprouts() > before, "ooze became a sprout");
+            for (Direction way : Direction.Plane.HORIZONTAL) {
+                level.setBlockAndUpdate(ann.blockPosition().relative(way), Blocks.AIR.defaultBlockState());
+            }
+            level.getEntitiesOfClass(ArcanaEnemy.class, ann.getBoundingBox().inflate(24), Allies::isFriend).forEach(Entity::discard);
+        });
+    }
+
+    @GameTest
+    public void legsHoldOnAndStrike(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 160), 0, 0);
+            ann.setOnGround(false);
+            BlockPos wall = ann.blockPosition().east();
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(wall.above(), Blocks.STONE.defaultBlockState());
+            ann.snapTo(Vec3.atBottomCenterOf(wall).add(-0.85, 0.0, 0.0), 0, 0);
+            t.assertTrue(!ann.onClimbable(), "no climbing without legs");
+            double speed = ann.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            PerkManager.take(ann, Perks.MANY_LEGS);
+            t.assertValueEqual(Legs.of(ann), 1, "leg perks");
+            t.assertTrue(Math.abs(ann.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed * 1.25) < 1.0e-6, "a quarter faster");
+            t.assertTrue(ann.onClimbable() && ann.isSuppressingSlidingDownLadder(), "holds on to the wall");
+            ann.setShiftKeyDown(true);
+            t.assertTrue(!ann.onClimbable(), "crouching lets go");
+            ann.setShiftKeyDown(false);
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(wall.above(), Blocks.AIR.defaultBlockState());
+            t.assertTrue(!ann.onClimbable(), "no wall, no hold");
+            Zombie foe = enemy(t, ann.position().add(0, 0, 2.5));
+            t.assertTrue(Legs.target(ann) == foe, "the legs reach for the enemy");
+            float health = foe.getHealth();
+            Legs.strike(ann, foe);
+            t.assertTrue(foe.getHealth() < health, "and hurt it");
+            foe.discard();
+        });
+    }
+
+    @GameTest
+    public void firstShotsHealUntilTheStaffIsChanged(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 160), 0, 0);
+            ItemStack staff = staff("spark_bolt");
+            StaffData data = StaffStack.data(staff);
+            ann.setItemInHand(InteractionHand.MAIN_HAND, staff);
+            ann.setHealth(10);
+            t.assertTrue(CastManager.tryFire(ann, staff), "it fires");
+            t.assertValueEqual(ann.getHealth(), 10f, "health without the perk");
+            PerkManager.take(ann, Perks.FIRST_IMPRESSIONS);
+            Allies.fired(ann);
+            float healed = ann.getHealth();
+            t.assertTrue(healed > 30f, "the first shot heals: " + healed);
+            staff.set(ModComponents.EDITED, true);
+            Allies.fired(ann);
+            t.assertValueEqual(ann.getHealth(), healed, "health once the staff was changed");
+            t.assertTrue(data != StaffStack.data(staff), "the shot was counted");
+        });
+    }
+
+    @GameTest
+    public void sporesFlyWhenEnemiesAreNear(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 176), 0, 0);
+            PerkManager.take(ann, Perks.RESTLESS_SPORES);
+            int before = Shots.near(level, ann.position(), 3).size();
+            for (int i = 1; i <= 30; i++) {
+                Spores.tick(ann, i * AllyRules.SPORE_TICKS);
+            }
+            t.assertValueEqual(Shots.near(level, ann.position(), 3).size(), before, "spines with nobody there");
+            Zombie foe = enemy(t, ann.position().add(0, 0, 4));
+            for (int i = 1; i <= 30; i++) {
+                Spores.tick(ann, i * AllyRules.SPORE_TICKS);
+            }
+            t.assertTrue(Shots.near(level, ann.position(), 3).size() > before, "spines with an enemy near");
+            foe.discard();
+        });
+    }
+
+    @GameTest(maxTicks = 200, environment = "arcana_perks_gametest:alone")
+    public void theStoneCallsTheSkyDown(GameTestHelper t) {
+        MinecraftServer server = t.getLevel().getServer();
+        ServerLevel level = t.getLevel();
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ann.snapTo(aloft(t, 60), 0, 0);
+        PerkManager.take(ann, Perks.SKYFALL_STONE);
+        List<ItemEntity> stones = level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(2),
+                e -> e.getItem().is(PerkItems.SKYFALL_STONE));
+        t.assertValueEqual(stones.size(), 1, "stones at Ann's feet");
+        Vec3 at = stones.getFirst().position();
+        BlockPos roof = BlockPos.containing(at).above(12);
+        level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+        t.assertTrue(SkyBeam.kick(level, at, 1.0, Vec3.ZERO), "a kick wakes it");
+        t.assertTrue(!stones.getFirst().isAlive() && SkyBeam.beams() == 1, "the stone is used up");
+        ann.snapTo(aloft(t, 60).add(12, 0, 0), 0, 0);
+        Zombie foe = enemy(t, at);
+        foe.setNoGravity(true);
+        t.runAfterDelay(30, () -> t.assertTrue(foe.getHealth() == 200 && !level.getBlockState(roof).isAir(), "nothing yet"));
+        t.runAfterDelay(130, () -> {
+            t.assertTrue(level.getBlockState(roof).isAir(), "it cut through the roof");
+            t.assertTrue(foe.getHealth() < 200, "and burned who stood there");
+            t.assertTrue(SkyBeam.beams() == 0, "and is over");
+            foe.discard();
+            server.getPlayerList().remove(ann);
+            t.succeed();
+        });
+    }
+
+    @GameTest
+    public void aWeaverBites(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            ann.snapTo(aloft(t, 176), 0, 0);
+            PerkManager.take(ann, Perks.WEAVERS_COMPANY);
+            Weaver.keepCompany(ann);
+            t.assertValueEqual(Weaver.of(ann).size(), 1, "weavers");
+            Weaver weaver = Weaver.of(ann).getFirst();
+            Zombie foe = enemy(t, weaver.position());
+            weaver.strike(level);
+            t.assertTrue(foe.getHealth() < 200, "a bite hurts");
+            foe.discard();
+            PerkManager.remove(ann, Perks.WEAVERS_COMPANY);
+            Weaver.keepCompany(ann);
+            t.assertValueEqual(Weaver.of(ann).size(), 0, "weavers without the perk");
         });
     }
 

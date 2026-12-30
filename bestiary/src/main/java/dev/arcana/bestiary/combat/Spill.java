@@ -1,6 +1,7 @@
 package dev.arcana.bestiary.combat;
 
 import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.bestiary.engine.Herd;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -61,7 +62,7 @@ final class Spill {
         if (splash.radius() > 0.0) {
             for (Entity e : level.getEntities(shooter, new AABB(pos, pos).inflate(splash.radius()),
                     e -> e instanceof LivingEntity && e != struck && e.isAlive() && !e.isSpectator()
-                            && !(shooter instanceof Player && e instanceof Player))) {
+                            && !(isFriendly(shooter) && isFriendly(e)))) {
                 double damage = kind.splashDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(pos)));
                 if (damage > 0.0) {
                     e.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) damage);
@@ -76,9 +77,14 @@ final class Spill {
         level.sendParticles(bits, pos.x, pos.y, pos.z, fire ? 8 : 15 + splash.cells() * 3, spread, spread, spread, 0.04);
         level.playSound(null, pos.x, pos.y, pos.z, fire ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.SLIME_SQUISH_SMALL,
                 SoundSource.HOSTILE, 0.5f, fire ? 1.7f : 0.8f);
-        if (level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+        if (level.getGameRules().get(GameRules.MOB_GRIEFING) && !(isFriendly(shooter) && !(shooter instanceof Player))) {
             leave(level, BlockPos.containing(pos), splash, fire);
         }
+    }
+
+    /** Players and whoever fights for them: they don't splash each other, and friends leave no mess behind. */
+    private static boolean isFriendly(Entity e) {
+        return e instanceof Player || Shots.herdOf(e) == Herd.FRIENDS;
     }
 
     /** Only air gives way. Without the materials mod there is no sludge or acid, and nothing is left. */
