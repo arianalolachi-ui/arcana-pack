@@ -6,8 +6,13 @@ import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Enemies that come out of other enemies ({@link Brood}). */
@@ -36,6 +41,29 @@ public final class Hatchlings {
             Vec3 out = new Vec3(Math.cos(way), 0.0, Math.sin(way));
             hatch(level, EnemyType.BLIGHT_BLOAT, at.add(out.scale(0.5)),
                     out.scale(0.35).add(0.0, mother.getRandom().nextDouble() * 0.3, 0.0));
+        }
+    }
+
+    /** Lobbers that come to a Warcaller's help, out of thin air and at most three blocks away. */
+    public static void callHelp(ServerLevel level, ArcanaEnemy leader, double before) {
+        if (leader.kind() != EnemyType.WARCALLER) {
+            return;
+        }
+        int around = level.getEntitiesOfClass(ArcanaEnemy.class, leader.getBoundingBox().inflate(AROUND),
+                e -> e.kind() == EnemyType.LOBBER && e.isAlive()).size();
+        int calls = Brood.calls(leader.kind(), before, leader.getHealth(), around);
+        Vec3 from = leader.getBoundingBox().getCenter();
+        for (int i = 0; i < calls; i++) {
+            double way = leader.getRandom().nextDouble() * Math.PI * 2;
+            Vec3 out = new Vec3(Math.cos(way), leader.getRandom().nextDouble() * 0.6 - 0.1, Math.sin(way)).normalize();
+            Vec3 to = from.add(out.scale(1.0 + leader.getRandom().nextDouble() * 2.0));
+            BlockHitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, leader));
+            Vec3 at = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation().subtract(out.scale(0.6));
+            // No room there for a whole Lobber: it comes out of the leader instead.
+            Vec3 size = new Vec3(0.3, 0.85, 0.3);
+            hatch(level, EnemyType.LOBBER, level.noCollision(new AABB(at.subtract(size), at.add(size))) ? at : from, Vec3.ZERO);
+            level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 30, 0.3, 0.6, 0.3, 0.4);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7f, 1.3f);
         }
     }
 

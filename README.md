@@ -317,13 +317,13 @@ one up and hurting the player with it; the staff lying there after its owner die
 **Enemies 16 to 25, seen the same day** (scenarios `deeper`, `deepest`): how all ten look, by day and with their glow at
 night; a Rimeskull's splinters and the frost they leave on the screen; a Longshot's red line and its bullet; a Rattler and a
 Lobber with their jets lit, and a grenade; a Storm Adept's orb and its blast; a Cragback's rock breaking on the player; a
-Thornbell's seeds spreading and some finding the player; a Pyrebearer's fireball and the fire it leaves. Mireflies and a
-Gravegnaw were seen flying up, not yet biting. Only in-world tests (65 with the rest) show those bites and a raider
-climbing with its jetpack.
+Thornbell's seeds spreading and some finding the player; a Pyrebearer's fireball and the fire it leaves. Mireflies and
+Gravegnaws flying up, and the health they take (`bites`; the dash carries them out of view); a hurt Rattler taking off on
+its jetpack, fleeing through the air and landing.
 
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
-- Enemies 16 to 25 in a run: the descent does not place them yet. A jetpack climb seen with your own eyes.
+- Enemies 16 to 25 in a run: the descent does not place them yet.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.

@@ -247,6 +247,85 @@ public class EnemiesGameTest {
         hunt(t, EnemyType.GRAVEGNAW, 20.1);
     }
 
+    @GameTest(maxTicks = 400)
+    public void aWarcallerThrowsShells(GameTestHelper t) {
+        hunt(t, EnemyType.WARCALLER, 48);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aTreadhulkFires(GameTestHelper t) {
+        hunt(t, EnemyType.TREADHULK, 28.1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aFrostAdeptCasts(GameTestHelper t) {
+        hunt(t, EnemyType.FROST_ADEPT, 48);
+    }
+
+    /** It has to come close, and then the target burns. */
+    @GameTest(maxTicks = 400)
+    public void aTorchframeBurns(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy machine = put(t, EnemyType.TORCHFRAME, HERE);
+        t.onEachTick(() -> {
+            if (player.getHealth() < 100) {
+                double far = machine.distanceTo(player);
+                ShotsGameTest.end(t, player, () -> {
+                    t.assertTrue(far < 5.5, "it burned from " + far + " blocks away");
+                    t.assertTrue(player.isOnFire(), "and set the player alight");
+                });
+            }
+        });
+    }
+
+    /** It never touches a player in front of it, and gives a hurt raider its health back. */
+    @GameTest(maxTicks = 400)
+    public void aMenderMends(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy hurt = still(t, EnemyType.WARCALLER);
+        hurt.setHealth(80);
+        ArcanaEnemy mender = put(t, EnemyType.MENDER, new Vec3(5.5, 2, 3.5));
+        t.onEachTick(() -> {
+            t.assertTrue(mender.getTarget() == null, "it is after nobody");
+            if (hurt.getHealth() >= 100) {
+                ShotsGameTest.end(t, player, () -> t.assertTrue(player.getHealth() == 100, "the player is unhurt"));
+            }
+        });
+    }
+
+    /** Each fifth of its health brings a Lobber, and they are not stuck in a wall. */
+    @GameTest(maxTicks = 40)
+    public void aWarcallerCallsHelp(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy leader = still(t, EnemyType.WARCALLER);
+        leader.hurtServer(t.getLevel(), EnemyDamage.blow(t.getLevel(), player), 1);
+        t.assertTrue(count(t, EnemyType.LOBBER) == 1, "one after the first scratch, got " + count(t, EnemyType.LOBBER));
+        leader.hurtServer(t.getLevel(), EnemyDamage.blow(t.getLevel(), player), 45);
+        t.assertTrue(count(t, EnemyType.LOBBER) == 3, "two more after 45, got " + count(t, EnemyType.LOBBER));
+        for (ArcanaEnemy e : t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds(), e -> e.kind() == EnemyType.LOBBER)) {
+            t.assertTrue(t.getLevel().noCollision(e), "there is room for each");
+        }
+        ShotsGameTest.end(t, player, () -> { });
+    }
+
+    /** Water freezes and fire goes out around it. */
+    @GameTest(maxTicks = 40)
+    public void aFrostAdeptFreezesItsSurroundings(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        t.setBlock(new BlockPos(1, 1, 1), Blocks.WATER);
+        t.setBlock(new BlockPos(5, 1, 3), Blocks.NETHERRACK);
+        t.setBlock(new BlockPos(5, 2, 3), Blocks.FIRE);
+        still(t, EnemyType.FROST_ADEPT);
+        t.runAfterDelay(15, () -> {
+            t.assertBlockPresent(Blocks.ICE, new BlockPos(1, 1, 1));
+            t.assertBlockPresent(Blocks.AIR, new BlockPos(5, 2, 3));
+            t.succeed();
+        });
+    }
+
     /** Its seeds fly off in every direction, and still find you. It never moves, not even when hit. */
     @GameTest(maxTicks = 400)
     public void aThornbellSowsAndStays(GameTestHelper t) {

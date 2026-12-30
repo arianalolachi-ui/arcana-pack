@@ -58,11 +58,12 @@ public final class EnemyRenderers {
     private static Shape shape(EnemyType kind) {
         return switch (kind) {
             case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB,
-                 LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, CRAGBACK, PYREBEARER -> Shape.HUMAN;
+                 LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, CRAGBACK, PYREBEARER,
+                 WARCALLER, MENDER, TORCHFRAME, FROST_ADEPT -> Shape.HUMAN;
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
                  BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
-                 MIREFLY, THORNBELL, GRAVEGNAW -> Shape.CRITTER;
+                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK -> Shape.CRITTER;
         };
     }
 
@@ -83,7 +84,10 @@ public final class EnemyRenderers {
             case SHAMBLER, SCATTERGUNNER, LONGSHOT -> 0.95f;
             case SKITTERLING -> 0.42f;
             case SAPPER -> 0.8f;
-            case CINDER_ADEPT, STORM_ADEPT -> 1.12f;
+            case WARCALLER, TORCHFRAME -> 0.97f;
+            case MENDER -> 0.86f;
+            case TREADHULK -> 1.25f;
+            case CINDER_ADEPT, STORM_ADEPT, FROST_ADEPT -> 1.12f;
             case CRAGBACK -> 1.42f;
             case PYREBEARER -> 1.2f;
             case MIREFLY, GRAVEGNAW -> 1.3f;

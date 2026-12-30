@@ -130,6 +130,9 @@ final class FlyingShot implements AirShot {
         if (!kind.rolls()) {
             Struck struck = firstStruck(from, end);
             if (struck != null) {
+                if (kind.heals() > 0.0) {
+                    mend(struck.target);
+                }
                 if (kind.hit().damage() > 0.0) {
                     hit(struck.target);
                 }
@@ -194,7 +197,7 @@ final class FlyingShot implements AirShot {
     /** Shots pass their own herd, as in Noita. */
     private boolean canHit(Entity e) {
         return e instanceof LivingEntity && e.isAlive() && !e.isSpectator()
-                && (herd == null || Shots.herdOf(e) != herd) && !spares(e);
+                && (kind.heals() > 0.0 || herd == null || Shots.herdOf(e) != herd) && !spares(e);
     }
 
     /** A player's own shot (one they sent back) is no danger to players. */
@@ -202,9 +205,20 @@ final class FlyingShot implements AirShot {
         return shooter instanceof Player && e instanceof Player;
     }
 
+    /** In our points for everyone, so not through heal(), which counts a player's in half-hearts. */
+    private void mend(LivingEntity target) {
+        target.setHealth((float) Math.min(target.getMaxHealth(), target.getHealth() + kind.heals()));
+        level.sendParticles(ParticleTypes.HEART, target.getX(), target.getY() + target.getBbHeight() + 0.2, target.getZ(),
+                2, 0.2, 0.1, 0.2, 0.0);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.6f, 1.5f);
+    }
+
     private void hit(LivingEntity target) {
         if (!target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))) {
             return;
+        }
+        if (kind.burnSeconds() > 0) {
+            target.igniteForSeconds(kind.burnSeconds());
         }
         if (kind.chillTicks() > 0) {
             target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, kind.chillTicks(), 3), shooter);
@@ -236,6 +250,9 @@ final class FlyingShot implements AirShot {
         if (kind.blast() != null) {
             explode();
         }
+        if (kind == EnemyShot.FROST_BALL) {
+            level.sendParticles(ParticleTypes.SNOWFLAKE, pos.x, pos.y, pos.z, 50, 0.5, 0.5, 0.5, 0.2);
+        }
         if (kind == EnemyShot.STORM_ORB) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 60, 0.8, 0.8, 0.8, 0.9);
         }
@@ -243,6 +260,11 @@ final class FlyingShot implements AirShot {
             Spill.at(level, pos, kind, shooter, struck);
         }
         if (kind.blast() != null || kind.splash() != null) {
+            return;
+        }
+        if (kind == EnemyShot.HEAL || kind == EnemyShot.FLAME) {
+            level.sendParticles(kind == EnemyShot.HEAL ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.SMOKE, pos.x, pos.y, pos.z,
+                    3, 0.1, 0.1, 0.1, 0.01);
             return;
         }
         if (kind == EnemyShot.BROOD) {

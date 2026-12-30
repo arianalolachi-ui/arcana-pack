@@ -203,7 +203,24 @@ def seed():
     return img
 
 
+def ball(core, edge, size=12, seed_=61):
+    """A round light with a rough rim."""
+    rnd = random.Random(seed_)
+    img = Image.new("RGBA", (size, size))
+    mid = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            d = math.hypot(x - mid, y - mid) / (mid + 0.4) + rnd.uniform(-0.1, 0.06)
+            if d <= 1.0:
+                img.putpixel((x, y), mix(core, edge, max(0.0, d) ** 1.4) + (255 if d < 0.8 else 170,))
+    return img
+
+
 def shots():
+    save(ball((150, 156, 164), (52, 46, 50), 9, 62), "particle", "shot_shell")
+    save(ball((240, 255, 244), (84, 226, 140), 8, 63), "particle", "shot_heal")
+    save(ball((255, 240, 170), (255, 96, 20), 10, 64), "particle", "shot_flame")
+    save(ball((250, 254, 255), (96, 176, 240), 12, 65), "particle", "shot_frost_ball")
     save(boulder(), "particle", "shot_boulder")
     save(seed(), "particle", "shot_seed")
     save(shard(), "particle", "shot_ice_shard")
@@ -912,6 +929,142 @@ def gravegnaw():
     s.save()
 
 
+def warcaller():
+    """A raider in red and black with a steel helmet, a crest and a torn cape."""
+    s = jet_raider("warcaller", 226, (126, 38, 36), (88, 84, 92), (255, 214, 90))
+    crest, cape, shell = (14, 32, 1, 5, 9), (36, 32, 10, 14, 1), (44, 48, 5, 5, 5)
+    gold_ = (206, 162, 72)
+    s.rows((0, 46, 9, 4, 9), 2, 3, gold_, 8)
+    s.box(crest, (214, 54, 40), 14, 0.35)
+    s.box(cape, (92, 24, 28), 9, 0.35)
+    for face in ("front", "back"):
+        s.dot(cape, face, 1, 0, gold_, w=8)
+        s.dot(cape, face, 4, 4, gold_, w=2, h=5)
+        s.dot(cape, face, 3, 5, gold_, w=4)
+    s.tear(cape, 3, 27)
+    s.rows(ARM, 0, 2, gold_, 8)
+    s.box(shell, (96, 98, 106), 8, 0.3)
+    s.rows(shell, 2, 3, (255, 150, 50), 6)
+    s.save()
+
+
+def mender():
+    """A small raider in pale green with a white pack, a cross on it, and a tool that glows."""
+    s = Skin("mender", 64, 237)
+    skin, suit, white, dark, glow = (152, 122, 100), (126, 156, 128), (222, 226, 220), (52, 56, 58), (124, 255, 176)
+    helmet, pack, barrel, stock = (0, 46, 9, 4, 9), (14, 32, 8, 8, 3), (54, 32, 2, 6, 2), (38, 48, 3, 5, 4)
+    s.box(HEAD, skin, 7, 0.12)
+    s.box(BODY, suit, 7, 0.15)
+    s.box(ARM, suit, 7, 0.1)
+    s.box(LEG, dark, 6, 0.2)
+    s.rows(HEAD, 3, 5, dark, 5)
+    s.dot(HEAD, "front", 1, 3, glow, True, w=6)
+    s.dot(HEAD, "front", 1, 5, white, w=6, h=3)
+    s.box(helmet, white, 6, 0.15)
+    s.box(pack, white, 6, 0.15)
+    for part, face, x, y in ((helmet, "front", 3, 0), (pack, "back", 2, 2), (BODY, "front", 2, 3)):
+        s.dot(part, face, x + 1, y, glow, True, w=2 if part is not helmet else 1, h=4 if part is not helmet else 3)
+        s.dot(part, face, x, y + 1, glow, True, w=4 if part is not helmet else 3, h=2 if part is not helmet else 1)
+    s.rows(ARM, 9, 12, white, 5)
+    s.box(barrel, dark, 5)
+    s.rows(barrel, 4, 6, glow, 6, glow=True)
+    s.box(stock, white, 6, 0.2)
+    s.save()
+
+
+def treadhulk():
+    """A squat tank of rusty plates: two treads, a turret, one red lamp."""
+    s = Skin("treadhulk", 64, 248)
+    plate, rust, dark, lamp, stripe = (108, 112, 96), (124, 78, 48), (44, 42, 44), (255, 70, 40), (214, 168, 56)
+    hull, tread, turret, barrel = (0, 0, 14, 6, 16), (0, 22, 4, 7, 20), (0, 49, 8, 5, 8), (32, 49, 2, 2, 10)
+    for part in (hull, turret):
+        s.box(part, plate, 9, 0.2)
+        for _ in range(26):
+            face = s.rnd.choice(("front", "back", "left", "right", "top"))
+            fw, fh = s.faces(*part)[face][2:]
+            s.dot(part, face, s.rnd.randint(0, fw - 1), s.rnd.randint(0, fh - 1), rust, w=s.rnd.choice((1, 2)))
+    for x in range(14):
+        s.dot(hull, "front", x, 3 + (x // 2) % 2, stripe if (x // 2) % 2 else dark)
+    for x in (2, 6, 10):
+        s.dot(hull, "back", x, 1, dark, w=2, h=3)
+    s.box(tread, dark, 7)
+    for face in ("top", "bottom", "front", "back"):
+        fw, fh = s.faces(*tread)[face][2:]
+        for y in range(0, fh, 2):
+            s.dot(tread, face, 0, y, (84, 82, 84), w=fw)
+    for face in ("left", "right"):
+        for x in range(1, 19, 4):
+            s.dot(tread, face, x, 2, (112, 108, 104), w=3, h=3)
+            s.dot(tread, face, x + 1, 3, rust)
+    s.dot(turret, "front", 1, 1, dark, w=2, h=2)
+    s.dot(turret, "front", 1, 1, lamp, True, w=2)
+    s.dot(turret, "top", 2, 3, dark, w=4, h=4)
+    s.box(barrel, dark, 6)
+    s.save()
+
+
+def torchframe():
+    """A machine of blackened iron with a grille for a mouth, a fuel drum, and a nozzle that glows."""
+    s = Skin("torchframe", 64, 259)
+    iron, dark, flame, hot, red = (92, 88, 92), (40, 36, 40), (255, 112, 28), (255, 214, 110), (168, 44, 32)
+    drum, aerial, nozzle, grip = (0, 32, 6, 8, 5), (46, 32, 1, 4, 1), (54, 32, 2, 8, 3), (24, 32, 5, 6, 5)
+    for part, fade in ((HEAD, 0.1), (BODY, 0.2), (ARM, 0.2), (LEG, 0.3)):
+        s.box(part, iron, 9, fade)
+    s.rows(HEAD, 0, 1, dark, 5)
+    s.dot(HEAD, "front", 1, 2, dark, w=6, h=2)
+    s.dot(HEAD, "front", 2, 2, flame, True, w=4)
+    s.dot(HEAD, "front", 3, 2, hot, True, w=2)
+    for x in (1, 3, 5):
+        s.dot(HEAD, "front", x, 5, dark, w=1, h=3)
+        s.dot(HEAD, "front", x + 1, 6, flame, True)
+    for x, y in ((0, 0), (7, 0), (0, 11), (7, 11)):
+        s.dot(BODY, "front", x, y, (150, 146, 148))
+    s.dot(BODY, "front", 2, 3, dark, w=4, h=5)
+    for y in (4, 6):
+        s.dot(BODY, "front", 3, y, flame, True, w=2)
+    s.rows(ARM, 5, 7, dark, 5)
+    s.rows(LEG, 5, 7, dark, 5)
+    s.box(drum, red, 9, 0.25)
+    s.rows(drum, 2, 3, (226, 192, 72), 6)
+    s.rows(drum, 6, 7, dark, 5)
+    s.box(aerial, dark, 4)
+    s.dot(aerial, "front", 0, 0, flame, True)
+    s.box(grip, dark, 6)
+    s.box(nozzle, iron, 7, 0.4)
+    s.rows(nozzle, 6, 8, flame, 10, glow=True)
+    s.save()
+
+
+def frost_adept():
+    """A caster in white and pale blue under a crown of ice."""
+    s = Skin("frost_adept", 64, 270)
+    robe, deep, ice, white, eye = (188, 208, 224), (66, 92, 128), (128, 196, 238), (240, 250, 255), (90, 220, 255)
+    skirt, mantle, spike = (0, 32, 10, 13, 7), (0, 53, 17, 4, 6), (36, 32, 2, 6, 2)
+    s.box(HEAD, deep, 6, 0.15)
+    s.box(BODY, robe, 7, 0.15)
+    s.box(ARM, robe, 7, 0.1)
+    s.box(LEG, deep, 6)
+    for x in (1, 5):
+        s.dot(HEAD, "front", x, 3, eye, True, w=2)
+    for x, h in ((1, 2), (2, 3), (3, 4), (4, 4), (5, 3), (6, 2)):
+        s.dot(HEAD, "front", x, 5, white if x % 2 else ice, h=min(h, 3))
+    s.rows(BODY, 0, 1, white, 5)
+    s.dot(BODY, "front", 3, 1, ice, w=2, h=11)
+    s.rows(ARM, 8, 9, ice, 6)
+    s.rows(ARM, 9, 12, deep, 6)
+    s.box(skirt, robe, 8, 0.35)
+    s.rows(skirt, 9, 10, ice, 8)
+    s.rows(skirt, 10, 13, white, 8, 0.6)
+    s.tear(skirt, 3, 28)
+    s.box(mantle, white, 6, 0.1)
+    s.rows(mantle, 3, 4, ice, 8)
+    for face, (_, _, fw, fh) in s.faces(*spike).items():
+        for y in range(fh):
+            for x in range(fw):
+                s.dot(spike, face, x, y, mix(white, ice, y / 6 + s.rnd.random() * 0.3), True)
+    s.save()
+
+
 def egg(name, shell, spots, mark):
     """A spawn egg in the enemy's colours."""
     rnd = random.Random(name)
@@ -992,6 +1145,16 @@ def enemies():
     thornbell()
     pyrebearer()
     gravegnaw()
+    warcaller()
+    mender()
+    treadhulk()
+    torchframe()
+    frost_adept()
+    egg("warcaller", (126, 38, 36), (206, 162, 72), (255, 214, 90))
+    egg("mender", (222, 226, 220), (126, 156, 128), (124, 255, 176))
+    egg("treadhulk", (108, 112, 96), (124, 78, 48), (255, 70, 40))
+    egg("torchframe", (92, 88, 92), (168, 44, 32), (255, 112, 28))
+    egg("frost_adept", (188, 208, 224), (66, 92, 128), (90, 220, 255))
     egg("cragback", (122, 126, 132), (86, 112, 62), (120, 220, 255))
     egg("mirefly", (46, 62, 48), (92, 150, 58), (206, 255, 130))
     egg("thornbell", (84, 128, 62), (196, 54, 132), (255, 150, 214))

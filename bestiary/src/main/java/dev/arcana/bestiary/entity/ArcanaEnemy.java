@@ -41,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -97,6 +98,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private static final int RING_EVERY = 4;
     /** How quickly a Longshot brings its rifle to bear on someone who moves, per tick. */
     private static final double AIM_TURN = 0.3;
+    /** And how slowly a Treadhulk's gun comes round: someone who keeps running stays ahead of it. */
+    private static final double TURRET_TURN = 0.08;
+
+    /** A Frost Adept freezes what is this close, this often. */
+    private static final int FROST_REACH = 4;
+    private static final int FROST_EVERY = 10;
 
     private static final int STAFF_LOOK_EVERY = 10;
     /** Once its staff is kicked out of its hand it takes this long to pick one up again. */
@@ -110,6 +117,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     private LivingEntity prey;
     private Vec3 lastSeen;
+    /** Where whoever hurt it last stood. */
+    private Vec3 hurtFrom;
     /** Someone hurt it since the last tick. */
     private boolean wasHurt;
     private int repathIn;
@@ -182,7 +191,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (isInWater() || isInLava()) {
             getJumpControl().jump();
         }
-        if (prey != null && !fair(prey)) {
+        if (prey != null && !(kind.mends() ? canMend(prey) : fair(prey))) {
             prey = null;
         }
         boolean clear = mind.willLook() && lookAround(level);
@@ -218,7 +227,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (action.state() == Brain.State.IDLE) {
             prey = null;
         }
-        setTarget(prey);
+        // Minecraft and the other mods take a target for someone it means to hurt.
+        setTarget(kind.mends() ? null : prey);
         setAggressive(action.state() == Brain.State.CHASE || action.state() == Brain.State.ATTACK);
     }
 
@@ -235,14 +245,17 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private boolean lookAround(ServerLevel level) {
         double range = kind.stats().sightRange();
         List<LivingEntity> near = new ArrayList<>();
+        if (kind.mends()) {
+            near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range), this::canMend));
+        }
         for (Player player : level.players()) {
-            if (fair(player) && distanceToSqr(player) <= range * range) {
+            if (!kind.mends() && fair(player) && distanceToSqr(player) <= range * range) {
                 near.add(player);
             }
         }
         int mood = EnemyHooks.mood(level);
         for (Herd other : Herd.values()) {
-            if (herd().attacks(other, mood)) {
+            if (!kind.mends() && herd().attacks(other, mood)) {
                 near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range),
                         e -> e.herd() == other && fair(e)));
             }
@@ -266,6 +279,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Whether it may go for someone at all: alive, here, and not in Creative or Spectator. */
     private boolean fair(LivingEntity other) {
         return other.isAlive() && !other.isRemoved() && other.level() == level() && other.canBeSeenAsEnemy();
+    }
+
+    /** Whether a Mender has work with this one. */
+    private boolean canMend(LivingEntity other) {
+        return other != this && other instanceof ArcanaEnemy friend && kind.mends(friend.herd()) && fair(friend)
+                && friend.getHealth() < friend.getMaxHealth();
     }
 
     private void go(Brain.Move move) {
@@ -298,7 +317,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 }
             }
             case AWAY -> {
-                Vec3 danger = prey != null ? prey.position() : lastSeen;
+                Vec3 danger = kind.mends() ? hurtFrom : prey != null ? prey.position() : lastSeen;
                 if (danger != null && getNavigation().isDone() && repathIn == 0) {
                     walk(airborne() ? airNearby(position().subtract(danger).normalize().scale(8.0))
                             : DefaultRandomPos.getPosAway(this, 12, 5, danger), 1.0);
@@ -396,7 +415,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 for (int i = 0; i < shots; i++) {
                     Shots.fire(this, attack.shot(), from, at);
                 }
-                playSound(EnemySounds.fire(attack.shot()), 0.9f, EnemySounds.firePitch(attack.shot(), random.nextFloat()));
+                if (attack.shot() == EnemyShot.FLAME && tickCount % 6 >= 3) {
+                    return; // a roar, not a rattle
+                }
+                playSound(EnemySounds.fire(attack.shot()), attack.shot() == EnemyShot.FLAME ? 0.4f : 0.9f, EnemySounds.firePitch(attack.shot(), random.nextFloat()));
                 if (attack.shot() == EnemyShot.PELLET || attack.shot() == EnemyShot.RIFLE_ROUND) {
                     level.sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 8, 0.06, 0.06, 0.06, 0.03);
                     level.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 3, 0.03, 0.03, 0.03, 0.02);
@@ -406,17 +428,19 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     }
 
     private void takeAim(Brain.State state) {
-        if (kind != EnemyType.LONGSHOT) {
+        if (kind != EnemyType.LONGSHOT && kind != EnemyType.TREADHULK) {
             return;
         }
         boolean aiming = prey != null && state == Brain.State.ATTACK;
-        entityData.set(AIMED_AT, aiming ? prey.getId() + 1 : 0);
+        if (kind == EnemyType.LONGSHOT) {
+            entityData.set(AIMED_AT, aiming ? prey.getId() + 1 : 0);
+        }
         follow(aiming ? prey : null);
     }
 
     /** Both sides work the point out the same way, so that the line shows where the shot will go. */
     private void follow(LivingEntity target) {
-        aim = target == null ? null : aim == null ? middle(target) : aim.lerp(middle(target), AIM_TURN);
+        aim = target == null ? null : aim == null ? middle(target) : aim.lerp(middle(target), kind == EnemyType.TREADHULK ? TURRET_TURN : AIM_TURN);
     }
 
     /** Hit, it bursts into splinters all around. */
@@ -503,7 +527,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         Vec3 ahead = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 eye = getEyePosition();
-        if (kind.flies() || kind.rooted()) {
+        if (kind.flies() || kind.rooted() || kind == EnemyType.TREADHULK) {
             return eye;
         }
         Vec3 hand = eye.add(0.0, -getBbHeight() * 0.14, 0.0).add(ahead.scale(getBbWidth() * 0.5 + 0.35))
@@ -545,15 +569,18 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (Brood.splits(kind, before, getHealth())) {
             Hatchlings.litter(level, this);
         }
+        if (source.getEntity() != this) {
+            Hatchlings.callHelp(level, this, before);
+        }
         if (kind == EnemyType.RIMESKULL && source.getEntity() != null && source.getEntity() != this) {
             shatter();
         }
         bleed(level, at, head && kind.stats().headMultiplier() > 1.0);
         if (source.getEntity() instanceof LivingEntity attacker && attacker != this) {
             wasHurt = true;
-            lastSeen = attacker.position();
+            lastSeen = hurtFrom = attacker.position();
             boolean outsider = !(attacker instanceof HerdMember other) || other.herd() != herd();
-            if (outsider && fair(attacker) && (prey == null || !(prey instanceof Player))) {
+            if (outsider && !kind.mends() && fair(attacker) && (prey == null || !(prey instanceof Player))) {
                 prey = attacker;
             }
         }
@@ -574,6 +601,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         super.aiStep();
         if (kind == EnemyType.SCORCHSKULL && isAlive()) {
             smoulder();
+        }
+        if (kind == EnemyType.FROST_ADEPT && isAlive() && tickCount % FROST_EVERY == 0) {
+            freezeAround();
         }
         if (level().isClientSide() && isAlive()) {
             showGear();
@@ -644,6 +674,35 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         for (int i = 0; i < 2; i++) {
             level().addParticle(i == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, getRandomX(0.6),
                     getY() + getBbHeight() * (0.4 + 0.7 * random.nextDouble()), getRandomZ(0.6), 0.0, 0.03, 0.0);
+        }
+    }
+
+    /** Around a Frost Adept water turns to ice and lava to stone, and fires go out. */
+    private void freezeAround() {
+        if (!(level() instanceof ServerLevel level)) {
+            for (int i = 0; i < 4; i++) {
+                level().addParticle(ParticleTypes.SNOWFLAKE, getRandomX(1.5), getRandomY(), getRandomZ(1.5), 0.0, -0.02, 0.0);
+            }
+            return;
+        }
+        if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+            return;
+        }
+        BlockPos here = blockPosition();
+        for (BlockPos at : BlockPos.betweenClosed(here.offset(-FROST_REACH, -FROST_REACH, -FROST_REACH),
+                here.offset(FROST_REACH, FROST_REACH, FROST_REACH))) {
+            if (at.distSqr(here) > FROST_REACH * FROST_REACH) {
+                continue;
+            }
+            BlockState state = level.getBlockState(at);
+            if (state.is(Blocks.WATER)) {
+                level.setBlockAndUpdate(at, state.getFluidState().isSource() ? Blocks.ICE.defaultBlockState()
+                        : Blocks.AIR.defaultBlockState());
+            } else if (state.is(Blocks.LAVA)) {
+                level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            } else if (state.getBlock() instanceof BaseFireBlock) {
+                level.removeBlock(at, false);
+            }
         }
     }
 
