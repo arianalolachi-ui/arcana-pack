@@ -572,6 +572,11 @@ public final class EngineSelfTest {
                 List.of(Curse.WASTING, Curse.WASTING, Curse.BOLTS))
                 && mods("from_caster", "spark_bolt").fromCaster() && !mods("spark_bolt").fromCaster(),
                 "extras: curses add up; cast from the caster");
+        check(mods("tint_red", "tint_none", "charge", "charge", "spark_bolt").tint() == Tint.INVISIBLE
+                && mods("charge", "charge", "spark_bolt").charge() == 2, "extras: the last colour stays; charges add up");
+        ShotResult steady = shot("quick_recharge", "steady", "spark_bolt");
+        check(steady.waitTicks() == 30 && steady.reloaded() && fired(steady).equals(List.of("spark_bolt")),
+                "steady: 30 ticks, whatever came before, " + steady.waitTicks());
         for (Extra extra : Extra.values()) {
             check(Spells.all().stream().filter(d -> d.modifier() != null
                     && d.modifier().apply(Mods.NONE).extras().contains(extra)).count() == 1, "extras: a spell for " + extra);

@@ -1,0 +1,83 @@
+# Batch 9 of the modifiers: colours, rays, a charge, a crowd and a shield.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat recharge 0
+cmd staff refill
+wait 25
+view third
+for X in tint_red tint_orange tint_yellow tint_green tint_blue tint_purple tint_rainbow tint_none trail_rainbow throw_rays orbit_rays shielded
+cmd staff clear
+cmd staff set 1 {X}
+cmd staff set 2 arcane_orb
+cmd staff refill
+look 0 0
+wait 22
+key use 1
+wait 1
+look 0 30
+wait 11
+shot {X}
+wait 50
+end
+# A ray at a bounce: off a wall ahead
+view first
+cmd fill ~-5 ~ ~8 ~5 ~5 ~8 minecraft:bedrock
+cmd staff clear
+cmd staff set 1 bounce_ray
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 20 0
+wait 22
+key use 1
+wait 5
+shot bounce_ray
+wait 40
+cmd fill ~-5 ~ ~8 ~5 ~5 ~8 minecraft:air
+# Three husks: a charge leaps to one more, a crowd gives power
+for X in charge crowd_power
+cmd summon minecraft:husk ~0 ~ ~7 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~2 ~ ~7 {NoAI:1b,Tags:["o"]}
+cmd summon minecraft:husk ~-5 ~ ~7 {NoAI:1b}
+cmd staff clear
+cmd staff set 1 {X}
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 0 0
+wait 25
+key use 1
+wait 5
+shot {X}
+wait 8
+cmd tellraw @s ["{X}, left of 20: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}," beside: ",{"nbt":"Health","entity":"@e[tag=o,limit=1]"}]
+cmd kill @e[type=husk]
+wait 60
+end
+# From batches 6 and 8, once more: clinging fire and pull, and a hanging wall that comes down
+for X in cling_fire cling_pull
+cmd summon minecraft:husk ~0 ~ ~7 {NoAI:1b,Tags:["t"]}
+cmd summon minecraft:husk ~3 ~ ~9 {NoAI:0b,Tags:["o"]}
+cmd staff clear
+cmd staff set 1 {X}
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 0 8
+wait 22
+key use 1
+wait 30
+shot {X}
+wait 50
+cmd kill @e[type=husk]
+wait 25
+end
+cmd fill ~-5 ~2 ~7 ~5 ~6 ~9 minecraft:stone
+cmd staff clear
+cmd staff set 1 crumble
+cmd staff set 2 arcane_orb
+cmd staff refill
+look 0 -8
+wait 22
+key use 1
+wait 22
+shot crumble
+wait 20

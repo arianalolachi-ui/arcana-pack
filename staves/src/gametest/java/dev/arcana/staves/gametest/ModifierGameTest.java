@@ -1,6 +1,10 @@
 package dev.arcana.staves.gametest;
 
 import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.registry.ModItems;
+import dev.arcana.staves.registry.ModComponents;
+import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.engine.Condition;
 import dev.arcana.staves.engine.Curse;
 import dev.arcana.staves.engine.Extra;
@@ -12,8 +16,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /** What modifiers make a projectile do in a real world ({@link Extra}); the numbers are in EngineSelfTest. */
 public class ModifierGameTest {
@@ -82,7 +89,8 @@ public class ModifierGameTest {
         ServerPlayer player = SpellGameTest.join(t);
         // A spark lives 20 ticks; this one 5, and the others their own time.
         cast(t, player, Spells.SPARK_BOLT, with(Extra.CHAIN).addLifetime(-15).scaleSpeed(0.2));
-        t.runAfterDelay(15, () -> {
+        // Soon after: the next one is fast, and would reach the test next door.
+        t.runAfterDelay(8, () -> {
             t.assertValueEqual(CastManager.countOf(player), 1, "bolts after the first has ended");
             SpellGameTest.leave(t, player);
         });
@@ -313,6 +321,70 @@ public class ModifierGameTest {
         }
         t.runAfterDelay(25, () -> {
             t.assertTrue(lost(husk) >= 3.0f, "struck in passing: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aChargeLeapsToTheNextOne(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        Husk beside = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(5.5, 2.0, 4.5));
+        cast(t, player, Spells.SPARK_BOLT, Mods.NONE.addCharge(1));
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(lost(husk) > 4.0f, "a spark and a charge: " + lost(husk));
+            t.assertTrue(lost(beside) > 2.0f, "the one beside it: " + lost(beside));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    /** Runs apart from the others: it counts every foe around. */
+    @GameTest(maxTicks = 40, environment = "arcana_staves_gametest:alone")
+    public void aCrowdGivesPower(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        for (double x : new double[] {1.0, 6.0}) {
+            t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(x, 2.0, 4.5));
+        }
+        cast(t, player, Spells.SPARK_BOLT, with(Extra.CROWD_POWER));
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(lost(husk) >= 6.0f, "a spark and a sixteenth of 60 health: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aRayAtEachBounce(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        for (int x = 0; x < 7; x++) {
+            for (int y = 2; y < 6; y++) {
+                t.setBlock(x, y, 6, Blocks.BEDROCK);
+            }
+        }
+        // It passes over the husk; only the ray comes back down to it.
+        Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 2.0));
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 4.0)), AHEAD, Spells.SPARK_BOLT,
+                with(Extra.BOUNCE_RAY).addBounces(1));
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(lost(husk) > 10.0f, "the ray's 12 and more: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aShieldTurnsAwayTheOtherSidesBolts(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        Husk archer = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 6.0));
+        cast(t, player, Spells.ARCANE_ORB, with(Extra.SHIELD).scaleSpeed(0.05));
+        ItemStack staff = new ItemStack(ModItems.staff(StaffTier.CELESTIAL));
+        staff.set(ModComponents.STAFF_DATA, StaffData.EMPTY.withSpells(List.of("spark_bolt")));
+        float health = player.getHealth();
+        t.runAfterDelay(2, () -> t.assertTrue(CastManager.tryFire(archer, staff, t.absoluteVec(new Vec3(3.5, 3.0, 5.4)),
+                t.absoluteVec(new Vec3(3.5, 3.0, 0.5))), "it fires"));
+        t.runAfterDelay(14, () -> {
+            t.assertValueEqual(player.getHealth(), health, "health of the one behind the shield");
             SpellGameTest.leave(t, player);
         });
     }

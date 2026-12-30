@@ -8,6 +8,7 @@ import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Matter;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.Tint;
 import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.network.SparkArcPayload;
 import dev.arcana.staves.registry.ModSounds;
@@ -40,6 +41,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -67,6 +69,9 @@ final class Bolt implements AirBolt {
     private static final double CRIT_MULT = 5.0;
     /** Hardest block (destroy time) a digging bolt breaks: deepslate is 3, obsidian 50. */
     private static final float DIG_HARDNESS = 3.0f;
+    /** What a charge adds to a hit; those it leaps to lose twice as much. And how far it leaps. */
+    private static final double CHARGE_HURTS = 1.5;
+    private static final double CHARGE_LEAPS = 4.0;
     private static final int DIG_MAX = 27;
     /** Ticks between two looks at whether the ground is still there, and between two glints, of a thing at rest. */
     private static final int REST_CHECK = 3;
@@ -332,6 +337,7 @@ final class Bolt implements AirBolt {
             if (mods.ignite() > 0) {
                 struck.igniteForSeconds(mods.ignite());
             }
+            shock(caster, struck);
             Curses.lay(struck, mods.curses(), caster);
             extras.touched(this, level, struck, spawned);
             alreadyHit.put(target.getUUID(), age);
@@ -660,6 +666,10 @@ final class Bolt implements AirBolt {
         return bolt;
     }
 
+    ServerLevel level() {
+        return level;
+    }
+
     boolean isPartner(Bolt of, Extra kind, double range) {
         return !stopped && castBy(of.casterId) && mods.extras().contains(kind) && isNear(of.level, of.pos, range);
     }
@@ -754,7 +764,7 @@ final class Bolt implements AirBolt {
         if (!(target instanceof LivingEntity living) || damage <= 0.0) {
             return;
         }
-        double dmg = damage;
+        double dmg = damage + CHARGE_HURTS * mods.charge() * Curses.more(living, Curse.SPARKS);
         if (critChance > 0 && ThreadLocalRandom.current().nextDouble() < critChance
                 || mods.critOn().stream().anyMatch(c -> Conditions.on(living, c))) {
             dmg *= CRIT_MULT;
@@ -774,6 +784,21 @@ final class Bolt implements AirBolt {
         if (params.igniteSeconds() > 0) {
             living.igniteForSeconds(params.igniteSeconds());
         }
+    }
+
+    /** Lightning leaps from what a charged bolt hits to those nearest to it. */
+    private void shock(Entity caster, LivingEntity from) {
+        if (mods.charge() <= 0 || mods.harmless()) {
+            return;
+        }
+        Vec3 at = from.getBoundingBox().getCenter();
+        Areas.inside(level, at, CHARGE_LEAPS).stream()
+                .filter(e -> e != from && e != caster && !CastManager.spares(caster, e))
+                .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(from))).limit(mods.charge()).forEach(e -> {
+                    SparkArcPayload.send(level, at, e.getBoundingBox().getCenter(), false);
+                    SpellDamage.hit(level, e, level.damageSources().indirectMagic(caster, caster),
+                            (float) (2.0 * CHARGE_HURTS * Curses.more(e, Curse.SPARKS)));
+                });
     }
 
     /**
@@ -1079,14 +1104,18 @@ final class Bolt implements AirBolt {
     }
 
     private void trail(Vec3 from, Vec3 to) {
-        if (McUtil.lightning(params.particle())) {
+        Tint tint = mods.tint();
+        if (tint == Tint.INVISIBLE) {
+            return;
+        }
+        if (tint == null && McUtil.lightning(params.particle())) {
             // Drawn by each client as a small lightning streak (client/SparkArcs): one packet, no particles.
             SparkArcPayload.send(level, from, to, false);
             return;
         }
-        ParticleOptions particle = look.trail();
+        ParticleOptions particle = tint == null ? look.trail() : BoltLook.coloured(tint.rgb(age));
         shell(to, params.flight().size() + params.flight().growth() * age, 8);
-        ParticleOptions accent = look.accent();
+        ParticleOptions accent = tint == null ? look.accent() : null;
         Vec3 seg = to.subtract(from);
         int steps = Math.max(1, (int) Math.ceil(seg.length() / look.spacing()));
         // From 1: the start point was this bolt's end point last tick, already drawn.
@@ -1112,12 +1141,13 @@ final class Bolt implements AirBolt {
 
     /** Shows how wide a wide bolt is: dots on a sphere round it. */
     private void shell(Vec3 at, double radius, int dots) {
-        if (radius < 0.5) {
+        if (radius < 0.5 || mods.tint() == Tint.INVISIBLE) {
             return;
         }
         for (int i = 0; i < dots; i++) {
             Vec3 p = at.add(withSpread(new Vec3(0.0, 1.0, 0.0), 360.0).scale(radius));
-            level.sendParticles(look.trail(), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+            level.sendParticles(mods.tint() == null ? look.trail() : BoltLook.coloured(mods.tint().rgb(age + i)),
+                    p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 

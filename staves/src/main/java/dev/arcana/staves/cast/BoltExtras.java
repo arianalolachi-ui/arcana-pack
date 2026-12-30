@@ -8,6 +8,7 @@ import dev.arcana.staves.engine.Flight;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.engine.Tint;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.world.level.block.Blocks;
@@ -19,7 +20,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** Carries out what modifiers make a bolt do besides flying and hitting ({@link Extra}). Numbers are ours. */
@@ -30,6 +34,7 @@ final class BoltExtras {
     private static final BoltParams POP = new BoltParams(0.0, 1, 0.0, 0.0, 0, "flame").explode(1.1, true);
     private static final BoltParams BUBBLE = new BoltParams(0.5, 30, 4.0, 0.0, 0, "bubble").bounce(3);
     static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
+    private static final BoltParams RAY = new BoltParams(2.0, 3, 5.0, 0.0, 0, "ray").flight(Flight::atOnce);
     private static final BoltParams FIRE = new BoltParams(0.7, 16, 2.0, 0.0, 3, "flame").explode(0.9, false);
     private static final BoltParams DART = new BoltParams(0.5, 80, 6.0, 0.02, 0, "star").explode(1.0, true);
     private static final BoltParams BOMBLET = new BoltParams(0.45, 50, 3.0, 0.04, 0, "bomb").bounce(3).explode(1.0, true);
@@ -62,6 +67,16 @@ final class BoltExtras {
     private static final double DEVOUR_RANGE = 16.0;
     private static final double JUMP_RANGE = 3.0;
     private static final double SEND_AWAY_RANGE = 12.0;
+    private static final int SPOKES_EVERY = 4;
+    private static final double SPOKES_TURN = 0.08;
+    private static final double CROWD_RANGE = 16.0;
+    private static final double CROWD_MOST = 40.0;
+    private static final long CROWD_RESTS = 40;
+    private static final Map<LivingEntity, Long> COUNTED = new WeakHashMap<>();
+    private static final double SHIELD_RADIUS = 1.4;
+    private static final double SHIELD_SEES = 4.0;
+    private static final double SHIELD_COS = 0.7;
+    private static final int SHIELD_HOLDS = 5;
     private static final double PETRIFIES_BELOW = 0.4;
     private static final double CRUMBLES = 3.5;
     private static final double MISFIRES = 0.1;
@@ -75,6 +90,8 @@ final class BoltExtras {
     /** Which one of a {@link Extra#CHAIN} this is. */
     private int link = 1;
     private int made;
+    /** Shots its shield has turned away. */
+    private int turnedAway;
     /** The creature this clings to and what it does there, or null. */
     private LivingEntity host;
     private Extra clinging;
@@ -127,6 +144,30 @@ final class BoltExtras {
                         return true;
                     }
                 }
+                case THROW_RAYS -> throwIf(turn, self, RAY, anywhere(), out);
+                case ORBIT_RAYS -> {
+                    if (age % SPOKES_EVERY == 0) {
+                        Vec3 spoke = new Vec3(Math.cos(age * SPOKES_TURN), 0.0, Math.sin(age * SPOKES_TURN));
+                        for (int i = 0; i < 4; i++) {
+                            throwIf(true, self, RAY, spoke, out);
+                            spoke = new Vec3(-spoke.z, 0.0, spoke.x);
+                        }
+                    }
+                }
+                case CROWD_POWER -> {
+                    if (age == 1) {
+                        self.strengthen(crowd(self, level, caster));
+                    }
+                }
+                case SHIELD -> shield(self, level, way);
+                case RAINBOW_TRAIL -> {
+                    for (Tint colour : Tint.values()) {
+                        if (colour.ordinal() < Tint.RAINBOW.ordinal()) {
+                            Vec3 at = self.pos().add(0.0, 0.3 - 0.12 * colour.ordinal(), 0.0);
+                            level.sendParticles(BoltLook.coloured(colour.rgb(0)), at.x, at.y, at.z, 2, 0.1, 0.02, 0.1, 0.0);
+                        }
+                    }
+                }
                 case ORBIT_DISCS -> orbit(age, self, DISC, out);
                 case ORBIT_FIRE -> orbit(age, self, FIREBALL, out);
                 case ORBIT_BOMBS -> orbit(age, self, BOMB, out);
@@ -161,6 +202,46 @@ final class BoltExtras {
         return false;
     }
 
+    /** A sixteenth of the health of every foe around, each counted once in 2 seconds. */
+    private static double crowd(Bolt self, ServerLevel level, Entity caster) {
+        long now = level.getGameTime();
+        double power = 0.0;
+        for (LivingEntity e : Areas.inside(level, self.pos(), CROWD_RANGE)) {
+            if (e != caster && self.isFoe(e) && now - COUNTED.getOrDefault(e, -CROWD_RESTS) >= CROWD_RESTS) {
+                COUNTED.put(e, now);
+                power += Math.max(0.5, e.getMaxHealth() / 16.0);
+                level.sendParticles(ParticleTypes.ENCHANTED_HIT, e.getX(), e.getY(0.6), e.getZ(), 6, 0.3, 0.4, 0.3, 0.1);
+            }
+        }
+        return Math.min(CROWD_MOST, power);
+    }
+
+    /** Sends shots of the other side away that are within a quarter turn in front of it. */
+    private void shield(Bolt self, ServerLevel level, Vec3 way) {
+        for (int i = 0; i < 3; i++) {
+            Vec3 p = self.pos().add(Bolt.withSpread(way, 90.0).scale(SHIELD_RADIUS));
+            level.sendParticles(BoltLook.coloured(0x6AC8FF), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+        List<AirBolt> shots = new ArrayList<>(CastManager.hostile(self, SHIELD_SEES));
+        if (self.caster() instanceof Player) {
+            shots.addAll(Incoming.near(level, self.pos(), SHIELD_SEES));
+        }
+        for (AirBolt shot : shots) {
+            // As it moves this tick, seen from the shield: how near does it get, and from where?
+            Vec3 from = shot.pos().subtract(self.pos());
+            Vec3 step = shot.velocity().subtract(self.vel());
+            double t = step.lengthSqr() < 1.0e-6 ? 0.0 : Math.clamp(-from.dot(step) / step.lengthSqr(), 0.0, 1.0);
+            boolean near = from.add(step.scale(t)).length() <= SHIELD_RADIUS;
+            if (near && turnedAway < SHIELD_HOLDS && from.normalize().dot(way) > SHIELD_COS) {
+                turnedAway++;
+                Vec3 off = from.normalize();
+                Vec3 v = shot.velocity();
+                shot.redirect(shot.pos(), v.subtract(off.scale(2.0 * Math.min(0.0, v.dot(off)))));
+                level.sendParticles(ParticleTypes.END_ROD, shot.pos().x, shot.pos().y, shot.pos().z, 8, 0.1, 0.1, 0.1, 0.1);
+            }
+        }
+    }
+
     /** It has just bounced and is on its new way. */
     void bounced(Bolt self, List<Bolt> out) {
         for (Extra extra : extras) {
@@ -180,6 +261,8 @@ final class BoltExtras {
                     }
                 }
                 case BOUNCE_PULL -> launch(self, VOID, self.pos(), Vec3.ZERO, out);
+                case BOUNCE_RAY -> launch(self, Spells.LIGHT_RAY.bolt(), self.pos(),
+                        self.way().scale(Spells.LIGHT_RAY.bolt().speed()), out);
                 case BOUNCE_ZAP -> {
                     for (int i = 0; i < 3; i++) {
                         launch(self, ZAP, self.pos(), Bolt.withSpread(self.way(), 120.0).scale(ZAP.speed()), out);

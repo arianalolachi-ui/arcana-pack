@@ -1,14 +1,17 @@
 package dev.arcana.bestiary.compat;
 
+import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.health.HitRules;
+import dev.arcana.staves.cast.AirBolt;
 import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
+import dev.arcana.staves.cast.Incoming;
 import dev.arcana.staves.cast.Purse;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
@@ -48,6 +51,9 @@ public final class StavesHooks {
         });
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
+        // A spell can carry a shield against enemies' shots.
+        Incoming.set((level, at, radius) -> Shots.near(level, at, radius).stream()
+                .filter(s -> !(s.shooter() instanceof Player)).map(s -> (AirBolt) new InTheAir(s)).toList());
         // Some spells turn gold into damage.
         Purse.set(new Purse.Source() {
             @Override
@@ -60,5 +66,28 @@ public final class StavesHooks {
                 Gold.spend(player, gold);
             }
         });
+    }
+
+    /** An enemy's shot as the staves mod sees it. */
+    private record InTheAir(AirShot shot) implements AirBolt {
+        @Override
+        public Vec3 pos() {
+            return shot.pos();
+        }
+
+        @Override
+        public Vec3 velocity() {
+            return shot.velocity();
+        }
+
+        @Override
+        public void redirect(Vec3 pos, Vec3 velocity) {
+            shot.redirect(pos, velocity);
+        }
+
+        @Override
+        public void stop() {
+            shot.stop();
+        }
     }
 }

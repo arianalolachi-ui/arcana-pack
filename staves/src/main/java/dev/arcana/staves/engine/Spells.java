@@ -13,6 +13,10 @@ import java.util.Map;
 public final class Spells {
     private static final Map<String, SpellDef> REGISTRY = new LinkedHashMap<>();
 
+    private static SpellDef tint(String id, String name, Tint tint, String text) {
+        return SpellDef.modifier(id, name, 0, m -> m.withTint(tint)).delays(-3, 0).desc(text);
+    }
+
     /** Turns every other bolt within 48 blocks into what another spell casts. */
     private static SpellDef turn(String id, String name, int mana, SpellDef into) {
         return SpellDef.bolt(id, name, mana, new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").area(Area.Kind.TURN, 48.0, 1, 0.0)
@@ -893,6 +897,41 @@ public final class Spells {
             .desc("Creatures covered in ooze explode when hit, and how"));
     public static final SpellDef TURN_ACID = reg(turn("turn_acid", "All to Acid", 200, ACID_BALL).delays(33, 33)
             .desc("Every projectile in the air becomes an Acid Ball"));
+
+    // Colours: free, and a little quicker to cast.
+    public static final SpellDef TINT_RED = reg(tint("tint_red", "Red Sheen", Tint.RED, "Makes a projectile red"));
+    public static final SpellDef TINT_ORANGE = reg(tint("tint_orange", "Orange Sheen", Tint.ORANGE, "Makes a projectile orange"));
+    public static final SpellDef TINT_YELLOW = reg(tint("tint_yellow", "Yellow Sheen", Tint.YELLOW, "Makes a projectile yellow"));
+    public static final SpellDef TINT_GREEN = reg(tint("tint_green", "Green Sheen", Tint.GREEN, "Makes a projectile green"));
+    public static final SpellDef TINT_BLUE = reg(tint("tint_blue", "Blue Sheen", Tint.BLUE, "Makes a projectile blue"));
+    public static final SpellDef TINT_PURPLE = reg(tint("tint_purple", "Purple Sheen", Tint.PURPLE, "Makes a projectile purple"));
+    public static final SpellDef TINT_RAINBOW = reg(tint("tint_rainbow", "Rainbow Sheen", Tint.RAINBOW,
+            "Makes a projectile every colour in turn"));
+    public static final SpellDef TINT_NONE = reg(tint("tint_none", "Unseen", Tint.INVISIBLE,
+            "Nobody sees the projectile until it hits"));
+    public static final SpellDef TRAIL_RAINBOW = reg(SpellDef.modifier("trail_rainbow", "Rainbow Trail", 0,
+            m -> m.addExtra(Extra.RAINBOW_TRAIL)).desc("Draws a rainbow behind it"));
+
+    public static final SpellDef CHARGE = reg(SpellDef.modifier("charge", "Live Wire", 8,
+            m -> m.addCharge(1))
+            .desc("Shocks what it hits, and one more creature nearby"));
+    public static final SpellDef CROWD_POWER = reg(SpellDef.modifier("crowd_power", "The More the Merrier", 110,
+            m -> m.addExtra(Extra.CROWD_POWER)).delays(7, 0)
+            .desc("More damage for every foe around you, the bigger the more"));
+    public static final SpellDef BOUNCE_RAY = reg(SpellDef.modifier("bounce_ray", "Mirror Light", 30,
+            m -> m.addExtra(Extra.BOUNCE_RAY).addBounces(1).addRecoil(0.02)).delays(4, 0)
+            .desc("Fires a light ray at each bounce; bounces once more"));
+    public static final SpellDef THROW_RAYS = reg(SpellDef.modifier("throw_rays", "Lighthouse", 110,
+            m -> m.addExtra(Extra.THROW_RAYS)).uses(16)
+            .desc("Fires light rays all around as it flies"));
+    public static final SpellDef ORBIT_RAYS = reg(SpellDef.modifier("orbit_rays", "Spokes of Light", 100,
+            m -> m.addExtra(Extra.ORBIT_RAYS))
+            .desc("Four light rays turn round it as it flies"));
+    public static final SpellDef SHIELDED = reg(SpellDef.modifier("shielded", "Spell Shield", 5,
+            m -> m.addExtra(Extra.SHIELD).scaleSpeed(0.4))
+            .desc("Slow, but turns away foes' shots that come at its front"));
+    public static final SpellDef STEADY = reg(SpellDef.row("steady", "Slow and Sure", SpellKind.MODIFIER, 0,
+            RowEffect.STEADY).desc("The staff recharges in exactly 1.5 seconds; less kick"));
 
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,

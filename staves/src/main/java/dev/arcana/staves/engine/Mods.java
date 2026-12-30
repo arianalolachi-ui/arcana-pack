@@ -1,6 +1,7 @@
 package dev.arcana.staves.engine;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -50,6 +51,8 @@ public final class Mods {
     private Set<Condition> critOn = Set.of();
     private List<Curse> curses = List.of();
     private boolean fromCaster;
+    private int charge;
+    private Tint tint;
 
     private Mods() {
     }
@@ -88,15 +91,19 @@ public final class Mods {
         m.critOn = critOn;
         m.curses = curses;
         m.fromCaster = fromCaster;
+        m.charge = charge;
+        m.tint = tint;
         change.accept(m);
         return m;
     }
 
     private List<Object> values() {
-        return List.of(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces,
+        // Not List.of: the tint may be null.
+        return Arrays.asList(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces,
                 homing, accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback,
                 returning, gravityAdd, patternDeg, blastScale, blastDamage, noOwnBounces, harmless,
-                hitsCaster, recoil, paths, extras, throughBlocks, chill, ignite, critOn, curses, fromCaster);
+                hitsCaster, recoil, paths, extras, throughBlocks, chill, ignite, critOn, curses, fromCaster,
+                charge, tint);
     }
 
     @Override
@@ -267,6 +274,24 @@ public final class Mods {
     /** Starts at its caster, wherever it is cast. */
     public boolean fromCaster() {
         return fromCaster;
+    }
+
+    /** How many more creatures a hit jumps to as lightning; each also adds a little damage. */
+    public int charge() {
+        return charge;
+    }
+
+    /** Its colour, or null for the spell's own. */
+    public Tint tint() {
+        return tint;
+    }
+
+    public Mods addCharge(int by) {
+        return with(m -> m.charge += by);
+    }
+
+    public Mods withTint(Tint colour) {
+        return with(m -> m.tint = colour);
     }
 
     public Mods addCurse(Curse curse) {

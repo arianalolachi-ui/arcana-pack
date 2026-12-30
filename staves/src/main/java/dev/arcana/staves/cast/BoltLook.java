@@ -91,6 +91,11 @@ record BoltLook(ParticleOptions trail, double spacing, int colour, ParticleOptio
         return LOOKS.getOrDefault(key, OTHER);
     }
 
+    /** The same in another colour. */
+    static ParticleOptions coloured(int rgb) {
+        return glow(rgb, 0.14f);
+    }
+
     private static void put(String key, ParticleOptions trail, double spacing, int colour, ParticleOptions accent,
                             int burst) {
         LOOKS.put(key, new BoltLook(trail, spacing, colour, accent, burst));
