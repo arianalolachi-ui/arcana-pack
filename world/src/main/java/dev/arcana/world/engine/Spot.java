@@ -16,6 +16,8 @@ public record Spot(Kind kind, int index, int x, int y, int z, long seed) {
         /** A staff on a pedestal. */
         STAFF,
         /** A heart that raises the maximum health. */
-        HEART
+        HEART,
+        /** A flask of something on a pedestal. */
+        FLASK
     }
 }

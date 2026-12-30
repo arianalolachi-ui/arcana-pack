@@ -15,7 +15,7 @@ that passes only means that no step failed and the player never died. The game's
 ## Writing a scenario
 
 One file per topic in `gamecheck/scenarios/<name>.txt`, one step per line, `#` for comments. Every scenario starts in a
-fresh flat world, in Creative (`cmd gamemode survival` for the health bar and damage).
+fresh flat world, in first person, with no key held, the staff in the right hand and an automatic GUI scale, in Creative (`cmd gamemode survival` for the health bar and damage).
 
 | Step | What it does |
 |---|---|
@@ -27,7 +27,7 @@ fresh flat world, in Creative (`cmd gamemode survival` for the health bar and da
 | `hold <name>` / `release <name>` | holds a key while other steps run |
 | `look <yaw> <pitch>` | turns the player; pitch 90 is straight down |
 | `view first\|third\|front` | camera |
-| `hand left\|right` | the player's main hand; put it back to `right` at the end, the setting is kept |
+| `hand left\|right` | the player's main hand |
 | `for X in a b c` ... `end` | plays the steps between once for each word, with `{X}` replaced by it |
 | `cursor <x> <y>`, `click [right]` | mouse in a screen |
 | `scroll <notches>`, `type <text>` | mouse wheel (below 0 is down), typing into a screen |
@@ -35,6 +35,7 @@ fresh flat world, in Creative (`cmd gamemode survival` for the health bar and da
 | `window <width> <height>` | size of the game window. Last step only: on this PC the graphics driver connection is lost when the window grows again (2026-12-28) |
 | `drag <x> <y>` | drags from where the mouse is |
 | `button <text>`, `escape` | presses a button of a screen, closes the screen |
+| `quit <text>` | presses a button that leaves the world, and fails unless Minecraft goes for the title screen and the world is saved and closed. Last step only |
 | `friend <name>` | a second player joins, beside the first. Nobody plays them: `cmd execute as <name> at @s run ...` |
 | `dying allowed` | from here on the scenario goes on when the player dies |
 | `shot <name>` | saves a screenshot |

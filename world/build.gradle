@@ -64,10 +64,11 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Staffs lie in the layers and are sold in the shops, altars stand in the rest rooms, enemies live in between.
+	// Staffs lie in the layers and are sold in the shops, altars stand in the rest rooms, enemies live in between, flasks lie about.
 	implementation project(':staves')
 	implementation project(':perks')
 	implementation project(':bestiary')
+	implementation project(':materials')
 	// The staff screen is one of the staves mod's client classes, which a project dependency leaves out.
 	clientCompileOnly files(rootProject.project(':staves').sourceSets.client.output)
 }

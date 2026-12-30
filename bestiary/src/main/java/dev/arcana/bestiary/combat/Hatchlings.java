@@ -34,7 +34,7 @@ public final class Hatchlings {
         int around = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(at, at).inflate(AROUND),
                 e -> e.kind() == EnemyType.DUSKWING && e.isAlive()).size();
         if (Brood.hatches(around)) {
-            hatch(level, EnemyType.DUSKWING, at, Vec3.ZERO);
+            hatch(level, EnemyType.DUSKWING, 0, at, Vec3.ZERO);
         }
     }
 
@@ -43,7 +43,7 @@ public final class Hatchlings {
         int around = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(at, at).inflate(AROUND),
                 e -> e.isFriend() && e.isAlive()).size();
         if (around < MOST_FRIENDS) {
-            ArcanaEnemy young = hatch(level, EGGS.get(level.getRandom().nextInt(EGGS.size())), at, Vec3.ZERO);
+            ArcanaEnemy young = hatch(level, EGGS.get(level.getRandom().nextInt(EGGS.size())), 0, at, Vec3.ZERO);
             if (young != null) {
                 young.befriend(0);
             }
@@ -57,7 +57,7 @@ public final class Hatchlings {
         for (int i = 0; i < Brood.LITTER; i++) {
             double way = turn + i * Math.PI * 2 / Brood.LITTER;
             Vec3 out = new Vec3(Math.cos(way), 0.0, Math.sin(way));
-            hatch(level, EnemyType.BLIGHT_BLOAT, at.add(out.scale(0.5)),
+            hatch(level, EnemyType.BLIGHT_BLOAT, mother.layer(), at.add(out.scale(0.5)),
                     out.scale(0.35).add(0.0, mother.getRandom().nextDouble() * 0.3, 0.0));
         }
     }
@@ -69,7 +69,7 @@ public final class Hatchlings {
         }
         int around = level.getEntitiesOfClass(ArcanaEnemy.class, leader.getBoundingBox().inflate(AROUND),
                 e -> e.kind() == EnemyType.LOBBER && e.isAlive()).size();
-        int calls = Brood.calls(leader.kind(), before, leader.getHealth(), around);
+        int calls = Brood.calls(leader.kind(), leader.getMaxHealth(), before, leader.getHealth(), around);
         Vec3 from = leader.getBoundingBox().getCenter();
         for (int i = 0; i < calls; i++) {
             double way = leader.getRandom().nextDouble() * Math.PI * 2;
@@ -79,17 +79,18 @@ public final class Hatchlings {
             Vec3 at = wall.getType() == HitResult.Type.MISS ? to : wall.getLocation().subtract(out.scale(0.6));
             // No room there for a whole Lobber: it comes out of the leader instead.
             Vec3 size = new Vec3(0.3, 0.85, 0.3);
-            hatch(level, EnemyType.LOBBER, level.noCollision(new AABB(at.subtract(size), at.add(size))) ? at : from, Vec3.ZERO);
+            hatch(level, EnemyType.LOBBER, leader.layer(), level.noCollision(new AABB(at.subtract(size), at.add(size))) ? at : from, Vec3.ZERO);
             level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 30, 0.3, 0.6, 0.3, 0.4);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7f, 1.3f);
         }
     }
 
-    private static ArcanaEnemy hatch(ServerLevel level, EnemyType kind, Vec3 at, Vec3 push) {
+    private static ArcanaEnemy hatch(ServerLevel level, EnemyType kind, int layer, Vec3 at, Vec3 push) {
         ArcanaEnemy young = BestiaryEntities.of(kind).create(level, EntitySpawnReason.MOB_SUMMONED);
         if (young == null) {
             return null;
         }
+        young.fromLayer(layer);
         young.snapTo(at.x, at.y - young.getBbHeight() / 2, at.z, young.getRandom().nextFloat() * 360.0f, 0.0f);
         young.setDeltaMovement(push);
         level.addFreshEntity(young);

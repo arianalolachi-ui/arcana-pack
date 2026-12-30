@@ -1,5 +1,8 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.engine.Depth;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.api.GoldHooks;
@@ -129,6 +132,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private int friendFor;
     /** Ticks a charm still holds, 0 = it isn't charmed. */
     private int charmedFor;
+    private int layer;
     private LivingEntity prey;
     private Vec3 lastSeen;
     /** Where whoever hurt it last stood. */
@@ -181,6 +185,24 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         return kind;
     }
 
+    /**
+     * Gives it the health its kind has in this layer of the descent ({@link Depth}), and fills it up. For whoever puts an
+     * enemy into a layer; one that never hears of a layer is one of the first. What it calls or bears later is of the same layer.
+     *
+     * @param layer 0 for the first
+     */
+    public void fromLayer(int layer) {
+        this.layer = layer;
+        AttributeInstance full = getAttribute(Attributes.MAX_HEALTH);
+        full.setBaseValue(Depth.health(kind, layer));
+        setHealth(getMaxHealth());
+    }
+
+    /** The layer of the descent it comes from, 0 for the first. */
+    public int layer() {
+        return layer;
+    }
+
     @Override
     public Herd herd() {
         return isFriend() ? Herd.FRIENDS : kind.herd();
@@ -211,11 +233,13 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         super.addAdditionalSaveData(output);
         output.putInt("friend_for", isFriend() && charmedFor == 0 ? friendFor : -1);
         output.putInt("charmed_for", charmedFor);
+        output.putInt("layer", layer);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        layer = input.getIntOr("layer", 0); // its health is saved with it
         int ticks = input.getIntOr("friend_for", -1);
         if (ticks >= 0) {
             befriend(ticks);
@@ -797,6 +821,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
             } else if (state.getBlock() instanceof BaseFireBlock) {
                 level.removeBlock(at, false);
+            } else {
+                BlockState frozen = Frost.freeze(state, dice.nextDouble());
+                if (frozen != null) {
+                    level.setBlockAndUpdate(at, frozen);
+                }
             }
         }
     }
@@ -824,7 +853,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             return;
         }
         boolean trick = GoldHooks.isTrick(source);
-        GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth())
+        GoldNugget.drop(level, middle(this), GoldRules.worth(getAttributeBaseValue(Attributes.MAX_HEALTH))
                 * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));
         // Its staff is anyone's again.
         ItemStack held = getMainHandItem();

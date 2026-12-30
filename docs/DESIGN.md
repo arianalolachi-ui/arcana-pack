@@ -268,8 +268,10 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   come with six Lobbers around, a limit of ours. A Mender has no weapon: it goes to whichever raider or Mender is hurt and
   shoots health at them, 5 points at a time, and at you if you step in the way. A Treadhulk's gun comes round slowly and
   then doesn't stop; close to it, it drops grenades. A Torchframe's flames reach under five blocks and set you alight.
-  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`; the liquids of
-  the materials mod don't freeze yet).
+  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`). The materials
+  mod's water, blood, sludge, acid, ooze and venom freeze too, oil and spirits don't, as in Noita; there each has an ice of its
+  own colour, ours is all plain ice. A thin film becomes a whole block only as often as it is full, so that freezing and
+  thawing makes no water out of nothing (`entity/Frost`).
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -546,14 +548,15 @@ venom.
   | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | casters, bats, rodents alive and dead, burning skulls; no raiders |
 
 - **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
+- **Arriving in a layer** you face the way the cave goes on furthest (`Runs.lookAround`).
 - **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
   their own. The heart of a rest room adds 8 and heals to full.
 - **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
   bombs), full health, new perks. No new Minecraft world is needed for it; the first run uses the world's own seed.
 - **Where runs lie** (`engine/Descent`): each has a strip of the dimension to itself, 1,024 blocks from the next along z.
-  Along x its parallel worlds will go, 192 blocks from one to the next: the main one is number 0, those to the left count
-  down from -1, those to the right up from 1. Between two worlds 32 blocks stay free for the wall. The main one has the
-  run's own seed, the others one mixed from it and their number. So far only the main one is built.
+  Along x lie its parallel worlds, 192 blocks from one to the next: the main one is number 0, those to the left count
+  down from -1, those to the right up from 1. The main one has the run's own seed, the others one mixed from it and their
+  number. See "Parallel worlds" below.
 - **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
 - **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
   each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
@@ -566,11 +569,15 @@ venom.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Flasks** (2026-12-29) stand on pedestals like staffs, full of a random liquid (`FlaskItem.found`): about five in the first
+  layer, four in the third, one or two in the others and hardly any in the second (`LayerPlan.FLASK_CHANCE`).
+- **Raiders' leaders and helpers, and the Frost Adept** (2026-12-29): Treadhulks from the third layer to the sixth but not
+  in the Rootwild, Warcallers in layers 3 to 5, Menders in 4 to 6, Torchframes in 5 and 6, Frost Adepts only in the third. All rare.
 - **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
   gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
-  the caves, what lies below the seventh rest room, and the parallel worlds.
+  the caves, and what lies below the seventh rest room.
 
 ### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
 
@@ -591,12 +598,49 @@ venom.
 - **To Minecraft** the dead are spectators, so there is no death screen, no respawn and nothing on the ground. Outside the
   descent, where we only test, death is still Minecraft's.
 - **Is this in Noita?** The end is. Being woken isn't, because Noita has one player.
-- **Spells one owns:** in the descent the staff screen only has the loose spells the player carries (section 3); in other
-  dimensions, where we test, all of them for free. A shop sells no spell to someone with no room for it.
-- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, layers 3 to 7 (the
-  dimension needs more height for them), and enemies dropping staffs.
-- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
-  you had as far as Minecraft's rules keep it. In Noita the run is over.
+
+### Parallel worlds (2026-12-29; `engine/Descent`, `run/Curse`, `run/Runs`)
+
+- **What they are:** the same layers in the same order, left and right of the main world, without end. Each has caves,
+  finds, enemies, shops and perks' places of its own from the run's seed. The name shown on entering an area says which
+  one you are in ("one world west"). Enemies, finds and rest rooms are kept track of per world.
+- **The wall:** 32 blocks of cursed rock between two worlds, plus the 4 blocks of rim on either side, from the bottom to
+  the top of the dimension, as in Noita. The front and back of a run keep their unbreakable rim, as high. An invisible lid
+  43 blocks above the start keeps anyone from levitating over them. Inside the wall and up to 2 blocks from it
+  everything alive loses 5 health every half second (`Curse.DAMAGE`), whatever it wears. Walking through takes about ten
+  seconds, so about the 100 health a new player has. Enemies are only hurt within 32 blocks of a player.
+- **Getting through:** only Light Chisel digs it (`Effect.DIG_HARD` and the block tag `arcana_staves:hard_rock` in the
+  staves mod). Digging Bolt, Rock Breaker and explosions don't. In Noita its biggest nuke does as well; ours doesn't.
+- **Ways down lead to the main world,** as in Noita: a pool in a parallel world ends in the main world's rest room. The
+  rest room beside it exists, with its own shop, heart, font and altar, and is reached by climbing its way out from the
+  layer below. It is made for the first who comes in, and closes when everyone in that world has gone below it.
+  The main world's waits for the players of all worlds.
+- **Loaded:** only what is within view distance of a player. That is not always one world: with 10 chunks of view, the
+  wall and the near edge of the neighbouring world are loaded too, and enemies you left there stay as long as you are
+  near. Layouts of worlds with nobody close to them are forgotten and made again from the seed when needed.
+- **Not built:** what differs by world in Noita besides the contents: parallel bosses and their rewards (we have no
+  bosses yet).
+
+**What they cost** (2026-12-29, `./gradlew :world:runLoadCheck -Parcana.measure`; the server alone, on this 18-thread PC,
+view and simulation distance 10, staying in the third layer unless noted). A tick has 50 ms.
+
+| Situation | Tick, average | 99 % below | Chunks | Memory in use |
+|---|---|---|---|---|
+| nobody in the descent | 1.0 ms | 4.5 ms | 0 | 305 MB |
+| one player | 1.6 ms | 6.5 ms | 2,209 | 392 MB |
+| two players in one world | 1.5 ms | 2.5 ms | 2,209 | 394 MB |
+| two players, five worlds apart | 2.5 ms | 8.8 ms | 4,418 | 533 MB |
+| one player crossing ten worlds, 20 blocks a second | 1.9 ms | 7.7 ms | 1,349 | 377 MB |
+| ten worlds west | 1.6 ms | 2.8 ms | 2,209 | 431 MB |
+| back in the main world, half a minute later | 1.5 ms | 2.2 ms | 2,209 | 360 MB |
+
+- Worlds passed through leave nothing behind that grows. Two players far apart cost twice the chunks and about 140 MB more.
+- On the way through ten worlds the slowest of 1,919 ticks took 28 ms, so none was late.
+- **Jumping** far away is what stalls: 1.2 to 1.4 s for the one tick after a jump to land nobody has visited, 0.14 s to
+  visited land. In play that is the start of a run; a way down stays among chunks that are already there, or goes back
+  to the main world, whose land was made when the run began. When a player leaves, putting away the chunks around them
+  took 0.14 to 0.5 s once.
+- Not measured: a laptop, a client drawing it, and two real clients. Runs differ by some tenths of a millisecond.
 
 ## 8. Shaders
 
@@ -938,10 +982,17 @@ place. This is what the engine and item now do (section 3).
 
   **Different in ours:** Noita's stone does nothing by itself; where it lands it gets up as a small living rock that
   flings itself at you. Ours just hits, for 30. The living rock is still to do.
-- [x] **Deeper means tougher** (2026-12-29, `data/entities/animals/<biome>/*.xml`; from the files, not built). Many
+- [x] **Deeper means tougher** (2026-12-29, `data/entities/animals/<biome>/*.xml` and which of them each
+  `data/scripts/biomes/*.lua` spawns; confirmed from the files). There is no formula: nothing grows by itself with depth, but
+  some biomes spawn their own version of an enemy, and the first one a feeble version of what it shares with the second
+  (gunman 9 and 22, pickaxe miner 11 and 25, fire mage 80 and 125, acid creature 10 and 25). Many
   enemies have a version per biome with more health: Longshot 45, 90 in the jungle, 155 in the vault; Rattler and Lobber
   25 and 50 in the jungle; Cinder Adept 125 and 375 in the vault; Storm Adept 125, 375 in the vault, 425 in the crypt;
-  Caustic Bloat 25, 100, 150. Ours have one health each, wherever they are.
+  Caustic Bloat 25, 100, 150. The jungle's gunmen and medics are tougher than the vault's, which are back at 25 and 18. A
+  second run of the same game does multiply all health, by 7 to 25; ours has no such run yet.
+  Ours: `Depth.health(kind, layer)`, a table of the same steps in our numbers. Whoever puts an enemy into a layer calls
+  `enemy.fromLayer(layer)`; its gold and whoever it calls or bears follow from that. The stats of an `EnemyType` are
+  those of the first layer, or of the biome it lives in if it has only one.
 - [x] **The raiders' leader, medic and tank, the flamethrower machine, the ice mage** (2026-12-29,
   `data/entities/animals/*.xml` and their projectiles, `leader_damage.lua`, `genome_relations.csv`; from the files).
 
@@ -982,6 +1033,29 @@ place. This is what the engine and item now do (section 3).
   second kind is never in the shuffled list and shows up only once that has nothing left, or from a rare chest. A staff's
   healing first shots stop for good once you edit it. Changed blood comes with the protection that belongs to it.
   *Compiled engine, so still a guess:* how climbing with legs feels, and when an invisible player is noticed.
+- [x] **Parallel worlds** (read 2026-12-29; `data/biome_impl/biome_map.png`, `data/scripts/biomes/solid_wall_tower.lua`,
+  `data/entities/misc/rock_curse.xml`, `data/materials.xml`, `data/entities/buildings/teleport_liquid_powered.xml`,
+  `data/scripts/biome_scripts.lua`; from the files). The map repeats to both sides, and `GetParallelWorldPosition` counts
+  0 for the main world, down to the west and up to the east; area names say west or east. The outermost column of the map
+  on either side is cursed rock at every height, so two of them lie between two worlds. That rock has the highest
+  durability there is: of the digging spells only the luminous drill gets through, and the biggest nuke; black holes and
+  matter eaters skip it. An invisible curse in each piece of it hurts everything mortal nearby several times a second;
+  walking through costs more than the health one starts with. A way down has a fixed place as its target, so from a
+  parallel world it leads to the main world's Holy Mountain. The parallel ones exist too, with shops of their own; perks
+  come from the one list of the run. Besides that, some bosses have another version there (`parallel_check`,
+  `parallel_tentacles`) and give other rewards. **Needs an in-game test:** how fast the curse really kills. Ours: section 7.
+- [x] **Potions lying about** (read 2026-12-29; `spawn_potion_altar` and `spawn_potions` in `data/scripts/biome_scripts.lua`,
+  `data/scripts/item_spawnlists.lua`, `data/scripts/wang_scripts.csv`, markers counted in `data/wang_tiles/*.png`; from the
+  files). They stand on small altars at places marked in the level tiles. A third of those places get an altar. About seven
+  times in ten it holds a potion, otherwise something else: powder, eggs, stones with powers, a broken wand, an orb. The
+  tiles of the mines have by far the most such places, the snowy depths come next, the coal pits have almost none. Deep
+  down a potion is now and then a creature in disguise. **Different in ours:** every altar has a flask, as we have none of
+  the other things; no disguised ones.
+- [x] **Where the raiders' leader, medic, tank, flamethrower machine and ice mage live** (read 2026-12-29; enemy tables in
+  `data/scripts/biomes/*.lua`; from the files). Each has a small share of its tables. Leader: snowy depths, base, jungle,
+  and rarely with raiders in the crypt. Medic: base, jungle, vault, there up to three together. Tank: snowy depths, base,
+  vault. Flamethrower machine: jungle, vault. Ice mage: of the main biomes only the snowy depths. Ours follow this,
+  without the crypt.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at

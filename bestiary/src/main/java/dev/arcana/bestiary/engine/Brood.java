@@ -26,12 +26,12 @@ public final class Brood {
         return kind == EnemyType.BROOD_BLOAT && before > SPLIT_HEALTH && after <= SPLIT_HEALTH;
     }
 
-    /** How many come to help after the hit that took it from {@code before} to {@code after}. The first scratch calls one. */
-    public static int calls(EnemyType kind, double before, double after, int lobbersAround) {
+    /** How many come to help after the hit that took it from {@code before} to {@code after} of {@code full}. The first scratch calls one. */
+    public static int calls(EnemyType kind, double full, double before, double after, int lobbersAround) {
         if (kind != EnemyType.WARCALLER) {
             return 0;
         }
-        double step = kind.stats().maxHealth() / CALLS;
+        double step = full / CALLS;
         int n = 0;
         for (int i = 1; i <= CALLS; i++) {
             if (after < i * step && i * step <= before) {
