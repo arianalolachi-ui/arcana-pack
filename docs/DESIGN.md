@@ -297,7 +297,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 
 - Built-in tier models: axis-aligned boxes laid on the up-right diagonal (same orientation as vanilla tools), no
   element rotations, 25 to 47 parts each. Higher tiers add parts and an **animated gem** (vertical strip +
-  `.png.mcmeta`), plus ambient particles for Master and above.
+  `.png.mcmeta`). Specks of light in the crystal's colour fall off every tier's crystal, now and then a star.
 - **Skins** are extra models drawn by you: a front and a side picture become a 3D model
   (`tools/drawing_to_model.py`, see `drawings/README.md`). A skin changes looks only. It is chosen with
   `/staff skin <name>` (stored as `custom_model_data`) and matched in the staff's item definition.
@@ -308,7 +308,7 @@ checks, `./gradlew :staves:rulesSelfTest`); `rules/Levitation` puts them in the 
 
 ## 5. Performance (mid-range gaming laptop)
 
-- Light by design: no entities for bolts, particles scale with travel distance, ambient particles every 6 ticks,
+- Light by design: no entities for bolts, particles scale with travel distance, a staff drops one speck every 2 ticks (about 13 in the air),
   bolt cap, no per-tick item edits, modest model part counts.
 - Give Minecraft about 4 to 6 GB of heap (the launcher's JVM arguments) and leave the rest to the OS and shader pack.
   This is a suggestion, to be confirmed by profiling.

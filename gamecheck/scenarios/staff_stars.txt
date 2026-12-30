@@ -1,0 +1,65 @@
+# The specks and stars falling off a staff's crystal: day and night, first and third person, three crystal colours and a
+# skin, five pictures in a row to see them twinkle.
+cmd weather clear
+cmd clear @s
+look 0 5
+for T in noon midnight
+cmd time set {T}
+wait 20
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+view first
+wait 40
+for N in 1 2 3 4 5
+shot celestial_own_{T}_first_{N}
+wait 2
+end
+view front
+wait 40
+for N in 1 2 3 4 5
+shot celestial_own_{T}_front_{N}
+wait 2
+end
+cmd item replace entity @s weapon.mainhand with arcana_staves:master_staff
+cmd staff set 1 fire_bolt
+view first
+wait 40
+for N in 1 2 3 4 5
+shot master_fire_bolt_{T}_first_{N}
+wait 2
+end
+view front
+wait 40
+for N in 1 2 3 4 5
+shot master_fire_bolt_{T}_front_{N}
+wait 2
+end
+cmd item replace entity @s weapon.mainhand with arcana_staves:archmage_staff
+cmd staff set 1 spark_bolt
+view first
+wait 40
+for N in 1 2 3 4 5
+shot archmage_spark_bolt_{T}_first_{N}
+wait 2
+end
+view front
+wait 40
+for N in 1 2 3 4 5
+shot archmage_spark_bolt_{T}_front_{N}
+wait 2
+end
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff skin vaelen
+view first
+wait 40
+for N in 1 2 3 4 5
+shot celestial_vaelen_{T}_first_{N}
+wait 2
+end
+view front
+wait 40
+for N in 1 2 3 4 5
+shot celestial_vaelen_{T}_front_{N}
+wait 2
+end
+view first
+end

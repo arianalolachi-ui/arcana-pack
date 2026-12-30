@@ -231,6 +231,16 @@ inventory. `staff_screen.txt` showed the spell list with 148 spells: tabs by kin
 the list at its end, tooltips that hide no spell, at GUI scales 1 to 3 and in the smallest window (320 x 240).
 The engine self-test has 371 checks, `:staves:runLoadCheck` 51 in-world tests (a husk firing a staff at a player among them).
 
+On 2026-12-29 the celestial staff's rings were looked at up close in the game, from the front and the side and in the
+hand: no spikes beside the small crystals, no odd bright pixels, and the dotted dark line along the edge mostly gone (two
+thirds fewer stray pixels along the rings' edges, measured on the drawn model). Hidden back faces were not the cause:
+drawn or not, the pictures are the same. Also in the game (`staff_stars.txt`): what falls off a staff's crystal, tiny
+specks with now and then a star, twinkling, day and night, in first and third person.
+The same day, in the descent (`own_spells.txt`, together with the `world` mod's part): the staff screen with only one's own
+spells, a spell bought in a rest room, dragged onto the staff, one swapped for another that kept its one use left, one
+taken off, all of it the same after closing and opening the screen, and the changed staff fired.
+The engine self-test has 450 checks, `:staves:runLoadCheck` 86 in-world tests.
+
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
 in the staff screen (I) swaps the buttons (saved in `config/arcana_staves-client.json`); the HUD's gold casting
