@@ -40,8 +40,8 @@ wait 50
 release attack
 wait 20
 shot 04_oil
-cmd setblock ~ ~1 ~6 arcana_materials:flame
-wait 25
+cmd fill ~-3 ~1 ~2 ~3 ~1 ~5 arcana_materials:flame replace air
+wait 12
 shot 05_burning
 wait 120
 
@@ -85,9 +85,9 @@ cmd fill ~2 ~ ~4 ~6 ~2 ~8 arcana_materials:loose_snow
 look 0 15
 wait 30
 shot 11_coal_and_snow
-cmd fill ~-5 ~4 ~5 ~-3 ~4 ~7 arcana_materials:flame
-cmd fill ~3 ~4 ~5 ~5 ~4 ~7 arcana_materials:flame
-wait 60
+cmd fill ~-6 ~ ~2 ~-2 ~2 ~4 arcana_materials:flame replace air
+cmd fill ~2 ~ ~2 ~6 ~2 ~4 arcana_materials:flame replace air
+wait 40
 shot 12_fire
 wait 100
 shot 13_later
