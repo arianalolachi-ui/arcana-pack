@@ -48,6 +48,8 @@ public final class Mods {
     private int chill;
     private int ignite;
     private Set<Condition> critOn = Set.of();
+    private List<Curse> curses = List.of();
+    private boolean fromCaster;
 
     private Mods() {
     }
@@ -84,6 +86,8 @@ public final class Mods {
         m.chill = chill;
         m.ignite = ignite;
         m.critOn = critOn;
+        m.curses = curses;
+        m.fromCaster = fromCaster;
         change.accept(m);
         return m;
     }
@@ -92,7 +96,7 @@ public final class Mods {
         return List.of(speedMult, damageAdd, damageMult, spreadAddDeg, lifetimeMult, pierce, bounces,
                 homing, accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback,
                 returning, gravityAdd, patternDeg, blastScale, blastDamage, noOwnBounces, harmless,
-                hitsCaster, recoil, paths, extras, throughBlocks, chill, ignite, critOn);
+                hitsCaster, recoil, paths, extras, throughBlocks, chill, ignite, critOn, curses, fromCaster);
     }
 
     @Override
@@ -253,6 +257,26 @@ public final class Mods {
     /** Hits on creatures in one of these states are always critical. */
     public Set<Condition> critOn() {
         return critOn;
+    }
+
+    /** What a hit leaves on a creature; the same one twice counts twice. */
+    public List<Curse> curses() {
+        return curses;
+    }
+
+    /** Starts at its caster, wherever it is cast. */
+    public boolean fromCaster() {
+        return fromCaster;
+    }
+
+    public Mods addCurse(Curse curse) {
+        List<Curse> all = new ArrayList<>(curses);
+        all.add(curse);
+        return with(m -> m.curses = List.copyOf(all));
+    }
+
+    public Mods withFromCaster() {
+        return with(m -> m.fromCaster = true);
     }
 
     public Mods addIgnite(int seconds) {

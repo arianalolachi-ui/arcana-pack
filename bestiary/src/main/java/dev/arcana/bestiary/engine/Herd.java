@@ -5,13 +5,13 @@ package dev.arcana.bestiary.engine;
  * herd may be at war with another; and someone hit by an outsider hits back.
  */
 public enum Herd {
-    /** Shamblers. */
+    /** Shamblers and Pyrebearers. */
     DEAD,
     /** Skitterlings. */
     VERMIN,
-    /** Sappers, Scattergunners and Squibs: they can't stand the dead, who don't mind them. */
+    /** Sappers, Scattergunners, Squibs, Longshots, Rattlers and Lobbers: they can't stand the dead, who don't mind them. */
     RAIDERS,
-    /** Cinder Adepts. */
+    /** Cinder and Storm Adepts. */
     CASTERS,
     /** Blight, Caustic and Brood Bloats. */
     BLOATS,
@@ -19,10 +19,18 @@ public enum Herd {
     RODENTS,
     /** Duskwings and Gloamwings. */
     BATS,
-    /** Cinderflies and Kilnwasps. */
+    /** Cinderflies, Kilnwasps and Mireflies. */
     FLIES,
     /** Scorchskulls. They and the Gnawers can't stand each other. */
-    FLAMES;
+    FLAMES,
+    /** Rimeskulls: at war with everything that crawls, buzzes, drips or burns. */
+    FROST,
+    /** Cragbacks: they get on with ice, and with hardly anyone else. */
+    GIANTS,
+    /** Thornbells: nobody minds a flower. */
+    FLOWERS,
+    /** Gravegnaws: nobody hunts what is dead twice over. */
+    SPIRITS;
 
     /** A herd attacks whom it likes less than this. */
     private static final int HOSTILE = 25;
@@ -39,6 +47,17 @@ public enum Herd {
         }
         if (this == RODENTS && (other == BATS || other == FLIES || other == FLAMES) || this == FLAMES && other == RODENTS) {
             return 10;
+        }
+        if (this == FROST && (other == RODENTS || other == FLIES || other == FLAMES || other == BLOATS)
+                || other == FROST && (this == RODENTS || this == FLIES || this == FLAMES)) {
+            return 10;
+        }
+        if (this == GIANTS && (other == DEAD || other == RAIDERS || other == BLOATS || other == RODENTS || other == FLAMES)
+                || other == GIANTS && (this == DEAD || this == RODENTS || this == FLAMES || this == FLIES || this == CASTERS)) {
+            return 5;
+        }
+        if (this == FROST && other == RAIDERS || this == RAIDERS && other == FROST) {
+            return 45;
         }
         if (this == DEAD && other == RAIDERS) {
             return 40;

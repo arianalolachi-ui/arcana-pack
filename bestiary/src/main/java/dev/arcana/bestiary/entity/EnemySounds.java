@@ -28,6 +28,16 @@ final class EnemySounds {
             case GLOAMWING -> SoundEvents.PHANTOM_AMBIENT;
             case KILNWASP -> SoundEvents.BEE_LOOP;
             case SQUIB -> SoundEvents.PILLAGER_AMBIENT;
+            case RIMESKULL -> SoundEvents.STRAY_AMBIENT;
+            case LONGSHOT -> SoundEvents.VINDICATOR_AMBIENT;
+            case RATTLER -> SoundEvents.PILLAGER_AMBIENT;
+            case LOBBER -> SoundEvents.PILLAGER_AMBIENT;
+            case STORM_ADEPT -> SoundEvents.EVOKER_AMBIENT;
+            case CRAGBACK -> SoundEvents.RAVAGER_AMBIENT;
+            case MIREFLY -> SoundEvents.BEE_LOOP;
+            case THORNBELL -> SoundEvents.SLIME_SQUISH;
+            case PYREBEARER -> SoundEvents.HUSK_AMBIENT;
+            case GRAVEGNAW -> SoundEvents.SKELETON_AMBIENT;
         };
     }
 
@@ -49,6 +59,16 @@ final class EnemySounds {
             case GLOAMWING -> SoundEvents.PHANTOM_SWOOP;
             case KILNWASP -> SoundEvents.BEE_LOOP_AGGRESSIVE;
             case SQUIB -> SoundEvents.PILLAGER_CELEBRATE;
+            case RIMESKULL -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case LONGSHOT -> SoundEvents.VINDICATOR_CELEBRATE;
+            case RATTLER -> SoundEvents.PILLAGER_CELEBRATE;
+            case LOBBER -> SoundEvents.PILLAGER_CELEBRATE;
+            case STORM_ADEPT -> SoundEvents.EVOKER_PREPARE_SUMMON;
+            case CRAGBACK -> SoundEvents.RAVAGER_ROAR;
+            case MIREFLY -> SoundEvents.BEE_LOOP_AGGRESSIVE;
+            case THORNBELL -> SoundEvents.PUFFER_FISH_BLOW_UP;
+            case PYREBEARER -> SoundEvents.ZOMBIE_AMBIENT;
+            case GRAVEGNAW -> SoundEvents.PHANTOM_SWOOP;
         };
     }
 
@@ -69,6 +89,16 @@ final class EnemySounds {
             case GLOAMWING -> SoundEvents.PHANTOM_HURT;
             case KILNWASP -> SoundEvents.BEE_HURT;
             case SQUIB -> SoundEvents.PILLAGER_HURT;
+            case RIMESKULL -> SoundEvents.STRAY_HURT;
+            case LONGSHOT -> SoundEvents.VINDICATOR_HURT;
+            case RATTLER -> SoundEvents.PILLAGER_HURT;
+            case LOBBER -> SoundEvents.PILLAGER_HURT;
+            case STORM_ADEPT -> SoundEvents.EVOKER_HURT;
+            case CRAGBACK -> SoundEvents.RAVAGER_HURT;
+            case MIREFLY -> SoundEvents.BEE_HURT;
+            case THORNBELL -> SoundEvents.SLIME_HURT;
+            case PYREBEARER -> SoundEvents.HUSK_HURT;
+            case GRAVEGNAW -> SoundEvents.SKELETON_HURT;
         };
     }
 
@@ -89,6 +119,16 @@ final class EnemySounds {
             case GLOAMWING -> SoundEvents.PHANTOM_DEATH;
             case KILNWASP -> SoundEvents.BEE_DEATH;
             case SQUIB -> SoundEvents.PILLAGER_DEATH;
+            case RIMESKULL -> SoundEvents.STRAY_DEATH;
+            case LONGSHOT -> SoundEvents.VINDICATOR_DEATH;
+            case RATTLER -> SoundEvents.PILLAGER_DEATH;
+            case LOBBER -> SoundEvents.PILLAGER_DEATH;
+            case STORM_ADEPT -> SoundEvents.EVOKER_DEATH;
+            case CRAGBACK -> SoundEvents.RAVAGER_DEATH;
+            case MIREFLY -> SoundEvents.BEE_DEATH;
+            case THORNBELL -> SoundEvents.SLIME_DEATH;
+            case PYREBEARER -> SoundEvents.HUSK_DEATH;
+            case GRAVEGNAW -> SoundEvents.SKELETON_DEATH;
         };
     }
 
@@ -97,8 +137,8 @@ final class EnemySounds {
             case SKITTERLING -> SoundEvents.SPIDER_HURT;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, BROOD_BLOAT -> SoundEvents.SLIME_ATTACK;
             case GNAWER -> SoundEvents.FOX_BITE;
-            case DUSKWING, GLOAMWING, SCORCHSKULL -> SoundEvents.PHANTOM_BITE;
-            case CINDERFLY, KILNWASP -> SoundEvents.BEE_STING;
+            case DUSKWING, GLOAMWING, SCORCHSKULL, RIMESKULL, GRAVEGNAW -> SoundEvents.PHANTOM_BITE;
+            case CINDERFLY, KILNWASP, MIREFLY -> SoundEvents.BEE_STING;
             default -> SoundEvents.PLAYER_ATTACK_SWEEP;
         };
     }
@@ -118,16 +158,30 @@ final class EnemySounds {
             case SCORCHSKULL -> 0.8f;
             case GLOAMWING, KILNWASP -> 0.55f;
             case SQUIB -> 1.7f;
+            case RIMESKULL -> 1.3f;
+            case LONGSHOT -> 0.75f;
+            case RATTLER -> 1.15f;
+            case LOBBER -> 0.95f;
+            case STORM_ADEPT -> 0.8f;
+            case CRAGBACK -> 0.6f;
+            case MIREFLY -> 1.0f;
+            case THORNBELL -> 0.7f;
+            case PYREBEARER -> 0.55f;
+            case GRAVEGNAW -> 1.4f;
         };
     }
 
     static SoundEvent fire(EnemyShot shot) {
         return switch (shot) {
-            case BOMB, GLITTERBOMB -> SoundEvents.SNOWBALL_THROW;
+            case BOMB, GLITTERBOMB, GRENADE, BOULDER -> SoundEvents.SNOWBALL_THROW;
             case PELLET -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
             case FIREBALL, EMBER, FLARE -> SoundEvents.FIRECHARGE_USE;
-            case SLUDGE, ACID, ACID_BURST -> SoundEvents.LLAMA_SPIT;
+            case SLUDGE, ACID, ACID_BURST, SEED -> SoundEvents.LLAMA_SPIT;
             case BROOD -> SoundEvents.PHANTOM_FLAP;
+            case ICE_SHARD -> SoundEvents.PLAYER_HURT_FREEZE;
+            case RIFLE_ROUND -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
+            case SLUG -> SoundEvents.FIREWORK_ROCKET_BLAST;
+            case STORM_ORB -> SoundEvents.TRIDENT_RIPTIDE_1.value();
         };
     }
 
@@ -140,7 +194,11 @@ final class EnemySounds {
             case ACID, ACID_BURST -> 0.6f;
             case FLARE, BROOD -> 0.8f;
             case GLITTERBOMB -> 1.1f;
-            case EMBER -> 1.6f;
+            case EMBER, ICE_SHARD, SLUG -> 1.6f;
+            case RIFLE_ROUND, GRENADE -> 0.75f;
+            case BOULDER -> 0.4f;
+            case SEED -> 1.3f;
+            case STORM_ORB -> 1.3f;
         } + roll * 0.15f;
     }
 
@@ -148,7 +206,7 @@ final class EnemySounds {
         return switch (kind) {
             case SHAMBLER -> 0x7A1420;
             case SKITTERLING -> 0x6FA03A;
-            case SAPPER, SCATTERGUNNER, SQUIB -> 0xA01822;
+            case SAPPER, SCATTERGUNNER, SQUIB, LONGSHOT, RATTLER, LOBBER -> 0xA01822;
             case CINDER_ADEPT, CINDERFLY, KILNWASP -> 0xFF8A2A;
             case BLIGHT_BLOAT -> 0x4FBF5A;
             case CAUSTIC_BLOAT, BROOD_BLOAT -> 0xB8E03A;
@@ -156,6 +214,12 @@ final class EnemySounds {
             case GNAWER -> 0xA01822;
             case DUSKWING -> 0x8A3FB0;
             case GLOAMWING -> 0x6FC04A;
+            case RIMESKULL -> 0xB8E8FF;
+            case STORM_ADEPT -> 0x8CB8FF;
+            case CRAGBACK -> 0x8A8E92;
+            case MIREFLY, THORNBELL -> 0x6FC04A;
+            case PYREBEARER -> 0x7A1420;
+            case GRAVEGNAW -> 0xD8D0B8;
         };
     }
 }

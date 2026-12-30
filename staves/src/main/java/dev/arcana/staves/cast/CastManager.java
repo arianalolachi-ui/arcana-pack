@@ -81,6 +81,16 @@ public final class CastManager {
         return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
     }
 
+    /** Turns every other bolt near this one into another kind. */
+    static void turn(Bolt self, BoltParams into, double range, List<Bolt> out) {
+        BOLTS.forEach(b -> b.become(into, self, range, out));
+    }
+
+    /** Other bolts of the same caster nearby that do the same; each pair comes up for only one of the two. */
+    static List<Bolt> partners(Bolt self, Extra kind, double range) {
+        return BOLTS.stream().skip(BOLTS.indexOf(self) + 1L).filter(b -> b.isPartner(self, kind, range)).toList();
+    }
+
     /** Whether something of this kind clings to a creature already. */
     static boolean clings(LivingEntity to, Extra kind) {
         return BOLTS.stream().anyMatch(b -> b.extras().clings(to, kind));
@@ -336,6 +346,7 @@ public final class CastManager {
         BOLTS.clear();
         TURNED.clear();
         HugeBlasts.clear();
+        Curses.clear();
     }
 
     /** Everything in the air around a point that a spell can stop or bend: bolts, and other mods' shots. */
@@ -375,6 +386,7 @@ public final class CastManager {
         BOLTS.addAll(spawned);
         BOLTS.addAll(TURNED); // each stands in for one that is gone, so there are no more than before
         TURNED.clear();
+        Curses.tick();
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }

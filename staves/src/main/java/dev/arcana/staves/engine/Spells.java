@@ -13,6 +13,12 @@ import java.util.Map;
 public final class Spells {
     private static final Map<String, SpellDef> REGISTRY = new LinkedHashMap<>();
 
+    /** Turns every other bolt within 48 blocks into what another spell casts. */
+    private static SpellDef turn(String id, String name, int mana, SpellDef into) {
+        return SpellDef.bolt(id, name, mana, new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").area(Area.Kind.TURN, 48.0, 1, 0.0)
+                .shards(1, into.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY);
+    }
+
     private static SpellDef reg(SpellDef d) {
         REGISTRY.put(d.id(), d);
         return d;
@@ -864,6 +870,99 @@ public final class Spells {
             m -> m.addCritOn(Condition.OILY)).desc("Hits on oily creatures are always critical"));
     public static final SpellDef CRIT_BLOODY = reg(SpellDef.modifier("crit_bloody", "Smell of Blood", 10,
             m -> m.addCritOn(Condition.BLOODY)).desc("Hits on bloody creatures are always critical"));
+    public static final SpellDef CURSE_WASTING = reg(SpellDef.modifier("curse_wasting", "Wasting Curse", 30,
+            m -> m.addCurse(Curse.WASTING)).desc("What it hits wastes away for 5 seconds; more of them add up"));
+    public static final SpellDef CURSE_BOLTS = reg(SpellDef.modifier("curse_bolts", "Curse of Arrows", 45,
+            m -> m.addCurse(Curse.BOLTS)).desc("What it hits takes a quarter more from projectiles for 5 seconds"));
+    public static final SpellDef CURSE_BLASTS = reg(SpellDef.modifier("curse_blasts", "Curse of Embers", 45,
+            m -> m.addCurse(Curse.BLASTS)).desc("What it hits takes a quarter more from explosions for 5 seconds"));
+    public static final SpellDef CURSE_KICKS = reg(SpellDef.modifier("curse_kicks", "Curse of Boots", 45,
+            m -> m.addCurse(Curse.KICKS)).desc("What it hits takes a quarter more from kicks for 5 seconds"));
+    public static final SpellDef CURSE_SPARKS = reg(SpellDef.modifier("curse_sparks", "Curse of Storms", 45,
+            m -> m.addCurse(Curse.SPARKS)).desc("What it hits takes a quarter more from lightning for 5 seconds"));
+    public static final SpellDef PETRIFY = reg(SpellDef.modifier("petrify", "Turn to Stone", 10,
+            m -> m.addExtra(Extra.PETRIFY)).desc("Kills what it hits if less than 40% of its health is left"));
+    public static final SpellDef MISFIRE = reg(SpellDef.modifier("misfire", "Loose Thread", 0,
+            m -> m.addExtra(Extra.MISFIRE).scaleSpeed(1.2)).delays(-3, 0)
+            .desc("Faster, and quicker to cast, but one in ten goes out at once"));
+    public static final SpellDef FROM_CASTER = reg(SpellDef.modifier("from_caster", "Close to Home", 10,
+            m -> m.withFromCaster().addSpread(-24.0)).desc("Starts from you, even when a trigger casts it far away"));
+
+    // Every other projectile in the air becomes one kind.
+    public static final SpellDef TURN_CATACLYSMS = reg(turn("turn_cataclysms", "All to Ruin", 400, CATACLYSM)
+            .delays(33, 33).uses(2).alwaysLimited().desc("Every projectile in the air becomes a Cataclysm. Think twice"));
+    public static final SpellDef TURN_SAWS = reg(turn("turn_saws", "All to Saws", 100, GREAT_SAW_DISC)
+            .delays(17, 17).desc("Every projectile in the air becomes a Great Saw Disc"));
+    public static final SpellDef TURN_COMETS = reg(turn("turn_comets", "All to Comets", 100, COMET_DART)
+            .delays(17, 17).uses(10).desc("Every projectile in the air becomes a Comet Dart"));
+    public static final SpellDef TURN_GRAVES = reg(turn("turn_graves", "All to Graves", 80, GRAVE_MARK)
+            .delays(13, 13).uses(15).desc("Every projectile in the air becomes a Grave Mark"));
+    public static final SpellDef TURN_VOIDS = reg(turn("turn_voids", "All to Voids", 200, HUNGRY_VOID)
+            .delays(33, 33).uses(10).desc("Every projectile in the air becomes a Hungry Void"));
+
+    // Materials: trails, lines between projectiles, and changes (cast/MatterExtras).
+    public static final SpellDef TRAIL_WATER = reg(SpellDef.modifier("trail_water", "Dripping Trail", 10,
+            m -> m.addExtra(Extra.TRAIL_WATER))
+            .desc("Leaves water behind and soaks what it hits"));
+    public static final SpellDef TRAIL_OIL = reg(SpellDef.modifier("trail_oil", "Greasy Trail", 10,
+            m -> m.addExtra(Extra.TRAIL_OIL))
+            .desc("Leaves oil behind and covers what it hits in it"));
+    public static final SpellDef TRAIL_ACID = reg(SpellDef.modifier("trail_acid", "Biting Trail", 15,
+            m -> m.addExtra(Extra.TRAIL_ACID))
+            .desc("Leaves drops of acid behind"));
+    public static final SpellDef TRAIL_SLUDGE = reg(SpellDef.modifier("trail_sludge", "Foul Trail", 10,
+            m -> m.addExtra(Extra.TRAIL_SLUDGE))
+            .desc("Leaves blight sludge behind and blights what it hits"));
+    public static final SpellDef TRAIL_POWDER = reg(SpellDef.modifier("trail_powder", "Powder Trail", 10,
+            m -> m.addExtra(Extra.TRAIL_POWDER))
+            .desc("Leaves black powder behind. Mind the sparks"));
+    public static final SpellDef LINE_FIRE = reg(SpellDef.modifier("line_fire", "Burning Line", 15,
+            m -> m.addExtra(Extra.LINE_FIRE))
+            .desc("Fire runs between this and others that have it"));
+    public static final SpellDef LINE_SPARKS = reg(SpellDef.modifier("line_sparks", "Crackling Line", 15,
+            m -> m.addExtra(Extra.LINE_SPARKS))
+            .desc("Lightning runs between this and others that have it"));
+    public static final SpellDef LINE_POWDER = reg(SpellDef.modifier("line_powder", "Powder Line", 15,
+            m -> m.addExtra(Extra.LINE_POWDER))
+            .desc("Black powder falls between this and others that have it"));
+    public static final SpellDef LINE_SLUDGE = reg(SpellDef.modifier("line_sludge", "Foul Line", 15,
+            m -> m.addExtra(Extra.LINE_SLUDGE))
+            .desc("Blight sludge falls between this and others that have it"));
+    public static final SpellDef WATER_TO_SLUDGE = reg(SpellDef.modifier("water_to_sludge", "Water to Sludge", 30,
+            m -> m.addExtra(Extra.WATER_TO_SLUDGE)).delays(3, 0)
+            .desc("Water it passes turns to blight sludge"));
+    public static final SpellDef BLOOD_TO_ACID = reg(SpellDef.modifier("blood_to_acid", "Blood to Acid", 30,
+            m -> m.addExtra(Extra.BLOOD_TO_ACID)).delays(3, 0)
+            .desc("Blood it passes turns to acid"));
+    public static final SpellDef MOLTEN_TO_BLOOD = reg(SpellDef.modifier("molten_to_blood", "Molten Rock to Blood", 30,
+            m -> m.addExtra(Extra.MOLTEN_TO_BLOOD)).delays(3, 0)
+            .desc("Molten rock it passes turns to blood"));
+    public static final SpellDef SLUDGE_TO_ACID = reg(SpellDef.modifier("sludge_to_acid", "Sludge to Acid", 50,
+            m -> m.addExtra(Extra.SLUDGE_TO_ACID)).delays(3, 0)
+            .desc("Blight sludge it passes turns to acid"));
+    public static final SpellDef LIQUID_TO_BLASTS = reg(SpellDef.modifier("liquid_to_blasts", "Bursting Waters", 40,
+            m -> m.addExtra(Extra.LIQUID_TO_BLASTS)).delays(7, 0)
+            .desc("Any liquid it passes explodes"));
+    public static final SpellDef GROUND_TO_SAND = reg(SpellDef.modifier("ground_to_sand", "Ground to Sand", 70,
+            m -> m.addExtra(Extra.GROUND_TO_SAND)).delays(20, 0).uses(8)
+            .desc("Ground it passes turns to loose sand"));
+    public static final SpellDef STRANGE_CHANGE = reg(SpellDef.modifier("strange_change", "Strange Change", 80,
+            m -> m.addExtra(Extra.STRANGE_CHANGE)).delays(7, 0).uses(8)
+            .desc("Liquids and powders it passes all turn into something, never the same"));
+    public static final SpellDef EAT_GROUND = reg(SpellDef.modifier("eat_ground", "Hungry Path", 120,
+            m -> m.addExtra(Extra.EAT_GROUND)).uses(10)
+            .desc("Eats the ground around it as it flies"));
+    public static final SpellDef CRUMBLE = reg(SpellDef.modifier("crumble", "Loose Ends", 45,
+            m -> m.addExtra(Extra.CRUMBLE)).uses(15)
+            .desc("The ground where it ends falls down"));
+    public static final SpellDef OOZE_BLAST = reg(SpellDef.modifier("ooze_blast", "Popping Ooze", 20,
+            m -> m.addExtra(Extra.OOZE_BLAST))
+            .desc("Creatures covered in ooze explode when hit"));
+    public static final SpellDef OOZE_BLAST_GREAT = reg(SpellDef.modifier("ooze_blast_great", "Bursting Ooze", 200,
+            m -> m.addExtra(Extra.OOZE_BLAST_GREAT)).uses(20)
+            .desc("Creatures covered in ooze explode when hit, and how"));
+    public static final SpellDef TURN_ACID = reg(turn("turn_acid", "All to Acid", 200, ACID_BALL).delays(33, 33)
+            .desc("Every projectile in the air becomes an Acid Ball"));
 
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,
