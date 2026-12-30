@@ -1063,7 +1063,8 @@ place. This is what the engine and item now do (section 3).
     modifiers or a trigger. Ours: "eight around" means the corners of a cube, a chain that ends on a wall goes on away
     from it, and one projectile brings forth at most 60 others.
   - *Batch 6, done:* four discs, fireballs, bombs or copies circling the projectile; fire, sparks or a pull that clings to
-    what it hits (10 seconds, one of a kind per creature; the creature itself is spared); a pull at each bounce; sends
+    what it hits (10 seconds, one of a kind per creature; the creature itself is spared,
+    also from being thrown about); a pull at each bounce; sends
     away what it hits; jumps to a foe within 3 blocks; some other dangerous spell at the end; sets alight; always
     critical on burning, wet, oily or bloody creatures (stains come from the materials mod through `Conditions`).
     Checked in a world by `ModifierGameTest`, with batch 5.
@@ -1101,6 +1102,9 @@ place. This is what the engine and item now do (section 3).
   - *Batch 12, done:* no kick (never less than none: it can't push you forward), and powder that crackles where it ends.
     With this every modifier, multicast and "other" spell of Noita's that is switched on in its list is here, but for
     those under "left out".
+  - *Batches 6 to 13 seen in the client 2026-12-29* (scenarios `modifier_clings`, `_matter`, `_light`, `_passives`,
+    `_finale`, `_thralls`), each as described above. A creature knocked out of Minecraft's own water is dry at once; only the
+    pack's water stains.
   - *Left out:* X-ray (Noita's lifts its fog of war, which we don't have), and Noita's portal spell, which belongs to a secret place we don't have.
   - *Batch 13, done:* the two that need enemies on the player's side (hook `cast/Thralls`). Charm: a blighted enemy
     fights for you for a minute (`effect_charm_short.xml`: 3600 frames), then it is an enemy again, and it is worth its gold

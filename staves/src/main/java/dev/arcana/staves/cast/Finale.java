@@ -71,10 +71,10 @@ final class Finale {
             case 3 -> put(self, Spells.POWDER_CRATE.bolt(), spot, Vec3.ZERO, out);
             case 4 -> ring(self, Spells.LIGHT_RAY.bolt(), spot, 16, out);
             case 7 -> ring(self, Spells.STORM_BALL.bolt(), spot, 4, out);
-            case 8 -> ring(self, Spells.COMET_DART.bolt(), spot, 16, out);
+            case 8 -> ring(self, Spells.COMET_DART.bolt(), spot, 8, out);
             case 9 -> put(self, Spells.HAMMER_BOLT.bolt(), spot, at.subtract(spot).normalize(), out);
             case 11 -> put(self, Spells.BURROWER.bolt(), spot, at.subtract(spot).normalize(), out);
-            case 12 -> Purse.drop(level, spot, 50);
+            case 12 -> Purse.drop(level, spot, 200);
             case 13 -> ring(self, Spells.CATACLYSM.bolt(), spot, 4, out);
             default -> {
                 // once was enough

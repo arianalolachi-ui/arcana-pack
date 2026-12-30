@@ -34,6 +34,8 @@ final class Passives {
     private static final double SHOCKS_WITHIN = 1.2;
     private static final float SHOCK = 2.0f;
     private static final double WARD_RADIUS = 1.8;
+    /** Dots a tick that show it. */
+    private static final int WARD_DOTS = 3;
     private static final double WARD_SEES = 6.0;
     /** A front ward covers this much to each side, as a cosine: 85 degrees. */
     private static final double FRONT = 0.087;
@@ -92,7 +94,7 @@ final class Passives {
             Vec3 facing = player.getLookAngle();
             left -= Wards.turn(level, at, player.getDeltaMovement(), WARD_RADIUS, facing, frontOnly ? FRONT : -1.0,
                     (int) left, CastManager.hostile(level, player, at, WARD_SEES));
-            if (player.tickCount % 3 == 0) {
+            for (int i = 0; i < WARD_DOTS; i++) {
                 Vec3 p = at.add(Bolt.withSpread(facing, frontOnly ? 170.0 : 360.0).scale(WARD_RADIUS));
                 level.sendParticles(BoltLook.coloured(0x6AC8FF), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
             }

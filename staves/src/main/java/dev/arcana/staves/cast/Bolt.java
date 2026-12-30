@@ -893,6 +893,12 @@ final class Bolt implements AirBolt {
                 double more = entity instanceof LivingEntity living ? Curses.more(living, Curse.BLASTS) : 1.0;
                 return (float) (super.getEntityDamageAmount(e, entity, exposure) * blastMult * more);
             }
+
+            @Override
+            public float getKnockbackMultiplier(Entity entity) {
+                // Thrown up, one it spares would be hurt by the fall.
+                return isSpared(entity) ? 0.0f : super.getKnockbackMultiplier(entity);
+            }
         };
         DamageSource source = SpellDamage.blast(level, caster);
         Entity from = !params.blastHurtsCaster() ? caster : new PrimedTnt(level, McUtil.x(at), McUtil.y(at),
