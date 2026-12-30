@@ -11,6 +11,12 @@ public record Area(String id, String name) {
     public static final Area GULLY = new Area("gully", "The Gully");
     public static final Area REST_ROOM = new Area("rest_room", "A Rest Room");
 
+    /** What to call it in one of the run's worlds. */
+    public String nameIn(int world) {
+        int far = Math.abs(world);
+        return far == 0 ? name : name + ", " + (far == 1 ? "one world" : far + " worlds") + (world < 0 ? " west" : " east");
+    }
+
     /** Where this height of a run belongs. */
     public static Area at(double y) {
         if (y >= 0) {

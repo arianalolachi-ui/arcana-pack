@@ -7,13 +7,15 @@ package dev.arcana.world.engine;
  *
  * <p>All runs are in one dimension. Each has a strip of its own, {@link #RUN_SPACING} apart along z. Along x, a strip has
  * room for any number of parallel worlds, {@link #WORLD_SPACING} apart: 0 is the main one, those below it lie to its left,
- * those above to its right. Only the main one is built so far.
+ * those above to its right. Between them stands a wall of cursed rock: the gap, and the rim on either side of it.
  */
 public final class Descent {
 
     public static final int RUN_SPACING = 1024;
-    /** The gap between two worlds is where the wall between them goes. */
+    /** The gap between two worlds is inside the wall between them. */
     public static final int WORLD_SPACING = 192;
+    /** How far from the cursed rock it still hurts. */
+    public static final double CURSE_REACH = 2.0;
     /** The world every run starts in. */
     public static final int MAIN_WORLD = 0;
     public static final int WIDTH = 160;
@@ -79,6 +81,12 @@ public final class Descent {
     /** Whether this x is between two worlds. */
     public static boolean inGap(int x) {
         return Math.floorMod(x, WORLD_SPACING) >= WIDTH;
+    }
+
+    /** Whether the wall between two worlds hurts here, at whatever height: inside it and close to it. */
+    public static boolean cursed(double x) {
+        double inside = x - originX(worldAt((int) Math.floor(x)));
+        return inside < RIM + CURSE_REACH || inside > WIDTH - RIM - CURSE_REACH;
     }
 
     public static int originX(int world) {

@@ -35,9 +35,13 @@ public final class DescentGenerator extends ChunkGenerator {
     public static final MapCodec<DescentGenerator> CODEC = Biome.CODEC.fieldOf("biome")
             .xmap(DescentGenerator::new, g -> g.biome);
 
+    /** One world of one run. */
+    private record Place(int slot, int world) {
+    }
+
     private final Holder<Biome> biome;
-    /** Runs whose layout is worked out. A few milliseconds and a few kilobytes each, and only visited runs get in. */
-    private final Map<Integer, RunPlan> plans = new ConcurrentHashMap<>();
+    /** Worlds whose layout is worked out: a few milliseconds and a few kilobytes each. {@link #keepOnly} lets go of them. */
+    private final Map<Place, RunPlan> plans = new ConcurrentHashMap<>();
     private volatile long levelSeed;
 
     public DescentGenerator(Holder<Biome> biome) {
@@ -58,8 +62,18 @@ public final class DescentGenerator extends ChunkGenerator {
         return super.createState(structures, random, seed);
     }
 
-    public RunPlan plan(int slot) {
-        return plans.computeIfAbsent(slot, s -> new RunPlan(Descent.runSeed(levelSeed, s)));
+    public RunPlan plan(int slot, int world) {
+        return plans.computeIfAbsent(new Place(slot, world),
+                p -> new RunPlan(Descent.worldSeed(Descent.runSeed(levelSeed, p.slot()), p.world())));
+    }
+
+    /** Forgets every layout but these. If one is needed after all it is worked out again. */
+    public void keepOnly(int slot, Set<Integer> worlds) {
+        plans.keySet().removeIf(p -> p.slot() != slot || !worlds.contains(p.world()));
+    }
+
+    public int plansHeld() {
+        return plans.size();
     }
 
     @Override
@@ -70,9 +84,8 @@ public final class DescentGenerator extends ChunkGenerator {
         int z0 = chunk.getPos().getMinBlockZ();
         int slot = Descent.slotAt(z0);
         int world = Descent.worldAt(x0);
-        // The parallel worlds aren't built yet.
-        if (slot >= 0 && world == Descent.MAIN_WORLD && !Descent.inGap(x0)) {
-            byte[] column = plan(slot).column((x0 - Descent.originX(world)) >> 4, (z0 - Descent.originZ(slot)) >> 4);
+        if (slot >= 0) {
+            byte[] column = plan(slot, world).column((x0 - Descent.originX(world)) >> 4, (z0 - Descent.originZ(slot)) >> 4);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int y = Descent.MIN_Y; y < Descent.MAX_Y; y++) {
                 for (int dz = 0; dz < 16; dz++) {

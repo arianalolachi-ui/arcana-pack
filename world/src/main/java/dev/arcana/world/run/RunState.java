@@ -91,13 +91,23 @@ public final class RunState extends SavedData {
         return slot;
     }
 
-    /** The deepest rest room anyone has reached (0 is the first), or -1. */
+    /** The deepest rest room of the main world anyone has reached (0 is the first), or -1. */
     public int deepest() {
         return deepest;
     }
 
-    public boolean isClosed(int rest) {
-        return closed.contains(rest);
+    /** One number for a rest room of one of the run's worlds. In the main world it is the rest room's own. */
+    private static int room(int world, int rest) {
+        return world * 100 + rest;
+    }
+
+    public boolean isClosed(int world, int rest) {
+        return closed.contains(room(world, rest));
+    }
+
+    /** Whether anyone has been in it. */
+    public boolean isPrepared(int world, int rest) {
+        return prepared.contains(room(world, rest));
     }
 
     void next() {
@@ -122,21 +132,21 @@ public final class RunState extends SavedData {
     }
 
     /** True the first time it is asked for a rest room in this run. */
-    boolean prepare(int rest) {
+    boolean prepare(int world, int rest) {
         setDirty();
-        return prepared.add(rest);
+        return prepared.add(room(world, rest));
     }
 
-    private static int spot(int layer, int index) {
-        return layer * 10_000 + index;
+    private static int spot(int world, int layer, int index) {
+        return world * 1_000_000 + layer * 10_000 + index;
     }
 
-    public boolean isUsed(int layer, int index) {
-        return used.contains(spot(layer, index));
+    public boolean isUsed(int world, int layer, int index) {
+        return used.contains(spot(world, layer, index));
     }
 
-    void use(int layer, int index) {
-        used.add(spot(layer, index));
+    void use(int world, int layer, int index) {
+        used.add(spot(world, layer, index));
         setDirty();
     }
 
@@ -193,8 +203,8 @@ public final class RunState extends SavedData {
         setDirty();
     }
 
-    void close(int rest) {
-        closed.add(rest);
+    void close(int world, int rest) {
+        closed.add(room(world, rest));
         setDirty();
     }
 }

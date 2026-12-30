@@ -29,7 +29,7 @@ NAMES = {
     "hall_stone": "Hall Stone", "hall_brick": "Hall Brick", "hall_gilt": "Gilded Band", "hall_lamp": "Hall Lamp",
     "beam": "Timber Prop", "lamp": "Digger's Lamp", "pedestal": "Staff Pedestal",
     "brick": "Rest Room Brick", "tile": "Rest Room Tile", "rest_lamp": "Rest Room Lamp", "portal": "Way Down",
-    "waking_stone": "Waking Stone",
+    "waking_stone": "Waking Stone", "cursed": "Cursed Rock",
 }
 
 
@@ -249,6 +249,7 @@ def textures():
     coal = rock(4, ["#121318", "#1e2028", "#343845"], 0.55)
     soil = rock(5, ["#4b3524", "#6a4d33", "#80603f"], 0.5)
     return {
+        "cursed": paint(seam(17, rock(18, ["#120b10", "#23151c", "#33202a"], 0.3), ["#5a1020", "#a81c30", "#e8404c"])),
         "dense": paint(rock(6, ["#0f1016", "#191b24", "#272a37"], 0.25)),
         "turf_top": paint(rock(7, ["#3f5a2c", "#567437", "#76944a"], 0.6)),
         "turf_side": paint(turf_side(soil)),
@@ -408,6 +409,8 @@ def main():
 
 # Names of things that aren't blocks.
 EXTRA_NAMES = {
+    "death.attack.arcana_world.cursed_rock": "%1$s was eaten by cursed rock",
+    "death.attack.arcana_world.cursed_rock.player": "%1$s was eaten by cursed rock",
     "item.arcana_world.life_heart": "Heart of the Room",
     "item.arcana_world.spell_font": "Spell Font",
     "entity.arcana_world.pickup": "Find",

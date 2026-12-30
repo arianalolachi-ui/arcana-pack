@@ -51,6 +51,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 
 /**
  * A spell bolt simulated entirely on the server and drawn with vanilla particles.
@@ -72,6 +76,9 @@ final class Bolt implements AirBolt {
     private static final double CRIT_MULT = 5.0;
     /** Hardest block (destroy time) a digging bolt breaks: deepslate is 3, obsidian 50. */
     private static final float DIG_HARDNESS = 3.0f;
+    /** Harder than that, but not for {@link BoltParams.Effect#DIG_HARD}. */
+    private static final TagKey<Block> HARD_ROCK = TagKey.create(Registries.BLOCK,
+            Identifier.fromNamespaceAndPath("arcana_staves", "hard_rock"));
     /** What a charge adds to a hit; those it leaps to lose twice as much. And how far it leaps. */
     private static final double CHARGE_HURTS = 1.5;
     private static final double CHARGE_LEAPS = 4.0;
@@ -477,7 +484,7 @@ final class Bolt implements AirBolt {
         } else if (scatters()) {
             scatter(at, spawned);
         }
-        if (params.effect() == BoltParams.Effect.DIG && block != null) {
+        if ((params.effect() == BoltParams.Effect.DIG || params.effect() == BoltParams.Effect.DIG_HARD) && block != null) {
             dig(caster, block.getLocation().add(vel.normalize().scale(0.3)), Math.max(0.5, params.effectPower()), true);
         }
         if (params.effect() == BoltParams.Effect.CRUMBLE && block != null) {
@@ -1046,8 +1053,9 @@ final class Bolt implements AirBolt {
                     }
                     BlockState state = level.getBlockState(bp);
                     float hard = state.getDestroySpeed(level, bp);
-                    if (state.isAir() || state.hasBlockEntity() || hard < 0 || hard > DIG_HARDNESS
-                            || !level.mayInteract(caster, bp)) {
+                    boolean tooHard = hard > DIG_HARDNESS
+                            && !(params.effect() == BoltParams.Effect.DIG_HARD && state.is(HARD_ROCK));
+                    if (state.isAir() || state.hasBlockEntity() || hard < 0 || tooHard || !level.mayInteract(caster, bp)) {
                         continue;
                     }
                     if (level.destroyBlock(bp, drops, caster)) {

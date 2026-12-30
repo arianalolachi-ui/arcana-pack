@@ -3,7 +3,10 @@ package dev.arcana.world.engine;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A whole run, worked out from its seed: starting area, layers and rest rooms, from top to bottom. */
+/**
+ * One world of a run, worked out from its seed: starting area, layers and rest rooms, from top to bottom, and the wall of
+ * cursed rock to its right. Parallel worlds are plans with other seeds.
+ */
 public final class RunPlan {
 
     /** The cave mouth opens in the hillside and slopes down into the first layer. */
@@ -52,9 +55,9 @@ public final class RunPlan {
     }
 
     /**
-     * The blocks of one chunk column of the run.
+     * The blocks of one chunk column of the world, or of the gap to its right.
      *
-     * @param chunkX chunk inside the run, 0 at its left edge
+     * @param chunkX chunk inside the world, 0 at its left edge
      * @return one byte per block, the ordinal of its {@link Mat}: index {@code ((y - MIN_Y) * 16 + z) * 16 + x}
      */
     public byte[] column(int chunkX, int chunkZ) {
@@ -66,14 +69,15 @@ public final class RunPlan {
             for (int dx = 0; dx < 16; dx++) {
                 int x = x0 + dx;
                 int z = z0 + dz;
-                if (x < 0 || x >= Descent.WIDTH || z < 0 || z >= Descent.DEPTH) {
+                if (x < 0 || x >= Descent.WORLD_SPACING || z < 0 || z >= Descent.DEPTH) {
                     continue;
                 }
-                boolean rim = x < Descent.RIM || x >= Descent.WIDTH - Descent.RIM
-                        || z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM;
-                int ground = rim ? Descent.GROUND + CLIFF : ground(x, z);
+                // Nothing breaks the front and the back; to the sides are the walls between the worlds.
+                Mat rim = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM ? Mat.DENSE
+                        : x < Descent.RIM || x >= Descent.WIDTH - Descent.RIM ? Mat.CURSED : null;
+                int ground = rim != null ? Descent.GROUND + CLIFF : ground(x, z);
                 for (int y = Descent.MIN_Y; y < Math.min(Descent.MAX_Y, Math.max(ground, 0)); y++) {
-                    out[index(dx, y, dz)] = (byte) (rim ? Mat.DENSE : inside(x, y, z, ground, near)).ordinal();
+                    out[index(dx, y, dz)] = (byte) (rim != null ? rim : inside(x, y, z, ground, near)).ordinal();
                 }
             }
         }

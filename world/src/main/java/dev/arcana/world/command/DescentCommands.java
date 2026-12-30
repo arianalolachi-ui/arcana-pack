@@ -27,6 +27,8 @@ import net.minecraft.server.permissions.Permissions;
  * /descent join             go to the current run: its start, or the last rest room anyone reached
  * /descent info             seed and progress of the run
  * For testing:
+ * /descent world &lt;n&gt;        to the same layer of a parallel world: 0 is the main one, -1 the first to the west
+ *                           (layer, portal, enemy, staff and heart then go by the world you are in)
  * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
  * /descent portal &lt;n&gt;       beside a layer's way down
  * /descent rest &lt;n&gt;         into the rest room below a layer
@@ -52,6 +54,8 @@ public final class DescentCommands {
                 .then(Commands.literal("join").executes(DescentCommands::join))
                 .then(Commands.literal("info").executes(DescentCommands::info))
                 .then(Commands.literal("wake").executes(DescentCommands::wake))
+                .then(Commands.literal("world").then(Commands.argument("number", IntegerArgument.integer(-1000, 1000))
+                        .executes(DescentCommands::toWorld)))
                 .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
                 .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
@@ -78,33 +82,52 @@ public final class DescentCommands {
         return 1;
     }
 
+    private static int toWorld(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!Runs.active(ctx.getSource().getServer())) {
+            ctx.getSource().sendFailure(Component.literal("There is no run yet: /descent new"));
+            return 0;
+        }
+        int layer = 0;
+        while (layer < Descent.LAYERS - 1 && player.getY() < Descent.restBottom(layer)) {
+            layer++;
+        }
+        toLayer(player, IntegerArgumentType.getInteger(ctx, "number"), layer);
+        return 1;
+    }
+
     private static void toLayer(ServerPlayer player, int index) {
-        LayerPlan layer = Runs.plan(player.level().getServer()).layer(index);
-        Runs.move(player, layer.entranceX(), Descent.layerTop(index) - 3, Descent.DEPTH / 2);
+        toLayer(player, Runs.worldOf(player), index);
+    }
+
+    private static void toLayer(ServerPlayer player, int world, int index) {
+        LayerPlan layer = Runs.plan(player.level().getServer(), world).layer(index);
+        Runs.move(player, world, layer.entranceX(), Descent.layerTop(index) - 3, Descent.DEPTH / 2);
+        Runs.lookAround(player);
     }
 
     private static void toPortal(ServerPlayer player, int index) {
-        Spot portal = Runs.plan(player.level().getServer()).layer(index).portals().getFirst();
-        Runs.move(player, portal.x() - 2, portal.y(), portal.z());
+        Spot portal = Runs.plan(player.level().getServer(), Runs.worldOf(player)).layer(index).portals().getFirst();
+        Runs.move(player, Runs.worldOf(player), portal.x() - 2, portal.y(), portal.z());
     }
 
     private static void toStaff(ServerPlayer player, int index) {
-        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+        Runs.plan(player.level().getServer(), Runs.worldOf(player)).layer(index).spots().stream()
                 .filter(s -> s.kind() == Spot.Kind.STAFF).findFirst()
-                .ifPresent(s -> Runs.move(player, s.x() - 2, s.y() - 1, s.z()));
+                .ifPresent(s -> Runs.move(player, Runs.worldOf(player), s.x() - 2, s.y() - 1, s.z()));
     }
 
     private static void toHeart(ServerPlayer player, int index) {
-        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+        Runs.plan(player.level().getServer(), Runs.worldOf(player)).layer(index).spots().stream()
                 .filter(s -> s.kind() == Spot.Kind.HEART).findFirst()
-                .ifPresentOrElse(s -> Runs.move(player, s.x() - 3, s.y(), s.z()),
+                .ifPresentOrElse(s -> Runs.move(player, Runs.worldOf(player), s.x() - 3, s.y(), s.z()),
                         () -> player.sendSystemMessage(Component.literal("There is no heart in this layer.")));
     }
 
     private static void toEnemy(ServerPlayer player, int index) {
-        Runs.plan(player.level().getServer()).layer(index).spots().stream()
+        Runs.plan(player.level().getServer(), Runs.worldOf(player)).layer(index).spots().stream()
                 .filter(s -> EnemyTable.at(index, s) != null).findFirst()
-                .ifPresent(s -> Runs.move(player, s.x() - 4, s.y(), s.z()));
+                .ifPresent(s -> Runs.move(player, Runs.worldOf(player), s.x() - 4, s.y(), s.z()));
     }
 
     private static int startNew(CommandContext<CommandSourceStack> ctx) {

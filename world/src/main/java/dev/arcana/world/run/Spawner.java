@@ -20,19 +20,23 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** Fills the spots of the layers when a player first comes near, as Noita does. Every spot is used once in a run. */
+/** Fills the spots of the layers when a player first comes near, as Noita does. Every spot is used once in a run,
+ * in each of its worlds. */
 final class Spawner {
 
     private static final int CHECK_TICKS = 10;
-    private static final double NEAR = 40;
+    static final double NEAR = 40;
 
     private Spawner() {
     }
 
-    static void tick(MinecraftServer server, RunPlan plan, List<ServerPlayer> players) {
-        if (server.getTickCount() % CHECK_TICKS != 0) {
-            return;
+    static void tick(MinecraftServer server, List<ServerPlayer> players) {
+        if (server.getTickCount() % CHECK_TICKS == 0) {
+            Runs.worlds(players, NEAR).forEach(world -> tick(server, world, Runs.plan(server, world), players));
         }
+    }
+
+    private static void tick(MinecraftServer server, int world, RunPlan plan, List<ServerPlayer> players) {
         ServerLevel level = Runs.level(server);
         RunState state = Runs.state(server);
         for (int i = 0; i < Descent.LAYERS; i++) {
@@ -43,13 +47,13 @@ final class Spawner {
                 continue;
             }
             for (Spot spot : layer.spots()) {
-                if (state.isUsed(i, spot.index())) {
+                if (state.isUsed(world, i, spot.index())) {
                     continue;
                 }
-                Vec3 at = Runs.at(server, spot.x(), spot.y(), spot.z());
+                Vec3 at = Runs.at(server, world, spot.x(), spot.y(), spot.z());
                 if (players.stream().anyMatch(p -> p.position().distanceToSqr(at) < NEAR * NEAR)
                         && level.isPositionEntityTicking(BlockPos.containing(at))) {
-                    state.use(i, spot.index());
+                    state.use(world, i, spot.index());
                     fill(level, i, spot, at);
                 }
             }
