@@ -15,5 +15,7 @@ public enum SpellKind {
     AREA,
     /** Makes or changes a material and little else, see {@link Matter}. */
     MATERIAL,
-    SUMMON
+    SUMMON,
+    /** Works as long as its staff is held, and only passes the turn on when it is played, see {@link Passive}. */
+    PASSIVE
 }

@@ -1,5 +1,7 @@
 package dev.arcana.world;
 
+import dev.arcana.staves.cast.BoltPath;
+import dev.arcana.staves.item.StaffItem;
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.staves.component.SpellStock;
 import dev.arcana.world.command.DescentCommands;
@@ -41,6 +43,8 @@ public class ArcanaWorld implements ModInitializer {
         WorldItems.init();
         WorldEntities.init();
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);
+        // Spells that seek staffs find these too.
+        BoltPath.STAFFS.add(e -> e instanceof Pickup p && p.stack().getItem() instanceof StaffItem);
         RunOverPayload.init();
         NewRunPayload.init();
         EnemyHooks.addStaffPlace(Pickup::snatch);

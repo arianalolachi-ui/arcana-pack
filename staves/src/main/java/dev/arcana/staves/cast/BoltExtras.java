@@ -20,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -35,6 +34,8 @@ final class BoltExtras {
     private static final BoltParams BUBBLE = new BoltParams(0.5, 30, 4.0, 0.0, 0, "bubble").bounce(3);
     static final BoltParams ZAP = new BoltParams(1.4, 7, 6.0, 0.0, 0, "spark");
     private static final BoltParams RAY = new BoltParams(2.0, 3, 5.0, 0.0, 0, "ray").flight(Flight::atOnce);
+    private static final BoltParams BEAMS = new BoltParams(0.0, 14, 0.0, 0.0, 0, "ray").area(Area.Kind.EMIT, 0.0, 3, 0.0)
+            .shards(2, new BoltParams(2.0, 5, 6.0, 0.0, 0, "ray").flight(Flight::atOnce)).flight(Flight::ghostly);
     private static final BoltParams FIRE = new BoltParams(0.7, 16, 2.0, 0.0, 3, "flame").explode(0.9, false);
     private static final BoltParams DART = new BoltParams(0.5, 80, 6.0, 0.02, 0, "star").explode(1.0, true);
     private static final BoltParams BOMBLET = new BoltParams(0.45, 50, 3.0, 0.04, 0, "bomb").bounce(3).explode(1.0, true);
@@ -144,6 +145,8 @@ final class BoltExtras {
                         return true;
                     }
                 }
+                case THROW_VINES -> throwIf(turn, self, Spells.LASHING_VINE.bolt(), anywhere(), out);
+                case LIGHT -> Glow.at(self, level, self.pos(), 15);
                 case THROW_RAYS -> throwIf(turn, self, RAY, anywhere(), out);
                 case ORBIT_RAYS -> {
                     if (age % SPOKES_EVERY == 0) {
@@ -222,24 +225,8 @@ final class BoltExtras {
             Vec3 p = self.pos().add(Bolt.withSpread(way, 90.0).scale(SHIELD_RADIUS));
             level.sendParticles(BoltLook.coloured(0x6AC8FF), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
-        List<AirBolt> shots = new ArrayList<>(CastManager.hostile(self, SHIELD_SEES));
-        if (self.caster() instanceof Player) {
-            shots.addAll(Incoming.near(level, self.pos(), SHIELD_SEES));
-        }
-        for (AirBolt shot : shots) {
-            // As it moves this tick, seen from the shield: how near does it get, and from where?
-            Vec3 from = shot.pos().subtract(self.pos());
-            Vec3 step = shot.velocity().subtract(self.vel());
-            double t = step.lengthSqr() < 1.0e-6 ? 0.0 : Math.clamp(-from.dot(step) / step.lengthSqr(), 0.0, 1.0);
-            boolean near = from.add(step.scale(t)).length() <= SHIELD_RADIUS;
-            if (near && turnedAway < SHIELD_HOLDS && from.normalize().dot(way) > SHIELD_COS) {
-                turnedAway++;
-                Vec3 off = from.normalize();
-                Vec3 v = shot.velocity();
-                shot.redirect(shot.pos(), v.subtract(off.scale(2.0 * Math.min(0.0, v.dot(off)))));
-                level.sendParticles(ParticleTypes.END_ROD, shot.pos().x, shot.pos().y, shot.pos().z, 8, 0.1, 0.1, 0.1, 0.1);
-            }
-        }
+        turnedAway += Wards.turn(level, self.pos(), self.vel(), SHIELD_RADIUS, way, SHIELD_COS, SHIELD_HOLDS - turnedAway,
+                CastManager.hostile(level, self.caster(), self.pos(), SHIELD_SEES));
     }
 
     /** It has just bounced and is on its new way. */
@@ -261,6 +248,8 @@ final class BoltExtras {
                     }
                 }
                 case BOUNCE_PULL -> launch(self, VOID, self.pos(), Vec3.ZERO, out);
+                // Hardly moving: a beam points the way it flies.
+                case BOUNCE_BEAMS -> launch(self, BEAMS, self.pos(), self.way().scale(0.001), out);
                 case BOUNCE_RAY -> launch(self, Spells.LIGHT_RAY.bolt(), self.pos(),
                         self.way().scale(Spells.LIGHT_RAY.bolt().speed()), out);
                 case BOUNCE_ZAP -> {
@@ -282,6 +271,7 @@ final class BoltExtras {
             switch (extra) {
                 case CLING_FIRE -> cling(self, who, extra, CLINGING, Extra.THROW_FIRE, out);
                 case CLING_ZAPS -> cling(self, who, extra, CLINGING, Extra.THROW_ZAPS, out);
+                case CLING_VINES -> cling(self, who, extra, CLINGING, Extra.THROW_VINES, out);
                 case CLING_PULL -> cling(self, who, extra, CLINGING_PULL, null, out);
                 case SEND_AWAY -> Areas.stray(level, who, SEND_AWAY_RANGE);
                 case PETRIFY -> petrify(self, level, who);
@@ -365,6 +355,13 @@ final class BoltExtras {
             switch (extra) {
                 case COPIES_AT_END -> corners(self, self.params(), at, out);
                 case BOMBLETS -> corners(self, BOMBLET, at, out);
+                case CRACKERS -> {
+                    // One after another: each has a fuse a little longer than the last.
+                    for (int i = 0; i < 6; i++) {
+                        launch(self, new BoltParams(0.0, 2 + 3 * i, 0.0, 0.0, 0, "flame").explode(0.9, true)
+                                .flight(Flight::ghostly), at.add(anywhere().scale(0.9)), Vec3.ZERO, out);
+                    }
+                }
                 case CRUMBLE -> self.crumble(self.caster(), at, CRUMBLES);
                 case SURPRISE -> {
                     Vec3 way = off != null ? off : self.way().scale(-1.0);

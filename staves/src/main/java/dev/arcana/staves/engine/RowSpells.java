@@ -160,7 +160,7 @@ final class RowSpells {
 
     /** Copies any spell there is, whether the caster has ever seen it or not. */
     private void copyAny(Predicate<SpellDef> which, Shot.State st, int depth) {
-        List<SpellDef> all = Spells.all().stream().filter(which).filter(d -> deeper(d, depth) >= 0).toList();
+        List<SpellDef> all = Spells.all().stream().filter(SpellDepth::turnsUp).filter(which).filter(d -> deeper(d, depth) >= 0).toList();
         if (shot.lucky() && !all.isEmpty()) {
             copy(all.get(shot.roll(all.size())), st, depth);
         }

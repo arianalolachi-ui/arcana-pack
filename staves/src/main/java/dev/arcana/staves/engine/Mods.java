@@ -52,6 +52,7 @@ public final class Mods {
     private List<Curse> curses = List.of();
     private boolean fromCaster;
     private int charge;
+    private int beams;
     private Tint tint;
 
     private Mods() {
@@ -92,6 +93,7 @@ public final class Mods {
         m.curses = curses;
         m.fromCaster = fromCaster;
         m.charge = charge;
+        m.beams = beams;
         m.tint = tint;
         change.accept(m);
         return m;
@@ -103,7 +105,7 @@ public final class Mods {
                 homing, accel, explosionAdd, critChance, fireTrail, lifetimeAdd, knockback,
                 returning, gravityAdd, patternDeg, blastScale, blastDamage, noOwnBounces, harmless,
                 hitsCaster, recoil, paths, extras, throughBlocks, chill, ignite, critOn, curses, fromCaster,
-                charge, tint);
+                charge, beams, tint);
     }
 
     @Override
@@ -233,7 +235,7 @@ public final class Mods {
 
     /** Push on the caster against the aim when the shot leaves, in blocks per tick. */
     public double recoil() {
-        return recoil;
+        return Math.max(0.0, recoil); // less than none doesn't push forward
     }
 
     /** How the projectile's flight is bent. Adding the same path twice changes nothing. */
@@ -284,6 +286,15 @@ public final class Mods {
     /** Its colour, or null for the spell's own. */
     public Tint tint() {
         return tint;
+    }
+
+    /** How many steps wider, longer and stronger the rays of a beam are. */
+    public int beams() {
+        return beams;
+    }
+
+    public Mods widerBeams() {
+        return with(m -> m.beams++);
     }
 
     public Mods addCharge(int by) {

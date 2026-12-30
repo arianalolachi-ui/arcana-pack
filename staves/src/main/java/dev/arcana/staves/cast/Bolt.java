@@ -255,6 +255,11 @@ final class Bolt implements AirBolt {
         if (extras.fly(this, level, caster, age, spawned)) {
             return true;
         }
+        if (params.effect() == BoltParams.Effect.VANISH) {
+            Absence.keep(level, caster);
+        } else if (params.effect() == BoltParams.Effect.FINALE) {
+            Finale.tick(this, level, caster, age, spawned);
+        }
         if (anchor != null) {
             Vec3 at = anchor.at(age);
             if (at == null) {
@@ -954,6 +959,13 @@ final class Bolt implements AirBolt {
     private void shard(Vec3 at, Vec3 way, List<Bolt> spawned) {
         if (CastManager.hasRoom(spawned.size())) {
             BoltParams p = params.shards().bolt();
+            int wider = params.area().kind() == Area.Kind.EMIT ? mods.beams() : 0;
+            if (wider > 0) {
+                BoltParams ray = p;
+                p = new BoltParams(p.speed(), p.lifetimeTicks() + wider * 2, p.damage() + wider, p.gravity(),
+                        p.igniteSeconds(), p.particle()).effect(p.effect(), p.effectPower())
+                        .flight(f -> ray.flight().size(ray.flight().size() + 0.25 * wider));
+            }
             spawned.add(new Bolt(level, casterId, at.add(way.scale(0.2)), way.scale(p.speed()), p.lifetimeTicks(),
                     mods.harmless() ? 0.0 : p.damage() * mods.damageMult(), p, TriggerKind.NONE, List.of(), Mods.NONE));
         }
@@ -1020,7 +1032,7 @@ final class Bolt implements AirBolt {
     }
 
     /** Breaks soft blocks within {@code r} (not block entities, not past deepslate, not where not allowed). */
-    private void dig(Entity caster, Vec3 at, double r, boolean drops) {
+    void dig(Entity caster, Vec3 at, double r, boolean drops) {
         int span = (int) Math.ceil(r);
         BlockPos centre = BlockPos.containing(at);
         int broken = 0;
@@ -1191,6 +1203,12 @@ final class Bolt implements AirBolt {
             }
 
             @Override
+            public boolean isFriendOf(Entity who) {
+                return casterId.equals(who.getUUID()) || caster() instanceof Player && who instanceof Player
+                        || CastManager.spares(caster(), who);
+            }
+
+            @Override
             public void send(Vec3 velocity) {
                 vel = velocity;
             }
@@ -1281,7 +1299,7 @@ final class Bolt implements AirBolt {
                 McUtil.x(at), McUtil.y(at), McUtil.z(at), 1, 0.0, 0.0, 0.0, 0.0);
         level.sendParticles(McUtil.releaseBurst(key), McUtil.x(at), McUtil.y(at), McUtil.z(at),
                 10, 0.15, 0.15, 0.15, 0.12);
-        ModSounds.play(level, at, ModSounds.cast(key), 0.8f); // the payload's own cast sound
+        ModSounds.playCast(level, at, key, 0.8f); // the payload's own cast sound
     }
 
     private void trail(Vec3 from, Vec3 to) {

@@ -1,6 +1,7 @@
 package dev.arcana.staves.cast;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -20,6 +21,9 @@ public final class OtherShots {
         double damage();
 
         boolean by(UUID shooter);
+
+        /** Whether it comes from this one or from their side. */
+        boolean isFriendOf(Entity who);
 
         void send(Vec3 velocity);
 

@@ -57,6 +57,10 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         WALL,
         /** The same, a level platform. */
         PLATFORM,
+        /** As long as it lasts its caster is not of this world: unseen and out of reach. */
+        VANISH,
+        /** Everything there is, one thing after another ({@code cast/Finale}). */
+        FINALE,
         /** A blast of effectPower blocks where it ends, too large for one tick (cast/HugeBlasts). */
         HUGE_BLAST,
         /** Ends every foe within effectPower blocks, and takes some of its caster's health. */
