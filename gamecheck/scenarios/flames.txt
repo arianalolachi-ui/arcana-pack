@@ -1,0 +1,15 @@
+# Only the flamethrower, from the front and from the side: can you still see who is burning you?
+cmd time set noon
+cmd gamemode survival
+cmd bestiary health 100
+look 0 4
+cmd summon arcana_bestiary:torchframe ~ ~ ~5
+wait 30
+shot 10_flames0
+wait 5
+shot 10_flames1
+wait 5
+shot 10_flames2
+wait 5
+shot 10_flames3
+cmd bestiary clear
