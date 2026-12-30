@@ -1,5 +1,6 @@
 package dev.arcana.staves.gametest;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
@@ -317,6 +318,53 @@ public class SpellGameTest {
             n += BuiltInRegistries.BLOCK.getKey(t.getBlockState(p).getBlock()).equals(id) ? 1 : 0;
         }
         return n;
+    }
+
+    /** High above the other tests, so that it breaks nothing of theirs. */
+    @GameTest(maxTicks = 100)
+    public void aHugeBlastClearsAllButTheHardest(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        BlockPos up = t.absolutePos(new BlockPos(3, 60, 3));
+        ServerLevel level = t.getLevel();
+        for (BlockPos p : BlockPos.betweenClosed(up.offset(-3, -1, -3), up.offset(3, -1, 3))) {
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(up.offset(0, -1, 0), Blocks.OBSIDIAN.defaultBlockState());
+        CastManager.fireFrom(player, Vec3.atCenterOf(up), new Vec3(0.0, -1.0, 0.0), Spells.LAST_DAWN);
+        t.runAfterDelay(60, () -> {
+            t.assertTrue(level.getBlockState(up.offset(3, -1, 3)).isAir(), "the floor is gone");
+            t.assertTrue(level.getBlockState(up.offset(0, -1, 0)).is(Blocks.OBSIDIAN), "obsidian holds");
+            level.setBlockAndUpdate(up.offset(0, -1, 0), Blocks.AIR.defaultBlockState());
+            leave(t, player);
+        });
+    }
+
+    /** Far above the other tests, whose bolts would turn as well. */
+    @GameTest(maxTicks = 40)
+    public void everyBoltInTheAirTurnsButTheirNumberStays(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        for (int i = 0; i < 3; i++) {
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(2.5 + i, 150.0, 3.5)), AHEAD, Spells.STORM_FIELD);
+        }
+        t.runAfterDelay(2, () -> CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 150.0, 1.5)), AHEAD,
+                Spells.ALL_IS_GRAVES));
+        t.runAfterDelay(6, () -> t.assertValueEqual(CastManager.countOf(player), 3, "grave marks"));
+        t.runAfterDelay(32, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 0, "bolts once the marks have burst");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aBoulderHurtsWhoItFallsOn(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 7.5, 4.5)), new Vec3(0.0, -1.0, 0.0), Spells.BOULDER);
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the boulder hurts the husk");
+            t.assertValueEqual(CastManager.countOf(player), 1, "boulders");
+            leave(t, player);
+        });
     }
 
     /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */

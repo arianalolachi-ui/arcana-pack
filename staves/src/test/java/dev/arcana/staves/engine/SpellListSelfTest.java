@@ -64,8 +64,9 @@ final class SpellListSelfTest {
         // What a field sends out it needs to have, and a field that ends must not burst into the same again.
         check.accept(bolts.stream().allMatch(d -> !d.bolt().area().sends() || d.bolt().shards() != null),
                 "list: what sends out shards has some");
-        check.accept(bolts.stream().filter(d -> d.kind() == SpellKind.AREA).allMatch(d -> d.bolt().speed() == 0),
-                "list: static projectiles stand still");
+        check.accept(bolts.stream().filter(d -> d.kind() == SpellKind.AREA && d.bolt().speed() > 0).map(SpellDef::id)
+                .toList().equals(List.of("endless_hunger", "endless_overflow")),
+                "list: static projectiles stand still, but for the giant holes, which drift");
         check.accept(Spells.FARTHER_CAST.bolt().lifetimeTicks() == 10
                 && Spells.FARTHER_CAST.bolt().flight().equals(Spells.FAR_CAST.bolt().flight()), "list: farther, same flight");
 

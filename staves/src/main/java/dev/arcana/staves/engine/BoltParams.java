@@ -56,7 +56,13 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Puts up a wall that stands for a few seconds where it ends, across the way it was cast. */
         WALL,
         /** The same, a level platform. */
-        PLATFORM
+        PLATFORM,
+        /** A blast of effectPower blocks where it ends, too large for one tick (cast/HugeBlasts). */
+        HUGE_BLAST,
+        /** Ends every foe within effectPower blocks, and takes some of its caster's health. */
+        ERASE,
+        /** Every other bolt within effectPower blocks turns into its {@link Shards}. */
+        BECOME
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,

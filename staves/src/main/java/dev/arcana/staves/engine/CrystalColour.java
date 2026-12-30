@@ -106,7 +106,7 @@ public final class CrystalColour {
                 case "frost", "bubble", "crystal", "rime", "fish", "water" -> Type.ICE;
                 case "arcane", "glimmer", "sleeper", "hex", "whirl", "bitter", "passing", "ooze" -> Type.ARCANE;
                 case "teleport", "void" -> Type.VOID;
-                case "dig", "saw", "quarrel", "disc", "grapple", "earth", "oil" -> Type.EARTH;
+                case "dig", "saw", "quarrel", "disc", "grapple", "earth", "oil", "rock" -> Type.EARTH;
                 case "bounce", "skip", "seed", "mend", "barrier", "acid", "sludge" -> Type.BOUNCE;
                 default -> Type.LIGHT;
             };

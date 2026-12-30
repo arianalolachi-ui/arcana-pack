@@ -553,6 +553,53 @@ public final class Spells {
             new BoltParams(0.0, 100, 0.0, 0.0, 0, "vacuum").matter("liquid", Matter.How.SUCK, 16.0, 6.0, 4).flight(Flight::ghostly))
             .as(SpellKind.AREA).delays(3, 0).uses(20).desc("Gathers every liquid around it, then lets go"));
 
+    // ---- Ninth batch: the giants, and what changes everything in the air ----
+    public static final SpellDef LAST_DAWN = reg(SpellDef.bolt("last_dawn", "Last Dawn", 500,
+            new BoltParams(1.2, 120, 100.0, 0.0, 10, "star").effect(BoltParams.Effect.HUGE_BLAST, 14.0)
+                    .flight(f -> f.size(0.5).knockback(1.5))).delays(17, 267).uses(1).alwaysLimited()
+            .desc("There won't be another"));
+    public static final SpellDef HALLOWED_COLOSSUS = reg(SpellDef.bolt("hallowed_colossus", "Hallowed Colossus", 600,
+            new BoltParams(0.45, 87, 0.0, 0.04, 0, "hallowed").effect(BoltParams.Effect.HUGE_BLAST, 12.0)
+                    .flight(Flight::resting)).delays(40, 53).uses(2).alwaysLimited().desc("Run further"));
+    public static final SpellDef ENDLESS_HUNGER = reg(SpellDef.bolt("endless_hunger", "Endless Hunger", 500,
+            new BoltParams(0.2, 333, 8.0, 0.0, 0, "void").area(Area.Kind.PULL, 24.0, 2, 0.26).eats(4.0, 2)
+                    .flight(f -> f.ghostly().accel(0.995))).as(SpellKind.AREA).delays(40, 33).uses(6).alwaysLimited()
+            .desc("It was hungry before you cast it"));
+    public static final SpellDef ENDLESS_OVERFLOW = reg(SpellDef.bolt("endless_overflow", "Endless Overflow", 500,
+            new BoltParams(0.2, 333, 8.0, 0.0, 0, "overflow").area(Area.Kind.PUSH, 24.0, 2, 0.26).eats(4.0, 2)
+                    .flight(f -> f.ghostly().accel(0.995))).as(SpellKind.AREA).delays(40, 33).uses(6).alwaysLimited()
+            .desc("There is no standing near it"));
+    public static final SpellDef GREAT_SILENCE = reg(SpellDef.bolt("great_silence", "Great Silence", 240,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").effect(BoltParams.Effect.ERASE, 22.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(50, 80).uses(5).desc("Every foe around you is gone, and some of your health"));
+    public static final SpellDef BOULDER = reg(SpellDef.bolt("boulder", "Boulder", 100,
+            new BoltParams(0.3, 2400, 30.0, 0.06, 0, "rock").flight(f -> f.resting().size(0.4).pierce(Flight.ENDLESS)
+                    .rehit(10).knockback(1.0))).uses(3).desc("Hurts whoever it falls on. It can be kicked"));
+    public static final SpellDef ALL_IS_ACID = reg(SpellDef.bolt("all_is_acid", "All Is Acid", 200,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "acid").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, ACID_BALL.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33)
+            .desc("Every other bolt in the air turns into acid"));
+    public static final SpellDef ALL_IS_RUIN = reg(SpellDef.bolt("all_is_ruin", "All Is Ruin", 600,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "star").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, CATACLYSM.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33).uses(2).alwaysLimited()
+            .desc("Every other bolt in the air turns into a Cataclysm. Why"));
+    public static final SpellDef ALL_IS_SAWS = reg(SpellDef.bolt("all_is_saws", "All Is Saws", 100,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "disc").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, GREAT_SAW_DISC.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(17, 17)
+            .desc("Every other bolt in the air turns into a saw disc"));
+    public static final SpellDef ALL_IS_COMETS = reg(SpellDef.bolt("all_is_comets", "All Is Comets", 100,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "comet").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, COMET.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(17, 17).uses(10).alwaysLimited()
+            .desc("Every other bolt in the air turns into a comet"));
+    public static final SpellDef ALL_IS_GRAVES = reg(SpellDef.bolt("all_is_graves", "All Is Graves", 80,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "grave").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, GRAVE_MARK.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(13, 13).uses(15).alwaysLimited()
+            .desc("Every other bolt in the air turns into a Grave Mark"));
+    public static final SpellDef ALL_IS_HUNGER = reg(SpellDef.bolt("all_is_hunger", "All Is Hunger", 200,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "void").effect(BoltParams.Effect.BECOME, 48.0)
+                    .shards(1, HUNGRY_VOID.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33).uses(10).alwaysLimited()
+            .desc("Every other bolt in the air turns into a Hungry Void"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));

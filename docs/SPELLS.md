@@ -62,26 +62,29 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | TOUCH_WATER, _OIL, _BLOOD, _SMOKE | Turn to Water, Oil, Blood, Smoke | batch 8 |
 | SEA_LAVA, _OIL, _WATER, _ACID, _ACID_GAS | Sea of Lava, Oil, Water, Acid, Fumes | batch 8 |
 | VACUUM_POWDER, _LIQUID | Powder Vacuum, Liquid Vacuum | batch 8 |
+| NUKE_GIGA, BOMB_HOLY_GIGA | Last Dawn, Hallowed Colossus (a blast over many ticks, `cast/HugeBlasts`) | batch 9 |
+| BLACK_HOLE_GIGA, WHITE_HOLE_GIGA | Endless Hunger, Endless Overflow | batch 9 |
+| DESTRUCTION, SUMMON_ROCK | Great Silence, Boulder (drawn as light, no model; not solid) | batch 9 |
+| ALL_ACID, _NUKES, _DISCS, _ROCKETS, _DEATHCROSSES, _BLACKHOLES | All Is Acid, Ruin, Saws, Comets, Graves, Hunger (bolts only, not the enemies' own shots yet) | batch 9 |
 
 ## To do, by what they need
 
-- **Too large for now:** BLACK_HOLE_GIGA, WHITE_HOLE_GIGA, NUKE_GIGA and BOMB_HOLY_GIGA wait for a way to spread a blast over
-  several ticks: ours stop at a radius of 7 blocks. DARKFLAME needs its own kind of fire.
+- **Its own kind of fire:** DARKFLAME.
 - **Fields that need more:** SHIELD_FIELD, MAGIC_SHIELD (and big), PROJECTILE_THUNDER_FIELD and PROJECTILE_GRAVITY_FIELD act on
   enemy shots, so they need a hook in the bestiary's `Shots`. BERSERK_FIELD needs a way for a creature to deal more damage
   with staves too.
-- **Others:** DESTRUCTION. CASTER_CAST only moves the shot's bolts to the caster's middle, so it belongs with the modifiers.
-- **Summoned:** SUMMON_ROCK needs a solid thing that rolls. SUMMON_EGG and PEBBLE hatch friends, so they wait for enemies
+- **Others:** CASTER_CAST only moves the shot's bolts to the caster's middle, so it belongs with the modifiers.
+- **Summoned:** SUMMON_EGG and PEBBLE hatch friends, so they wait for enemies
   of ours as friends (below).
 
 ## Waiting for something else
 
 - **Materials we don't have:** everything of alcohol (MIST_, TOUCH_, SEA_ALCOHOL, ALCOHOL_BLAST), GLUE_SHOT, MATERIAL_CEMENT,
-  TOUCH_GOLD. ALL_ACID turns every bolt in the air to acid.
+  TOUCH_GOLD.
 - **Enemies of ours as friends:** SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY, SUMMON_WANDGHOST, TENTACLE_PORTAL, WORM_RAIN.
 - **Changing creatures:** POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH, PROJECTILE_TRANSMUTATION_FIELD.
 - **The staff engine** (the modifier chat's files): I_SHOT to HEXA_SHOT, BLOOD_MAGIC, MONEY_MAGIC, BLOOD_TO_POWER, RESET,
-  RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE, the ALL_ spells. X_RAY needs a map to reveal.
+  RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE. X_RAY needs a map to reveal.
 
 ## How a spell is made
 

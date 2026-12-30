@@ -57,13 +57,18 @@ public final class CastManager {
     public static final boolean FRIENDLY_FIRE = false;
 
     private static final List<Bolt> BOLTS = new ArrayList<>();
+    /** Bolts that others have turned into during this tick. */
+    private static final List<Bolt> TURNED = new ArrayList<>();
+    /** How many bolts one spell turns into something small, and into something that breaks a lot of ground. */
+    private static final int BECOME_SMALL = 80;
+    private static final int BECOME_LARGE = 8;
 
     private CastManager() {
     }
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(CastManager::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BOLTS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearAll());
     }
 
     /** How many bolts are in the air around a point. */
@@ -327,7 +332,25 @@ public final class CastManager {
         return BOLTS.stream().filter(b -> b.isBombIn(level)).map(Bolt::pos).toList();
     }
 
+    private static void clearAll() {
+        BOLTS.clear();
+        TURNED.clear();
+        HugeBlasts.clear();
+    }
+
+    /** Turns every other bolt around into {@code other}, the oldest first, as far as one blast after another goes. */
+    static void become(ServerLevel level, Bolt self, Vec3 at, double radius, BoltParams other) {
+        int most = other.explosion() > 4.0 || other.area().eats() > 0 ? BECOME_LARGE : BECOME_SMALL;
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self && bolt.isIn(level) && bolt.pos().distanceToSqr(at) <= radius * radius
+                    && !bolt.flies(other) && most-- > 0) {
+                TURNED.add(bolt.become(other));
+            }
+        }
+    }
+
     private static void tick(MinecraftServer server) {
+        HugeBlasts.tick();
         List<Bolt> spawned = new ArrayList<>();
         Iterator<Bolt> bolts = BOLTS.iterator();
         while (bolts.hasNext()) {
@@ -336,6 +359,8 @@ public final class CastManager {
             }
         }
         BOLTS.addAll(spawned);
+        BOLTS.addAll(TURNED); // each stands in for one that is gone, so there are no more than before
+        TURNED.clear();
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }
