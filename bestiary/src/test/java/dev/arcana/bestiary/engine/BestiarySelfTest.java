@@ -706,17 +706,37 @@ public final class BestiarySelfTest {
                 "herds: machines and ice are at war");
 
         // A Warcaller's calls: one at the first scratch, then one per fifth, and never a crowd.
-        check(Brood.calls(EnemyType.WARCALLER, 100, 99, 0) == 1 && Brood.calls(EnemyType.WARCALLER, 99, 81, 0) == 0
-                && Brood.calls(EnemyType.WARCALLER, 81, 79, 0) == 1, "calls: the first scratch, then every fifth");
-        check(Brood.calls(EnemyType.WARCALLER, 100, 0, 0) == Brood.CALLS, "calls: all five if one hit kills it");
+        check(Brood.calls(EnemyType.WARCALLER, 100, 100, 99, 0) == 1 && Brood.calls(EnemyType.WARCALLER, 100, 99, 81, 0) == 0
+                && Brood.calls(EnemyType.WARCALLER, 100, 81, 79, 0) == 1, "calls: the first scratch, then every fifth");
+        check(Brood.calls(EnemyType.WARCALLER, 100, 100, 0, 0) == Brood.CALLS, "calls: all five if one hit kills it");
         int called = 0;
         for (int h = 100; h > 0; h -= 3) {
-            called += Brood.calls(EnemyType.WARCALLER, h, Math.max(0, h - 3), 0);
+            called += Brood.calls(EnemyType.WARCALLER, 100, h, Math.max(0, h - 3), 0);
         }
         check(called == Brood.CALLS, "calls: five in a life however it dies, got " + called);
-        check(Brood.calls(EnemyType.WARCALLER, 100, 0, Brood.MOST_LOBBERS - 1) == 1
-                && Brood.calls(EnemyType.WARCALLER, 100, 0, Brood.MOST_LOBBERS + 2) == 0, "calls: only so many Lobbers");
-        check(Brood.calls(EnemyType.LOBBER, 25, 0, 0) == 0, "calls: nobody else calls");
+        check(Brood.calls(EnemyType.WARCALLER, 100, 100, 0, Brood.MOST_LOBBERS - 1) == 1
+                && Brood.calls(EnemyType.WARCALLER, 100, 100, 0, Brood.MOST_LOBBERS + 2) == 0, "calls: only so many Lobbers");
+        check(Brood.calls(EnemyType.LOBBER, 25, 25, 0, 0) == 0, "calls: nobody else calls");
+
+        check(Brood.calls(EnemyType.WARCALLER, 300, 300, 250, 0) == 1 && Brood.calls(EnemyType.WARCALLER, 300, 250, 239, 0) == 1,
+                "calls: a fifth of what a deeper one has");
+
+        // Health by layer.
+        for (EnemyType t : EnemyType.values()) {
+            check(Depth.health(t, 0) == t.stats().maxHealth() && Depth.health(t, -3) == Depth.health(t, 0),
+                    "depth: " + t + " starts with its own health");
+            check(Depth.health(t, Depth.LAYERS - 1) == Depth.health(t, 99), "depth: nothing changes below the last layer");
+            for (int layer = 0; layer < Depth.LAYERS; layer++) {
+                check(Depth.health(t, layer) >= t.stats().maxHealth(), "depth: " + t + " is never weaker than at the top");
+            }
+        }
+        check(Depth.health(EnemyType.SCATTERGUNNER, 1) == 22 && Depth.health(EnemyType.SCATTERGUNNER, 6) == 22,
+                "depth: feeble in the first layer only");
+        check(Depth.health(EnemyType.LONGSHOT, 3) == 45 && Depth.health(EnemyType.LONGSHOT, 4) == 90
+                && Depth.health(EnemyType.LONGSHOT, 5) == 155, "depth: a Longshot gets tougher twice");
+        check(Depth.health(EnemyType.RATTLER, 4) == 50 && Depth.health(EnemyType.RATTLER, 5) == 25,
+                "depth: the jungle's Rattlers are the toughest");
+        check(Depth.health(EnemyType.GNAWER, 6) == Depth.health(EnemyType.GNAWER, 0), "depth: some have one health everywhere");
 
         // Broods.
         double full = EnemyType.BROOD_BLOAT.stats().maxHealth();
