@@ -22,8 +22,11 @@ cmd staff clear
 cmd staff set 1 wasp_swarm
 wait 25
 key use 1
-wait 40
+wait 30
+view third
+wait 10
 shot 02_wasp_swarm
+view first
 wait 10
 cmd tp @s ~30 ~ ~ 0 0
 wait 330
@@ -31,6 +34,9 @@ cmd staff clear
 cmd staff set 1 vine_gate
 wait 25
 key use 1
+cmd tp @s ~ -60 ~-6 0 0
+cmd summon minecraft:armor_stand ~3 ~ ~7
+cmd summon arcana_bestiary:thornbell ~-3 ~ ~8
 wait 30
 shot 03_vine_gate
 wait 10
