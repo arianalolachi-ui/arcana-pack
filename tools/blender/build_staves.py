@@ -44,7 +44,11 @@ TIER_TEX_H = 128        # tier textures' height; the bottom TEX_H/32 rows stay w
 SURFACE = {"body": "wood", "trim": "metal", "stone": "stone", "moss": "moss", "tassel": "cloth",
            "crystal": "glass", "gem": "glass", "leaf": "none", "petal": "none", "silver": "silver"}
 # Per staff overrides of SURFACE: polished metals get a mirror-like band across them instead of a flat colour.
-TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued", "hollow": "gold"}}
+TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued", "hollow": "gold", "orbit": "gold",
+                              "orbit_silver": "silver"}}
+# The three orbit rings: their metal's stripes are half as strong. On so thin a bar the strong ones are narrower than a
+# pixel along the edge, and a pixel there showed the light stripe or the dark one by chance: a broken, dotted outline.
+SOFT_STRIPES = {"orbit", "orbit_silver", "ring", "ring_bare"}
 METALS = ("gold", "silver", "titanium", "blued")
 
 
@@ -75,7 +79,8 @@ PALETTES = {
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255)),
                   "ring": ((80, 101, 145), (136, 168, 220), (213, 235, 255)),
                   "ring_bare": ((190, 190, 192), (225, 225, 228), (255, 255, 255)),
-                  "hollow": ((34, 23, 8), (84, 58, 18), (190, 146, 62))},  # gold in shadow: inside the crystal's socket
+                  "hollow": ((34, 23, 8), (84, 58, 18), (190, 146, 62)),
+                  "orbit": ((150, 108, 30), (255, 224, 130)), "orbit_silver": ((150, 156, 168), (250, 252, 255))},  # gold in shadow: inside the crystal's socket
     # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
     # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
     "skin_vaelen": {"body": "BARK", "trim": ((150, 108, 40), (245, 212, 122)),
@@ -110,10 +115,10 @@ MATERIALS = {
     # "orbit_tumble" top to bottom.
     "rim": ("trim", False),       # the flat rim of a socket, and its inside
     "hollow": ("hollow", False),
-    "orbit_left_gold": ("trim", True),
+    "orbit_left_gold": ("orbit", True),
     "orbit_left_setting": ("trim", False),  # flat-sided gold settings on that ring
     "orbit_right_tint": ("ring", True),  # takes the crystal's colours in game (MeshStaffRenderer: "tint")
-    "orbit_tumble_silver": ("silver", True),
+    "orbit_tumble_silver": ("orbit_silver", True),
     "glow_orbit_left_glass": ("gem", False),  # its small crystals, see-through (MeshStaffRenderer: "glass")
 }
 
@@ -194,13 +199,15 @@ def bark_sink(height, across, along):
 
 
 def tube(staff, path, radii, sides, material, closed=False, hand=None, bark=None,
-         bark_width=1.0):
+         bark_width=1.0, along=None, around_at=None):
     """A tube swept along a path, radius per point; open tubes get flat end caps. For branches in left and right pairs,
     `hand` (1 right, -1 left) makes the left one, texture included, the mirror image of the right one. It also spreads
     a pattern such as bark over every side: without it, an odd number of sides leaves one with a stretched strip.
     `bark` (from bark_height; needs an even number of sides) sinks the bark's dark cracks into the surface;
     `bark_width` is how much of the bark's width goes around it: less on thin branches, so their cracks are no finer
-    than the pole's."""
+    than the pole's. `along`, a fraction per point of the path, is its place along the colour gradient, where that isn't
+    by height; `around_at`, a fraction per side, where each corner lies across the surface pattern."""
+    gradient_at = along
     path = [Vector(p) for p in path]
     if isinstance(radii, (int, float)):
         radii = [radii] * len(path)
@@ -227,7 +234,9 @@ def tube(staff, path, radii, sides, material, closed=False, hand=None, bark=None
                 uvs.append((around, along))
                 continue
             verts.append(p + r * (math.cos(a) * nm + math.sin(a) * bn))
-            if hand:  # out over half the sides and back over the rest
+            if around_at:
+                around = around_at[s]
+            elif hand:  # out over half the sides and back over the rest
                 around = s / half if s <= half else (sides - s) / (sides - half)
             else:
                 around = 1.0 - abs(2.0 * s / sides - 1.0)
@@ -241,7 +250,7 @@ def tube(staff, path, radii, sides, material, closed=False, hand=None, bark=None
     if not closed:
         faces.append(tuple(reversed(range(sides))))
         faces.append(tuple(range((rings - 1) * sides, rings * sides)))
-    staff.add(verts, faces, material, uvs)
+    staff.add(verts, faces, material, uvs, [a for a in gradient_at for _ in range(sides)] if gradient_at else None)
 
 
 def lathe(staff, profile, sides, material, x=0.0, y=0.0):
@@ -276,15 +285,20 @@ def socketed(staff, profile, sides, material, mouth, tip):
     staff.add(verts, faces, mats, uvs)
 
 
-def ring(staff, centre, radius, thickness, material, normal=(0, 1, 0), segments=32, sides=8):
-    """A torus around `centre`, in the plane facing `normal`."""
+def ring(staff, centre, radius, thickness, material, normal=(0, 1, 0), segments=32, sides=8, even=False):
+    """A torus around `centre`, in the plane facing `normal`. With `even` the texture runs evenly along both halves from
+    the lowest point to the highest (by height, as elsewhere, a big ring's top and bottom would stretch it), and the metal's
+    dark line lies just behind the ring's edge as seen from the front, not on it, where it showed in some pixels only."""
     nrm = Vector(normal).normalized()
     a = nrm.orthogonal().normalized()
     b = nrm.cross(a).normalized()
     c = Vector(centre)
     path = [c + radius * (math.cos(2 * math.pi * k / segments) * a + math.sin(2 * math.pi * k / segments) * b)
             for k in range(segments)]
-    tube(staff, path, thickness, sides, material, closed=True)
+    up = Vector((a.z, b.z))  # which way is up, in the ring's plane
+    around = [0.0, 0.25, 0.34, 0.75, 1.0, 0.75, 0.34, 0.25] if even else None  # by side; 0 is the front, so sides is 8
+    along = [math.acos(max(-1.0, min(1.0, -(p - c).z / (radius * up.length)))) / math.pi for p in path] if even else None
+    tube(staff, path, thickness, sides, material, closed=True, along=along, around_at=around)
 
 
 def bezier(p0, p1, p2, steps):
@@ -422,22 +436,24 @@ def cut_jewel():
                      polygon(8, 0.043, 0.034, 0.5), polygon(8, 0.030, 0.044)], bottom=(0, 0, -0.072))]
 
 
-def ring_gem(staff, centre, angle, material, setting, surface=0.222, width=1.0, length=1.0):
+def ring_gem(staff, centre, angle, material, setting, surface=0.222, width=1.0, length=1.0, foot=(0.0090, 0.0062)):
     """A small four-sided crystal on the outside of an upright ring or frame around `centre`, pointing straight out
     from it at `angle`. It stands on a flared setting that grows out of the metal, whose outside is `surface` from the
-    centre, so the crystal never enters it. Its colour runs from its foot to its tip, whichever way it points."""
+    centre, so the crystal never enters it. The setting's `foot` (half its size along and across the ring) is narrow
+    across: on a round bar a wide one's corners would come out of the bar's front and back as thin spikes. The colour runs
+    from the crystal's foot to its tip, whichever way it points."""
     out = Vector((math.cos(angle), 0, math.sin(angle)))
     along, across = Vector((-math.sin(angle), 0, math.cos(angle))), Vector((0, 1, 0))
-    def square(reach, half):  # corners along and across the ring, `reach` from its centre
-        return [Vector(centre) + out * reach + d * half * width for d in (along, across, -along, -across)]
+    def square(reach, long, wide):  # corners along and across the ring, `reach` from its centre
+        return [Vector(centre) + out * reach + d * width for d in (along * long, across * wide, -along * long, -across * wide)]
     sides = [(s, (s + 1) % 4, 4 + (s + 1) % 4, 4 + s) for s in range(4)]
-    staff.add(square(surface - 0.007, 0.0090) + square(surface + 0.0055 * length, 0.0110), sides + [(4, 5, 6, 7)],
+    staff.add(square(surface - 0.007, *foot) + square(surface + 0.0055 * length, 0.0110, 0.0110), sides + [(4, 5, 6, 7)],
               setting)
     # The foot rests a hair above the setting.
-    foot, widest, tip = surface + 0.0055 * length + 0.0002, surface + 0.0155 * length, surface + 0.0470 * length
-    staff.add(square(foot, 0.0075) + square(widest, 0.0125) + [Vector(centre) + out * tip],
+    base, widest, tip = surface + 0.0055 * length + 0.0002, surface + 0.0155 * length, surface + 0.0470 * length
+    staff.add(square(base, 0.0075, 0.0075) + square(widest, 0.0125, 0.0125) + [Vector(centre) + out * tip],
               sides + [(4 + s, 4 + (s + 1) % 4, 8) for s in range(4)], material,
-              along=[0.0] * 4 + [(widest - foot) / (tip - foot)] * 4 + [1.0])
+              along=[0.0] * 4 + [(widest - base) / (tip - base)] * 4 + [1.0])
 
 
 def spike(base, tip, radius, sides=5, shoulder=0.62):
@@ -552,7 +568,7 @@ def build_archmage(s):
         collar = ((0.0865, 0.0095), (0.0935, 0.0142), (0.1035, 0.0150), (0.1110, 0.0122), (0.1145, 0.0085))
         tube(s, [(sx * x, 0, H) for x, _ in collar], [r for _, r in collar], 12, "joint")
         ring_gem(s, (0, 0, H), 0 if sx > 0 else math.pi, "glow_glass", "setting", surface=0.1145, width=0.85,
-                 length=0.70)
+                 length=0.70, foot=(0.0062, 0.0062))  # it stands on the collar's end, which is as narrow both ways
     gem(s, (0, 0, H), crystal_cluster(), levels(-0.074, 0.112, 10))
 
 
@@ -580,10 +596,11 @@ def build_celestial(s):
               d * 0.05 + Vector((0, 0, top + 0.105)), 0.006, 0.0015, "trim", steps=8, sides=6)
     gem(s, (0, 0, H), long_star(), (-0.075, -0.050, 0.060, 0.090))  # few cuts: the rings use most of the budget
     # The floating rings (they bob 0.017 up and down in game, MeshStaffRenderer).
-    ring(s, (0, 0, H), 0.21, 0.012, "orbit_left_gold", normal=(0, 1, 0), segments=48)
-    ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_tint", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48)
+    ring(s, (0, 0, H), 0.21, 0.012, "orbit_left_gold", normal=(0, 1, 0), segments=48, even=True)
+    ring(s, (0, 0, H), 0.178, 0.008, "orbit_right_tint", normal=(math.sin(0.12), math.cos(0.12), 0), segments=48,
+         even=True)
     ring(s, (0, 0, H), 0.152, 0.008, "orbit_tumble_silver", normal=(math.sin(1.0), math.cos(1.0), 0.35),
-         segments=48)
+         segments=48, even=True)
     for k in range(6):  # small crystals around the outside of the gold ring, pointing outward and turning with it
         ring_gem(s, (0, 0, H), 2 * math.pi * k / 6 + math.pi / 6, "glow_orbit_left_glass", "orbit_left_setting")
 
@@ -1053,9 +1070,10 @@ def vnoise(x, y, seed, wrap_x=None):
     return top + (bot - top) * sy
 
 
-def surface(kind, col, across, along, px, py, w, h):
+def surface(kind, col, across, along, px, py, w, h, soft=False):
     """Default surface detail painted over a column's colour so no material looks like smooth plastic.
-    across/along are 0..1 in the column, px/py its pixel, w/h the column's pixel size."""
+    across/along are 0..1 in the column, px/py its pixel, w/h the column's pixel size; `soft` halves a
+    metal's stripes around their mean, so the colour stays the same."""
     if kind in ("glass", "none"):
         return col
     a, v = across * 6.0, along * h / 16.0                 # noise space: ~6 cells around, a cell per 16 px along
@@ -1079,12 +1097,15 @@ def surface(kind, col, across, along, px, py, w, h):
         k = 0.86 + 0.06 * weave + 0.05 * thread + 0.12 * fold + 0.05 * (_hash(px, py, 52) - 0.5)
     elif kind in METALS:
         # Polished metal: a bright reflected band and a softer second one across the part, a dark core line
-        # between them (like a horizon reflected in a rod), fine brushing along it, and a little sparkle.
+        # between them (like a horizon reflected in a rod), and fine brushing along it. No single bright pixels: on the
+        # rings, close to the eye, they look like faults.
         g = lambda c, w: math.exp(-((across - c) / w) ** 2)
         refl = 0.58 + 0.62 * g(0.27, 0.09) + 0.28 * g(0.72, 0.07) - 0.22 * g(0.50, 0.07) - 0.12 * g(0.0, 0.10)
         brush = _hash(px, py // 8, 71)
         contrast = {"gold": 1.0, "silver": 1.25, "titanium": 0.85, "blued": 0.95}[kind]
-        k = (1.0 + (refl - 1.0) * contrast) * (0.95 + 0.07 * brush) + 0.25 * (_hash(px, py, 72) > 0.992)
+        if soft:
+            refl = 0.676 + 0.5 * (refl - 0.676)  # 0.676: the mean of the line above
+        k = (1.0 + (refl - 1.0) * contrast) * (0.95 + 0.07 * brush)
     else:                                                 # matte: gentle mottling and grain
         k = 0.90 + 0.14 * vnoise(a, v, 61, wrap_x=6) + 0.06 * (_hash(px, py, 62) - 0.5)
     return [max(0.0, min(255.0, c * k)) for c in col]
@@ -1124,7 +1145,8 @@ def make_texture(tier):
                 kind = surface_kind(tier, columns[k])
                 if kind in METALS:
                     col = gradient(spec, 0.35 + 0.45 * t)  # metal: little dark-to-light fade, the band does the work
-                col = surface(kind, col, (lx + 0.5) / column_width(spec), t, lx, y, column_width(spec), th)
+                col = surface(kind, col, (lx + 0.5) / column_width(spec), t, lx, y, column_width(spec), th,
+                              columns[k] in SOFT_STRIPES)
             jitter = 1.0 + (rnd.random() - 0.5) * 0.04
             i = (y * w + x) * 4
             for ch in range(3):
