@@ -2,6 +2,8 @@ package dev.arcana.staves.engine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Plain-Java checks for the spell engine. No JUnit, no Minecraft.
@@ -566,6 +568,12 @@ public final class EngineSelfTest {
         check(!Mods.NONE.addExtra(Extra.CHAIN).equals(Mods.NONE) && Mods.NONE.extras().isEmpty(), "extras: part of the values");
         check(mods("through_blocks", "spark_bolt").throughBlocks() && mods("chill", "chill", "spark_bolt").chill() == 120
                 && mods("chain", "spark_bolt").lifetimeAdd() == -10, "extras: through blocks, chill, chain");
+        check(mods("crit_wet", "crit_burning", "ignite", "spark_bolt").critOn().equals(java.util.Set.of(Condition.WET,
+                Condition.BURNING)) && mods("ignite", "spark_bolt").ignite() == 4, "extras: criticals by condition, fire");
+        check(mods("curse_wasting", "curse_wasting", "curse_bolts", "from_caster", "spark_bolt").curses().equals(
+                List.of(Curse.WASTING, Curse.WASTING, Curse.BOLTS))
+                && mods("from_caster", "spark_bolt").fromCaster() && !mods("spark_bolt").fromCaster(),
+                "extras: curses add up; cast from the caster");
         for (Extra extra : Extra.values()) {
             check(Spells.all().stream().filter(d -> d.modifier() != null
                     && d.modifier().apply(Mods.NONE).extras().contains(extra)).count() == 1, "extras: a spell for " + extra);
@@ -727,6 +735,46 @@ public final class EngineSelfTest {
         check(Spells.matching(null, "no such spell").isEmpty(), "list: nothing found");
     }
 
+    /** Spells that move between a staff and the loose ones its owner carries. */
+    private static void rowChanges() {
+        RowChange.Spell none = RowChange.Spell.NONE;
+        RowChange.Spell spark = RowChange.Spell.fresh(Spells.SPARK_BOLT);
+        RowChange.Spell bomb = new RowChange.Spell("bomb", 1);
+        RowChange.Spell loose = new RowChange.Spell("bomb", 2);
+        List<RowChange.Spell> old = List.of(spark, bomb, none);
+        Map<Integer, RowChange.Spell> stock = Map.of(9, loose, 12, spark);
+        int nine = RowChange.LOOSE + 9;
+
+        RowChange c = RowChange.of(old, stock, List.of("bomb", "spark_bolt"), List.of(1, 0), 3, false);
+        check(c.row().equals(List.of(bomb, spark)) && c.taken().isEmpty() && c.returned().isEmpty(),
+                "change: a swap on the staff keeps the uses");
+        c = RowChange.of(old, stock, List.of("spark_bolt", "bomb"), List.of(0, nine), 3, false);
+        check(c.row().equals(List.of(spark, loose)) && c.taken().equals(Set.of(9)) && c.returned().equals(List.of(bomb)),
+                "change: a loose spell takes the place of one, which comes off");
+        c = RowChange.of(old, stock, List.of("", "bomb", ""), List.of(-1, 1, -1), 3, false);
+        check(c.row().equals(List.of(none, bomb)) && c.returned().equals(List.of(spark)), "change: a slot emptied");
+        c = RowChange.of(old, stock, List.of(), List.of(), 3, false);
+        check(c.row().isEmpty() && c.returned().equals(List.of(spark, bomb)), "change: everything off");
+
+        check(RowChange.of(old, stock, List.of("spark_bolt", "bomb", "bomb"), List.of(0, 1, 1), 3, false) == null,
+                "change: no spell is in two places");
+        check(RowChange.of(old, stock, List.of("bomb", "bomb"), List.of(nine, nine), 3, false) == null,
+                "change: nor a loose one");
+        check(RowChange.of(old, stock, List.of("fire_bolt"), List.of(-1), 3, false) == null, "change: none out of nowhere");
+        check(RowChange.of(old, stock, List.of("fire_bolt"), List.of(0), 3, false) == null, "change: none turned into another");
+        check(RowChange.of(old, stock, List.of("bomb"), List.of(RowChange.LOOSE + 10), 3, false) == null,
+                "change: none from an empty place");
+        c = RowChange.of(old, stock, List.of("spark_bolt", "bomb", "", "bomb"), List.of(0, 1, -1, nine), 3, false);
+        check(c.row().size() == 2 && c.taken().isEmpty(), "change: what is past the last slot stays loose");
+
+        c = RowChange.of(old, stock, List.of("fire_bolt", "bomb", "bomb"), List.of(-1, 1, 1), 3, true);
+        check(c.row().equals(List.of(RowChange.Spell.fresh(Spells.get("fire_bolt")), bomb, RowChange.Spell.fresh(Spells.get("bomb"))))
+                && c.returned().isEmpty(), "change: free spells are new ones, and those that come off are gone");
+        c = RowChange.of(old, stock, List.of("bomb"), List.of(nine), 3, true);
+        check(c.taken().isEmpty() && c.row().getFirst().uses() == Spells.get("bomb").maxUses(),
+                "change: free spells leave the loose ones alone");
+    }
+
     /** Staffs found in the world (Noita: generate_gun). */
     private static void foundStaffs() {
         int n = 4000, levels = StaffGenerator.MAX_LEVEL;
@@ -771,7 +819,9 @@ public final class EngineSelfTest {
                 rounded(shuffled));
         check(fits, "found: spells are known and fit, and the numbers make sense");
         check(fires && affordable, "found: the last spell is a projectile the staff has the mana for");
-        check(silent < all / 100, "found: the first shot fires something, but for " + silent + " of " + all);
+        // A dear modifier can leave no mana for the projectile. Noita's generator doesn't look at that either, and the
+        // more dear modifiers there are, the more often it happens: about 1 in 100 staffs with the list of 2026-12-29.
+        check(silent < all / 50, "found: the first shot fires something, but for " + silent + " of " + all);
         check(ordered, "found: none shuffle where only ones in order are wanted");
         check(alwaysFine, "found: rare ones always cast a spell, none a limited one");
         boolean better = true;
@@ -1439,6 +1489,7 @@ public final class EngineSelfTest {
         limitedUses();
         foundStaffs();
         spellSearch();
+        rowChanges();
         SpellListSelfTest.run(EngineSelfTest::check);
         formations();
         numberModifiers();

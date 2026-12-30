@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 /** Checks of the run layout, without Minecraft: {@code ./gradlew :world:worldSelfTest}. */
 public final class WorldSelfTest {
@@ -155,6 +156,12 @@ public final class WorldSelfTest {
         }
         check(Stock.of(7, 0).equals(Stock.of(7, 0)), "same seed, same shop");
         System.out.println("average prices: " + Arrays.toString(Arrays.stream(average).mapToInt(a -> (int) a).toArray()));
+        Stock more = Stock.of(7, 0, 9);
+        check(more.offers().size() == Stock.MOST_COLUMNS * (more.staffs() ? 1 : 2)
+                && more.offers().subList(0, Stock.of(7, 0).offers().size()).equals(Stock.of(7, 0).offers()),
+                "a fuller shop holds the same things and more");
+        check(IntStream.range(0, Stock.MOST_COLUMNS).map(RestRoom::shopX).distinct().count() == Stock.MOST_COLUMNS,
+                "every column has a place of its own");
     }
 
     private static void enemies() {
@@ -215,7 +222,7 @@ public final class WorldSelfTest {
             check(grid.at(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z) == Mat.WAKING_STONE
                     && seen[Grid.id(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z - 1)]
                     && grid.fits(RestRoom.WAKE_X - 2, rest.floor(), RestRoom.WAKE_Z - 2), "a stone to wake the dead" + in);
-            for (int c = 0; c < Stock.COLUMNS; c++) {
+            for (int c = 0; c < Stock.MOST_COLUMNS; c++) {
                 check(grid.fits(RestRoom.shopX(c), rest.floor() + 2, RestRoom.shopZ(1))
                         && seen[Grid.id(RestRoom.shopX(c), rest.floor(), RestRoom.shopZ(0))], "room for the shop" + in);
             }

@@ -46,9 +46,10 @@ public final class PerkShots {
      * @param nearlyDead {@link PerkBody#nearlyDead}
      * @param foeClose   an enemy is within {@link FoeRules#BOLD_RADIUS}
      * @param fed        a Famished Spirit ate a shot just now
+     * @param bonusCrit  critical chance from elsewhere, 0 to 1: blood on the caster
      */
-    public record Moment(boolean nearlyDead, boolean foeClose, boolean fed) {
-        public static final Moment CALM = new Moment(false, false, false);
+    public record Moment(boolean nearlyDead, boolean foeClose, boolean fed, double bonusCrit) {
+        public static final Moment CALM = new Moment(false, false, false, 0.0);
     }
 
     /**
@@ -72,7 +73,8 @@ public final class PerkShots {
         double power = Math.pow(FURY_DAMAGE, PerkRun.count(taken, Perks.BRITTLE_FURY))
                 * (moment.nearlyDead ? Math.pow(DESPERATE_DAMAGE, PerkRun.count(taken, Perks.DESPERATE_POWER)) : 1.0);
 
-        Mods start = Mods.NONE.addCrit(CRIT * keen + (moment.foeClose ? BOLD_CRIT * PerkRun.count(taken, Perks.BOLD_STRIKES) : 0.0)).addHoming(HOMING * seeking).scaleDamage(power);
+        Mods start = Mods.NONE.addCrit(CRIT * keen + (moment.foeClose ? BOLD_CRIT * PerkRun.count(taken, Perks.BOLD_STRIKES) : 0.0)
+                + moment.bonusCrit).addHoming(HOMING * seeking).scaleDamage(power);
         if (moment.fed) {
             start = start.addDamage(FED_DAMAGE);
         }

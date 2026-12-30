@@ -23,6 +23,7 @@ public final class PerkTicker {
             PerkBlasts.clear();
             Wards.clear();
             FoePerks.clear();
+            MatterPerks.clear();
         });
     }
 
@@ -35,6 +36,7 @@ public final class PerkTicker {
             GoldPerks.lure(player, now);
             FoePerks.sting(player, now);
             Wards.tick(player, now);
+            MatterPerks.tick(player, now);
             if (now % REFRESH_TICKS == 0) {
                 // Something else may have changed the base health or cleared an effect.
                 PerkManager.refresh(player);

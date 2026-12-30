@@ -61,10 +61,10 @@ public final class FoePerks {
         SEEN_UNTIL.put(player, player.level().getServer().getTickCount() + FoeRules.SEEN_TICKS);
     }
 
-    /** Whether enemies overlook this player now. Being wet shows them too: Noita's stains do. */
+    /** Whether enemies overlook this player now. A stain shows them too. */
     public static boolean isUnseen(Player player) {
         return player.level() instanceof ServerLevel level && PerkManager.has(player, Perks.UNSEEN)
-                && !player.isInWaterOrRain()
+                && !player.isInWaterOrRain() && MatterPerks.isClean(player)
                 && level.getServer().getTickCount() >= SEEN_UNTIL.getOrDefault(player, Integer.MIN_VALUE);
     }
 

@@ -2,16 +2,18 @@
 
 Writes staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell/<spell id>.png, which Minecraft
 stitches into its GUI sprite atlas as arcana_staves:spell/<id>. The staff screen draws each icon on a tile coloured
-by the spell's type. Every icon gets a dark one-pixel outline so it reads on any tile colour.
+by the spell's type, and the loose spell item shows it too (item models and definitions are written here). Every icon gets a dark one-pixel outline so it reads on any tile colour.
 
     python tools/generate_spell_icons.py        (needs Pillow)
 """
+import json
 from pathlib import Path
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/gui/sprites/spell"
+ASSETS = ROOT / "staves/src/main/resources/assets/arcana_staves"
+OUT = ASSETS / "textures/gui/sprites/spell"
 PARTICLES = ROOT / "staves/src/main/resources/assets/arcana_staves/textures/particle"
 # Hand-made icons dropped here (art/spell_icons/<spell id>.png) win over the generated ones.
 CUSTOM = ROOT / "art/spell_icons"
@@ -1283,6 +1285,110 @@ def stranded_fish(img):
     put(img, [(4, 7)], rgb(0x10202A))
 
 
+# Eighth batch: materials. One drawing for each thing a spell does, in the material's colours.
+
+MATTER = {"water": (0x4A90F0, 0xC8E4FF), "oil": (0x6A4A24, 0xC09A5A), "blood": (0xB01C2C, 0xFF8088),
+          "acid": (0x7AB81E, 0xE8FF8A), "sludge": (0x2E8A3E, 0x9AF0A0), "ooze": (0x9A4AC0, 0xF0B8FF),
+          "earth": (0x7A5230, 0xC89A68), "smoke": (0x70707A, 0xD8D8E0), "lava": (0xD8481A, 0xFFD060),
+          "fire": (0xE8601A, 0xFFE070), "fumes": (0x8AA83A, 0xD8F088)}
+
+
+def little_drop(img, x, y, c, s=1):
+    put(img, [(x, y - 2)], rgb(c[1]))
+    disc(img, x, y, 1.2 * s, rgb(c[0]))
+    put(img, [(x - 1, y)], rgb(c[1]))
+
+
+def ball_of(c):
+    def draw(img):
+        disc(img, 8, 7, 4.4, rgb(c[0]))
+        disc(img, 7, 6, 2, rgb(c[1]))
+        for x, y in ((3, 12), (12, 13), (7, 14)):
+            put(img, [(x, y), (x, y - 1)], rgb(c[0]))
+    return draw
+
+
+def cloud_of(c):
+    def draw(img):
+        for x, y, r in ((4, 5, 2.6), (8, 4, 3.2), (12, 5, 2.4)):
+            disc(img, x, y, r, rgb(0xB8C0D0))
+        for x, y in ((3, 11), (7, 13), (11, 11)):
+            little_drop(img, x, y, c)
+    return draw
+
+
+def mist_of(c):
+    def draw(img):
+        for i, (x, y) in enumerate(((3, 4), (8, 2), (13, 5), (5, 9), (11, 9), (3, 13), (8, 13), (13, 13))):
+            disc(img, x, y, 1.5 if i % 2 else 0.8, rgb(c[i % 2]))
+    return draw
+
+
+def drops_of(c):
+    return lambda img: [little_drop(img, x, y, c) for x, y in ((3, 4), (8, 8), (12, 12), (12, 4), (4, 12))]
+
+
+def ring_of(c):
+    def draw(img):
+        ring(img, 7.5, 7.5, 6, c[0])
+        ring(img, 7.5, 7.5, 5, c[1], 14)
+        disc(img, 7.5, 7.5, 1, rgb(0xFFFFFF))
+    return draw
+
+
+def turn_to(c):
+    def draw(img):
+        for y in range(8, 15):
+            line(img, 1, y, 7, y, rgb(0x7A7A82 if y % 3 else 0x50505A))
+            line(img, 8, y, 14, y, rgb(c[1] if y == 8 else c[0]))
+        line(img, 3, 4, 11, 4, rgb(0xFFFFFF))
+        put(img, [(10, 3), (10, 5), (9, 2), (9, 6)], rgb(0xFFFFFF))
+    return draw
+
+
+def sea_of(c):
+    def draw(img):
+        for x in range(16):
+            top = 6 + (x // 2 % 4 in (1, 2))
+            line(img, x, top, x, 14, rgb(c[0]))
+            put(img, [(x, top), (x, top + 4)], rgb(c[1]))
+    return draw
+
+
+def vacuum_of(c):
+    def draw(img):
+        swirl(img, 0xD8E8FF, 0x8CA0C8)
+        disc(img, 7.5, 7.5, 2, rgb(c[0]))
+        put(img, [(2, 3), (13, 4), (12, 13), (3, 12)], rgb(c[1]))
+    return draw
+
+
+ICONS.update({
+    "sludge_ball": ball_of(MATTER["sludge"]), "acid_ball": ball_of(MATTER["acid"]), "clod_of_earth": ball_of(MATTER["earth"]),
+    "rain_cloud": cloud_of(MATTER["water"]), "oil_cloud": cloud_of(MATTER["oil"]), "blood_cloud": cloud_of(MATTER["blood"]),
+    "acid_cloud": cloud_of(MATTER["acid"]), "blight_mist": mist_of(MATTER["sludge"]), "ooze_mist": mist_of(MATTER["ooze"]),
+    "blood_mist": mist_of(MATTER["blood"]), "powder_vacuum": vacuum_of(MATTER["earth"]),
+    "liquid_vacuum": vacuum_of(MATTER["water"]), "sea_of_fumes": sea_of(MATTER["fumes"]),
+    **{f"{m}_drops": drops_of(MATTER[m]) for m in ("water", "oil", "blood", "acid")},
+    **{f"ring_of_{m}": ring_of(MATTER[m]) for m in ("fire", "acid", "oil", "water")},
+    **{f"turn_to_{m}": turn_to(MATTER[m]) for m in ("water", "oil", "blood", "smoke")},
+    **{f"sea_of_{m}": sea_of(MATTER[m]) for m in ("lava", "oil", "water", "acid")},
+})
+
+
+@icon
+def flame_jet(img):
+    for i in range(12):
+        line(img, 2 + i, 8 - i // 3, 2 + i, 8 + i // 3, rgb(0xFFE070 if i < 4 else 0xFFA030 if i < 9 else 0xE8501A))
+
+
+@icon
+def blight_burst(img):
+    ICONS["plain_burst"](img)
+    disc(img, 7.5, 7.5, 3, rgb(0x4FBF5A))
+    put(img, [(6, 6), (7, 6)], rgb(0xD8FFD8))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
@@ -2103,6 +2209,314 @@ def chill(img):
     disc(img, 7, 7, 1.4, rgb(0xFFFFFF))
 
 
+@icon
+def bounce_pull(img):
+    bounce_mark(img, lambda: (disc(img, 7, 10, 3.0, rgb(0x5A1A7A)), disc(img, 7, 10, 1.3, rgb(0xFF6AC8))))
+
+
+def orbiters(img, col, r=1.8):
+    """Four things around a projectile."""
+    for (x0, y0), (x1, y1) in zip(ring_points(7, 7, 5, 5, 0, 360), ring_points(7, 7, 5, 5, 0, 360)[1:]):
+        line(img, x0, y0, x1, y1, rgb(0x5A6A7A))
+    disc(img, 7, 7, 1.6, rgb(0x8FD8FF))
+    for x, y in ((7, 2), (12, 7), (7, 12), (2, 7)):
+        disc(img, x, y, r, rgb(col))
+
+
+@icon
+def orbit_discs(img):
+    orbiters(img, 0xD8DCE4)
+
+
+@icon
+def orbit_fire(img):
+    orbiters(img, 0xFF8A2A)
+
+
+@icon
+def orbit_bombs(img):
+    orbiters(img, 0x3A3A46, 2.4)
+    put(img, [(8, 0), (13, 4), (8, 9), (3, 4)], rgb(0xFFB040))
+
+
+@icon
+def orbit_copies(img):
+    orbiters(img, 0xC79BFF)
+
+
+@icon
+def cling_fire(img):
+    foe(img, 7, 8)
+    for x0, y0, x1, y1 in ((4, 5, 1, 2), (10, 5, 13, 2), (4, 11, 1, 14), (10, 11, 13, 14)):
+        line(img, x0, y0, x1, y1, rgb(0xFF8A2A))
+        put(img, [(x1, y1)], rgb(0xFFE070))
+
+
+@icon
+def cling_zaps(img):
+    foe(img, 7, 8)
+    for x0, y0, x1, y1, x2, y2 in ((4, 6, 3, 3, 1, 2), (10, 6, 11, 3, 13, 2), (4, 11, 2, 12, 2, 14), (10, 11, 12, 12, 12, 14)):
+        line(img, x0, y0, x1, y1, rgb(0xB39CFF))
+        line(img, x1, y1, x2, y2, rgb(0xFFFFFF))
+
+
+@icon
+def cling_pull(img):
+    disc(img, 7, 8, 4.4, rgb(0x5A1A7A))
+    foe(img, 7, 8)
+    for x, y in ((1, 2), (13, 2), (1, 14), (13, 14)):
+        line(img, x, y, (x + 7) // 2, (y + 8) // 2, rgb(0xFF6AC8))
+
+
+@icon
+def send_away(img):
+    disc(img, 3, 11, 2.2, rgb(0x5A3A8C))
+    line(img, 5, 9, 9, 5, rgb(0x9B5CFF))
+    foe(img, 11, 3)
+
+
+@icon
+def jump(img):
+    disc(img, 2, 8, 1.6, rgb(0x8FD8FF))
+    put(img, [(5, 8), (7, 8)], rgb(0x9B5CFF))
+    for (x0, y0), (x1, y1) in zip(ring_points(10, 8, 4, 4, 0, 360), ring_points(10, 8, 4, 4, 0, 360)[1:]):
+        line(img, x0, y0, x1, y1, rgb(0x9B5CFF))
+    foe(img, 10, 8)
+
+
+@icon
+def surprise(img):
+    die(img, 4, 7, FIVE)
+    burst(img, 7, 3, 3)
+
+
+@icon
+def ignite(img):
+    foe(img, 7, 11)
+    flame(img, 0, -3)
+
+
+def crit_mark(img, col, core):
+    """A hit on a creature covered in something."""
+    disc(img, 6, 9, 4.4, rgb(col))
+    foe(img, 6, 9, core)
+    for x0, y0, x1, y1 in ((11, 1, 11, 7), (8, 4, 14, 4), (9, 2, 13, 6), (13, 2, 9, 6)):
+        line(img, x0, y0, x1, y1, rgb(0xFFFFFF))
+
+
+@icon
+def crit_burning(img):
+    crit_mark(img, 0xFF8A2A, 0xB02A1A)
+
+
+@icon
+def crit_wet(img):
+    crit_mark(img, 0x4A8AFF, 0x2A4AA0)
+
+
+@icon
+def crit_oily(img):
+    crit_mark(img, 0x4A3A2A, 0x8A6A3A)
+
+
+@icon
+def crit_bloody(img):
+    crit_mark(img, 0xB01A2A, 0x6A0A1A)
+
+
+def hexed(img, fn):
+    """A creature under a curse of some sort."""
+    foe(img, 5, 9, 0x8A3AB0)
+    for x, y in ((1, 5), (9, 5), (1, 13), (9, 13)):
+        put(img, [(x, y)], rgb(0xD07AFF))
+    fn()
+
+
+@icon
+def curse_wasting(img):
+    hexed(img, lambda: (drop(img, 12, 4, 0x7ACB3A), put(img, [(12, 10), (12, 13)], rgb(0x7ACB3A))))
+
+
+@icon
+def curse_bolts(img):
+    hexed(img, lambda: (line(img, 14, 1, 9, 6, rgb(0x8FD8FF)), disc(img, 13, 2, 1.4, rgb(0xFFFFFF))))
+
+
+@icon
+def curse_blasts(img):
+    hexed(img, lambda: burst(img, 12, 4, 3))
+
+
+@icon
+def curse_kicks(img):
+    hexed(img, lambda: (line(img, 11, 1, 11, 6, rgb(0x9A6A3A), 2), line(img, 11, 6, 14, 6, rgb(0x6A4420), 2)))
+
+
+@icon
+def curse_sparks(img):
+    hexed(img, lambda: (line(img, 13, 0, 10, 4, rgb(0xFFE070)), line(img, 10, 4, 13, 4, rgb(0xFFE070)),
+                        line(img, 13, 4, 10, 8, rgb(0xFFFFFF))))
+
+
+@icon
+def petrify(img):
+    disc(img, 7, 9, 5.0, rgb(0x6A6E78))
+    foe(img, 7, 9, 0xB8BCC6)
+    line(img, 3, 5, 6, 9, rgb(0x3A3E48))
+    line(img, 6, 9, 4, 13, rgb(0x3A3E48))
+
+
+@icon
+def misfire(img):
+    line(img, 1, 11, 6, 8, rgb(0x8FD8FF))
+    line(img, 9, 7, 11, 5, rgb(0x5A6A7A))
+    put(img, [(8, 9), (12, 8), (13, 4)], rgb(0xFF8A2A))
+    disc(img, 7, 7, 1.4, rgb(0xFFE070))
+
+
+@icon
+def from_caster(img):
+    disc(img, 4, 4, 2.0, rgb(0xFFD9B0))
+    line(img, 4, 7, 4, 12, rgb(0x4A8AFF), 3)
+    line(img, 7, 9, 13, 9, rgb(0x8FD8FF))
+    line(img, 11, 7, 13, 9, rgb(0x8FD8FF))
+    line(img, 11, 11, 13, 9, rgb(0x8FD8FF))
+
+
+def becomes(img, fn):
+    """Three projectiles turn into one kind of thing."""
+    for x, y in ((2, 2), (6, 1), (1, 6)):
+        disc(img, x, y, 1.0, rgb(0x8FD8FF))
+    line(img, 4, 4, 6, 6, rgb(0xFFFFFF))
+    fn()
+
+
+@icon
+def turn_cataclysms(img):
+    becomes(img, lambda: burst(img, 10, 10, 5))
+
+
+@icon
+def turn_saws(img):
+    becomes(img, lambda: (disc(img, 10, 10, 4.2, rgb(0xD8DCE4)), disc(img, 10, 10, 1.3, rgb(0x4A4E5A))))
+
+
+@icon
+def turn_comets(img):
+    becomes(img, lambda: (disc(img, 11, 11, 2.6, rgb(0xFF8AD0)), line(img, 6, 13, 9, 11, rgb(0xFFD0F0)),
+                          line(img, 12, 6, 11, 8, rgb(0xFFD0F0))))
+
+
+@icon
+def turn_graves(img):
+    becomes(img, lambda: (line(img, 10, 5, 10, 14, rgb(0xFF5A5A), 2), line(img, 7, 8, 14, 8, rgb(0xFF5A5A), 2)))
+
+
+@icon
+def turn_voids(img):
+    becomes(img, lambda: (disc(img, 10, 10, 4.2, rgb(0x8A4AD0)), disc(img, 10, 10, 2.8, rgb(0x100818))))
+
+
+def leaves(img, col, light):
+    """A projectile that drips something."""
+    disc(img, 12, 4, 1.8, rgb(0x8FD8FF))
+    line(img, 2, 8, 10, 5, rgb(col), 2)
+    for x, y in ((3, 11), (6, 13), (9, 10)):
+        disc(img, x, y, 1.2, rgb(col))
+        put(img, [(x, y)], rgb(light))
+
+
+def lines(img, col, light):
+    """Two projectiles with something running between them."""
+    pts = [(3, 3), (5, 7), (8, 6), (9, 10), (12, 12)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(img, x0, y0, x1, y1, rgb(col), 2)
+    put(img, pts[1:-1], rgb(light))
+    for x, y in (pts[0], pts[-1]):
+        disc(img, x, y, 1.8, rgb(0x8FD8FF))
+
+
+def changes(img, a, b):
+    """One material becomes another."""
+    disc(img, 4, 10, 3.0, rgb(a))
+    disc(img, 11, 10, 3.0, rgb(b))
+    line(img, 4, 3, 11, 3, rgb(0xFFFFFF))
+    line(img, 9, 1, 11, 3, rgb(0xFFFFFF))
+    line(img, 9, 5, 11, 3, rgb(0xFFFFFF))
+
+
+WATER, OIL, ACID, SLUDGE, POWDER = (0x3A7AFF, 0xA8D0FF), (0x3A2A1E, 0x9A7A4A), (0x7AFF5A, 0xE8FFD0), (0x4A8A2A, 0xB0E060), \
+    (0x4A4A52, 0x9A9AA4)
+for _name, _cols in (("trail_water", WATER), ("trail_oil", OIL), ("trail_acid", ACID), ("trail_sludge", SLUDGE),
+                     ("trail_powder", POWDER)):
+    ICONS[_name] = lambda img, c=_cols: leaves(img, *c)
+for _name, _cols in (("line_fire", (0xFF6A1A, 0xFFE070)), ("line_sparks", (0x9A7AFF, 0xFFFFFF)), ("line_powder", POWDER),
+                     ("line_sludge", SLUDGE)):
+    ICONS[_name] = lambda img, c=_cols: lines(img, *c)
+for _name, _cols in (("water_to_sludge", (0x3A7AFF, 0x6AAA3A)), ("blood_to_acid", (0xB01A2A, 0x7AFF5A)),
+                     ("molten_to_blood", (0xFF7A1A, 0xB01A2A)), ("sludge_to_acid", (0x4A8A2A, 0x9AFF6A)),
+                     ("ground_to_sand", (0x7A7E88, 0xE8D08A)), ("strange_change", (0x8FD8FF, 0xFF6AC8))):
+    ICONS[_name] = lambda img, c=_cols: changes(img, *c)
+
+
+@icon
+def liquid_to_blasts(img):
+    disc(img, 4, 11, 3.0, rgb(0x3A7AFF))
+    burst(img, 10, 6, 4)
+
+
+@icon
+def eat_ground(img):
+    disc(img, 7, 8, 5.6, rgb(0x7A5A3A))
+    line(img, 1, 8, 13, 8, rgb(0x1A1210), 3)
+    disc(img, 11, 8, 1.8, rgb(0xFF6AC8))
+
+
+@icon
+def crumble(img):
+    for x, y in ((3, 3), (8, 2), (12, 5), (5, 8), (10, 10), (4, 13)):
+        disc(img, x, y, 1.6, rgb(0x8A6A4A))
+        put(img, [(x, y)], rgb(0xC09A6A))
+
+
+def pops(img, r):
+    burst(img, 9, 6, r)
+    foe(img, 5, 10, 0x9A5AD0)
+
+
+@icon
+def ooze_blast(img):
+    pops(img, 3)
+
+
+@icon
+def ooze_blast_great(img):
+    pops(img, 5)
+
+
+@icon
+def turn_acid(img):
+    becomes(img, lambda: (disc(img, 10, 10, 4.0, rgb(0x5AD03A)), disc(img, 9, 9, 1.4, rgb(0xE8FFD0))))
+
+
+def write_items():
+    """The loose spell item shows the icon of the spell it is."""
+    def write(path, data):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+    spells = sorted(p.stem for p in OUT.glob("*.png"))
+    for spell in spells:
+        write(ASSETS / f"models/item/spell/{spell}.json",
+              {"parent": "minecraft:item/generated", "textures": {"layer0": f"arcana_staves:spell/{spell}"}})
+    model = lambda s: {"type": "minecraft:model", "model": f"arcana_staves:item/spell/{s}"}
+    write(ASSETS / "items/spell.json", {"model": {
+        "type": "minecraft:select", "property": "minecraft:component", "component": "arcana_staves:spell",
+        "cases": [{"when": s, "model": model(s)} for s in spells], "fallback": model("spark_bolt")}})
+    # Item models can only use pictures of the item atlas; the icons are in the GUI's.
+    write(ASSETS.parent / "minecraft/atlases/items.json",
+          {"sources": [{"type": "minecraft:directory", "source": "gui/sprites/spell", "prefix": "spell/"}]})
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")
@@ -2120,6 +2534,7 @@ def main():
         img.save(OUT / f"{name}.png")
         if name not in ICONS:
             print(f"note: {path.name} matches no known spell id (kept anyway)")
+    write_items()
     print(f"wrote {len(ICONS) - len(set(custom) & set(ICONS))} generated and {len(custom)} hand-made icons to {OUT}")
 
 

@@ -11,6 +11,8 @@ public enum Extra {
     BOUNCE_BUBBLES,
     /** Four copies of itself, crosswise. */
     BOUNCE_COPIES,
+    /** Pulls in what is near for a moment. */
+    BOUNCE_PULL,
     BOUNCE_ZAP,
 
     // Again and again on its way.
@@ -26,6 +28,10 @@ public enum Extra {
     COPIES_BEHIND,
     /** Hurts everything close to its path. */
     STING,
+    /** Is suddenly at a foe that comes near. */
+    JUMP,
+    /** Now and then goes out as soon as it is cast. */
+    MISFIRE,
 
     // Once.
     /** Takes in its caster's other projectiles nearby, and their damage. */
@@ -37,9 +43,56 @@ public enum Extra {
     /** Falls apart into bolts all around once it is slow. */
     STAR,
 
+    // Materials (they need the materials mod): it leaves one behind and covers what it hits with it.
+    TRAIL_WATER,
+    TRAIL_OIL,
+    TRAIL_ACID,
+    TRAIL_SLUDGE,
+    TRAIL_POWDER,
+
+    // Lines between it and others of its caster that have the same.
+    LINE_FIRE,
+    LINE_SPARKS,
+    LINE_POWDER,
+    LINE_SLUDGE,
+
+    // It changes what it flies past into something else.
+    WATER_TO_SLUDGE,
+    BLOOD_TO_ACID,
+    MOLTEN_TO_BLOOD,
+    SLUDGE_TO_ACID,
+    LIQUID_TO_BLASTS,
+    GROUND_TO_SAND,
+    /** Everything soft or liquid into one thing, another with every cast. */
+    STRANGE_CHANGE,
+    /** Nothing is left of it. */
+    EAT_GROUND,
+
+    // Four things that circle it as long as it flies.
+    ORBIT_DISCS,
+    ORBIT_FIRE,
+    ORBIT_BOMBS,
+    ORBIT_COPIES,
+
+    // On a creature it hits: something that clings to it for a while, one of each kind.
+    CLING_FIRE,
+    CLING_ZAPS,
+    CLING_PULL,
+    /** The creature is suddenly somewhere else nearby. */
+    SEND_AWAY,
+    /** Kills it if it has little health left. */
+    PETRIFY,
+    /** A blast if the creature is covered in ooze. */
+    OOZE_BLAST,
+    OOZE_BLAST_GREAT,
+
     // Where it ends.
     COPIES_AT_END,
     BOMBLETS,
+    /** The ground around falls down. */
+    CRUMBLE,
+    /** Becomes some other spell. */
+    SURPRISE,
     /** Goes on as a copy of itself, {@link #CHAIN_LENGTH} projectiles in all. */
     CHAIN;
 

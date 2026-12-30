@@ -17,7 +17,9 @@ import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -43,7 +45,7 @@ public final class EnemyRenderers {
             EntityRenderers.<ArcanaEnemy>register(BuiltInClientRegistries.ENTITY_RENDERER, BestiaryEntities.of(kind),
                     context -> switch (shape(kind)) {
                         case SPIDER -> new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))));
-                        case HUMAN -> new Renderer<>(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind))));
+                        case HUMAN -> new HumanRenderer(context, kind);
                         case CRITTER -> new Renderer<>(context, kind, new CritterModel(context.bakeLayer(EnemyModel.layer(kind))));
                     });
         }
@@ -55,10 +57,12 @@ public final class EnemyRenderers {
 
     private static Shape shape(EnemyType kind) {
         return switch (kind) {
-            case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB -> Shape.HUMAN;
+            case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB,
+                 LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, CRAGBACK, PYREBEARER -> Shape.HUMAN;
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
-                 BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP -> Shape.CRITTER;
+                 BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
+                 MIREFLY, THORNBELL, GRAVEGNAW -> Shape.CRITTER;
         };
     }
 
@@ -76,21 +80,26 @@ public final class EnemyRenderers {
     /** How big each is next to the model's own size (a player's, or a big spider's). */
     private static float size(EnemyType kind) {
         return switch (kind) {
-            case SHAMBLER, SCATTERGUNNER -> 0.95f;
+            case SHAMBLER, SCATTERGUNNER, LONGSHOT -> 0.95f;
             case SKITTERLING -> 0.42f;
             case SAPPER -> 0.8f;
-            case CINDER_ADEPT -> 1.12f;
+            case CINDER_ADEPT, STORM_ADEPT -> 1.12f;
+            case CRAGBACK -> 1.42f;
+            case PYREBEARER -> 1.2f;
+            case MIREFLY, GRAVEGNAW -> 1.3f;
+            case THORNBELL -> 1.1f;
+            case RATTLER, LOBBER -> 0.86f;
             case BLIGHT_BLOAT, GNAWER, DUSKWING, CINDERFLY -> 1.0f;
             case CAUSTIC_BLOAT -> 1.1f;
             case BROOD_BLOAT -> 2.1f;
-            case SCORCHSKULL -> 1.15f;
+            case SCORCHSKULL, RIMESKULL -> 1.15f;
             case GLOAMWING -> 1.9f;
             case KILNWASP -> 1.75f;
             case SQUIB -> 0.6f;
         };
     }
 
-    private static final class Renderer<M extends EntityModel<? super EnemyRenderState>>
+    private static class Renderer<M extends EntityModel<? super EnemyRenderState>>
             extends MobRenderer<ArcanaEnemy, EnemyRenderState, M> {
         private final EnemyType kind;
         private final Identifier texture;
@@ -130,6 +139,20 @@ public final class EnemyRenderers {
         @Override
         public Identifier getTextureLocation(EnemyRenderState state) {
             return texture;
+        }
+    }
+
+    /** One with hands, and what is in them. */
+    private static final class HumanRenderer extends Renderer<EnemyModel> {
+        private HumanRenderer(EntityRendererProvider.Context context, EnemyType kind) {
+            super(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind))));
+            addLayer(new ItemInHandLayer<>(this));
+        }
+
+        @Override
+        public void extractRenderState(ArcanaEnemy enemy, EnemyRenderState state, float partialTicks) {
+            super.extractRenderState(enemy, state, partialTicks);
+            ArmedEntityRenderState.extractArmedEntityRenderState(enemy, state, itemModelResolver, partialTicks);
         }
     }
 

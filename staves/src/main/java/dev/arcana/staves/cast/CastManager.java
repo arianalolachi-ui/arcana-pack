@@ -5,6 +5,7 @@ import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Loadout;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,7 +63,10 @@ public final class CastManager {
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(CastManager::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BOLTS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            BOLTS.clear();
+            Curses.clear();
+        });
     }
 
     /** How many bolts are in the air around a point. */
@@ -72,6 +77,21 @@ public final class CastManager {
     /** Takes away the caster's other bolts near this one. Returns the damage they would have done. */
     static double devour(Bolt self, double range) {
         return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
+    }
+
+    /** Turns every other bolt near this one into another kind. */
+    static void turn(Bolt self, BoltParams into, double range, List<Bolt> out) {
+        BOLTS.forEach(b -> b.become(into, self, range, out));
+    }
+
+    /** Other bolts of the same caster nearby that do the same; each pair comes up for only one of the two. */
+    static List<Bolt> partners(Bolt self, Extra kind, double range) {
+        return BOLTS.stream().skip(BOLTS.indexOf(self) + 1L).filter(b -> b.isPartner(self, kind, range)).toList();
+    }
+
+    /** Whether something of this kind clings to a creature already. */
+    static boolean clings(LivingEntity to, Extra kind) {
+        return BOLTS.stream().anyMatch(b -> b.extras().clings(to, kind));
     }
 
     static boolean hasRoom(int pending) {
@@ -201,8 +221,13 @@ public final class CastManager {
 
     /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
     public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell) {
+        fireFrom(caster, origin, aim, spell, Mods.NONE);
+    }
+
+    /** The same, with modifiers. */
+    public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell, Mods mods) {
         List<Bolt> fresh = new ArrayList<>();
-        Bolt.spawn(caster.level(), caster, origin, aim, new Emission(spell, Mods.NONE, TriggerKind.NONE, List.of()), 0.0,
+        Bolt.spawn(caster.level(), caster, origin, aim, new Emission(spell, mods, TriggerKind.NONE, List.of()), 0.0,
                 fresh);
         BOLTS.addAll(fresh);
     }
@@ -324,6 +349,7 @@ public final class CastManager {
             }
         }
         BOLTS.addAll(spawned);
+        Curses.tick();
 
         // Held-staff sparkles are client-side (client/StaffAmbient): no packets for them.
     }

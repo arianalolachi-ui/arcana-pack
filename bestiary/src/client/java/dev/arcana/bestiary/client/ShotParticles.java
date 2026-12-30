@@ -31,6 +31,7 @@ public final class ShotParticles {
     private static final ParticleOptions SLUDGE_TRAIL = new DustParticleOptions(0x4FBF5A, 0.6f);
     private static final ParticleOptions ACID_TRAIL = new DustParticleOptions(0xB8E03A, 0.6f);
     private static final ParticleOptions GLITTER_TRAIL = new DustParticleOptions(0xD96BFF, 0.5f);
+    private static final ParticleOptions SEED_TRAIL = new DustParticleOptions(0xFF7AC8, 0.4f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -84,7 +85,13 @@ public final class ShotParticles {
             this.target = at;
             this.quadSize = switch (kind) {
                 case BOMB -> 0.2f;
-                case GLITTERBOMB -> 0.15f;
+                case GLITTERBOMB, GRENADE -> 0.15f;
+                case ICE_SHARD -> 0.2f;
+                case RIFLE_ROUND -> 0.12f;
+                case SLUG -> 0.08f;
+                case STORM_ORB -> 0.34f;
+                case BOULDER -> 0.36f;
+                case SEED -> 0.13f;
                 case FLARE -> 0.26f;
                 case BROOD -> 0.3f;
                 case PELLET -> 0.09f;
@@ -134,6 +141,20 @@ public final class ShotParticles {
                 }
                 case SLUDGE -> along(from, target, 0.3, SLUDGE_TRAIL);
                 case ACID, ACID_BURST -> along(from, target, 0.3, ACID_TRAIL);
+                case ICE_SHARD -> along(from, target, 0.45, ParticleTypes.SNOWFLAKE);
+                case RIFLE_ROUND -> along(from, target, 0.5, PELLET_TRAIL);
+                case SLUG -> along(from, target, 0.7, PELLET_TRAIL);
+                case GRENADE -> {
+                    roll += (float) Math.min(0.8, moved);
+                    puff(ParticleTypes.SMOKE, target, 0.02);
+                }
+                case BOULDER -> roll += 0.25f;
+                case SEED -> along(from, target, 0.3, SEED_TRAIL);
+                case STORM_ORB -> {
+                    roll = age * 0.7f;
+                    along(from, target, 0.3, ParticleTypes.ELECTRIC_SPARK);
+                    puff(ParticleTypes.ELECTRIC_SPARK, target, 0.5);
+                }
                 case EMBER -> along(from, target, 0.3, ParticleTypes.SMALL_FLAME);
             }
         }
@@ -158,7 +179,7 @@ public final class ShotParticles {
 
         @Override
         public int getLightCoords(float partialTick) {
-            return kind == EnemyShot.BOMB || kind == EnemyShot.BROOD ? super.getLightCoords(partialTick) : FULL_BRIGHT;
+            return kind == EnemyShot.BOMB || kind == EnemyShot.BROOD || kind == EnemyShot.GRENADE || kind == EnemyShot.BOULDER ? super.getLightCoords(partialTick) : FULL_BRIGHT;
         }
     }
 }

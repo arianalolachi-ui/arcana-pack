@@ -3,6 +3,7 @@ package dev.arcana.staves.registry;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.StaffTier;
+import dev.arcana.staves.item.SpellItem;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents; // checked against Fabric API 0.166.2
 import net.minecraft.core.Registry;
@@ -25,7 +26,13 @@ public final class ModItems {
     private static final ResourceKey<CreativeModeTab> COMBAT_TAB =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
 
+    /** Any loose spell; {@link dev.arcana.staves.component.SpellStack} says which. */
+    public static final Item SPELL;
+
     static {
+        ResourceKey<Item> spell = ResourceKey.create(Registries.ITEM, ArcanaStaves.id("spell"));
+        SPELL = Registry.register(BuiltInRegistries.ITEM, spell,
+                new SpellItem(new Item.Properties().stacksTo(1).setId(spell)));
         for (StaffTier tier : StaffTier.values()) {
             STAFFS.put(tier, registerStaff(tier));
         }

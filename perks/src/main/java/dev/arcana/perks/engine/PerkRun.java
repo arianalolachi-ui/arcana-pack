@@ -136,9 +136,16 @@ public final class PerkRun {
         return n;
     }
 
+    /** Whether another perk the player has already does all this one would. As in Noita it isn't offered then. */
+    private static boolean comesWithAnother(List<String> ids, Perk perk) {
+        return perk == Perks.BLASTPROOF && ids.contains(Perks.BURSTING_FOES.id())
+                || perk == Perks.FIREPROOF && ids.contains(Perks.OIL_VEINS.id())
+                || perk == Perks.BLIGHTPROOF && ids.contains(Perks.FUME_VEINS.id());
+    }
+
     public boolean canTake(UUID player, Perk perk) {
-        if (perk == Perks.BLASTPROOF && count(player, Perks.BURSTING_FOES) > 0) {
-            return false; // it comes with that one
+        if (comesWithAnother(taken.getOrDefault(player, List.of()), perk)) {
+            return false;
         }
         return (perk.worldwide() ? countAll(perk) : count(player, perk)) < perk.max();
     }

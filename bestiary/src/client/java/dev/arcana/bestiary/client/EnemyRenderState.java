@@ -13,6 +13,11 @@ public class EnemyRenderState extends HumanoidRenderState {
     public Attack attack;
     public float attackAge;
 
+    /** Nothing else ever gets into its hand. */
+    boolean hasStaff() {
+        return !getMainHandItemStack().isEmpty();
+    }
+
     /** 0 to 1 over the wind-up of the attack. */
     float windup() {
         return attack == null ? 0.0f : Math.clamp(attackAge / attack.windupTicks(), 0.0f, 1.0f);

@@ -25,7 +25,8 @@ import java.util.function.UnaryOperator;
  */
 public record BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
                          String particle, int bounces, double explosion, boolean explodeOnExpire, Effect effect,
-                         double effectPower, boolean blastHurtsCaster, Flight flight, Area area, Shards shards) {
+                         double effectPower, boolean blastHurtsCaster, Flight flight, Area area, Shards shards,
+                         Matter matter) {
 
     /** Something a bolt does besides damage. */
     public enum Effect {
@@ -61,52 +62,64 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,
                       String particle) {
         this(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, 0, 0.0, false, Effect.NONE, 0.0, false,
-                Flight.PLAIN, Area.NONE, null);
+                Flight.PLAIN, Area.NONE, null, null);
     }
 
     public BoltParams bounce(int n) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, n, explosion,
-                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, area, shards);
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, area, shards, matter);
     }
 
     public BoltParams explode(double radius, boolean onExpire) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, radius,
-                onExpire, effect, effectPower, blastHurtsCaster, flight, area, shards);
+                onExpire, effect, effectPower, blastHurtsCaster, flight, area, shards, matter);
     }
 
     public BoltParams effect(Effect e, double power) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, e, power, blastHurtsCaster, flight, area, shards);
+                explodeOnExpire, e, power, blastHurtsCaster, flight, area, shards, matter);
     }
 
     /** Its explosion hurts its caster too. */
     public BoltParams hurtsCaster() {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, effect, effectPower, true, flight, area, shards);
+                explodeOnExpire, effect, effectPower, true, flight, area, shards, matter);
     }
 
     /** Changes how it flies: {@code flight(f -> f.accel(0.9).knockback(0.5))}. */
     public BoltParams flight(UnaryOperator<Flight> change) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, effect, effectPower, blastHurtsCaster, change.apply(flight), area, shards);
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, change.apply(flight), area, shards, matter);
     }
 
     /** Does this to everything within {@code radius} blocks, every {@code every} ticks. */
     public BoltParams area(Area.Kind kind, double radius, int every, double power) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
                 explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, new Area(kind, radius, every, power, 0.0),
-                shards);
+                shards, matter);
     }
 
     /** Cuts away soft ground within {@code blocks} of its path, every {@code every} ticks; keeps the rest of its area. */
     public BoltParams eats(double blocks, int every) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
                 explodeOnExpire, effect, effectPower, blastHurtsCaster, flight,
-                new Area(area.kind(), area.radius(), every, area.power(), blocks), shards);
+                new Area(area.kind(), area.radius(), every, area.power(), blocks), shards, matter);
     }
 
     public BoltParams shards(int count, BoltParams bolt) {
         return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
-                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, area, new Shards(count, bolt));
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, area, new Shards(count, bolt), matter);
+    }
+
+    /** Does something with a material (null = nothing). */
+    public BoltParams matter(String block, Matter.How how, double cells, double radius, int every) {
+        return new BoltParams(speed, lifetimeTicks, damage, gravity, igniteSeconds, particle, bounces, explosion,
+                explodeOnExpire, effect, effectPower, blastHurtsCaster, flight, area, shards,
+                new Matter(block, how, cells, radius, every));
+    }
+
+    /** Leaves this many blocks of a material where it ends. */
+    public BoltParams splash(String block, double cells) {
+        return matter(block, Matter.How.SPLASH, cells, 0.0, 1);
     }
 }

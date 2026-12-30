@@ -12,6 +12,10 @@ final class FlyControl extends MoveControl<ArcanaEnemy> {
     private static final double TURN = 0.2;
     private static final double HOVER_DRAG = 0.8;
     private static final double BOB = 0.004;
+    /** With a jetpack it comes down when it has nowhere to go. */
+    private static final double SINK = 0.05;
+    private static final double SINK_MAX = 0.4;
+    private static final double LAND_DRAG = 0.6;
 
     FlyControl(ArcanaEnemy enemy) {
         super(enemy);
@@ -33,6 +37,8 @@ final class FlyControl extends MoveControl<ArcanaEnemy> {
                 float yaw = (float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90.0f;
                 mob.setYRot(rotlerp(mob.getYRot(), yaw, 20.0f));
             }
+        } else if (mob.kind().jets()) {
+            mob.setDeltaMovement(v.x * LAND_DRAG, Math.max(v.y - SINK, -SINK_MAX), v.z * LAND_DRAG);
         } else {
             mob.setDeltaMovement(v.scale(HOVER_DRAG).add(0.0, Math.cos(mob.tickCount * 0.12) * BOB, 0.0));
         }
