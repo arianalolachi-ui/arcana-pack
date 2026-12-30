@@ -58,6 +58,9 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Only for the in-world tests: spells find the materials mod's blocks by name and work without that mod.
+	gametestRuntimeOnly project(':materials')
 }
 
 processResources {

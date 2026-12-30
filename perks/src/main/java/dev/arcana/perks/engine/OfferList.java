@@ -10,7 +10,7 @@ import java.util.Random;
  * The shuffled list of perks a run offers, always the same for the same seed. The rules follow Noita's (read from its
  * scripts, rewritten; docs/DESIGN.md section 9):
  * <ul>
- *   <li>a perk that doesn't stack is in the list once;</li>
+ *   <li>a perk that doesn't stack is in the list once, and one with no {@link Perk#listCopies()} never;</li>
  *   <li>one that stacks is in it a random number of times, up to {@link Perk#listCopies()}, low numbers being
  *       likelier;</li>
  *   <li>after shuffling, a copy that has the same perk within the {@link #MIN_GAP} places before it is taken out. This
@@ -30,6 +30,9 @@ final class OfferList {
         Random random = new Random(seed ^ 0x5DEECE66DL * 31);
         List<Perk> list = new ArrayList<>();
         for (Perk p : perks) {
+            if (p.listCopies() == 0) {
+                continue;
+            }
             // Two rolls, as in Noita: first the ceiling, then the number.
             int copies = p.stacks() ? 1 + random.nextInt(1 + random.nextInt(p.listCopies())) : 1;
             for (int i = 0; i < copies; i++) {

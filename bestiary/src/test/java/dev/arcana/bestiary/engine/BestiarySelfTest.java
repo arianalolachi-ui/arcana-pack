@@ -666,6 +666,8 @@ public final class BestiarySelfTest {
 
         check(Herd.FRIENDS.attacks(Herd.DEAD, 9) && Herd.CASTERS.attacks(Herd.FRIENDS, 9),
                 "herds: friends of the players are everyone's enemy, however much love there is");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)
+                && !EnemyType.SHAMBLER.takesStaffs() && !EnemyType.SQUIB.takesStaffs(), "staffs: only those with a trade take them");
 
         // Broods.
         double full = EnemyType.BROOD_BLOAT.stats().maxHealth();

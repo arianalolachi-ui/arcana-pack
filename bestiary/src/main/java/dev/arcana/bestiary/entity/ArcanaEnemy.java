@@ -7,6 +7,7 @@ import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.combat.Shots;
+import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.Brain;
 import dev.arcana.bestiary.engine.Brood;
@@ -29,12 +30,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -43,6 +47,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -94,6 +99,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** How far a bomb still rolls after it lands. */
     private static final double BOMB_ROLL = 1.3;
 
+    private static final int STAFF_LOOK_EVERY = 10;
+    /** Once its staff is kicked out of its hand it takes this long to pick one up again. */
+    private static final int STAFF_LOST_TICKS = 60;
+
     private final EnemyType kind;
     private final SplittableRandom dice;
     private final Brain mind;
@@ -108,6 +117,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** The lunge it is in the air with, and the ticks that can still hurt. */
     private Attack lunge;
     private int lungeLeft;
+    /** Ticks left of the attack it fires a staff in: the staff itself knows how often it can. */
+    private int staffTicks;
+    private boolean hadStaff;
+    private int noStaffFor;
     /** Client: when the running attack started, in this entity's ticks. */
     private int attackStart;
 
@@ -212,6 +225,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             strike(level, action.strike(), action.inReach());
         }
         flyAtPrey(level);
+        handleStaff(level);
         go(action.move());
         if (prey != null && action.state() != Brain.State.IDLE && action.state() != Brain.State.FLEE) {
             getLookControl().setLookAt(prey, 40.0f, 60.0f);
@@ -422,6 +436,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                 playSound(EnemySounds.blow(kind), 0.7f, getVoicePitch() * 1.2f);
             }
             case SHOOT -> {
+                if (Staffs.get().canFire(getMainHandItem())) {
+                    staffTicks = attack.holdTicks() - attack.windupTicks();
+                    return;
+                }
                 Vec3 from = muzzle(level);
                 Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0))
                         : attack.shot().rolls() ? beforeFeet(prey) : middle(prey);
@@ -435,6 +453,50 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                     level.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 3, 0.03, 0.03, 0.03, 0.02);
                 }
             }
+        }
+    }
+
+    /** Picks up a staff it walks over, and keeps firing the one it holds while it is at it. */
+    private void handleStaff(ServerLevel level) {
+        if (!kind.takesStaffs() || isFriend()) {
+            return;
+        }
+        boolean has = Staffs.get().isStaff(getMainHandItem());
+        if (hadStaff && !has) {
+            noStaffFor = STAFF_LOST_TICKS;
+        }
+        hadStaff = has;
+        noStaffFor = Math.max(0, noStaffFor - 1);
+        if (has && staffTicks > 0) {
+            staffTicks--;
+            if (prey != null) {
+                Staffs.get().fire(this, getMainHandItem(), muzzle(level), middle(prey));
+            }
+        } else if (!has) {
+            staffTicks = 0;
+            if (noStaffFor == 0 && tickCount % STAFF_LOOK_EVERY == 0 && getMainHandItem().isEmpty()
+                    && level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+                pickUpStaff(level);
+            }
+        }
+    }
+
+    private void pickUpStaff(ServerLevel level) {
+        AABB reach = getBoundingBox().inflate(0.4, 0.2, 0.4);
+        ItemStack staff = ItemStack.EMPTY;
+        for (ItemEntity lying : level.getEntitiesOfClass(ItemEntity.class, reach,
+                e -> e.isAlive() && !e.hasPickUpDelay() && Staffs.get().isStaff(e.getItem()))) {
+            staff = lying.getItem().copy();
+            take(lying, 1);
+            lying.discard();
+            break;
+        }
+        if (staff.isEmpty()) {
+            staff = EnemyHooks.takeStaff(level, reach);
+        }
+        if (!staff.isEmpty()) {
+            setItemSlot(EquipmentSlot.MAINHAND, staff);
+            playSound(SoundEvents.ITEM_PICKUP, 0.6f, 0.7f);
         }
     }
 
@@ -595,6 +657,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         boolean trick = GoldHooks.isTrick(source);
         GoldNugget.drop(level, middle(this), GoldRules.worth(kind.stats().maxHealth())
                 * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));
+        // Its staff is anyone's again.
+        ItemStack held = getMainHandItem();
+        if (!held.isEmpty()) {
+            setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            spawnAtLocation(level, held);
+        }
     }
 
     /** Nothing here spawns by itself, so nothing may vanish by itself either. */

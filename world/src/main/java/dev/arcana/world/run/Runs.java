@@ -1,5 +1,6 @@
 package dev.arcana.world.run;
 
+import dev.arcana.perks.state.Allies;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.StaffTier;
@@ -212,6 +213,7 @@ public final class Runs {
     private static void close(MinecraftServer server, RestRoom room) {
         ServerLevel level = level(server);
         state(server).close(room.layer());
+        players(server).forEach(Allies::leftRestRoom); // a perk may send them someone
         int floor = room.floor();
         RestRooms.clear(server, level, room);
         for (BlockPos pos : BlockPos.betweenClosed(block(server, RestRoom.X1, floor, RestRoom.WAY_Z0),

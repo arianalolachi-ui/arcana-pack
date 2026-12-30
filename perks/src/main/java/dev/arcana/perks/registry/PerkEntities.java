@@ -4,6 +4,9 @@ import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.altar.PerkPickup;
 import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.perks.spirit.FamishedSpirit;
+import dev.arcana.perks.spirit.Sprout;
+import dev.arcana.perks.spirit.Weaver;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -40,9 +43,27 @@ public final class PerkEntities {
                     .sized(FamishedSpirit.SIZE, FamishedSpirit.SIZE).fireImmune().noLootTable().noSave().noSummon()
                     .clientTrackingRange(5).updateInterval(2).build(FAMISHED_KEY));
 
+    private static final ResourceKey<EntityType<?>> WEAVER_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, ArcanaPerks.id("weaver"));
+
+    /** The spider of Weaver's Company. */
+    public static final EntityType<Weaver> WEAVER = Registry.register(BuiltInRegistries.ENTITY_TYPE, WEAVER_KEY,
+            EntityType.Builder.<Weaver>of(Weaver::new, MobCategory.MISC)
+                    .sized(Weaver.SIZE, Weaver.SIZE).fireImmune().noLootTable().noSave().noSummon()
+                    .clientTrackingRange(5).updateInterval(2).build(WEAVER_KEY));
+
+    private static final ResourceKey<EntityType<?>> SPROUT_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, ArcanaPerks.id("sprout"));
+
+    /** The walking mushroom of Sprouting Dead and Ooze Garden. */
+    public static final EntityType<Sprout> SPROUT = Registry.register(BuiltInRegistries.ENTITY_TYPE, SPROUT_KEY,
+            EntityType.Builder.<Sprout>of(Sprout::new, MobCategory.MONSTER)
+                    .sized(0.7F, 0.9F).eyeHeight(0.6F).noLootTable().clientTrackingRange(5).build(SPROUT_KEY));
+
     private PerkEntities() {
     }
 
     public static void init() {
+        FabricDefaultAttributeRegistry.register(SPROUT, Sprout.attributes());
     }
 }

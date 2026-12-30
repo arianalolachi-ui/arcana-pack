@@ -17,7 +17,9 @@ import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -43,7 +45,7 @@ public final class EnemyRenderers {
             EntityRenderers.<ArcanaEnemy>register(BuiltInClientRegistries.ENTITY_RENDERER, BestiaryEntities.of(kind),
                     context -> switch (shape(kind)) {
                         case SPIDER -> new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))));
-                        case HUMAN -> new Renderer<>(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind))));
+                        case HUMAN -> new HumanRenderer(context, kind);
                         case CRITTER -> new Renderer<>(context, kind, new CritterModel(context.bakeLayer(EnemyModel.layer(kind))));
                     });
         }
@@ -90,7 +92,7 @@ public final class EnemyRenderers {
         };
     }
 
-    private static final class Renderer<M extends EntityModel<? super EnemyRenderState>>
+    private static class Renderer<M extends EntityModel<? super EnemyRenderState>>
             extends MobRenderer<ArcanaEnemy, EnemyRenderState, M> {
         private final EnemyType kind;
         private final Identifier texture;
@@ -130,6 +132,20 @@ public final class EnemyRenderers {
         @Override
         public Identifier getTextureLocation(EnemyRenderState state) {
             return texture;
+        }
+    }
+
+    /** One with hands, and what is in them. */
+    private static final class HumanRenderer extends Renderer<EnemyModel> {
+        private HumanRenderer(EntityRendererProvider.Context context, EnemyType kind) {
+            super(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind))));
+            addLayer(new ItemInHandLayer<>(this));
+        }
+
+        @Override
+        public void extractRenderState(ArcanaEnemy enemy, EnemyRenderState state, float partialTicks) {
+            super.extractRenderState(enemy, state, partialTicks);
+            ArmedEntityRenderState.extractArmedEntityRenderState(enemy, state, itemModelResolver, partialTicks);
         }
     }
 

@@ -26,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Arrays;
@@ -79,6 +80,16 @@ public final class Pickup extends Entity {
                 .append(Component.literal(price + " gold" + (sale ? ", half price" : ""))
                         .withStyle(sale ? ChatFormatting.GREEN : ChatFormatting.GOLD)));
         return p;
+    }
+
+    /** For the bestiary: a staff in reach that costs nothing, taken away by an enemy, or an empty stack. */
+    public static ItemStack snatch(ServerLevel level, AABB reach) {
+        for (Pickup p : level.getEntitiesOfClass(Pickup.class, reach,
+                p -> p.kind == Kind.THING && p.price == 0 && p.stack().getItem() instanceof StaffItem)) {
+            p.discard();
+            return p.stack().copy();
+        }
+        return ItemStack.EMPTY;
     }
 
     private static Component title(ItemStack stack) {

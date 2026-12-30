@@ -3,6 +3,7 @@ package dev.arcana.perks.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.state.FoePerks;
+import dev.arcana.perks.state.Legs;
 import dev.arcana.perks.state.PerkEffects;
 import dev.arcana.perks.state.PerkManager;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,18 @@ abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "canBeSeenAsEnemy", at = @At("RETURN"))
     private boolean arcana_perks$seen(boolean seen) {
         return seen && !((Object) this instanceof Player player && FoePerks.isUnseen(player));
+    }
+
+    /** Many Legs and Long Legs: any wall is a ladder... */
+    @ModifyReturnValue(method = "onClimbable", at = @At("RETURN"))
+    private boolean arcana_perks$climbs(boolean climbs) {
+        return climbs || (Object) this instanceof Player player && Legs.clings(player);
+    }
+
+    /** ...that you don't slide down. Crouching lets go. */
+    @ModifyReturnValue(method = "isSuppressingSlidingDownLadder", at = @At("RETURN"))
+    private boolean arcana_perks$holdsOn(boolean holds) {
+        return holds || (Object) this instanceof Player player && Legs.clings(player);
     }
 
     @ModifyReturnValue(method = "canBreatheUnderwater", at = @At("RETURN"))

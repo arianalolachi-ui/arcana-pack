@@ -7,6 +7,7 @@ import dev.arcana.materials.world.Bleeding;
 import dev.arcana.materials.world.Loose;
 import dev.arcana.materials.world.Pools;
 import dev.arcana.materials.world.Simulations;
+import dev.arcana.materials.world.Spray;
 import dev.arcana.materials.world.StainEffects;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -144,6 +145,31 @@ public final class MatterGameTests {
                 && Loose.of(Blocks.STONE.defaultBlockState()) == Material.RUBBLE
                 && Loose.of(Blocks.OAK_LOG.defaultBlockState()) == null
                 && Loose.of(Blocks.GLASS.defaultBlockState()) == null, "each kind of ground leaves its own");
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void spellsPlaceMatter(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        room(helper, Blocks.GLASS);
+        Material oil = ModBlocks.material("oil");
+        helper.assertTrue(oil == Material.OIL && ModBlocks.material("nothing") == null, "materials go by block name");
+        int put = Spray.place(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 3))), oil, 20);
+        helper.assertTrue(put == 20 && count(helper, "oil") == 20, "a splash of twenty blocks, " + put);
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 3, 3)).is(ModBlocks.all().get("oil"))
+                && helper.getBlockState(new BlockPos(6, 6, 6)).isAir(), "around the spot");
+        put = Spray.place(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 3))), Material.SMOKE, 500);
+        helper.assertTrue(count(helper, "oil") == 20 && count(helper, "smoke") + 20 <= 216 && put > 150,
+                "only air gives way, " + put);
+        room(helper, Blocks.GLASS);
+        put = Spray.spray(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 3, 3))), new Vec3(1, 0, 0), 0.15, 5,
+                Material.ACID, 8);
+        int far = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(3, 1, 1, 6, 6, 6)) {
+            far += helper.getBlockState(pos).is(ModBlocks.all().get("acid")) ? 1 : 0;
+        }
+        helper.assertTrue(put >= 6 && count(helper, "acid") == put && far >= put / 2, "a spray goes the way it is aimed, "
+                + far + " of " + put);
         helper.succeed();
     }
 
