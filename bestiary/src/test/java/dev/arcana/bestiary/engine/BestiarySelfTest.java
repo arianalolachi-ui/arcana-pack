@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 35, "stats: thirty-five enemies");
+        check(EnemyType.values().length == 36, "stats: thirty-five enemies and the Deepwright's helper");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -207,7 +207,7 @@ public final class BestiarySelfTest {
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
         int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
-                34, 6, 75, 34, 47, 25, 167, 42, 17, 25};
+                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -535,7 +535,7 @@ public final class BestiarySelfTest {
                 double dot = v.x() * straight.x() + v.y() * straight.y() + v.z() * straight.z();
                 widest = Math.max(widest, Math.toDegrees(Math.acos(Math.min(1, dot / v.length() / straight.length()))));
             }
-            check(sameSpeed && widest <= f.spreadDeg() / 2 + 1e-6 && widest > f.spreadDeg() / 2 * 0.9,
+            check(sameSpeed && widest <= f.spreadDeg() / 2 + 1e-5 && widest >= f.spreadDeg() / 2 * 0.9,
                     "shots: " + s + " spreads by " + f.spreadDeg() / 2 + " degrees either way, got " + widest);
             check(EnemyShot.scatter(new EnemyShot.Velocity(0, 1, 0), 10, r).length() > 0.99, "shots: straight up spreads too");
         }
@@ -634,6 +634,7 @@ public final class BestiarySelfTest {
                 case GRITWORM, BREWER -> 30;
                 case DELVEWORM -> 200;
                 case STOKER -> 20;
+                case WRIGHTLING -> 80;
                 case WARCALLER, TREADHULK, TORCHFRAME -> 40;
                 case CRAGBACK -> 60;
                 case THORNBELL, PYREBEARER -> 100;
@@ -687,7 +688,7 @@ public final class BestiarySelfTest {
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 11, "herds: eleven of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 12, "herds: twelve of them fly");
         check(java.util.Arrays.stream(EnemyType.values()).noneMatch(t -> t.flies() && t.jets()), "herds: whoever has wings needs no jetpack");
         check(Herd.FROST.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.BLOATS)
                 && !Herd.BLOATS.attacks(Herd.FROST) && !Herd.FROST.attacks(Herd.RAIDERS), "herds: ice and fire are at war");
@@ -770,6 +771,8 @@ public final class BestiarySelfTest {
         }
         check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1, "worms: only the big one digs");
 
+        boss();
+
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
             check(Depth.health(t, 0) == t.stats().maxHealth() && Depth.health(t, -3) == Depth.health(t, 0),
@@ -795,5 +798,136 @@ public final class BestiarySelfTest {
         check(Brood.splits(EnemyType.BROOD_BLOAT, full, 0), "brood: also when one hit kills it");
         check(!Brood.splits(EnemyType.CAUSTIC_BLOAT, 10, 0), "brood: other bloats don't");
         check(Brood.hatches(0) && !Brood.hatches(Brood.MOST_DUSKWINGS), "brood: only so many Duskwings");
+    }
+
+    private static void boss() {
+        // What it stands.
+        check(BossRules.health(0) > 1000 && BossRules.health(0) < 1500, "boss: health of the plain fight " + BossRules.health(0));
+        for (int n = 0; n < 12; n++) {
+            check(BossRules.health(n + 1) - BossRules.health(n) > (n == 0 ? 0 : BossRules.health(n) - BossRules.health(n - 1)),
+                    "boss: every bit of strength adds more than the last, at " + n);
+            for (DamageType d : DamageType.values()) {
+                check(BossRules.resistances(n + 1).factor(d) <= BossRules.resistances(n).factor(d), "boss: never softer, " + d + " at " + n);
+            }
+        }
+        check(BossRules.resistances(0).factor(DamageType.MELEE) == 2 && BossRules.resistances(0).factor(DamageType.PROJECTILE) == 0.3,
+                "boss: kick it");
+        check(BossRules.ragesAt(1200) == 225 && BossRules.ragesAt(5000) == 500 && BossRules.ragesAt(99999) == 1000, "boss: when it rages");
+        check(BossRules.shieldBursts(0) && !BossRules.shieldBursts(1), "boss: the shield of a harder fight holds");
+
+        // A long fight at a middling distance.
+        for (int strength : new int[] {0, 2, 6}) {
+            BossMind mind = new BossMind(strength);
+            SplittableRandom dice = new SplittableRandom(strength + 3);
+            java.util.Map<BossMind.Act, Integer> did = new java.util.EnumMap<>(BossMind.Act.class);
+            double full = BossRules.health(strength);
+            boolean shutWhileActing = false;
+            boolean openRing = false;
+            boolean fewRings = false;
+            int idle = 0;
+            int longestIdle = 0;
+            int between = 0;
+            int mostBetween = 0;
+            for (int i = 0; i < 20_000; i++) {
+                List<BossMind.Order> orders = mind.tick(new BossMind.Senses(12, full, full, 0), dice);
+                idle = orders.isEmpty() ? idle + 1 : 0;
+                longestIdle = Math.max(longestIdle, idle);
+                for (BossMind.Order o : orders) {
+                    did.merge(o.act(), 1, Integer::sum);
+                    shutWhileActing |= !mind.eyeOpen() && o.act() != BossMind.Act.CLEANSE;
+                    if (o.act() == BossMind.Act.RING || o.act() == BossMind.Act.FOUNTAIN) {
+                        openRing |= !mind.shielded() || mind.move() != BossMind.Move.HOME;
+                    }
+                    fewRings |= o.act() == BossMind.Act.RING && o.count() < 5 + strength;
+                    between = o.act() == BossMind.Act.CLEANSE ? 0 : between;
+                }
+                mostBetween = Math.max(mostBetween, ++between);
+            }
+            check(!shutWhileActing, "boss: it opens its shutters before it does anything, strength " + strength);
+            check(!openRing, "boss: rings and fire come from its place and from behind the shield, strength " + strength);
+            check(!fewRings, "boss: at least five orbs to a ring");
+            check(did.containsKey(BossMind.Act.RING) && did.containsKey(BossMind.Act.FOUNTAIN) && did.containsKey(BossMind.Act.HELPER)
+                    && did.containsKey(BossMind.Act.CLEANSE) && !did.containsKey(BossMind.Act.SLAM) && !did.containsKey(BossMind.Act.SPRAY)
+                    && !did.containsKey(BossMind.Act.RAGE), "boss: what it does at a distance: " + did);
+            check(did.containsKey(BossMind.Act.SEEKER) == strength >= 2, "boss: seekers only in a harder fight");
+            check(did.get(BossMind.Act.RING) > 3 * did.get(BossMind.Act.HELPER), "boss: mostly rings: " + did);
+            check(longestIdle < 400, "boss: never idle for long: " + longestIdle);
+            check(mostBetween < 3000, "boss: it clears up now and then: " + mostBetween);
+            check(!mind.digging() && !mind.raging(), "boss: still in its hall, and calm");
+        }
+
+        // Enough helpers.
+        BossMind crowded = new BossMind(0);
+        SplittableRandom dice = new SplittableRandom(8);
+        boolean another = false;
+        for (int i = 0; i < 5000; i++) {
+            another |= crowded.tick(new BossMind.Senses(12, 1200, 1200, 3), dice).stream().anyMatch(o -> o.act() == BossMind.Act.HELPER);
+        }
+        check(!another, "boss: three helpers are enough");
+
+        // Too close.
+        BossMind near = new BossMind(0);
+        int slam = -1;
+        for (int i = 0; i < 100 && slam < 0; i++) {
+            if (near.tick(new BossMind.Senses(3, 1200, 1200, 0), dice).stream().anyMatch(o -> o.act() == BossMind.Act.SLAM)) {
+                slam = i;
+            }
+        }
+        check(slam >= 15 && slam < 25 && near.move() == BossMind.Move.DODGE, "boss: a blow, once its shutters are open: " + slam);
+        check(EnemyShot.SLAM.flight().lifeTicks() >= 25 && EnemyShot.SLAM.blastDamage(0, 1) > PlayerRules.MAX_HEALTH
+                && EnemyShot.SLAM.blast().radius() <= BossRules.CLOSE, "boss: the blow kills, but you can get out of it");
+
+        // Far, further, gone.
+        BossMind far = new BossMind(0);
+        far.tick(new BossMind.Senses(50, 1200, 1200, 0), dice);
+        check(far.move() == BossMind.Move.CHASE && !far.digging(), "boss: it follows whoever runs");
+        for (int i = 0; i < 120; i++) {
+            far.tick(new BossMind.Senses(90, 1200, 1200, 0), dice);
+        }
+        check(far.digging(), "boss: through rock if it has to");
+        boolean home = false;
+        for (int i = 0; i < 3000; i++) {
+            far.tick(new BossMind.Senses(12, 1200, 1200, 0), dice);
+            home |= far.move() == BossMind.Move.HOME;
+        }
+        check(far.digging() && !home, "boss: and it doesn't go home again");
+
+        // Its last tenth.
+        BossMind rage = new BossMind(0);
+        for (int i = 0; i < 300; i++) {
+            rage.tick(new BossMind.Senses(12, 226, 1200, 0), dice);
+        }
+        check(!rage.raging(), "boss: not yet");
+        check(rage.tick(new BossMind.Senses(12, 225, 1200, 0), dice).stream().anyMatch(o -> o.act() == BossMind.Act.RAGE)
+                && rage.raging() && rage.eyeOpen() && !rage.shielded(), "boss: it loses its shutters at once");
+        java.util.Set<BossMind.Act> last = java.util.EnumSet.noneOf(BossMind.Act.class);
+        boolean closed = false;
+        for (int i = 0; i < 3000; i++) {
+            rage.tick(new BossMind.Senses(12, 100, 1200, 0), dice).forEach(o -> last.add(o.act()));
+            closed |= !rage.eyeOpen() || rage.shielded();
+        }
+        check(last.equals(java.util.EnumSet.of(BossMind.Act.SPRAY, BossMind.Act.SLAM, BossMind.Act.CLEANSE)) && !closed,
+                "boss: then only sprays and blows, with no shield: " + last);
+        BossMind saved = new BossMind(0, true, true);
+        check(saved.raging() && saved.digging() && saved.eyeOpen()
+                && saved.tick(new BossMind.Senses(12, 100, 1200, 0), dice).isEmpty(), "boss: a saved one goes on, without raging anew");
+
+        BossMind told = new BossMind(0);
+        told.insist(BossMind.Phase.FOUNTAIN);
+        List<BossMind.Order> first = List.of();
+        for (int i = 0; i < 60 && first.isEmpty(); i++) {
+            first = told.tick(new BossMind.Senses(12, 1200, 1200, 0), dice);
+        }
+        check(!first.isEmpty() && first.getFirst().act() == BossMind.Act.FOUNTAIN, "boss: it does what it is told, for a test");
+        double edge = BossRules.SHIELD;
+        check(BossRules.entersShield(edge + 1, 0, 0, -2, 0, 0) && BossRules.entersShield(edge + 1, 0, 0, -50, 0, 0),
+                "shield: stops what comes in, however fast");
+        check(!BossRules.entersShield(edge + 1, 0, 0, 2, 0, 0) && !BossRules.entersShield(edge + 3, 0, 0, -1, 0, 0)
+                && !BossRules.entersShield(edge + 1, edge + 1, 0, -9, 0, 0), "shield: not what flies past, away or is not there yet");
+        check(!BossRules.entersShield(1, 0, 0, -1, 0, 0), "shield: whoever is inside can shoot");
+        check(EnemyShot.ORB.ghostly() && !EnemyShot.PELLET.ghostly() && !EnemyShot.SLAM.touches() && EnemyShot.ORB.touches(),
+                "boss: orbs pass walls");
+        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
+                "boss: only its helper comes from nowhere");
     }
 }

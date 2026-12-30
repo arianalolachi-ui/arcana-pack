@@ -127,10 +127,10 @@ final class FlyingShot implements AirShot {
         boolean burstsInWater = kind.hit().type() == DamageType.FIRE;
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 burstsInWater ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, shooter));
-        boolean hitBlock = block.getType() != HitResult.Type.MISS;
+        boolean hitBlock = !kind.ghostly() && block.getType() != HitResult.Type.MISS;
         Vec3 end = hitBlock ? block.getLocation() : to;
 
-        if (!kind.rolls()) {
+        if (kind.touches()) {
             Struck struck = firstStruck(from, end);
             if (struck != null) {
                 if (kind.heals() > 0.0) {
@@ -255,6 +255,23 @@ final class FlyingShot implements AirShot {
     private void finish(LivingEntity struck) {
         if (kind.blast() != null) {
             explode();
+        }
+        if (kind == EnemyShot.EMBERFALL && struck == null) {
+            double way = level.getRandom().nextDouble() * Math.PI * 2;
+            for (int side = -1; side <= 1; side += 2) {
+                Shots.launch(shooter, EnemyShot.SPOUT, pos.add(0.0, 0.2, 0.0),
+                        new Vec3(Math.cos(way) * 0.12 * side, EnemyShot.SPOUT.flight().speed(), Math.sin(way) * 0.12 * side));
+            }
+        }
+        if (kind == EnemyShot.SEEKER) {
+            double turn = level.getRandom().nextDouble() * Math.PI;
+            for (int i = 0; i < 4; i++) {
+                double way = turn + i * Math.PI / 2;
+                Shots.launch(shooter, EnemyShot.SPARKLET, pos, new Vec3(Math.cos(way), 0.3, Math.sin(way)).scale(EnemyShot.SPARKLET.flight().speed()));
+            }
+        }
+        if (kind == EnemyShot.SLAM) {
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 3.0f, 0.9f);
         }
         if (kind == EnemyShot.FROST_BALL) {
             level.sendParticles(ParticleTypes.SNOWFLAKE, pos.x, pos.y, pos.z, 50, 0.5, 0.5, 0.5, 0.2);
