@@ -1,0 +1,11 @@
+# The end of a run, and the host quits to the menu from there.
+dying allowed
+cmd gamemode survival
+friend Ben
+cmd descent new
+wait 60
+cmd execute as Ben at @s run damage @s 1000
+cmd damage @s 1000
+wait 90
+shot 01_run_over_as_host
+quit Quit to menu

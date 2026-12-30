@@ -192,7 +192,8 @@ places on 2026-12-29: in a world with a run from before that, start another with
 /descent join           back to the current run, at the last rest room anyone reached
 /descent info           its seed and progress
 /descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
-/descent layer 1       for testing: to the top of a layer (1 to 7); also staff, heart, enemy, portal (its way down), rest
+/descent world 1        for testing: the same layer in a parallel world; -1 is the first to the left, 0 the main one
+/descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
 ```
 Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
 Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
@@ -279,11 +280,17 @@ The **descent** (`world`) has a layout self-test over many seeds (`:world:worldS
 two players (`:world:runLoadCheck`): a run from the start through a rest room, buying and rerolling with gold, hearts,
 enemies by the table and none in a rest room, the way closing; and since 2026-12-29 death: Second Wind first, watching and
 not getting away from it, being woken again and again, leaving and coming back dead, both dead, a new run, and the last
-living player leaving. **Seen in the running game on 2026-12-29** (scenario `world`): the gully, all seven layers with
+living player leaving; and parallel worlds: contents of their own, the wall that hurts and what digs it, the ways down to the
+main world, a rest room reached from below, and worlds being forgotten. With `-Parcana.measure` it measures what they cost
+instead (numbers in `docs/DESIGN.md` section 7). **Seen in the running game on 2026-12-29** (scenario `world`): the gully, all seven layers with
 their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out, taking a staff, stepping into
 the pool, being too poor for a spell, buying it and finding it in the staff screen; and (scenario `death`, with a second
 player nobody plays) waking a friend at the stone, watching one while dead, being woken, the end screen and its New run.
-Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
+The host's Quit to menu (scenario `quit`)
+asks Minecraft for the menu and closes and saves the world; the menu itself can't be seen in a scripted game. Parallel worlds
+(scenario `parallel`): the wall from above and beside it, being hurt by it, digging in with Light Chisel, layers on both sides,
+a way down to the main rest room and the rest room next door. Taking a flask in the third layer (scenario `world`).
+Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
 The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
 The **perks mod** (97 perks on 2026-12-29, `docs/PERKS.md`) has 123 self-test checks (`:perks:perkSelfTest`) and 52

@@ -24,6 +24,8 @@ public final class LayerPlan {
     private static final double BIG_BOTTOM = 0.55;
     private static final double STAFF_CHANCE = 0.14;
     private static final double HEART_CHANCE = 0.03;
+    /** For each room, by layer. As in Noita: often in the first and third layer, hardly ever in the second. */
+    private static final double[] FLASK_CHANCE = {0.13, 0.02, 0.09, 0.03, 0.03, 0.04, 0.05};
     private static final double LAMP_CHANCE = 0.75;
     private static final double TUNNEL_LAMP_CHANCE = 0.7;
     private static final double BEAM_CHANCE = 0.45;
@@ -107,6 +109,7 @@ public final class LayerPlan {
         choosePortals(first);
         furnish(r, first);
         lightTunnels(r);
+        putFlasks(new Rand(Rand.mix(seed, 7)));
     }
 
     /** x of the hole in the layer's ceiling; its z is the middle. */
@@ -263,6 +266,13 @@ public final class LayerPlan {
         }
     }
 
+    /** Last and with numbers of their own, so that they change nothing else in a layer. */
+    private void putFlasks(Rand r) {
+        for (Room room : rooms) {
+            addSpot(r, room, Spot.Kind.FLASK, r.chance(FLASK_CHANCE[layer]));
+        }
+    }
+
     /** A lamp on the ground halfway along most tunnels, and always below the entrance. */
     private void lightTunnels(Rand r) {
         for (Tunnel t : tunnels) {
@@ -291,7 +301,7 @@ public final class LayerPlan {
             return;
         }
         int y = at[1];
-        if (kind == Spot.Kind.STAFF) {
+        if (kind == Spot.Kind.STAFF || kind == Spot.Kind.FLASK) {
             deco.add(new Deco(at[0], y, at[2], Mat.PEDESTAL));
             y++;
         }
