@@ -235,7 +235,7 @@ public final class Mods {
 
     /** Push on the caster against the aim when the shot leaves, in blocks per tick. */
     public double recoil() {
-        return recoil;
+        return Math.max(0.0, recoil); // less than none doesn't push forward
     }
 
     /** How the projectile's flight is bent. Adding the same path twice changes nothing. */

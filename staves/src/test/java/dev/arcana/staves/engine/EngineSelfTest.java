@@ -598,6 +598,8 @@ public final class EngineSelfTest {
         }
         check(!found && SpellDepth.pick(chance::nextDouble, 3, d -> d == Spells.LAST_PAGE) == null,
                 "the last page never turns up by chance");
+        check(mods("recoil", "no_recoil", "spark_bolt").recoil() == 0 && mods("recoil", "spark_bolt").recoil() > 0,
+                "recoil: none left, and never the other way");
         ShotResult gone = shot("nowhere");
         check(gone.waitTicks() >= 200, "nowhere: a long wait after it, " + gone.waitTicks());
         ShotResult steady = shot("quick_recharge", "steady", "spark_bolt");

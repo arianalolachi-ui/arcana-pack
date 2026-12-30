@@ -905,7 +905,10 @@ place. This is what the engine and item now do (section 3).
     Noita, but each made of our own spells. Noita turns creatures into others in scene 7 and enemies into its shop
     guardians in scene 10; here those are storm balls and enemies healed in full. Noita only gives it to who has found
     everything; here it never turns up by chance (`SpellDepth.turnsUp`), and nothing gives it yet.
-  - *Left out:* Noita's portal spell, which belongs to a secret place we don't have.
+  - *Batch 12, done:* no kick (never less than none: it can't push you forward), and powder that crackles where it ends.
+    With this every modifier, multicast and "other" spell of Noita's that is switched on in its list is here, but for
+    those under "needs enemies on the player's side" and "left out".
+  - *Left out:* X-ray (Noita's lifts its fog of war, which we don't have), and Noita's portal spell, which belongs to a secret place we don't have.
   - *Needs enemies on the player's side* (`bestiary`): charm on the blighted, corpses that rise.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:

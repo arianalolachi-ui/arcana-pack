@@ -495,6 +495,13 @@
         }
       },
       {
+        "when": "crackers",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crackers"
+        }
+      },
+      {
         "when": "crackle",
         "model": {
           "type": "minecraft:model",
@@ -1444,6 +1451,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/no_bounce"
+        }
+      },
+      {
+        "when": "no_recoil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/no_recoil"
         }
       },
       {

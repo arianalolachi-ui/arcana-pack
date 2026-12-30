@@ -360,6 +360,13 @@ final class BoltExtras {
             switch (extra) {
                 case COPIES_AT_END -> corners(self, self.params(), at, out);
                 case BOMBLETS -> corners(self, BOMBLET, at, out);
+                case CRACKERS -> {
+                    // One after another: each has a fuse a little longer than the last.
+                    for (int i = 0; i < 6; i++) {
+                        launch(self, new BoltParams(0.0, 2 + 3 * i, 0.0, 0.0, 0, "flame").explode(0.9, true)
+                                .flight(Flight::ghostly), at.add(anywhere().scale(0.9)), Vec3.ZERO, out);
+                    }
+                }
                 case CRUMBLE -> self.crumble(self.caster(), at, CRUMBLES);
                 case SURPRISE -> {
                     Vec3 way = off != null ? off : self.way().scale(-1.0);

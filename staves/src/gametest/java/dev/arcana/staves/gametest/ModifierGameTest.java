@@ -488,4 +488,15 @@ public class ModifierGameTest {
             SpellGameTest.leave(t, player);
         });
     }
+
+    @GameTest(maxTicks = 50)
+    public void crackersGoOffWhereItEnds(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, with(Extra.CRACKERS));
+        t.runAfterDelay(30, () -> {
+            t.assertTrue(lost(husk) > 5.0f, "a spark and some blasts: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
 }

@@ -2724,6 +2724,22 @@ def last_page(img):
     disc(img, 7, 10, 1.4, rgb(0xFFE070))
 
 
+@icon
+def no_recoil(img):
+    line(img, 2, 14, 13, 14, rgb(0x6A7A8A))
+    line(img, 5, 3, 5, 10, rgb(0xB07A50), 3)
+    line(img, 5, 11, 10, 11, rgb(0xB07A50), 3)
+    line(img, 11, 3, 14, 6, rgb(0xE03A3A))
+    line(img, 14, 3, 11, 6, rgb(0xE03A3A))
+
+
+@icon
+def crackers(img):
+    for x, y, r in ((3, 10, 1.6), (7, 5, 2.2), (11, 10, 1.8), (13, 3, 1.2), (7, 13, 1.2)):
+        disc(img, x, y, r, rgb(0xFF9A3C))
+        put(img, [(x, y)], rgb(0xFFF6C0))
+
+
 def write_items():
     """The loose spell item shows the icon of the spell it is."""
     def write(path, data):

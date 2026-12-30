@@ -105,6 +105,8 @@ public enum Extra {
     // Where it ends.
     COPIES_AT_END,
     BOMBLETS,
+    /** A crackling row of tiny blasts. */
+    CRACKERS,
     /** The ground around falls down. */
     CRUMBLE,
     /** Becomes some other spell. */

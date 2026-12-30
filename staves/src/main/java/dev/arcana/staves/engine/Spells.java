@@ -630,6 +630,8 @@ public final class Spells {
             m -> m.addKnockback(1.2)).desc("Hits push much harder"));
     public static final SpellDef RECOIL = reg(SpellDef.modifier("recoil", "Kickback", 5,
             m -> m.addRecoil(0.7)).desc("Casting throws you backward"));
+    public static final SpellDef NO_RECOIL = reg(SpellDef.modifier("no_recoil", "Firm Footing", 5,
+            m -> m.addRecoil(-1.0)).desc("Takes the kick out of casting"));
     public static final SpellDef BLOODTHIRST = reg(SpellDef.modifier("bloodthirst", "Bloodthirst", 2,
             m -> m.addDamage(7.0).addSpread(6.0).withSelfHits()).delays(3, 0)
             .desc("+7 damage, but it can hit you too"));
@@ -955,6 +957,8 @@ public final class Spells {
             m -> m.addExtra(Extra.CLING_VINES)).uses(20).desc("Vines lash out from who it hits, for 10 seconds"));
     public static final SpellDef WIDER_BEAMS = reg(SpellDef.modifier("wider_beams", "Bigger Lens", 10,
             Mods::widerBeams).desc("Rays of lanterns and beams are wider, longer and stronger"));
+    public static final SpellDef CRACKERS = reg(SpellDef.modifier("crackers", "Firecracker", 15,
+            m -> m.addExtra(Extra.CRACKERS)).desc("Crackling powder goes off where it ends"));
     public static final SpellDef LIGHT = reg(SpellDef.modifier("light", "Lamplight", 1,
             m -> m.addExtra(Extra.LIGHT)).desc("A projectile lights up what is around it"));
 
