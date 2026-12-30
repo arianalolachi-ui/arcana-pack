@@ -119,17 +119,17 @@ public final class MaterialGameTests {
                     for (int x = 2; x < 5; x++) {
                         for (int z = 2; z < 5; z++) {
                             helper.setBlock(x, 2, z, block("acid"));
+                            helper.setBlock(x, 3, z, block("acid"));
                         }
                     }
                 })
                 .thenExecuteAfter(300, () -> {
+                    // Walls too: once in forty times it eats only those, and runs off through the hole.
                     int stone = 0;
-                    for (int x = 1; x < 6; x++) {
-                        for (int z = 1; z < 6; z++) {
-                            stone += helper.getBlockState(new BlockPos(x, 1, z)).is(Blocks.STONE) ? 1 : 0;
-                        }
+                    for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 6, 5, 6)) {
+                        stone += helper.getBlockState(pos).is(Blocks.STONE) ? 1 : 0;
                     }
-                    helper.assertTrue(stone < 24, "acid eats stone, " + stone + " of 24 left");
+                    helper.assertTrue(stone < BASIN - 1, "acid eats stone, " + stone + " of " + (BASIN - 1) + " left");
                     helper.assertBlockPresent(Blocks.GLASS, 3, 1, 3);
                     sim.clear(area);
                     // Rim and all: acid spreads over the whole floor and eats holes in it, which powder slides into.
@@ -322,6 +322,9 @@ public final class MaterialGameTests {
     }
 
     /** A whole floor under the basin again, two blocks thick, and nothing in it. */
+    /** Blocks of stone in {@link #basin}: a floor of 7x7 and four layers of rim. */
+    private static final int BASIN = 49 + 4 * 24;
+
     private static void basin(GameTestHelper helper) {
         for (int x = 0; x < 7; x++) {
             for (int z = 0; z < 7; z++) {

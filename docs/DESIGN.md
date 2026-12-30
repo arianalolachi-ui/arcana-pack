@@ -368,12 +368,12 @@ Co-op is plain Minecraft multiplayer (LAN or a small server). Bolts never hurt p
 
 **Proposal: go** (go / adjust / rethink, by the rules in `PHASE1_PLAN.md` M5), with the limits as they are: 2 ms and
 4,096 block writes per tick, radius 48, rooms about 16 deep. The rule for "go" is a server tick under 25 ms with two
-players; the biggest box costs about 1 ms on average and stayed under 3 ms, with one player (the worst tick of any box was 5 ms). What two players and a
+players; the biggest box costs about 1 ms on average and stayed under 4 ms, with one player (the worst single tick of any box was 14 ms). What two players and a
 normal play session do to the frame rate still has to be seen (M6); if it drops, `/arcana sim writes 2048` halves the
 work for clients and only makes the biggest spills slower.
 
 In the real game, 2026-12-28, dev PC: `./gradlew :gamecheck:runClientCheck -Pscenario=materials_boxes`, whole pack loaded, one
-player, three runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
+player, four runs of each box, all at rest at the end. Other Gradle builds may have been running on the PC.
 
 | Box | Seconds | Server tick ms avg / p95 / max | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Packets/tick avg / max | Speed |
 |---|---|---|---|---|---|---|---|
@@ -386,8 +386,11 @@ player, three runs of each box, all at rest at the end. Other Gradle builds may 
 | layers 64, run 1 | 14 | 0.94 / 1.84 / 2.56 | 0.39 / 1.18 / 1.97 | 0.07 / 0.16 / 0.21 | 2045 / 4124 | 7.5 / 23 | 75% |
 | layers 64, run 2 | 13 | 1.05 / 1.90 / 2.87 | 0.44 / 1.26 / 2.04 | 0.08 / 0.17 / 0.33 | 2157 / 4124 | 8.0 / 24 | 74% |
 | layers 64, run 3 | 13 | 1.15 / 2.11 / 2.90 | 0.42 / 1.29 / 2.04 | 0.10 / 0.23 / 0.70 | 2090 / 4124 | 7.7 / 27 | 74% |
+| layers 24, run 4 | 4 | 1.67 / 3.06 / 5.94 | 0.24 / 0.77 / 1.83 | 0.16 / 0.60 / 2.21 | 434 / 2829 | 1.6 / 4 | 100% |
+| layers 48, run 4 | 9 | 1.82 / 3.66 / 14.02 | 0.50 / 1.74 / 2.08 | 0.14 / 0.38 / 2.80 | 1490 / 4115 | 5.4 / 19 | 92% |
+| layers 64, run 4 | 14 | 1.24 / 2.73 / 3.87 | 0.47 / 1.40 / 2.02 | 0.10 / 0.23 / 0.38 | 2015 / 4126 | 7.5 / 24 | 75% |
 
-Run 3 is from later the same day, with stains, bleeding and loose ground in, and with the enemies, the descent and more
+Run 4 is from 2026-12-29, with fill levels in. Run 3 is from later the same day, with stains, bleeding and loose ground in, and with the enemies, the descent and more
 spells in the pack: the materials cost the same as before, the rest of the tick a little more.
 
 The frame rate is left out: the scripted client runs its ticks in step with the test, so its number means nothing.
@@ -1110,7 +1113,8 @@ place. This is what the engine and item now do (section 3).
     modifiers or a trigger. Ours: "eight around" means the corners of a cube, a chain that ends on a wall goes on away
     from it, and one projectile brings forth at most 60 others.
   - *Batch 6, done:* four discs, fireballs, bombs or copies circling the projectile; fire, sparks or a pull that clings to
-    what it hits (10 seconds, one of a kind per creature; the creature itself is spared); a pull at each bounce; sends
+    what it hits (10 seconds, one of a kind per creature; the creature itself is spared,
+    also from being thrown about); a pull at each bounce; sends
     away what it hits; jumps to a foe within 3 blocks; some other dangerous spell at the end; sets alight; always
     critical on burning, wet, oily or bloody creatures (stains come from the materials mod through `Conditions`).
     Checked in a world by `ModifierGameTest`, with batch 5.
@@ -1148,6 +1152,9 @@ place. This is what the engine and item now do (section 3).
   - *Batch 12, done:* no kick (never less than none: it can't push you forward), and powder that crackles where it ends.
     With this every modifier, multicast and "other" spell of Noita's that is switched on in its list is here, but for
     those under "left out".
+  - *Batches 6 to 13 seen in the client 2026-12-29* (scenarios `modifier_clings`, `_matter`, `_light`, `_passives`,
+    `_finale`, `_thralls`), each as described above. A creature knocked out of Minecraft's own water is dry at once; only the
+    pack's water stains.
   - *Left out:* X-ray (Noita's lifts its fog of war, which we don't have), and Noita's portal spell, which belongs to a secret place we don't have.
   - *Batch 13, done:* the two that need enemies on the player's side (hook `cast/Thralls`). Charm: a blighted enemy
     fights for you for a minute (`effect_charm_short.xml`: 3600 frames), then it is an enemy again, and it is worth its gold
