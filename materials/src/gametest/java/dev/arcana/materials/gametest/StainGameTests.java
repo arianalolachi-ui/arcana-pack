@@ -6,7 +6,6 @@ import dev.arcana.materials.world.StainEffects;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -23,7 +22,7 @@ public final class StainGameTests {
                 }
             }
         }
-        LivingEntity pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(x, 2, z));
+        LivingEntity pig = Creatures.pig(helper, new BlockPos(x, 2, z));
         fill(helper, x, z, material);
         return pig;
     }

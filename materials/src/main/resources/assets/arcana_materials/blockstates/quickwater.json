@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "fill=1": {
+      "model": "arcana_materials:block/quickwater_1"
+    },
+    "fill=2": {
+      "model": "arcana_materials:block/quickwater_2"
+    },
+    "fill=3": {
+      "model": "arcana_materials:block/quickwater_3"
+    },
+    "fill=4": {
+      "model": "arcana_materials:block/quickwater_4"
+    },
+    "fill=5": {
+      "model": "arcana_materials:block/quickwater_5"
+    },
+    "fill=6": {
+      "model": "arcana_materials:block/quickwater_6"
+    },
+    "fill=7": {
+      "model": "arcana_materials:block/quickwater_7"
+    },
+    "fill=8": {
+      "model": "arcana_materials:block/quickwater"
+    }
+  }
+}

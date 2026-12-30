@@ -5,6 +5,7 @@ import dev.arcana.materials.ArcanaMaterials;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.sim.Stains;
+import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -41,8 +42,10 @@ public final class StainEffects {
             ArcanaMaterials.id("stain_drying"),
             new RangedAttribute("attribute.name.arcana_materials.stain_drying", 1.0, 0.0, 100.0).setSyncable(true));
 
-    private static final AttachmentType<Long> WORN = AttachmentRegistry.create(ArcanaMaterials.id("stains"),
-            b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
+    /** Worlds from before there were more than seven stains have a single number. */
+    private static final Codec<List<Long>> SAVED = Codec.withAlternative(Codec.LONG.listOf(), Codec.LONG, List::of);
+    private static final AttachmentType<List<Long>> WORN = AttachmentRegistry.create(ArcanaMaterials.id("stains"),
+            b -> b.persistent(SAVED).syncWith(ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.all()));
 
     private static final int SWAYS = 80;
     private static final Identifier OOZY_SPEED = ArcanaMaterials.id("oozy");
@@ -59,6 +62,7 @@ public final class StainEffects {
                 (type, attributes) -> attributes.add(DRYING)));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !isBurning(source) || !of(entity).stopsFire());
+        Powers.init();
     }
 
     private static boolean isBurning(DamageSource source) {
@@ -67,7 +71,7 @@ public final class StainEffects {
 
     /** What a creature wears. Changing the result does nothing. Works on the client too, for every creature. */
     public static Stains of(LivingEntity creature) {
-        return Stains.unpack(creature.getAttachedOrElse(WORN, 0L));
+        return Stains.unpack(creature.getAttachedOrElse(WORN, Stains.CLEAN));
     }
 
     /** Splashes a creature with something, as a wound or a broken flask would. */
@@ -82,11 +86,11 @@ public final class StainEffects {
     }
 
     static void wear(LivingEntity creature, Stains stains) {
-        long now = stains.pack();
-        if (now == creature.getAttachedOrElse(WORN, 0L)) {
+        List<Long> now = stains.pack();
+        if (now.equals(creature.getAttachedOrElse(WORN, Stains.CLEAN))) {
             return;
         }
-        if (now == 0) {
+        if (now.isEmpty()) {
             creature.removeAttached(WORN);
         } else {
             creature.setAttached(WORN, now);
@@ -95,6 +99,7 @@ public final class StainEffects {
                 stains.has(Stain.OOZY) && Bleeding.of(creature) != Material.SLIME ? -OOZY_SLOWS * stains.cover(Stain.OOZY) : 0);
         set(creature, Attributes.FRICTION_MODIFIER, OILY_FRICTION,
                 stains.has(Stain.OILY) ? -OILY_SLIPS * stains.cover(Stain.OILY) : 0);
+        Powers.refresh(creature);
     }
 
     /** Strong drink, on the skin or in the stomach: the world sways for a moment. */
@@ -102,7 +107,8 @@ public final class StainEffects {
         creature.addEffect(new MobEffectInstance(MobEffects.NAUSEA, SWAYS, 0, true, false, false));
     }
 
-    private static void set(LivingEntity creature, Holder<Attribute> attribute, Identifier id, double share) {
+    /** Changes an attribute by this share of itself; 0 takes the change away. Nothing happens if it has no such attribute. */
+    public static void set(LivingEntity creature, Holder<Attribute> attribute, Identifier id, double share) {
         AttributeInstance instance = creature.getAttribute(attribute);
         if (instance == null) {
             return;

@@ -67,9 +67,15 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// The built jar works without the staves mod: only compat/StavesHooks uses it, and only when it is loaded.
+	// The built jar works without the staves mod and the bestiary: only compat/ uses them, and only when they are loaded.
 	compileOnly project(':staves')
 	runtimeOnly project(':staves')
+	// The bestiary by its jar, as in perks/build.gradle: its dev runs load this mod.
+	def bestiaryJar = files(rootProject.file('bestiary/build/libs/arcana-bestiary-0.1.0.jar')) {
+		builtBy ':bestiary:jar'
+	}
+	compileOnly bestiaryJar
+	localRuntime bestiaryJar
 }
 
 processResources {

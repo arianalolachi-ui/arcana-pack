@@ -26,7 +26,36 @@ public final class Stomach {
         SICK,
         DRUNK,
         /** On fire from the inside. */
-        BURNING
+        BURNING,
+        // The rest is what a stain of the same liquid does.
+        BLINKING(Power.BLINK), RAGING(Power.RAGE), CHARMED(Power.CHARM), MUDDLED(Power.MUDDLE), HASTY(Power.HASTE),
+        LIFTED(Power.LIFT), CHARGING(Power.MANA), MENDING(Power.MEND), WANING(Power.WEAK);
+
+        private final Power power;
+
+        Effect() {
+            this(null);
+        }
+
+        Effect(Power power) {
+            this.power = power;
+        }
+
+        /** The power it gives, or null. */
+        public Power power() {
+            return power;
+        }
+    }
+
+    /** All powers what was drunk gives now, as {@link Power#bit}s. */
+    public int powers() {
+        int powers = 0;
+        for (Effect e : Effect.values()) {
+            if (e.power != null && left(e) > 0) {
+                powers |= e.power.bit();
+            }
+        }
+        return powers;
     }
 
     private double full;
@@ -43,9 +72,19 @@ public final class Stomach {
                 case OIL -> 0.4;
                 default -> 0.0;
             };
-            case SICK -> m == Material.OIL || m == Material.SLIME ? 1.5 : 0.0;
+            // Protection and invisibility only work on the skin.
+            case SICK -> m == Material.OIL || m == Material.SLIME || m == Material.WARD || m == Material.VEIL ? 1.5 : 0.0;
             case DRUNK -> m == Material.SPIRITS ? 3.0 : 0.0;
             case BURNING -> m == Material.LAVA ? 0.8 : 0.0;
+            case BLINKING -> m == Material.BLINK ? 0.4 : 0.0;
+            case RAGING -> m == Material.RAGE ? 1.0 : 0.0;
+            case CHARMED -> m == Material.CHARM ? 1.3 : 0.0;
+            case MUDDLED -> m == Material.MUDDLE ? 0.7 : 0.0;
+            case HASTY -> m == Material.HASTE ? 1.3 : m == Material.GALE ? 0.7 : 0.0;
+            case LIFTED -> m == Material.LIFT ? 1.3 : m == Material.GALE ? 0.7 : 0.0;
+            case CHARGING -> m == Material.MANA ? 1.3 : 0.0;
+            case MENDING -> m == Material.MEND ? 0.5 : 0.0;
+            case WANING -> m == Material.WEAK ? 1.3 : 0.0;
         };
     }
 
@@ -123,10 +162,10 @@ public final class Stomach {
 
     public static Stomach load(List<Double> saved) {
         Stomach s = new Stomach();
-        if (saved.size() == 2 + s.seconds.length) {
+        if (saved.size() >= 2) { // one from before there were more effects is shorter
             s.full = saved.get(0);
             s.keeps = saved.get(1);
-            for (int i = 0; i < s.seconds.length; i++) {
+            for (int i = 0; i < Math.min(s.seconds.length, saved.size() - 2); i++) {
                 s.seconds[i] = saved.get(i + 2);
             }
         }

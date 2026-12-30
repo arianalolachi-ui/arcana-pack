@@ -7,14 +7,17 @@ import dev.arcana.materials.sim.Contact;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stomach;
 import dev.arcana.materials.sim.Stomach.Effect;
+import dev.arcana.materials.world.Powers;
 import dev.arcana.materials.world.StainEffects;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -27,7 +30,9 @@ public final class Drinking {
     private static final double SECONDS = EVERY / 20.0;
 
     private static final AttachmentType<List<Double>> STOMACH = AttachmentRegistry.create(ArcanaMaterials.id("stomach"),
-            b -> b.persistent(Codec.DOUBLE.listOf()));
+            // Whoever drank it sees on their own screen what it does.
+            b -> b.persistent(Codec.DOUBLE.listOf()).syncWith(ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list()),
+                    AttachmentSyncPredicate.targetOnly()));
     private static final List<Drunk> LISTENERS = new ArrayList<>();
 
     private static Rules rules = new Rules() {
@@ -99,6 +104,7 @@ public final class Drinking {
         Stomach stomach = of(player);
         double over = stomach.swallow(m, eighths, rules.fills(player, m));
         player.setAttached(STOMACH, stomach.save());
+        Powers.refresh(player);
         for (Drunk listener : LISTENERS) {
             listener.drunk(player, m, eighths);
         }
@@ -139,5 +145,6 @@ public final class Drinking {
         } else {
             player.setAttached(STOMACH, stomach.save());
         }
+        Powers.refresh(player);
     }
 }

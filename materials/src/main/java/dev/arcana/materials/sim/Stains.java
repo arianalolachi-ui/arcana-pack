@@ -1,13 +1,14 @@
 package dev.arcana.materials.sim;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * How much of a creature each {@link Stain} covers, 0 to 1. As in Noita, a stain only does something from a certain
  * cover on, liquids wash each other off, stains drop off by themselves (much faster on the move), and fire dries them.
  * How fast all that goes is our own guess: Noita decides it in its compiled engine.
  *
- * <p>Packs into one long, 9 bits a stain, which is what gets saved and sent to clients.
+ * <p>Packs into a few longs, 9 bits a stain and 7 stains in each, which is what gets saved and sent to clients.
  */
 public final class Stains {
     /** A stain counts from this cover on. */
@@ -28,23 +29,49 @@ public final class Stains {
     private static final int BITS = 9;
     private static final int FULL = (1 << BITS) - 1;
     private static final Stain[] ALL = Stain.values();
+    private static final int IN_ONE = 63 / BITS;
+    /** What {@link #pack} gives for someone clean. */
+    public static final List<Long> CLEAN = List.of();
 
     private final double[] cover = new double[ALL.length];
 
-    public static Stains unpack(long packed) {
+    public static Stains unpack(List<Long> packed) {
         Stains s = new Stains();
-        for (int i = 0; i < ALL.length; i++) {
-            s.cover[i] = (packed >>> i * BITS & FULL) / (double) FULL;
+        for (int i = 0; i < ALL.length && i / IN_ONE < packed.size(); i++) {
+            s.cover[i] = (packed.get(i / IN_ONE) >>> i % IN_ONE * BITS & FULL) / (double) FULL;
         }
         return s;
     }
 
-    public long pack() {
-        long packed = 0;
+    /** As short as it can be: nothing at all if clean. */
+    public List<Long> pack() {
+        long[] packed = new long[(ALL.length + IN_ONE - 1) / IN_ONE];
+        int used = 0;
         for (int i = 0; i < ALL.length; i++) {
-            packed |= Math.round(cover[i] * FULL) << i * BITS;
+            long some = Math.round(cover[i] * FULL);
+            if (some > 0) {
+                packed[i / IN_ONE] |= some << i % IN_ONE * BITS;
+                used = i / IN_ONE + 1;
+            }
         }
-        return packed;
+        if (used == 0) {
+            return CLEAN;
+        }
+        Long[] out = new Long[used];
+        for (int i = 0; i < used; i++) {
+            out[i] = packed[i];
+        }
+        return List.of(out);
+    }
+
+    /** Whether there is nothing at all, not even too little to count. */
+    public boolean isClean() {
+        for (double c : cover) {
+            if (c > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public double cover(Stain s) {
@@ -99,26 +126,25 @@ public final class Stains {
 
     /** @param rate how fast stains drop off, 1 normally */
     public void dry(double seconds, boolean moving, double rate) {
-        drop(null, seconds * rate / (moving ? DRY_MOVING : DRY_STILL));
+        double by = seconds * rate / (moving ? DRY_MOVING : DRY_STILL);
+        for (Stain s : ALL) {
+            cover[s.ordinal()] = Math.max(0.0, cover[s.ordinal()] - by * s.dries());
+        }
     }
 
-    /** Time in or near fire: dries everything but oil. */
+    /** Time in or near fire: dries everything but oil and a charm. */
     public void heat(double seconds) {
-        drop(Stain.OILY, seconds / FIRE_DRIES);
+        for (Stain s : ALL) {
+            if (s != Stain.OILY && s != Stain.CHARMED) {
+                cover[s.ordinal()] = Math.max(0.0, cover[s.ordinal()] - seconds / FIRE_DRIES);
+            }
+        }
     }
 
     /** Time on fire: oil burns away, spirits in no time. */
     public void burnOff(double seconds) {
         cover[Stain.OILY.ordinal()] = Math.max(0.0, cover[Stain.OILY.ordinal()] - seconds / OIL_BURNS);
         cover[Stain.TIPSY.ordinal()] = Math.max(0.0, cover[Stain.TIPSY.ordinal()] - seconds / SPIRITS_BURN);
-    }
-
-    private void drop(Stain except, double by) {
-        for (Stain s : ALL) {
-            if (s != except) {
-                cover[s.ordinal()] = Math.max(0.0, cover[s.ordinal()] - by);
-            }
-        }
     }
 
     public void clear() {

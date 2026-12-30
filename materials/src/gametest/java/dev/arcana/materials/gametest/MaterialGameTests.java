@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -139,8 +140,8 @@ public final class MaterialGameTests {
                         helper.setBlock(x, 2, 1, block("black_powder"));
                     }
                     // Not something that bleeds: its blood would put the fire out.
-                    near = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new BlockPos(3, 2, 2));
-                    away = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 2, 5));
+                    near = Creatures.still(helper, EntityTypes.CHICKEN, Vec3.atBottomCenterOf(new BlockPos(3, 2, 2)));
+                    away = Creatures.pig(helper, new BlockPos(3, 2, 5));
                     away.setNoGravity(true);
                     away.teleportTo(away.getX(), away.getY() + 8, away.getZ());
                     helper.setBlock(3, 3, 1, block("flame"));

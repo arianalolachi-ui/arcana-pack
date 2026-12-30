@@ -35,10 +35,6 @@ import net.minecraft.world.level.Level;
  * use button throws it, and it breaks where it lands; crouching, the use button drinks from it.
  */
 public final class FlaskItem extends Item {
-    /** What a flask found lying about may hold, all as likely. Noita's list, as far as we have the materials. */
-    private static final List<Material> FOUND = List.of(Material.LAVA, Material.WATER, Material.BLOOD, Material.SPIRITS,
-            Material.OIL, Material.SLIME, Material.ACID, Material.SLUDGE);
-
     private static final float THROWN = 1.3F;
     /** Ticks between two gulps, and eighths of a block in one. */
     private static final int GULP_EVERY = 8;
@@ -68,7 +64,7 @@ public final class FlaskItem extends Item {
 
     /** A flask as one finds them in the world. */
     public static ItemStack found(RandomSource random) {
-        return full(FOUND.get(random.nextInt(FOUND.size())));
+        return full(Flask.found(random::nextInt));
     }
 
     static void fill(ItemStack stack, Flask contents) {

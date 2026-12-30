@@ -65,9 +65,9 @@ public final class MatterGameTests {
     public void creaturesBleed(GameTestHelper helper) {
         room(helper, Blocks.GLASS);
         ServerLevel level = helper.getLevel();
-        LivingEntity pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(2, 1, 2));
-        LivingEntity near = helper.spawnWithNoFreeWill(EntityTypes.CHICKEN, new BlockPos(3, 1, 2));
-        LivingEntity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 5));
+        LivingEntity pig = Creatures.pig(helper, new BlockPos(2, 1, 2));
+        LivingEntity near = Creatures.still(helper, EntityTypes.CHICKEN, Vec3.atBottomCenterOf(new BlockPos(3, 1, 2)));
+        LivingEntity cow = Creatures.still(helper, EntityTypes.COW, Vec3.atBottomCenterOf(new BlockPos(5, 1, 5)));
         helper.assertTrue(Bleeding.of(pig) == Material.BLOOD && Bleeding.of(cow) == Material.LAVA
                 && Bleeding.of(near) == null, "what bleeds what comes from the tags");
         near.hurtServer(level, level.damageSources().generic(), 1);
@@ -77,7 +77,7 @@ public final class MatterGameTests {
                 "a wound stains the wounded and who stands next to them");
         for (int i = 0; i < 12; i++) {
             // A fresh one each time: a hit protects from the next for half a second.
-            LivingEntity other = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(2, 1, 5));
+            LivingEntity other = Creatures.pig(helper, new BlockPos(2, 1, 5));
             other.hurtServer(level, level.damageSources().generic(), other.getMaxHealth() * 0.5F);
             other.discard();
         }
@@ -149,7 +149,7 @@ public final class MatterGameTests {
     @GameTest(maxTicks = 40)
     public void diggingLeavesLittle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        LivingEntity digger = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 7, 3));
+        LivingEntity digger = Creatures.pig(helper, new BlockPos(3, 7, 3));
         int loose = 0;
         for (int round = 0; round < 3; round++) {
             for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 7, 5, 7)) {

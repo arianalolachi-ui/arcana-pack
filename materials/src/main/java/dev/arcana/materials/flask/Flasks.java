@@ -60,6 +60,21 @@ public final class Flasks {
             Material.LAVA, 0xFF7A1E, Material.BLOOD, 0xA01018, Material.SLUDGE, 0x5CB03A, Material.ACID, 0xC8F03C,
             Material.SLIME, 0x9A6ABA, Material.SPIRITS, 0xE0A848, Material.VENOM, 0xD04AA0));
 
+    static {
+        COLOURS.put(Material.BLINK, 0x4060EC);
+        COLOURS.put(Material.RAGE, 0xE03A28);
+        COLOURS.put(Material.CHARM, 0xFA8CBE);
+        COLOURS.put(Material.VEIL, 0xC4D6E2);
+        COLOURS.put(Material.MUDDLE, 0x9654E2);
+        COLOURS.put(Material.HASTE, 0xFADE40);
+        COLOURS.put(Material.LIFT, 0x80D6FA);
+        COLOURS.put(Material.GALE, 0x78F0AA);
+        COLOURS.put(Material.WARD, 0xF4B03C);
+        COLOURS.put(Material.MANA, 0x38E2DE);
+        COLOURS.put(Material.MEND, 0x58E660);
+        COLOURS.put(Material.WEAK, 0x7E6E54);
+    }
+
     /** By block name, as in {@code arcana_materials:flask[arcana_materials:contents={oil:80}]}. */
     private static final Codec<Material> LIQUID = Codec.STRING.comapFlatMap(name -> {
         Material m = ModBlocks.material(name);

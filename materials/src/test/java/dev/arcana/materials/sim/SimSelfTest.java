@@ -84,6 +84,7 @@ public final class SimSelfTest {
         sludgeBloodAndSlime();
         firstLayers();
         stains();
+        magic();
         flasks();
         pools();
         sleepingAndWaking();
@@ -549,7 +550,7 @@ public final class SimSelfTest {
         check(f.amount() == 40 && f.room() == 40 && f.most() == WATER && !f.isEmpty(), "a flask holds a mix");
         check(f.with(BLOOD, 100).amount() == Flask.CAPACITY && f.with(BLOOD, 100).amount(BLOOD) == 40, "up to its brim");
         check(f.with(WATER, -30).with(OIL, -99).equals(Flask.EMPTY) && Flask.EMPTY.next(random::nextInt) == null, "and runs out");
-        check(Flask.of(SAND, 20).isEmpty(), "only liquids go in");
+        check(new Flask(java.util.Map.of(SAND, 20)).isEmpty(), "only liquids go in");
         int oil = 0;
         for (int i = 0; i < 4000; i++) {
             oil += f.next(random::nextInt) == OIL ? 1 : 0;
@@ -600,9 +601,127 @@ public final class SimSelfTest {
         check(Math.abs(s.fullness() * Stomach.CAPACITY - (Stomach.CAPACITY / 2.0 - 20)) < 1e-9, "hungry twice as fast");
     }
 
+    /** Covered in everything that isn't magic. */
+    private static Stains drenched() {
+        Stains s = new Stains();
+        for (Stain stain : Stain.values()) {
+            s.splash(stain, stain.from().isMagic() ? 0.0 : 1.0);
+        }
+        return s;
+    }
+
+    /** Magic liquids: what they do to who wears or drinks them, and to each other. */
+    private static void magic() {
+        Stains s = new Stains();
+        for (Stain stain : Stain.values()) {
+            s.splash(stain, (stain.ordinal() + 1) / 20.0);
+        }
+        Stains back = Stains.unpack(s.pack());
+        boolean kept = true;
+        for (Stain stain : Stain.values()) {
+            kept &= Math.abs(back.cover(stain) - s.cover(stain)) < 0.002;
+        }
+        check(kept && back.pack().equals(s.pack()), "packing keeps every stain");
+        int all = 0;
+        for (Material m : Material.values()) {
+            if (m.isMagic()) {
+                check(Stain.of(m) != null && Stain.of(m).powers() != 0 && Reaction.of(ACID.id(), m.id()) == null,
+                        m + " leaves a stain with a power, and acid leaves it alone");
+                all |= Stain.of(m).powers();
+            }
+        }
+        check(all == (1 << Power.values().length) - 1, "there is a liquid for every power");
+
+        s.clear();
+        s.splash(Stain.VEILED, 1.0);
+        check(Power.of(s) == Power.VEIL.bit(), "a veil hides");
+        s.splash(Stain.BLOODIED, 0.1);
+        check(Power.VEIL.in(Power.of(s)), "a speck on it does nothing");
+        s.splash(Stain.BLOODIED, 0.2);
+        check(!Power.VEIL.in(Power.of(s)), "blood on it shows");
+        s.clear();
+        s.splash(Stain.GALEBORNE, 0.5);
+        check(Power.of(s) == (Power.HASTE.bit() | Power.LIFT.bit()), "gale gives both");
+        check(Power.damage(10, Power.RAGE.bit(), 0) == 20 && Power.damage(10, 0, Power.WEAK.bit()) == 15
+                && Power.damage(10, Power.RAGE.bit(), Power.WARD.bit() | Power.WEAK.bit()) == 0 && Power.damage(10, 0, 0) == 10,
+                "rage deals more, weakness takes more, a ward takes nothing");
+
+        s.clear();
+        s.splash(Stain.CHARMED, 1.0);
+        s.splash(Stain.WARDED, 1.0);
+        s.splash(Stain.ENRAGED, 1.0);
+        s.dry(5, true, 1);
+        check(s.has(Stain.CHARMED) && !s.has(Stain.WARDED) && s.has(Stain.ENRAGED), "a ward runs off soon, rage later");
+        s.dry(1000, true, 1);
+        s.heat(1000);
+        check(s.has(Stain.CHARMED) && !s.has(Stain.ENRAGED), "a charm doesn't, not even in fire");
+        s.soak(Stain.SOAKED, 1.0, 1.0);
+        check(!s.has(Stain.CHARMED), "it washes off");
+
+        Stomach stomach = new Stomach();
+        stomach.swallow(Material.HASTE, 10);
+        stomach.swallow(Material.WARD, 5);
+        check(stomach.powers() == Power.HASTE.bit() && stomach.left(Stomach.Effect.SICK) > 0,
+                "drinking speeds you up; a ward in the stomach only makes sick");
+        stomach.pass(13);
+        check(stomach.powers() == 0, "for a while");
+        check(Stomach.load(java.util.List.of(8.0, 1.0, 5.0, 0.0, 2.0, 0.0)).left(Stomach.Effect.DRUNK) == 2.0,
+                "a stomach saved before there was magic still loads");
+
+        check(mixes(Material.MUDDLE, Material.RAGE, Material.CHARM) > 60, "muddle and rage make charm");
+        check(mixes(Material.HASTE, Material.LIFT, Material.GALE) > 60, "haste and lift make gale, "
+                + mixes(Material.HASTE, Material.LIFT, Material.GALE));
+        check(mixes(Material.VEIL, WATER, WATER) > 95, "water spoils a veil");
+        check(mixes(Material.MANA, WATER, Material.MANA) > 95, "mana takes over water");
+        check(mixes(Material.WEAK, Material.RAGE, Material.WEAK) > 45 && mixes(Material.WEAK, Material.RAGE, Material.RAGE) < 5,
+                "weakness spoils rage");
+        for (Material m : new Material[]{Material.VEIL, Material.MANA, Material.RAGE, BLOOD, ACID}) {
+            FakeWorld w = new FakeWorld(0, 0, 0, 6, 6, 6);
+            w.fill(0, 0, 0, 6, 1, 6, m);
+            w.fill(1, 4, 1, 4, 1, 4, Material.PURE);
+            MaterialSim sim = start(w);
+            for (int t = 0; t < 1500; t++) {
+                tick(w, sim);
+            }
+            check(w.amount(m) < 10 && w.count(Material.PURE) == 16, "cleansing salt turns " + m + " to water and stays, "
+                    + w.amount(m) + " and " + w.count(Material.PURE));
+        }
+        check(Reaction.of(Material.MEND.id(), Material.PURE.id()).activeTo() == GUNPOWDER, "it goes bad on what heals");
+        check(meltsWith(Material.MANA, Material.ROCK), "magic cools molten rock as water does");
+
+        // Noita's odds for what one finds.
+        java.util.Random dice = new java.util.Random(5);
+        java.util.EnumMap<Material, Integer> found = new java.util.EnumMap<>(Material.class);
+        int magic = 0;
+        for (int i = 0; i < 200_000; i++) {
+            Material m = Flask.found(dice::nextInt);
+            found.merge(m, 1, Integer::sum);
+            magic += m.isMagic() ? 1 : 0;
+        }
+        check(Math.abs(magic / 200_000.0 - 0.75) < 0.01 && found.get(Material.RAGE) > 15_000 && found.get(WATER) > 5_000,
+                "three flasks in four are magic");
+        check(found.get(Material.MEND) < 200 && found.get(Material.WEAK) < 900 && !found.containsKey(Material.GALE),
+                "healing almost never, " + found.get(Material.MEND) + " in 200,000");
+        Flask pouch = Flask.of(Flask.foundPowder(dice::nextInt), 1000);
+        check(pouch.pouch() && pouch.amount() == Flask.POUCH_CAPACITY && pouch.with(WATER, 8).equals(pouch)
+                && !Flask.EMPTY.takes(SAND) && Flask.EMPTY_POUCH.takes(SAND), "a pouch holds fifteen blocks of powder, no liquid");
+    }
+
+    /** Percent of a mixed pool that is {@code into} after a minute. */
+    private static int mixes(Material a, Material b, Material into) {
+        FakeWorld w = new FakeWorld(0, 0, 0, 8, 6, 8);
+        w.fill(0, 0, 0, 4, 2, 8, a);
+        w.fill(4, 0, 0, 4, 2, 8, b);
+        MaterialSim sim = start(w);
+        for (int t = 0; t < 2400; t++) {
+            tick(w, sim);
+        }
+        return (int) (w.amount(into) * 100 / 128);
+    }
+
     private static void stains() {
         Stains s = new Stains();
-        check(!s.any() && !s.stopsFire() && s.pack() == 0, "clean to begin with");
+        check(!s.any() && !s.stopsFire() && s.pack().isEmpty() && s.isClean(), "clean to begin with");
         for (int i = 0; i < 4; i++) {
             s.soak(Stain.BLIGHTED, 0.5, 0.25);
         }
@@ -610,7 +729,7 @@ public final class SimSelfTest {
                 "a second up to the hips covers three quarters, " + s.cover(Stain.BLIGHTED));
         s.soak(Stain.BLIGHTED, 0.1, 5);
         check(s.cover(Stain.BLIGHTED) == 0.75, "shallow sludge doesn't take any off");
-        check(Stains.unpack(s.pack()).pack() == s.pack()
+        check(Stains.unpack(s.pack()).pack().equals(s.pack())
                 && Math.abs(Stains.unpack(s.pack()).cover(Stain.BLIGHTED) - 0.75) < 0.002, "packing keeps it");
         s.soak(Stain.SOAKED, 0.5, 1.0);
         check(!s.has(Stain.BLIGHTED) && s.has(Stain.SOAKED), "water washes sludge off");
@@ -635,16 +754,16 @@ public final class SimSelfTest {
         s.heat(1);
         check(!s.any(), "until the fire has dried it off");
 
-        Stains still = Stains.unpack(-1L);
-        Stains moving = Stains.unpack(-1L);
-        Stains quick = Stains.unpack(-1L);
+        Stains still = drenched();
+        Stains moving = drenched();
+        Stains quick = drenched();
         still.dry(10, false, 1);
         moving.dry(10, true, 1);
         quick.dry(10, true, 2);
         check(still.cover(Stain.OOZY) > 0.7 && moving.cover(Stain.OOZY) < 0.4 && moving.any() && !quick.any(),
                 "stains drop off faster on the move, and faster still with a perk");
         // Many small steps through the packed form, as the game does it, lose nothing noticeable.
-        Stains steps = Stains.unpack(-1L);
+        Stains steps = drenched();
         for (int i = 0; i < 40; i++) {
             steps = Stains.unpack(steps.pack());
             steps.dry(0.25, false, 1);
