@@ -1212,6 +1212,77 @@ def glowing_cage(img):
     sheet_of_light(img, [(1, 4), (5, 1), (14, 1), (10, 4)])
 
 
+# Seventh batch: walls that pass, and summoned things.
+
+def light_bricks(img, cells):
+    for x, y in cells:
+        for dx in range(4):
+            for dy in range(4):
+                edge = dx == 3 or dy == 3
+                put(img, [(x + dx, y + dy)], rgb(0x7A4AC8 if edge else 0xD8B8FF))
+
+
+@icon
+def passing_wall(img):
+    light_bricks(img, [(x, y) for x in (4, 8) for y in (0, 4, 8, 12)])
+
+
+@icon
+def passing_step(img):
+    light_bricks(img, [(x, y) for x in (0, 4, 8, 12) for y in (8,)])
+    put(img, [(7, 2), (7, 3), (7, 4), (6, 4), (8, 4), (7, 5)], rgb(0xFFFFFF))
+
+
+@icon
+def burst_geese(img):
+    for x, y in ((1, 9), (7, 4), (9, 11)):
+        disc(img, x + 1.5, y + 1.5, 1.8, rgb(0xF4F4EA))
+        put(img, [(x + 3, y - 1), (x + 3, y - 2), (x + 3, y)], rgb(0xFFFFFF))
+        put(img, [(x + 4, y - 2)], rgb(0xFF9A3A))
+    put(img, [(3, 3), (13, 6), (5, 14)], rgb(0xFF5A3A))
+
+
+@icon
+def volatile_elk(img):
+    for y in range(7, 11):
+        line(img, 2, y, 10, y, rgb(0xB07A50))
+    for x in (2, 4, 8, 10):
+        line(img, x, 11, x, 14, rgb(0x8A5A38))
+    line(img, 10, 7, 12, 4, rgb(0xB07A50), 2)
+    line(img, 11, 3, 9, 0, rgb(0xE8D8B0))
+    line(img, 13, 3, 15, 0, rgb(0xE8D8B0))
+    put(img, [(12, 4)], rgb(0x2A1410))
+    disc(img, 6, 8.5, 1.4, rgb(0xFFB03A))
+
+
+@icon
+def runaway_cart(img):
+    for y in range(6, 11):
+        line(img, 2, y, 12, y, rgb(0xB07A40 if y not in (6, 10) else 0x6E4420))
+    for x in (4, 11):
+        disc(img, x, 12.5, 1.8, rgb(0x8A98A8))
+        put(img, [(x, 12)], rgb(0x2A3038))
+    disc(img, 7, 4, 2, rgb(0x3A3A44))
+    put(img, [(9, 2), (10, 1)], rgb(0xFFE070))
+
+
+@icon
+def hollow_shell(img):
+    for y, w in ((2, 1), (3, 2), (4, 3), (5, 4), (6, 4), (7, 5), (8, 5), (9, 5), (10, 5), (11, 4), (12, 4), (13, 2)):
+        line(img, 7 - w, y, 7 + w, y, rgb(0xFFF0D0))
+    disc(img, 7, 8.5, 2.4, rgb(0x5A3A8A))
+    put(img, [(7, 8), (6, 8), (8, 8), (7, 7), (7, 9)], rgb(0xE8C8FF))
+
+
+@icon
+def stranded_fish(img):
+    for y, a, b in ((5, 5, 9), (6, 3, 11), (7, 2, 12), (8, 2, 12), (9, 3, 11), (10, 5, 9)):
+        line(img, a, y, b, y, rgb(0x8AC8E0 if y < 8 else 0xD8F0F8))
+    for x, y in ((13, 6), (14, 5), (14, 4), (13, 9), (14, 10), (14, 11), (13, 7), (13, 8)):
+        put(img, [(x, y)], rgb(0x4A8AB0))
+    put(img, [(4, 7)], rgb(0x10202A))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()

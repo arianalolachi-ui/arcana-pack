@@ -201,6 +201,13 @@
         }
       },
       {
+        "when": "burst_geese",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/burst_geese"
+        }
+      },
+      {
         "when": "cast_all",
         "model": {
           "type": "minecraft:model",
@@ -880,6 +887,13 @@
         }
       },
       {
+        "when": "hollow_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/hollow_shell"
+        }
+      },
+      {
         "when": "homing",
         "model": {
           "type": "minecraft:model",
@@ -1188,6 +1202,20 @@
         }
       },
       {
+        "when": "passing_step",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/passing_step"
+        }
+      },
+      {
+        "when": "passing_wall",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/passing_wall"
+        }
+      },
+      {
         "when": "path_avoid",
         "model": {
           "type": "minecraft:model",
@@ -1461,6 +1489,13 @@
         }
       },
       {
+        "when": "runaway_cart",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/runaway_cart"
+        }
+      },
+      {
         "when": "saw_disc",
         "model": {
           "type": "minecraft:model",
@@ -1650,6 +1685,13 @@
         }
       },
       {
+        "when": "stranded_fish",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/stranded_fish"
+        }
+      },
+      {
         "when": "stray_field",
         "model": {
           "type": "minecraft:model",
@@ -1801,6 +1843,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/violet_barrage"
+        }
+      },
+      {
+        "when": "volatile_elk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/volatile_elk"
         }
       },
       {

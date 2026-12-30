@@ -431,6 +431,33 @@ public final class Spells {
             new BoltParams(0.0, 133, 0.0, 0.0, 0, "barrier").area(Area.Kind.CAGE, 4.4, 2, 20.0).flight(Flight::ghostly))
             .as(SpellKind.AREA).delays(7, 0).uses(20).desc("Six sheets of light around where it's cast"));
 
+    // ---- Seventh batch: walls that pass, and summoned things ----
+    public static final SpellDef PASSING_WALL = reg(SpellDef.bolt("passing_wall", "Passing Wall", 40,
+            new BoltParams(2.0, 1, 0.0, 0.0, 0, "passing").effect(BoltParams.Effect.WALL, 0.0)).as(SpellKind.UTILITY)
+            .delays(13, 0).uses(20).desc("A wall of solid light for five seconds"));
+    public static final SpellDef PASSING_STEP = reg(SpellDef.bolt("passing_step", "Passing Step", 30,
+            new BoltParams(2.0, 1, 0.0, 0.0, 0, "passing").effect(BoltParams.Effect.PLATFORM, 0.0)).as(SpellKind.UTILITY)
+            .delays(13, 0).uses(20).desc("A platform of solid light for five seconds"));
+    public static final SpellDef BURST_GEESE = reg(SpellDef.bolt("burst_geese", "Burst Geese", 100,
+            new BoltParams(0.9, 100, 25.0, 0.03, 0, "goose").bounce(5).explode(2.2, true).hurtsCaster()
+                    .flight(f -> f.volley(3, 25).size(0.2).knockback(0.4))).delays(20, 7).uses(20)
+            .desc("Three geese in a very bad mood"));
+    public static final SpellDef VOLATILE_ELK = reg(SpellDef.bolt("volatile_elk", "Volatile Elk", 120,
+            new BoltParams(0.7, 2400, 0.0, 0.05, 0, "elk").explode(2.8, true).hurtsCaster()
+                    .flight(f -> f.running(0.22)).area(Area.Kind.TRIP, 1.4, 2, 0.0)).delays(27, 0).uses(10)
+            .desc("Runs about until it meets someone, and then it bursts"));
+    public static final SpellDef RUNAWAY_CART = reg(SpellDef.bolt("runaway_cart", "Runaway Cart", 75,
+            new BoltParams(0.6, 140, 0.0, 0.05, 0, "crate").explode(3.4, true).hurtsCaster()
+                    .flight(f -> f.running(0.3))).delays(20, 0).uses(6)
+            .desc("Rolls ahead for seven seconds. It's full of powder"));
+    public static final SpellDef HOLLOW_SHELL = reg(SpellDef.triggerBolt("hollow_shell", "Hollow Shell", 30,
+            new BoltParams(0.7, 100, 0.0, 0.05, 0, "shell"))
+            .with(TriggerKind.EXPIRE, 1, "hollow_shell", "Hollow Shell", 30).delays(-4, 0)
+            .desc("An egg with the next spell inside. It breaks where it lands"));
+    public static final SpellDef STRANDED_FISH = reg(SpellDef.bolt("stranded_fish", "Stranded Fish", 90,
+            new BoltParams(0.7, 1200, 0.0, 0.05, 0, "fish").flight(Flight::resting)).delays(27, 0).uses(20)
+            .desc("It's a fish"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));
