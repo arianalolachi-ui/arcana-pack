@@ -167,7 +167,8 @@ public final class EnemyTable {
                     new Row(20, EnemyType.SCORCHSKULL, 2, 3),
                     new Row(14, EnemyType.GLOAMWING, 1, 1),
                     new Row(22, EnemyType.GRAVEGNAW, 3, 5),
-                    new Row(6, EnemyType.STORM_ADEPT, 1, 1)));
+                    new Row(6, EnemyType.STORM_ADEPT, 1, 1),
+                    new Row(1, EnemyType.DELVEWORM, 1, 1)));
 
     private EnemyTable() {
     }
