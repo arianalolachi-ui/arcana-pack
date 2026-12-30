@@ -591,6 +591,9 @@ public class PerkGameTest {
     public void staffPerksChangeTheStaves(GameTestHelper t) {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
+            // In the test room: around the world's start nothing may be loaded yet, and what falls there isn't found.
+            Vec3 here = aloft(t, 20);
+            ann.snapTo(here.x, here.y, here.z, 0.0f, 0.0f);
             ItemStack held = staff("spark_bolt", "bomb", "fire_bolt");
             ItemStack other = staff("spark_bolt");
             ann.getInventory().clearContent();
