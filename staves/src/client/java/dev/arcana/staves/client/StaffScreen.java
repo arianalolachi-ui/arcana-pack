@@ -3,8 +3,11 @@ package dev.arcana.staves.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.cast.CasterRules;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.RowChange;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.SpellKind;
 import dev.arcana.staves.engine.Spells;
@@ -31,16 +34,15 @@ import java.util.Locale;
 
 /**
  * The staff screen, laid out like a Noita wand panel: the held staff's stats on the left, its row of spell
- * slots on the right with the spells it always casts below them, and every spell at the bottom to drag onto the row
+ * slots on the right with the spells it always casts below them, and the player's own loose spells at the bottom
+ * ({@link SpellBag}). In Creative, and wherever spells are free, every spell there is takes their place
  * ({@link SpellPicker}: a tab for each kind, a search box and a scroll bar).
  *
  * <p>Click a spell to pick it up and click a slot to drop it there, or drag it straight on. Picking up a spell
  * from a slot and dropping it on another slot moves it (swapping with what was there). Dropping it anywhere
- * else takes it off the staff. Right-click a slot to empty it. Every change is sent to the server at once
- * ({@link SetStaffSpellsPayload}), which checks it and saves it; the staff then starts from its first slot.
- *
- * <p>Phase 1: the spell list below is unlimited (every spell, as many copies as you like). Later phases replace
- * it with the spells the player has actually found.
+ * else takes it off the staff, and so does a right-click: it goes back to the loose spells. Every change is made here
+ * and sent to the server at once ({@link SetStaffSpellsPayload}), which checks it; the staff then starts from its
+ * first slot.
  */
 public final class StaffScreen extends Screen {
 
@@ -59,32 +61,32 @@ public final class StaffScreen extends Screen {
     static final int SLOT_EDGE = 0xFF6A6A80;
 
     private final KeyMapping openKey;
-    private final List<Slot> slots = new ArrayList<>();
-    private boolean loaded;
-    /** Per slot, whether the server knows a spell there. */
-    private final boolean[] sentFilled = new boolean[StaffStats.MAX_CAPACITY];
     private SpellPicker picker;
     private EditBox search;
+    private final SpellBag bag = new SpellBag();
 
     /**
      * What is in a slot.
      *
      * @param id   the spell, "" for an empty slot
-     * @param from the slot the server last knew it in, -1 for a fresh one: it keeps its uses when it moves
+     * @param from where it is: see {@link RowChange}
      * @param uses uses left, or SpellDef.UNLIMITED
      */
     private record Slot(String id, int from, int uses) {
-        static final Slot EMPTY = new Slot("", -1, SpellDef.UNLIMITED);
+        static final Slot EMPTY = new Slot("", RowChange.FRESH, SpellDef.UNLIMITED);
 
         boolean isEmpty() {
             return id.isEmpty();
         }
     }
 
-    private Slot held;         // spell on the cursor, or null
-    private int heldFrom = -1; // slot it was picked up from, or -1 if it came from the spell list
+    private Slot held; // spell on the cursor, or null; until it is dropped it stays where it is
     private double pressX;
     private double pressY;
+
+    /** Whether every spell is free here, and how many slots the staff has: what the layout was made for. */
+    private boolean free;
+    private int laidOut;
 
     // Layout, worked out in init().
     private int left;
@@ -120,13 +122,8 @@ public final class StaffScreen extends Screen {
             onClose();
             return;
         }
-        if (!loaded) {
-            slots.addAll(saved());
-            for (int i = 0; i < slots.size(); i++) {
-                sentFilled[i] = !slots.get(i).isEmpty();
-            }
-            loaded = true;
-        }
+        free = SpellStock.free(minecraft.player);
+        laidOut = capacity();
         // Narrow windows get fewer slots per line, low ones fewer lines of spells.
         rowCols = Math.clamp((width - 8 - STATS_W - 28) / PITCH, 4, MAX_ROW);
         int rowLines = (capacity() + rowCols - 1) / rowCols;
@@ -138,21 +135,27 @@ public final class StaffScreen extends Screen {
             picker = new SpellPicker(font);
         }
         int listW = panelW - 16;
-        int restH = 26 + upperH + 6 + picker.headerLines(listW) * SpellPicker.LINE + 2 + 18;
-        int listLines = Math.clamp((height - 8 - restH) / PITCH, 1, SpellPicker.allLines(listW));
+        int restH = 26 + upperH + 6 + 18 + (free ? picker.headerLines(listW) * SpellPicker.LINE + 2 : SpellBag.height(listW));
+        int listLines = free ? Math.clamp((height - 8 - restH) / PITCH, 1, SpellPicker.allLines(listW)) : 0;
         panelH = restH + listLines * PITCH;
         left = (width - panelW) / 2;
         top = Math.max(4, (height - panelH) / 2);
         rowX = left + 8 + STATS_W + 12;
         rowY = top + 26 + 14;
         alwaysY = rowY + rowLines * PITCH + 14;
-        search = addWidget(picker.place(left + 8, top + 26 + upperH + 6, listW, listLines));
+        int listY = top + 26 + upperH + 6;
+        search = null;
+        if (free) {
+            search = addWidget(picker.place(left + 8, listY, listW, listLines));
+        } else {
+            bag.place(left + 8, listY, listW);
+        }
     }
 
     // ---- hit testing ----
 
     private int slotAt(double x, double y) {
-        for (int i = 0; i < slots.size(); i++) {
+        for (int i = 0; i < capacity(); i++) {
             int sx = rowX + (i % rowCols) * PITCH;
             int sy = rowY + (i / rowCols) * PITCH;
             if (x >= sx && x < sx + S && y >= sy && y < sy + S) {
@@ -175,13 +178,15 @@ public final class StaffScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        picker.scrollBy(dy);
+        if (free) {
+            picker.scrollBy(dy);
+        }
         return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        return picker.drag(event.y()) || super.mouseDragged(event, dx, dy);
+        return free && picker.drag(event.y()) || super.mouseDragged(event, dx, dy);
     }
 
     // ---- editing ----
@@ -191,11 +196,11 @@ public final class StaffScreen extends Screen {
         double x = event.x();
         double y = event.y();
         int slot = slotAt(x, y);
-        if (search.isMouseOver(x, y)) {
+        if (search != null && search.isMouseOver(x, y)) {
             return super.mouseClicked(event, doubleClick);
         }
         setFocused(null);
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && picker.click(x, y)) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && free && picker.click(x, y)) {
             return true;
         }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && held == null && overControls(x, y)) {
@@ -204,10 +209,9 @@ public final class StaffScreen extends Screen {
         }
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (held != null) {
-                cancelHeld();
-            } else if (slot >= 0 && !slots.get(slot).isEmpty()) {
-                slots.set(slot, Slot.EMPTY);
-                sync();
+                held = null;
+            } else if (slot >= 0 && !row().get(slot).isEmpty()) {
+                takeOff(slot);
             }
             return true;
         }
@@ -220,16 +224,8 @@ public final class StaffScreen extends Screen {
             dropAt(x, y);
             return true;
         }
-        if (slot >= 0 && !slots.get(slot).isEmpty()) {
-            held = slots.get(slot);
-            heldFrom = slot;
-            slots.set(slot, Slot.EMPTY);
-            return true;
-        }
-        SpellDef picked = picker.at(x, y);
-        if (picked != null) {
-            held = new Slot(picked.id(), -1, picked.maxUses());
-            heldFrom = -1;
+        held = under(x, y);
+        if (held != null) {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -242,7 +238,7 @@ public final class StaffScreen extends Screen {
         // cursor so a second click can place it.
         // Only a release over a different slot counts as a drop: anywhere else the spell stays on the cursor.
         int slot = slotAt(event.x(), event.y());
-        if (held != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && slot >= 0 && slot != heldFrom
+        if (held != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && slot >= 0 && slot != held.from()
                 && Math.abs(event.x() - pressX) + Math.abs(event.y() - pressY) > 4) {
             dropAt(event.x(), event.y());
             return true;
@@ -250,33 +246,67 @@ public final class StaffScreen extends Screen {
         return super.mouseReleased(event);
     }
 
+    /** The spell under the mouse, on the staff or in the list at the bottom, or null. */
+    private Slot under(double x, double y) {
+        int slot = slotAt(x, y);
+        if (slot >= 0) {
+            return row().get(slot).isEmpty() ? null : row().get(slot);
+        }
+        if (free) {
+            SpellDef def = picker.at(x, y);
+            return def == null ? null : new Slot(def.id(), RowChange.FRESH, def.maxUses());
+        }
+        int place = bag.at(minecraft.player, x, y);
+        return place < 0 ? null : loose(place);
+    }
+
+    /** The loose spell in this slot of the inventory. */
+    private Slot loose(int place) {
+        ItemStack stack = minecraft.player.getInventory().getItem(place);
+        SpellDef def = SpellStack.spell(stack);
+        return def == null ? Slot.EMPTY : new Slot(def.id(), RowChange.LOOSE + place, SpellStack.uses(stack));
+    }
+
     /** Drops the held spell: onto a slot (swapping when it came from another slot), or off the staff. */
     private void dropAt(double x, double y) {
         int slot = slotAt(x, y);
+        Slot spell = held;
+        held = null;
+        boolean onStaff = spell.from() >= 0 && spell.from() < RowChange.LOOSE;
         if (slot >= 0) {
-            Slot prev = slots.get(slot);
-            slots.set(slot, held);
-            if (heldFrom >= 0 && heldFrom != slot && !prev.isEmpty()) {
-                slots.set(heldFrom, prev);
+            List<Slot> row = row();
+            if (onStaff) {
+                row.set(spell.from(), row.get(slot));
             }
+            row.set(slot, spell);
+            change(row);
+        } else if (onStaff) {
+            takeOff(spell.from());
         }
-        held = null;
-        heldFrom = -1;
-        sync();
     }
 
-    /** Puts a spell picked up from a slot back where it was (right-click or closing the screen). */
-    private void cancelHeld() {
-        if (heldFrom >= 0 && slots.get(heldFrom).isEmpty()) {
-            slots.set(heldFrom, held);
-        }
-        held = null;
-        heldFrom = -1;
-        sync();
+    private void takeOff(int slot) {
+        List<Slot> row = row();
+        row.set(slot, Slot.EMPTY);
+        change(row);
     }
 
-    /** The row as the server has it, as far as this client knows. */
-    private List<Slot> saved() {
+    /** Makes the change here and asks the server for it, unless it can't be made. */
+    private void change(List<Slot> row) {
+        List<String> ids = row.stream().map(Slot::id).toList();
+        List<Integer> from = row.stream().map(Slot::from).toList();
+        if (ids.equals(row().stream().map(Slot::id).toList()) && from.equals(row().stream().map(Slot::from).toList())) {
+            return;
+        }
+        if (SpellStock.change(minecraft.player, staffStack(), ids, from)) {
+            ClientPlayNetworking.send(new SetStaffSpellsPayload(ids, from));
+        } else {
+            minecraft.player.sendOverlayMessage(Component.literal("You have no room for more spells."));
+        }
+    }
+
+    /** The staff's row, slot by slot. */
+    private List<Slot> row() {
         StaffData data = StaffStack.data(staffStack());
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < capacity(); i++) {
@@ -286,40 +316,9 @@ public final class StaffScreen extends Screen {
         return out;
     }
 
-    private boolean sameSpells(List<Slot> other) {
-        return slots.stream().map(Slot::id).toList().equals(other.stream().map(Slot::id).toList());
-    }
-
-    /** Sends the row if something moved. From then on the server knows every spell in the slot it is in now. */
-    private void sync() {
-        boolean changed = false;
-        for (int i = 0; i < slots.size(); i++) {
-            Slot s = slots.get(i);
-            changed |= s.isEmpty() ? sentFilled[i] : s.from() != i;
-        }
-        if (!changed) {
-            return;
-        }
-        ClientPlayNetworking.send(new SetStaffSpellsPayload(slots.stream().map(Slot::id).toList(),
-                slots.stream().map(Slot::from).toList()));
-        for (int i = 0; i < slots.size(); i++) {
-            Slot s = slots.get(i);
-            sentFilled[i] = !s.isEmpty();
-            slots.set(i, s.isEmpty() ? s : new Slot(s.id(), i, s.uses()));
-        }
-    }
-
-    @Override
-    public void onClose() {
-        if (held != null) {
-            cancelHeld();
-        }
-        super.onClose();
-    }
-
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (!search.isFocused() && openKey.matches(event)) {
+        if ((search == null || !search.isFocused()) && openKey.matches(event)) {
             onClose();
             return true;
         }
@@ -328,14 +327,12 @@ public final class StaffScreen extends Screen {
 
     @Override
     public void tick() {
-        if (staff() == null || capacity() != slots.size()) {
-            onClose(); // the staff left the main hand
-        } else if (held == null) {
-            List<Slot> saved = saved();
-            if (sameSpells(saved)) {
-                slots.clear(); // uses may have been refilled meanwhile
-                slots.addAll(saved);
-            }
+        if (staff() == null || capacity() != laidOut || free != SpellStock.free(minecraft.player)) {
+            onClose(); // the staff left the main hand, or the rules changed
+        } else if (held != null && held.from() != RowChange.FRESH) {
+            // What is on the cursor may have been taken away meanwhile.
+            Slot there = held.from() >= RowChange.LOOSE ? loose(held.from() - RowChange.LOOSE) : row().get(held.from());
+            held = there.id().equals(held.id()) ? there : null;
         }
     }
 
@@ -384,15 +381,16 @@ public final class StaffScreen extends Screen {
         stat(g, x, y += 11, "Shuffle", st.shuffle() ? "Yes" : "No");
 
         g.text(font, st.shuffle() ? "Spell row (casts in random order)" : "Spell row (casts left to right)", rowX, rowY - 12, GREY);
-        int next = nextSlot();
-        for (int i = 0; i < slots.size(); i++) {
+        int next = StaffStack.nextSlot(staffStack());
+        List<Slot> row = row();
+        for (int i = 0; i < row.size(); i++) {
             int sx = rowX + (i % rowCols) * PITCH;
             int sy = rowY + (i / rowCols) * PITCH;
             g.fill(sx, sy, sx + S, sy + S, SLOT_BG);
             g.outline(sx, sy, S, S, SLOT_EDGE);
-            SpellDef def = Spells.get(slots.get(i).id());
+            SpellDef def = held != null && held.from() == i ? null : Spells.get(row.get(i).id());
             if (def != null) {
-                tile(g, def, slots.get(i).uses(), sx, sy);
+                tile(g, def, row.get(i).uses(), sx, sy);
             }
             if (i == next && held == null) {
                 g.outline(sx, sy, S, S, GOLD); // over the spell's own border
@@ -407,9 +405,18 @@ public final class StaffScreen extends Screen {
             }
         }
 
-        picker.draw(g, mouseX, mouseY, (def, px, py) -> tile(g, def, def.maxUses(), px, py));
-        g.text(font, fitting(panelW - 8, "Click or drag spells onto slots, right-click empties a slot. Changes save at once.",
-                "Drag spells onto slots, right-click empties one."), left + 8, top + panelH - 12, GREY);
+        if (free) {
+            picker.draw(g, mouseX, mouseY, (def, px, py) -> tile(g, def, def.maxUses(), px, py));
+        } else {
+            bag.draw(g, font, minecraft.player, held == null ? -1 : held.from() - RowChange.LOOSE, (place, px, py) -> {
+                Slot spell = loose(place);
+                tile(g, Spells.get(spell.id()), spell.uses(), px, py);
+            });
+        }
+        g.text(font, fitting(panelW - 8, free ? "Click or drag spells onto slots, right-click empties a slot. Changes save at once."
+                        : "Click or drag spells onto slots, right-click takes one off. Changes save at once.",
+                free ? "Drag spells onto slots, right-click empties one." : "Drag spells onto slots, right-click takes one off."),
+                left + 8, top + panelH - 12, GREY);
 
         if (held != null) {
             SpellDef def = Spells.get(held.id());
@@ -417,13 +424,12 @@ public final class StaffScreen extends Screen {
                 tile(g, def, held.uses(), mouseX - S / 2, mouseY - S / 2);
             }
         } else {
-            int slot = slotAt(mouseX, mouseY);
-            SpellDef inList = picker.at(mouseX, mouseY);
+            Slot spell = under(mouseX, mouseY);
             int a = alwaysAt(mouseX, mouseY);
-            SpellDef hover = slot >= 0 ? Spells.get(slots.get(slot).id()) : inList != null ? inList
-                    : a >= 0 ? always.get(a) : null;
-            if (hover != null) {
-                showTooltip(g, tooltip(hover, slot >= 0 ? slots.get(slot).uses() : hover.maxUses(), a >= 0), mouseX, mouseY);
+            if (spell != null) {
+                showTooltip(g, tooltip(Spells.get(spell.id()), spell.uses(), false), mouseX, mouseY);
+            } else if (a >= 0) {
+                showTooltip(g, tooltip(always.get(a), always.get(a).maxUses(), true), mouseX, mouseY);
             }
         }
     }
@@ -467,12 +473,6 @@ public final class StaffScreen extends Screen {
 
     private static String seconds(int ticks) {
         return String.format(Locale.ROOT, "%.2f s", ticks / 20.0);
-    }
-
-    /** The slot the next pull fires, or -1. */
-    private int nextSlot() {
-        // Just edited: the server hasn't answered yet, and sends the staff back to its first slot.
-        return sameSpells(saved()) ? StaffStack.nextSlot(staffStack()) : -1;
     }
 
     /** A spell and, if it has limited uses, how many are left; a spent one is dark. */
@@ -527,7 +527,7 @@ public final class StaffScreen extends Screen {
         };
     }
 
-    private static List<Component> tooltip(SpellDef def, int uses, boolean always) {
+    static List<Component> tooltip(SpellDef def, int uses, boolean always) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal(def.displayName()));
         lines.add(Component.literal(kindName(def)).withColor(GREY));
