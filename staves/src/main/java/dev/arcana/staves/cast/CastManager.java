@@ -4,6 +4,7 @@ import dev.arcana.staves.registry.ModSounds;
 import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Loadout;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Shot;
@@ -25,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -68,6 +70,11 @@ public final class CastManager {
     /** Takes away the caster's other bolts near this one. Returns the damage they would have done. */
     static double devour(Bolt self, double range) {
         return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
+    }
+
+    /** Whether something of this kind clings to a creature already. */
+    static boolean clings(LivingEntity to, Extra kind) {
+        return BOLTS.stream().anyMatch(b -> b.extras().clings(to, kind));
     }
 
     static boolean hasRoom(int pending) {
@@ -154,8 +161,13 @@ public final class CastManager {
 
     /** Fires one plain spell for a player from somewhere other than their staff: no mana, modifiers or spread. */
     public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell) {
+        fireFrom(caster, origin, aim, spell, Mods.NONE);
+    }
+
+    /** The same, with modifiers. */
+    public static void fireFrom(ServerPlayer caster, Vec3 origin, Vec3 aim, SpellDef spell, Mods mods) {
         List<Bolt> fresh = new ArrayList<>();
-        Bolt.spawn(caster.level(), caster, origin, aim, new Emission(spell, Mods.NONE, TriggerKind.NONE, List.of()), 0.0,
+        Bolt.spawn(caster.level(), caster, origin, aim, new Emission(spell, mods, TriggerKind.NONE, List.of()), 0.0,
                 fresh);
         BOLTS.addAll(fresh);
     }

@@ -629,6 +629,49 @@ public final class Spells {
             .desc("Passes through blocks, slowed down by them"));
     public static final SpellDef CHILL = reg(SpellDef.modifier("chill", "Cold Touch", 10, m -> m.addChill(60))
             .desc("Slows and chills what it hits for 3 seconds"));
+    public static final SpellDef BOUNCE_PULL = reg(SpellDef.modifier("bounce_pull", "Hungry Bounce", 60,
+            m -> m.addExtra(Extra.BOUNCE_PULL).addBounces(1).addRecoil(0.04)).delays(13, 0).uses(20)
+            .desc("Pulls everything near toward each bounce; bounces once more"));
+    public static final SpellDef ORBIT_DISCS = reg(SpellDef.modifier("orbit_discs", "Saw Ring", 70,
+            m -> m.addExtra(Extra.ORBIT_DISCS))
+            .desc("Four discs circle it as it flies"));
+    public static final SpellDef ORBIT_FIRE = reg(SpellDef.modifier("orbit_fire", "Ring of Fire", 40,
+            m -> m.addExtra(Extra.ORBIT_FIRE))
+            .desc("Four fireballs circle it as it flies"));
+    public static final SpellDef ORBIT_BOMBS = reg(SpellDef.modifier("orbit_bombs", "Ring of Ruin", 250,
+            m -> m.addExtra(Extra.ORBIT_BOMBS)).uses(3)
+            .desc("Four big bombs circle it as it flies"));
+    public static final SpellDef ORBIT_COPIES = reg(SpellDef.modifier("orbit_copies", "Satellites", 90,
+            m -> m.addExtra(Extra.ORBIT_COPIES))
+            .desc("Four copies circle it as it flies"));
+    public static final SpellDef CLING_FIRE = reg(SpellDef.modifier("cling_fire", "Clinging Fire", 90,
+            m -> m.addExtra(Extra.CLING_FIRE)).uses(20)
+            .desc("What it hits flings fire at everyone else for 10 seconds"));
+    public static final SpellDef CLING_ZAPS = reg(SpellDef.modifier("cling_zaps", "Clinging Sparks", 90,
+            m -> m.addExtra(Extra.CLING_ZAPS)).uses(20)
+            .desc("What it hits flings sparks at everyone else for 10 seconds"));
+    public static final SpellDef CLING_PULL = reg(SpellDef.modifier("cling_pull", "Clinging Pull", 110,
+            m -> m.addExtra(Extra.CLING_PULL)).uses(20)
+            .desc("What it hits pulls everything toward it for 10 seconds"));
+    public static final SpellDef SEND_AWAY = reg(SpellDef.modifier("send_away", "Begone", 10,
+            m -> m.addExtra(Extra.SEND_AWAY)).uses(50)
+            .desc("What it hits is suddenly somewhere else nearby"));
+    public static final SpellDef JUMP = reg(SpellDef.modifier("jump", "Sudden Arrival", 60,
+            m -> m.addExtra(Extra.JUMP).scaleSpeed(0.75).addSpread(6.0)).delays(3, 0)
+            .desc("Is suddenly at any foe within 3 blocks of it"));
+    public static final SpellDef SURPRISE = reg(SpellDef.modifier("surprise", "Who Knows", 120,
+            m -> m.addExtra(Extra.SURPRISE)).delays(13, 0).uses(30)
+            .desc("Becomes some other dangerous spell where it ends"));
+    public static final SpellDef IGNITE = reg(SpellDef.modifier("ignite", "Kindling", 5, m -> m.addIgnite(4))
+            .desc("Sets what it hits on fire"));
+    public static final SpellDef CRIT_BURNING = reg(SpellDef.modifier("crit_burning", "Fan the Flames", 10,
+            m -> m.addCritOn(Condition.BURNING)).desc("Hits on burning creatures are always critical"));
+    public static final SpellDef CRIT_WET = reg(SpellDef.modifier("crit_wet", "Wet Nerve", 10,
+            m -> m.addCritOn(Condition.WET)).desc("Hits on wet creatures are always critical"));
+    public static final SpellDef CRIT_OILY = reg(SpellDef.modifier("crit_oily", "Slick Cut", 10,
+            m -> m.addCritOn(Condition.OILY)).desc("Hits on oily creatures are always critical"));
+    public static final SpellDef CRIT_BLOODY = reg(SpellDef.modifier("crit_bloody", "Smell of Blood", 10,
+            m -> m.addCritOn(Condition.BLOODY)).desc("Hits on bloody creatures are always critical"));
 
     // Power for a price (RowSpells).
     public static final SpellDef RANDOM_DAMAGE = reg(SpellDef.row("random_damage", "Gamble", SpellKind.MODIFIER, 15,

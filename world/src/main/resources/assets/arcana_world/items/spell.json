@@ -166,6 +166,13 @@
         }
       },
       {
+        "when": "bounce_pull",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/bounce_pull"
+        }
+      },
+      {
         "when": "bounce_zap",
         "model": {
           "type": "minecraft:model",
@@ -226,6 +233,27 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/chill"
+        }
+      },
+      {
+        "when": "cling_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cling_fire"
+        }
+      },
+      {
+        "when": "cling_pull",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cling_pull"
+        }
+      },
+      {
+        "when": "cling_zaps",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/cling_zaps"
         }
       },
       {
@@ -373,6 +401,34 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/crackle_timer"
+        }
+      },
+      {
+        "when": "crit_bloody",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_bloody"
+        }
+      },
+      {
+        "when": "crit_burning",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_burning"
+        }
+      },
+      {
+        "when": "crit_oily",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_oily"
+        }
+      },
+      {
+        "when": "crit_wet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/crit_wet"
         }
       },
       {
@@ -632,6 +688,27 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/glimmer_charge"
+        }
+      },
+      {
+        "when": "glowing_cage",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/glowing_cage"
+        }
+      },
+      {
+        "when": "glowing_floor",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/glowing_floor"
+        }
+      },
+      {
+        "when": "glowing_wall",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/glowing_wall"
         }
       },
       {
@@ -908,10 +985,24 @@
         }
       },
       {
+        "when": "ignite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/ignite"
+        }
+      },
+      {
         "when": "instant_end",
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/instant_end"
+        }
+      },
+      {
+        "when": "jump",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/jump"
         }
       },
       {
@@ -1052,6 +1143,34 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/octuple_spell"
+        }
+      },
+      {
+        "when": "orbit_bombs",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_bombs"
+        }
+      },
+      {
+        "when": "orbit_copies",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_copies"
+        }
+      },
+      {
+        "when": "orbit_discs",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_discs"
+        }
+      },
+      {
+        "when": "orbit_fire",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/orbit_fire"
         }
       },
       {
@@ -1356,6 +1475,13 @@
         }
       },
       {
+        "when": "send_away",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/send_away"
+        }
+      },
+      {
         "when": "sextuplet",
         "model": {
           "type": "minecraft:model",
@@ -1535,6 +1661,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_world:item/spell/sun_lance"
+        }
+      },
+      {
+        "when": "surprise",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_world:item/spell/surprise"
         }
       },
       {
