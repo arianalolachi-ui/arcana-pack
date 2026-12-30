@@ -51,9 +51,16 @@ public final class Stomach {
 
     /** @return how many eighths were too much */
     public double swallow(Material m, int eighths) {
+        return swallow(m, eighths, true);
+    }
+
+    /** @param fills false for something that has its effects but leaves the stomach as full as it was */
+    public double swallow(Material m, int eighths, boolean fills) {
         double before = full;
-        full += eighths;
-        keeps = KEEPS;
+        if (fills) {
+            full += eighths;
+            keeps = KEEPS;
+        }
         for (Effect e : Effect.values()) {
             seconds[e.ordinal()] = Math.min(LONGEST, seconds[e.ordinal()] + eighths * perEighth(m, e));
         }
@@ -62,12 +69,28 @@ public final class Stomach {
         return over;
     }
 
+    /** Ends one effect. */
+    public void cure(Effect e) {
+        seconds[e.ordinal()] = 0.0;
+    }
+
+    /** At least this full, from 0 to 1. */
+    public void fillTo(double share) {
+        full = Math.max(full, CAPACITY * share);
+        keeps = KEEPS;
+    }
+
     public void pass(double time) {
+        pass(time, 1.0);
+    }
+
+    /** @param hunger how many times faster it empties than usual */
+    public void pass(double time, double hunger) {
         for (int i = 0; i < seconds.length; i++) {
             seconds[i] = Math.max(0.0, seconds[i] - time);
         }
-        double hungry = Math.max(0.0, time - keeps);
-        keeps = Math.max(0.0, keeps - time);
+        double hungry = Math.max(0.0, time * hunger - keeps);
+        keeps = Math.max(0.0, keeps - time * hunger);
         full = Math.max(0.0, full - hungry / EMPTIES);
     }
 

@@ -1,7 +1,9 @@
 package dev.arcana.perks.state;
 
 import dev.arcana.materials.sim.Material;
+import dev.arcana.materials.flask.Drinking;
 import dev.arcana.materials.flask.FlaskItem;
+import dev.arcana.perks.engine.BellyRules;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.materials.registry.ModDamage;
 import dev.arcana.materials.world.StainEffects;
@@ -198,7 +200,10 @@ public final class PerkEffects {
             player.setHealth(player.getMaxHealth());
         } else if (perk == Perks.SKYFALL_STONE) {
             SkyBeam.give(player);
-        } else if (perk == Perks.OOZE_GARDEN) {
+        } else if (perk == Perks.FULL_BELLY) {
+            Drinking.fillTo(player, BellyRules.START);
+            SkyBeam.layAhead(player, FlaskItem.full(Material.BLOOD), 0.0F);
+        } else if (perk == Perks.OOZE_GARDEN || perk == Perks.QUEASY_VERMIN) {
             SkyBeam.layAhead(player, FlaskItem.full(Material.SLIME), 0.0F);
         } else {
             StaffUpgrades.onTaken(player, perk);

@@ -9,6 +9,7 @@ import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.perks.engine.AllyRules;
+import dev.arcana.perks.engine.BellyRules;
 import dev.arcana.perks.engine.MatterRules;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkEntities;
@@ -90,6 +91,11 @@ public final class Allies {
         }
     }
 
+    /** Queasy Vermin: what a sick player brings up. */
+    static void thrownUp(ServerPlayer player, Vec3 at) {
+        rats(player.level(), at, AllyRules.rolls(AllyRules.rats(PerkManager.taken(player))), BellyRules.BOUT_CHANCE);
+    }
+
     /** Teeming Carcasses and Sprouting Dead. */
     static void died(ServerLevel level, LivingEntity foe) {
         for (ServerPlayer player : level.players()) {
@@ -138,7 +144,8 @@ public final class Allies {
             return false;
         }
         var run = PerkManager.run(level.getServer());
-        return run.countAll(Perks.VENGEFUL_VERMIN) + run.countAll(Perks.TEEMING_CARCASSES) > 0;
+        return run.countAll(Perks.VENGEFUL_VERMIN) + run.countAll(Perks.TEEMING_CARCASSES)
+                + run.countAll(Perks.QUEASY_VERMIN) > 0;
     }
 
     /** First Impressions: a staff nobody has changed heals whoever fires its first shots. */

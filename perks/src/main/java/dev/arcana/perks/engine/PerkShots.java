@@ -52,9 +52,15 @@ public final class PerkShots {
      * @param foeClose   an enemy is within {@link FoeRules#BOLD_RADIUS}
      * @param fed        a Famished Spirit ate a shot just now
      * @param bonusCrit  critical chance from elsewhere, 0 to 1: blood on the caster
+     * @param fullness   of the caster's stomach, 0 to 1
      */
-    public record Moment(boolean nearlyDead, boolean foeClose, boolean fed, double bonusCrit) {
+    public record Moment(boolean nearlyDead, boolean foeClose, boolean fed, double bonusCrit, double fullness) {
         public static final Moment CALM = new Moment(false, false, false, 0.0);
+
+        /** On an empty stomach. */
+        public Moment(boolean nearlyDead, boolean foeClose, boolean fed, double bonusCrit) {
+            this(nearlyDead, foeClose, fed, bonusCrit, 0.0);
+        }
     }
 
     /**
@@ -83,6 +89,10 @@ public final class PerkShots {
                 + moment.bonusCrit).addHoming(HOMING * seeking).scaleDamage(power);
         if (moment.fed) {
             start = start.addDamage(FED_DAMAGE);
+        }
+        double belly = BellyRules.damage(taken, moment.fullness);
+        if (belly > 0.0) {
+            start = start.addDamage(belly);
         }
         if (seeking > 0) {
             start = start.addPath(Path.SEEK_CLOSE);

@@ -9,6 +9,9 @@ import net.minecraft.world.level.ChunkPos;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.staves.component.SpellStack;
+import dev.arcana.materials.sim.Stomach;
+import dev.arcana.perks.engine.BellyRules;
+import dev.arcana.perks.state.BellyPerks;
 import dev.arcana.perks.state.BombThrows;
 import dev.arcana.perks.state.PerkBlasts;
 import dev.arcana.perks.state.GoldPerks;
@@ -522,7 +525,7 @@ public class PerkGameTest {
             SearingRay.tick(ann, 0);
             near(t, enemy.getHealth(), 194, "it burns");
             t.assertValueEqual(BlockPos.betweenClosedStream(ahead.offset(-1, -1, 0), ahead.offset(1, 1, 0))
-                    .filter(p -> t.getLevel().getBlockState(p).isAir()).count(), 1L, "and cuts one block at a time");
+                    .filter(p -> !t.getLevel().getBlockState(p).is(Blocks.STONE)).count(), 1L, "and cuts one block at a time");
             enemy.discard();
         });
     }
@@ -840,11 +843,16 @@ public class PerkGameTest {
             PerkManager.clear(ann);
 
             PerkManager.take(ann, Perks.WARDING_AURA);
-            behind = pellet(ann, enemy, back);
-            before = behind.velocity().z;
-            Wards.tick(ann, now);
-            t.assertTrue(behind.velocity().z < before - 0.1, "Warding Aura pushes on every side");
-            behind.stop();
+            // One push goes a random way to the side as well, so it takes the average of some.
+            double pushed = 0.0;
+            for (int i = 0; i < 20; i++) {
+                behind = pellet(ann, enemy, back);
+                before = behind.velocity().z;
+                Wards.tick(ann, now);
+                pushed += before - behind.velocity().z;
+                behind.stop();
+            }
+            t.assertTrue(pushed / 20 > 0.1, "Warding Aura pushes on every side: " + pushed / 20);
             PerkManager.clear(ann);
 
             for (int i = 0; i < 5; i++) {
@@ -1137,6 +1145,54 @@ public class PerkGameTest {
             ann.setHealth(health);
             Drinking.swallow(t.getLevel(), ann, Material.BLOOD, 4);
             t.assertTrue(Math.abs(ann.getHealth() - health - full / 2) < 0.001f, "blood from a flask heals as well");
+        });
+    }
+
+    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 100)
+    public void whatYouDrinkCounts(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer bob = t.makeMockServerPlayerInLevel();
+        ann.snapTo(aloft(t, 60), 0, 0);
+        bob.snapTo(aloft(t, 60).add(4, 0, 0), 0, 0);
+        Drinking.swallow(level, ann, Material.VENOM, 5);
+        Drinking.swallow(level, bob, Material.VENOM, 5);
+        PerkManager.take(ann, Perks.CAST_IRON_GUT);
+        PerkManager.take(ann, Perks.FULL_BELLY);
+        t.assertTrue(Drinking.of(ann).fullness() >= 0.75, "Full Belly starts well fed");
+        double full = Drinking.of(ann).fullness();
+        Drinking.swallow(level, ann, Material.WATER, 40);
+        t.assertValueEqual(Drinking.of(ann).fullness(), full, "water is no food");
+        Drinking.swallow(level, ann, Material.BLOOD, 40);
+        t.assertTrue(Drinking.of(ann).fullness() > full, "blood is");
+        t.runAfterDelay(30, () -> {
+            t.assertValueEqual(Drinking.of(ann).left(Stomach.Effect.POISONED), 0.0, "venom in a Cast-Iron Gut");
+            t.assertTrue(Drinking.of(bob).left(Stomach.Effect.POISONED) > 0, "and in anyone else's");
+            level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(6)).forEach(Entity::discard);
+            level.getServer().getPlayerList().remove(ann);
+            level.getServer().getPlayerList().remove(bob);
+            t.succeed();
+        });
+    }
+
+    @GameTest
+    public void aSickPlayerBringsUpRats(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 160), 0, 0);
+            PerkManager.take(ann, Perks.QUEASY_VERMIN);
+            int before = Allies.rats();
+            for (int i = 1; i <= 60; i++) {
+                BellyPerks.tick(ann, i * BellyRules.BOUT_TICKS);
+            }
+            t.assertValueEqual(Allies.rats(), before, "rats while she is well");
+            Drinking.swallow(t.getLevel(), ann, Material.SLIME, 20);
+            for (int i = 1; i <= 60 && Allies.rats() == before; i++) {
+                BellyPerks.tick(ann, i * BellyRules.BOUT_TICKS);
+            }
+            t.assertTrue(Allies.rats() > before, "rats come up when she is sick");
+            t.getLevel().getEntitiesOfClass(Entity.class, ann.getBoundingBox().inflate(24),
+                    e -> Allies.isFriend(e) || e instanceof ItemEntity).forEach(Entity::discard);
         });
     }
 

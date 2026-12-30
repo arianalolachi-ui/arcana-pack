@@ -56,7 +56,8 @@ public final class AllyRules {
     private static final double RAT_SPEED = 0.15;
     private static final double LEG_FAMILY_SPEED = 0.10;
 
-    private static final List<Perk> RATS = List.of(Perks.VENGEFUL_VERMIN, Perks.TEEMING_CARCASSES);
+    private static final List<Perk> RATS = List.of(Perks.VENGEFUL_VERMIN, Perks.TEEMING_CARCASSES,
+            Perks.QUEASY_VERMIN);
     private static final List<Perk> SPROUTS = List.of(Perks.SPROUTING_DEAD, Perks.OOZE_GARDEN, Perks.RESTLESS_SPORES);
     private static final Set<String> KIND = Set.of(Perks.LAST_THREAD.id(), Perks.SECOND_WIND.id(), PerkRun.SPENT_WIND,
             Perks.COMMON_CAUSE.id());

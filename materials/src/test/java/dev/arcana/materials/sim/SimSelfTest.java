@@ -590,6 +590,14 @@ public final class SimSelfTest {
         check(s.left(Stomach.Effect.POISONED) == Stomach.LONGEST, "nothing lasts for ever");
         s.pass(10_000);
         check(s.isEmpty(), "in the end it is empty");
+        s.swallow(Material.SLIME, 10, false);
+        check(s.fullness() == 0 && s.left(Stomach.Effect.SICK) == 15, "what doesn't fill still has its effects");
+        s.cure(Stomach.Effect.SICK);
+        check(s.isEmpty(), "cured");
+        s.fillTo(0.5);
+        s.pass(5, 2.0);
+        s.pass(10, 2.0);
+        check(Math.abs(s.fullness() * Stomach.CAPACITY - (Stomach.CAPACITY / 2.0 - 20)) < 1e-9, "hungry twice as fast");
     }
 
     private static void stains() {

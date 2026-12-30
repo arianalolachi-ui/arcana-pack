@@ -1,0 +1,58 @@
+# Blood Drinker in a thin and a full puddle, and the perks about eating and drinking
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+cmd clear @s
+wait 20
+cmd perk give blood_drinker
+cmd fill ~-1 ~-1 ~-1 ~1 ~-1 ~1 minecraft:glass
+cmd fill ~-1 ~ ~-1 ~1 ~ ~1 minecraft:glass
+cmd setblock ~ ~ ~ arcana_materials:blood[fill=1]
+cmd bestiary health 20
+look 0 60
+key sneak 16
+wait 4
+shot 01_thin
+cmd tellraw @s ["health after a thin puddle ",{"nbt":"Health","entity":"@s"}]
+cmd bestiary health 20
+cmd setblock ~ ~ ~ arcana_materials:blood
+key sneak 16
+wait 4
+shot 02_full
+cmd tellraw @s ["health after a full block ",{"nbt":"Health","entity":"@s"}]
+cmd perk clear
+# Full Belly: a flask of blood, and what a well-fed shot does
+cmd perk newrun
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+wait 20
+cmd bestiary health 100
+cmd perk give full_belly
+look 0 45
+wait 15
+shot 03_full_belly
+cmd clear @s
+cmd kill @e[type=item]
+cmd perk clear
+# Queasy Vermin: drink the ooze
+cmd perk give queasy_vermin
+wait 10
+shot 04_queasy
+cmd kill @e[type=item]
+cmd item replace entity @s weapon.mainhand with arcana_materials:flask[arcana_materials:contents={ooze:80}]
+cmd summon arcana_bestiary:shambler ~ ~ ~8 {PersistenceRequired:1b}
+look 0 15
+wait 5
+hold sneak
+hold use
+wait 70
+release use
+release sneak
+shot 05_drank
+wait 40
+shot 06_rats
+wait 50
+shot 07_rats_fight
+cmd perk clear
+cmd kill @e[type=!player]
