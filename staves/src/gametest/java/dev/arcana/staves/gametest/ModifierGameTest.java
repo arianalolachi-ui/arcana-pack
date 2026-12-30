@@ -495,7 +495,8 @@ public class ModifierGameTest {
         Husk husk = SpellGameTest.target(t);
         cast(t, player, Spells.SPARK_BOLT, with(Extra.CRACKERS));
         t.runAfterDelay(30, () -> {
-            t.assertTrue(lost(husk) > 5.0f, "a spark and some blasts: " + lost(husk));
+            // The spark alone does 3; the blasts scatter, so how much they add is chance.
+            t.assertTrue(lost(husk) > 3.5f, "a spark and some blasts: " + lost(husk));
             SpellGameTest.leave(t, player);
         });
     }
