@@ -20,7 +20,7 @@ cmd kill @e[type=arcana_bestiary:shambler]
 wait 25
 # Sludge on it makes it blighted; then the shot charms it
 cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:glass
-cmd setblock ~0 ~ ~6 arcana_materials:sludge
+cmd setblock ~0 ~ ~6 arcana_materials:blight_sludge
 cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b}
 cmd staff clear
 cmd staff set 1 charm_blighted

@@ -60,6 +60,7 @@ public class EnemyStaffGameTest {
         ShotsGameTest.room(t, Blocks.BEDROCK);
         ArcanaEnemy charmed = put(t, EnemyType.SHAMBLER, HERE);
         ArcanaEnemy other = put(t, EnemyType.SHAMBLER, THERE);
+        other.setNoAi(true); // it would win
         charmed.charm(60);
         t.assertTrue(charmed.herd() == Herd.FRIENDS && charmed.herd().attacks(other.herd()), "on the players' side");
         t.runAfterDelay(50, () -> t.assertTrue(charmed.isFriend(), "still charmed"));
