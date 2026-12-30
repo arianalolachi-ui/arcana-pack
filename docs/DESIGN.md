@@ -268,8 +268,10 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   come with six Lobbers around, a limit of ours. A Mender has no weapon: it goes to whichever raider or Mender is hurt and
   shoots health at them, 5 points at a time, and at you if you step in the way. A Treadhulk's gun comes round slowly and
   then doesn't stop; close to it, it drops grenades. A Torchframe's flames reach under five blocks and set you alight.
-  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`; the liquids of
-  the materials mod don't freeze yet).
+  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`). The materials
+  mod's water, blood, sludge, acid, ooze and venom freeze too, oil and spirits don't, as in Noita; there each has an ice of its
+  own colour, ours is all plain ice. A thin film becomes a whole block only as often as it is full, so that freezing and
+  thawing makes no water out of nothing (`entity/Frost`).
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -980,10 +982,17 @@ place. This is what the engine and item now do (section 3).
 
   **Different in ours:** Noita's stone does nothing by itself; where it lands it gets up as a small living rock that
   flings itself at you. Ours just hits, for 30. The living rock is still to do.
-- [x] **Deeper means tougher** (2026-12-29, `data/entities/animals/<biome>/*.xml`; from the files, not built). Many
+- [x] **Deeper means tougher** (2026-12-29, `data/entities/animals/<biome>/*.xml` and which of them each
+  `data/scripts/biomes/*.lua` spawns; confirmed from the files). There is no formula: nothing grows by itself with depth, but
+  some biomes spawn their own version of an enemy, and the first one a feeble version of what it shares with the second
+  (gunman 9 and 22, pickaxe miner 11 and 25, fire mage 80 and 125, acid creature 10 and 25). Many
   enemies have a version per biome with more health: Longshot 45, 90 in the jungle, 155 in the vault; Rattler and Lobber
   25 and 50 in the jungle; Cinder Adept 125 and 375 in the vault; Storm Adept 125, 375 in the vault, 425 in the crypt;
-  Caustic Bloat 25, 100, 150. Ours have one health each, wherever they are.
+  Caustic Bloat 25, 100, 150. The jungle's gunmen and medics are tougher than the vault's, which are back at 25 and 18. A
+  second run of the same game does multiply all health, by 7 to 25; ours has no such run yet.
+  Ours: `Depth.health(kind, layer)`, a table of the same steps in our numbers. Whoever puts an enemy into a layer calls
+  `enemy.fromLayer(layer)`; its gold and whoever it calls or bears follow from that. The stats of an `EnemyType` are
+  those of the first layer, or of the biome it lives in if it has only one.
 - [x] **The raiders' leader, medic and tank, the flamethrower machine, the ice mage** (2026-12-29,
   `data/entities/animals/*.xml` and their projectiles, `leader_damage.lua`, `genome_relations.csv`; from the files).
 
