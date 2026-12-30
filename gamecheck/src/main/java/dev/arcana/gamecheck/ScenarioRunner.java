@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -39,14 +40,24 @@ public final class ScenarioRunner implements FabricClientGameTest {
             int line = 0;
             String step = "";
             boolean dyingIsFine = false;
-            try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            boolean quit = false;
+            TestSingleplayerContext world = null;
+            try {
+                world = context.worldBuilder().create();
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
                 context.waitTicks(40);
                 for (Step next : unroll(Files.readAllLines(file), 0)) {
                     line = next.line();
                     step = next.text();
+                    if (quit && !step.startsWith("shot ") && !step.startsWith("wait ")) {
+                        throw new IllegalArgumentException("After 'quit' there is no game left, only 'shot' and 'wait' work");
+                    }
                     play(context, world, shots, step);
+                    quit |= step.startsWith("quit ");
+                    if (quit) {
+                        continue;
+                    }
                     world.getServer().runOnServer(Friend::arrive);
                     dyingIsFine |= step.equals("dying allowed");
                     // The rest would only show the death screen. In the descent the dead are spectators.
@@ -60,9 +71,24 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 failures.add(name + ".txt:" + line + " (" + step + "): " + e);
                 e.printStackTrace();
             }
+            try {
+                leave(context, world);
+            } catch (Exception | AssertionError e) {
+                failures.add(name + ".txt, closing its world: " + e);
+                e.printStackTrace();
+            }
         }
         if (!failures.isEmpty()) {
             throw new AssertionError("Scenarios failed:\n" + String.join("\n", failures));
+        }
+    }
+
+    /** Closes the scenario's world, if the scenario didn't already do so itself. */
+    private static void leave(ClientGameTestContext context, TestSingleplayerContext world) {
+        if (world != null && context.computeOnClient(mc -> mc.level != null)) {
+            world.close();
+        } else {
+            context.setScreen(TitleScreen::new);
         }
     }
 
@@ -188,6 +214,11 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 input.releaseMouse(1);
             }
             case "button" -> context.clickScreenButton(rest);
+            case "quit" -> { // a button that leaves the world: waits until the world is saved and closed
+                context.clickScreenButton(rest);
+                context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 1200);
+                context.waitTicks(20);
+            }
             case "view" -> context.runOnClient(mc -> mc.options.setCameraType(switch (args[0]) {
                 case "third" -> CameraType.THIRD_PERSON_BACK;
                 case "front" -> CameraType.THIRD_PERSON_FRONT;

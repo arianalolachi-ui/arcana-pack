@@ -1,0 +1,60 @@
+# The worlds beside the main one: the wall between them, digging through it, and what is on the other side.
+cmd gamemode survival
+cmd time set noon
+cmd descent new
+wait 80
+cmd gamerule sendCommandFeedback false
+# On the surface, looking at the wall on the right side of the main world, then beside it, where it hurts.
+cmd tp @s ~118 ~2 ~ -90 0
+wait 30
+shot 01_wall_from_afar
+cmd tp @s ~12.5 ~ ~ -90 0
+wait 40
+shot 02_beside_the_wall_it_hurts
+# Inside the wall, in a tunnel dug for the picture.
+cmd gamemode creative
+cmd fill ~ ~ ~-1 ~40 ~2 ~1 air
+cmd tp @s ~14 ~ ~ -90 0
+wait 30
+shot 03_inside_the_wall
+cmd tp @s ~32 ~ ~ -90 0
+wait 60
+shot 04_through_it
+# One world to the right: the same layers, other caves.
+cmd descent world 1
+wait 20
+shot 05_first_layer_one_world_east
+cmd descent world 0
+wait 30
+shot 05b_the_same_layer_in_the_main_world
+cmd descent world -1
+wait 30
+shot 05c_and_one_world_west
+cmd descent layer 4
+wait 20
+shot 06_fourth_layer_one_world_west
+cmd descent staff 4
+wait 40
+look -90 5
+wait 5
+shot 07_a_staff_there
+# Its way down leads to the main world's rest room.
+cmd bestiary clear
+cmd descent portal 4
+wait 20
+look -90 35
+shot 08_way_down
+hold forward
+wait 12
+release forward
+wait 40
+look -90 0
+shot 09_main_rest_room
+# The rest room beside it, reached from below: same place, 192 blocks to the right.
+cmd descent rest 1
+wait 20
+cmd tp @s ~230 ~ ~ 90 5
+wait 40
+cmd tp @s ~-45 ~ ~ 90 5
+wait 40
+shot 10_parallel_rest_room
