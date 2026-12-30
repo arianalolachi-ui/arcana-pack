@@ -285,6 +285,13 @@
         }
       },
       {
+        "when": "bounce_ray",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/bounce_ray"
+        }
+      },
+      {
         "when": "bounce_zap",
         "model": {
           "type": "minecraft:model",
@@ -345,6 +352,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/chainsaw"
+        }
+      },
+      {
+        "when": "charge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/charge"
         }
       },
       {
@@ -576,6 +590,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/cross_lantern"
+        }
+      },
+      {
+        "when": "crowd_power",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/crowd_power"
         }
       },
       {
@@ -1524,6 +1545,13 @@
         }
       },
       {
+        "when": "orbit_rays",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/orbit_rays"
+        }
+      },
+      {
         "when": "overflowing_star",
         "model": {
           "type": "minecraft:model",
@@ -1951,6 +1979,13 @@
         }
       },
       {
+        "when": "shielded",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/shielded"
+        }
+      },
+      {
         "when": "short_hop",
         "model": {
           "type": "minecraft:model",
@@ -2119,6 +2154,13 @@
         }
       },
       {
+        "when": "steady",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/steady"
+        }
+      },
+      {
         "when": "sting",
         "model": {
           "type": "minecraft:model",
@@ -2210,6 +2252,13 @@
         }
       },
       {
+        "when": "throw_rays",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/throw_rays"
+        }
+      },
+      {
         "when": "throw_zaps",
         "model": {
           "type": "minecraft:model",
@@ -2238,6 +2287,62 @@
         }
       },
       {
+        "when": "tint_blue",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_blue"
+        }
+      },
+      {
+        "when": "tint_green",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_green"
+        }
+      },
+      {
+        "when": "tint_none",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_none"
+        }
+      },
+      {
+        "when": "tint_orange",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_orange"
+        }
+      },
+      {
+        "when": "tint_purple",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_purple"
+        }
+      },
+      {
+        "when": "tint_rainbow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_rainbow"
+        }
+      },
+      {
+        "when": "tint_red",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_red"
+        }
+      },
+      {
+        "when": "tint_yellow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/tint_yellow"
+        }
+      },
+      {
         "when": "trading_bolt",
         "model": {
           "type": "minecraft:model",
@@ -2263,6 +2368,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/trail_powder"
+        }
+      },
+      {
+        "when": "trail_rainbow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/trail_rainbow"
         }
       },
       {

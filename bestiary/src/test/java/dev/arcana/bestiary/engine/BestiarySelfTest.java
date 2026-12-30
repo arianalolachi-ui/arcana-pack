@@ -700,8 +700,8 @@ public final class BestiarySelfTest {
         // Who a Mender looks after, and who would touch one.
         check(EnemyType.MENDER.mends(Herd.RAIDERS) && EnemyType.MENDER.mends(Herd.MENDERS) && !EnemyType.MENDER.mends(Herd.DEAD)
                 && !EnemyType.LOBBER.mends(Herd.RAIDERS), "herds: Menders patch up raiders and each other");
-        check(java.util.Arrays.stream(Herd.values()).noneMatch(h -> h.attacks(Herd.MENDERS)) && !EnemyType.MENDER.takesStaffs(),
-                "herds: nobody hunts a healer, and it carries no staff");
+        check(java.util.Arrays.stream(Herd.values()).noneMatch(h -> h != Herd.FRIENDS && h.attacks(Herd.MENDERS)) && !EnemyType.MENDER.takesStaffs(),
+                "herds: no enemy hunts a healer (the players' friends do), and it carries no staff");
         check(Herd.MACHINES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.MACHINES) && !Herd.MACHINES.attacks(Herd.RAIDERS),
                 "herds: machines and ice are at war");
 
