@@ -253,18 +253,23 @@ public final class WorldSelfTest {
         check(closed, "the rim is whole" + of);
         // To the sides stands cursed rock, all the way to the next world, and nobody finds anything where it hurts.
         boolean walled = true;
+        boolean lid = true;
         for (int cx = 0; cx < Descent.WORLD_SPACING / 16; cx++) {
             for (int cz = 0; cz < Descent.DEPTH / 16; cz++) {
                 boolean gap = cx * 16 >= Descent.WIDTH;
-                byte[] column = gap || cx == 0 || (cx + 1) * 16 == Descent.WIDTH ? plan.column(cx, cz) : null;
-                for (int i = 0; column != null && i < 256; i++) {
+                byte[] column = plan.column(cx, cz);
+                for (int i = 0; i < 256; i++) {
                     int x = cx * 16 + (i & 15);
                     int z = cz * 16 + (i >> 4);
+                    boolean front = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM;
                     if (!gap && x >= Descent.RIM && x < Descent.WIDTH - Descent.RIM) {
+                        // In between, nobody climbs out.
+                        lid &= RunPlan.read(column, i & 15, Descent.MAX_Y - 1, i >> 4) == (front ? Mat.DENSE : Mat.LID);
+                        lid &= front || RunPlan.read(column, i & 15, Descent.MAX_Y - 6, i >> 4) == Mat.AIR;
                         continue;
                     }
-                    Mat want = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM ? Mat.DENSE : Mat.CURSED;
-                    for (int y = Descent.MIN_Y; y < Descent.GROUND; y++) {
+                    Mat want = front ? Mat.DENSE : Mat.CURSED;
+                    for (int y = Descent.MIN_Y; y < Descent.MAX_Y; y++) {
                         walled &= RunPlan.read(column, i & 15, y, i >> 4) == want;
                     }
                     walled &= Descent.cursed(x + 0.5);
@@ -272,6 +277,7 @@ public final class WorldSelfTest {
             }
         }
         check(walled, "cursed rock to the sides" + of);
+        check(lid, "closed at the top" + of);
         for (int i = 0; i < Descent.LAYERS; i++) {
             LayerPlan layer = plan.layer(i);
             check(java.util.stream.Stream.concat(layer.spots().stream(), layer.portals().stream())

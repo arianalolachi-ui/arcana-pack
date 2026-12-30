@@ -13,8 +13,6 @@ public final class RunPlan {
     static final int MOUTH_X = 50;
     static final int MOUTH_END_X = 84;
 
-    private static final int CLIFF = 40;
-
     private final long seed;
     private final List<LayerPlan> layers = new ArrayList<>();
     private final List<RestRoom> rests = new ArrayList<>();
@@ -72,12 +70,15 @@ public final class RunPlan {
                 if (x < 0 || x >= Descent.WORLD_SPACING || z < 0 || z >= Descent.DEPTH) {
                     continue;
                 }
-                // Nothing breaks the front and the back; to the sides are the walls between the worlds.
+                // Nothing breaks the front and the back; to the sides are the walls between the worlds. All go up to the top.
                 Mat rim = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM ? Mat.DENSE
                         : x < Descent.RIM || x >= Descent.WIDTH - Descent.RIM ? Mat.CURSED : null;
-                int ground = rim != null ? Descent.GROUND + CLIFF : ground(x, z);
+                int ground = rim != null ? Descent.MAX_Y : ground(x, z);
                 for (int y = Descent.MIN_Y; y < Math.min(Descent.MAX_Y, Math.max(ground, 0)); y++) {
                     out[index(dx, y, dz)] = (byte) (rim != null ? rim : inside(x, y, z, ground, near)).ordinal();
+                }
+                if (rim == null) {
+                    out[index(dx, Descent.MAX_Y - 1, dz)] = (byte) Mat.LID.ordinal();
                 }
             }
         }
