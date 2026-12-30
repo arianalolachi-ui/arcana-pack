@@ -1,5 +1,5 @@
-# The tenth batch: dark fire and what stops or bends shots, seen from behind at dusk.
-cmd time set 13000
+# The tenth batch: dark fire and what stops or bends shots, seen from behind by day.
+cmd time set 6000
 cmd gamerule advance_time false
 cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
 cmd staff stat mana_max 5000
@@ -37,6 +37,8 @@ cmd staff set 1 shield_field
 wait 25
 key use 1
 wait 10
+cmd tp @s ~ ~ ~-8 0 0
+wait 8
 shot 04_shield_field
 wait 10
 cmd tp @s ~8 ~ ~ 0 0
@@ -46,10 +48,11 @@ cmd staff set 1 shot_storm_field
 wait 25
 key use 1
 wait 10
+cmd tp @s ~ ~ ~-9 0 0
 cmd staff set 1 crackle
 wait 25
 key use 1
-wait 3
+wait 5
 shot 05_shot_storm_field
 wait 10
 wait 10
