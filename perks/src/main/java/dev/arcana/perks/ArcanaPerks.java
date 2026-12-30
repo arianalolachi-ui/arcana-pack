@@ -10,6 +10,7 @@ import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.registry.PerkEntities;
 import dev.arcana.perks.registry.PerkItems;
+import dev.arcana.perks.state.BombThrows;
 import dev.arcana.perks.state.FarGrasp;
 import dev.arcana.perks.state.GoldPerks;
 import dev.arcana.perks.state.PerkEffects;
@@ -52,6 +53,7 @@ public class ArcanaPerks implements ModInitializer {
         PerkEntities.init();
         PerkItems.init();
         Legs.init();
+        BombThrows.init();
         PerkCommands.init();
         // What the caster's perks do to a staff shot. The aim preview asks too (on the client); it can't know how the
         // Echoing Spells coin will fall, so it shows the shot once.

@@ -46,8 +46,8 @@ final class Areas {
             case SHOCK -> {
                 for (LivingEntity e : inside(level, at, area.radius())) {
                     if (strength > 0 && !CastManager.spares(caster, e)) {
-                        e.hurtServer(level, level.damageSources().indirectMagic(caster, caster),
-                                (float) (area.power() * strength));
+                        e.hurtServer(level, new BoltHit(level.damageSources().indirectMagic(caster, caster),
+                                e.getBoundingBox().getCenter(), true), (float) (area.power() * strength));
                         SparkArcPayload.send(level, at, e.getBoundingBox().getCenter(), false);
                     }
                 }

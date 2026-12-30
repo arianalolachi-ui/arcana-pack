@@ -10,6 +10,7 @@ import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkBody;
 import dev.arcana.perks.engine.PerkShots;
 import dev.arcana.perks.engine.Perks;
+import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.rules.Levitation;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
@@ -94,11 +95,20 @@ public final class PerkEffects {
                 || PerkManager.has(player, Perks.FUME_VEINS))) {
             return true;
         }
+        if (isLightning(source) && PerkManager.has(player, Perks.INSULATED)) {
+            return true;
+        }
         if (isBlow(source) && PerkManager.has(player, Perks.IRON_HIDE)) {
             return true;
         }
         return source.is(DamageTypeTags.IS_EXPLOSION)
                 && (PerkManager.has(player, Perks.BLASTPROOF) || PerkManager.has(player, Perks.BURSTING_FOES));
+    }
+
+    /** A staff's lightning or an enemy's, but not an explosion. */
+    private static boolean isLightning(DamageSource source) {
+        return source instanceof BoltHit bolt && bolt.electric()
+                || source.is(EnemyDamage.SHOT) && source instanceof EnemyDamage.FromShot shot && shot.shot().electric();
     }
 
     private static boolean isBlow(DamageSource source) {

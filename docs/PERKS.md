@@ -10,7 +10,7 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-29):** 95 of the 106 are in the `perks` mod (table A). The other 11 need something the pack
+**Where it stands (2026-12-29):** 97 of the 106 are in the `perks` mod (table A). The other 9 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
@@ -103,7 +103,10 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
 - **Copies of Brittle Fury and Desperate Power multiply** (5x, then 25x). A guess: Noita's compiled part decides it.
 - **Short Fuse** never goes off by your own doing, so a bomb of yours can't chain with it.
 - **Deep Well and Constant Spell** work on the staff in your hand, and are wasted on an empty one, as in Noita. Spells
-  that no longer fit are gone: there are no loose spells in the game yet that could drop.
+  that no longer fit in the staff fall at your feet with the uses they had left, as in Noita.
+- **Pocket Bombs** covers Bomb, Blast Stick, Glimmer Charge, Hallowed Bomb and Fire Keg: ours of the seven spells whose card
+  Noita marks as a thing to throw (the other two are a rock and a knife). One with no uses left stays, to be refilled.
+  Endless Spells covers throws too, a guess.
 - **Orderly Staves and Endless Spells** change the whole world in Noita, so they hold for both players and one of each is
   enough.
 - **Hasty Flight** makes you heavier, so your jump is made stronger to match: it still has to clear a block.
@@ -147,7 +150,7 @@ Friends and a changed body:
 
 ## All 106 perks
 
-### A. In the `perks` mod (95)
+### A. In the `perks` mod (97)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -164,6 +167,8 @@ Friends and a changed body:
 | **Unshaken** | No More Knockback (`NO_MORE_KNOCKBACK`) | full knockback resistance, explosions included | no |
 | **Fireproof** | Fire Immunity (`PROTECTION_FIRE`) | no fire damage; lava still hurts | no |
 | **Blastproof** | Explosion Immunity (`PROTECTION_EXPLOSION`) | no explosion damage, spell explosions included | no |
+| **Insulated** | Electricity Immunity (`PROTECTION_ELECTRICITY`) | no damage from lightning, a staff's or an enemy's; the blast it ends in still hurts | no |
+| **Pocket Bombs** | Bombs Materialized (`ABILITY_ACTIONS_MATERIALIZED`) | a loose bomb spell in your hand is thrown with the use button, without staff or mana; each throw costs a use | no |
 | **Wider Choice** | Extra Perk (`EXTRA_PERK`) | +1 perk at later altars, 5 copies for the whole run | yes, max 5 |
 | **Lucky Altars** | Perk Lottery (`PERKS_LOTTERY`) | halves the chance that the others vanish, 6 copies for the whole run | yes, max 6, rare |
 | **Blind Bargain** | Gamble (`GAMBLE`) | the next two perks of the run's list | yes, one-off |
@@ -247,15 +252,13 @@ Friends and a changed body:
 | **Many Legs** | Lukki Mutation (`ATTACK_FOOT`) | 25% faster, holds on to walls, legs strike the nearest enemy for 8 per copy twice a second | yes, max 3, rare |
 | **Long Legs** | Leggy Mutation (`LEGGY_FEET`) | the same; only when an altar has nothing else left. Noita's rare walking chest doesn't exist here | yes, rare, never offered |
 
-### B. Not in the game, and why (11)
+### B. Not in the game, and why (9)
 
 | Noita perk | What it does | What is missing |
 |---|---|---|
-| Bombs Materialized (`ABILITY_ACTIONS_MATERIALIZED`) | bomb spells can be carried and thrown as items | spells don't exist as things you hold: they live in staves and the shared collection |
 | Eat Your Vegetables (`FOOD_CLOCK`) | more damage the fuller you are; starving hurts | eating and fullness |
 | Iron Stomach (`IRON_STOMACH`) | no bad effects from eating | eating |
 | Spontaneous Generation (`VOMIT_RATS`) | vomit near you turns into friendly rats | vomit, which comes from eating |
-| Electricity Immunity (`PROTECTION_ELECTRICITY`) | no electric damage | electricity as a kind of damage |
 | Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
 | Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | worms |
 | Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | worms |

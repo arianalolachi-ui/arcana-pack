@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.EnemyHooks;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.perks.state.BombThrows;
 import dev.arcana.perks.state.PerkBlasts;
 import dev.arcana.perks.state.GoldPerks;
 import dev.arcana.bestiary.gold.GoldNugget;
@@ -252,6 +254,40 @@ public class PerkGameTest {
                     .getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, ArcanaStaves.id("spell_blast")))
                     .is(DamageTypeTags.IS_EXPLOSION), "a spell's blast counts as an explosion");
         });
+    }
+
+    @GameTest
+    public void insulatedAgainstLightningOnly(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ServerLevel level = t.getLevel();
+            t.assertTrue(hurt(ann, EnemyDamage.hit(level, null, EnemyShot.STORM_ORB), 10) > 0, "a storm orb hurts");
+            PerkManager.take(ann, Perks.INSULATED);
+            t.assertValueEqual(hurt(ann, EnemyDamage.hit(level, null, EnemyShot.STORM_ORB), 10), 0.0F, "but not now");
+            t.assertTrue(hurt(ann, EnemyDamage.blast(level, null, EnemyShot.STORM_ORB), 10) > 0, "its blast does");
+            t.assertTrue(hurt(ann, EnemyDamage.hit(level, null, EnemyShot.BOULDER), 10) > 0, "and so does a rock");
+        });
+    }
+
+    @GameTest(environment = "arcana_perks_gametest:alone")
+    public void bombsAreThrownByHand(GameTestHelper t) {
+        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        MinecraftServer server = t.getLevel().getServer();
+        ann.snapTo(aloft(t, 30), 0, 0);
+        ItemStack bomb = SpellStack.of(Spells.BOMB.id());
+        int full = SpellStack.uses(bomb);
+        t.assertTrue(!BombThrows.toss(ann, bomb), "not without the perk");
+        PerkManager.take(ann, Perks.POCKET_BOMBS);
+        t.assertTrue(!BombThrows.toss(ann, SpellStack.of(Spells.SPARK_BOLT.id())), "a spark is no bomb");
+        t.assertTrue(BombThrows.toss(ann, bomb) && CastManager.countOf(ann) == 1, "a bomb flies");
+        t.assertValueEqual(SpellStack.uses(bomb), full - 1, "uses left");
+        t.assertTrue(!BombThrows.toss(ann, bomb), "the next one takes a moment");
+        ItemStack none = SpellStack.of(Spells.BOMB.id());
+        none.set(ModComponents.SPELL_USES, 0);
+        ann.getCooldowns().removeCooldown(ann.getCooldowns().getCooldownGroup(none));
+        t.assertTrue(!BombThrows.toss(ann, none) && !none.isEmpty(), "an empty one stays, but does nothing");
+        server.getPlayerList().remove(ann);
+        t.succeed();
     }
 
     @GameTest
@@ -568,6 +604,10 @@ public class PerkGameTest {
             PerkManager.take(ann, Perks.DEEP_WELL);
             t.assertTrue(StaffStack.stats(held).manaMax() >= before.manaMax() + 100, "the staff in hand gets mana");
             t.assertValueEqual(StaffStack.data(held).spells(), List.of("spark_bolt"), "and loses what doesn't fit");
+            List<ItemEntity> loose = t.getLevel().getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(3),
+                    e -> SpellStack.spell(e.getItem()) != null);
+            t.assertTrue(!loose.isEmpty(), "which falls at her feet");
+            loose.forEach(ItemEntity::discard);
             t.assertValueEqual(StaffStack.stats(other), before, "the other one stays as it was");
 
             PerkManager.take(ann, Perks.BRISK_STAVES);

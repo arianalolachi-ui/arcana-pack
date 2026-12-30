@@ -66,6 +66,7 @@ public final class PerkSelfTest {
         body();
         gold();
         foes();
+        bombs();
         wards();
         matter();
         staves();
@@ -283,6 +284,15 @@ public final class PerkSelfTest {
         check(fire(PerkShots.rules(List.of(ray, ray), false, PerkShots.Moment.CALM), "spark_bolt", "spark_bolt").waitTicks()
                 == fire(ShotRules.NONE, "spark_bolt", "spark_bolt").waitTicks() + PerkShots.RAY_DELAY,
                 "g10: Searing Ray slows the staff, once however many copies");
+    }
+
+    private static void bombs() {
+        check(Spells.all().stream().filter(PocketBombs::isBomb).allMatch(s -> s.limited() && s.bolt() != null)
+                && PocketBombs.isBomb(Spells.BOMB) && !PocketBombs.isBomb(Spells.SPARK_BOLT) && !PocketBombs.isBomb(null),
+                "p1: bombs to throw are projectiles with a number of uses");
+        check(PocketBombs.usesAfter(Spells.BOMB, 3, false) == 2 && PocketBombs.usesAfter(Spells.BOMB, 0, false) == 0
+                && PocketBombs.usesAfter(Spells.BOMB, 3, true) == (Spells.BOMB.staysLimited() ? 2 : 3),
+                "p2: a throw costs a use, unless Endless Spells covers it");
     }
 
     private static void foes() {
