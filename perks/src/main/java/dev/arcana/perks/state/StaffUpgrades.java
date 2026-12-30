@@ -78,7 +78,7 @@ final class StaffUpgrades {
         return ItemStack.EMPTY;
     }
 
-    private static List<ItemStack> carried(ServerPlayer player) {
+    static List<ItemStack> carried(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         List<ItemStack> staves = new ArrayList<>();
         for (int i = 0; i < inventory.getContainerSize(); i++) {

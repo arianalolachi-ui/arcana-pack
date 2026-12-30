@@ -1,7 +1,10 @@
 package dev.arcana.perks.state;
 
 import dev.arcana.bestiary.combat.EnemyDamage;
+import dev.arcana.materials.registry.ModDamage;
+import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.ArcanaPerks;
+import dev.arcana.perks.engine.MatterRules;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkBody;
 import dev.arcana.perks.engine.PerkShots;
@@ -65,6 +68,7 @@ public final class PerkEffects {
             if (entity instanceof Enemy && entity.level() instanceof ServerLevel level) {
                 enemyDied(level, entity);
                 FoePerks.died(level, entity, source);
+                MatterPerks.died(level, entity);
             }
         });
     }
@@ -80,7 +84,12 @@ public final class PerkEffects {
 
     private static boolean protects(Player player, DamageSource source) {
         if (source.is(DamageTypeTags.IS_FIRE) && !source.is(DamageTypes.LAVA)
-                && PerkManager.has(player, Perks.FIREPROOF)) {
+                && (PerkManager.has(player, Perks.FIREPROOF) || PerkManager.has(player, Perks.OIL_VEINS)
+                || PerkManager.has(player, Perks.FROST_STEP))) {
+            return true;
+        }
+        if (source.is(ModDamage.BLIGHT) && (PerkManager.has(player, Perks.BLIGHTPROOF)
+                || PerkManager.has(player, Perks.FUME_VEINS))) {
             return true;
         }
         if (isBlow(source) && PerkManager.has(player, Perks.IRON_HIDE)) {
@@ -101,7 +110,9 @@ public final class PerkEffects {
             return amount;
         }
         HEALTH_BEFORE.put(player, player.getHealth());
-        return (float) (amount * PerkBody.damageTaken(PerkManager.taken(player), source.is(DamageTypeTags.IS_PROJECTILE),
+        List<String> taken = PerkManager.taken(player);
+        double share = MatterPerks.isClean(player) ? MatterRules.spotless(taken) : 1.0;
+        return (float) (amount * share * PerkBody.damageTaken(taken, source.is(DamageTypeTags.IS_PROJECTILE),
                 source.is(DamageTypeTags.IS_EXPLOSION)));
     }
 
@@ -202,6 +213,9 @@ public final class PerkEffects {
         // Heavier, but a jump still has to clear a block.
         set(player, Attributes.JUMP_STRENGTH, Perks.HASTY_FLIGHT, Math.sqrt(gravity) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        set(player, StainEffects.DRYING, Perks.SHEDDING_CLOAK, Collections.frequency(taken, Perks.SHEDDING_CLOAK.id()),
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        MatterPerks.refresh(player, taken);
         nightEyes(player, taken.contains(Perks.OWL_EYES.id()));
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());

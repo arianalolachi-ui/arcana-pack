@@ -31,9 +31,9 @@ public record RestRoom(int layer) {
 
     private static final int WALL = 3;
 
-    /** x of a column of the shop. */
+    /** x of a column of the shop. The sixth goes on along the wall, the ones after it stand between the others. */
     public static int shopX(int column) {
-        return SHOP_X0 + 1 + 4 * column;
+        return SHOP_X0 + 1 + 4 * column - (column > Stock.COLUMNS ? 4 * (Stock.COLUMNS + 1) - 2 : 0);
     }
 
     /** z of a row of the shop; the back row (1) stands one block higher. */
