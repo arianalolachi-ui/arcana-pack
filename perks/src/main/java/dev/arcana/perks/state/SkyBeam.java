@@ -71,16 +71,20 @@ public final class SkyBeam {
 
     /** What the perk gives: the stone, lying still a step in front of the player. */
     static void give(ServerPlayer player) {
+        layAhead(player, new ItemStack(PerkItems.SKYFALL_STONE), 0.0F);
+    }
+
+    /** Puts an item on the ground a step in front of the player, or at their feet if a wall is there. */
+    static void layAhead(ServerPlayer player, ItemStack what, float turn) {
         ServerLevel level = player.level();
         Vec3 at = player.position().add(0.0, 0.3, 0.0);
-        Vec3 ahead = at.add(Vec3.directionFromRotation(0.0F, player.getYRot()));
+        Vec3 ahead = at.add(Vec3.directionFromRotation(0.0F, player.getYRot() + turn));
         boolean free = level.noCollision(AABB.ofSize(ahead, 0.3, 0.3, 0.3));
-        ItemEntity stone = new ItemEntity(level, free ? ahead.x : at.x, at.y, free ? ahead.z : at.z,
-                new ItemStack(PerkItems.SKYFALL_STONE));
-        stone.setDeltaMovement(Vec3.ZERO);
-        stone.setPickUpDelay(20);
-        stone.setUnlimitedLifetime();
-        level.addFreshEntity(stone);
+        ItemEntity item = new ItemEntity(level, free ? ahead.x : at.x, at.y, free ? ahead.z : at.z, what);
+        item.setDeltaMovement(Vec3.ZERO);
+        item.setPickUpDelay(20);
+        item.setUnlimitedLifetime();
+        level.addFreshEntity(item);
     }
 
     /** A kick reaches this far around {@code foot}: wakes the stones lying there. */

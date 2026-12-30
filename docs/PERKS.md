@@ -103,7 +103,7 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
 - **Copies of Brittle Fury and Desperate Power multiply** (5x, then 25x). A guess: Noita's compiled part decides it.
 - **Short Fuse** never goes off by your own doing, so a bomb of yours can't chain with it.
 - **Deep Well and Constant Spell** work on the staff in your hand, and are wasted on an empty one, as in Noita. Spells
-  that no longer fit in the staff fall at your feet with the uses they had left, as in Noita.
+  that no longer fit in the staff fall in front of you with the uses they had left (in Noita, where you stand).
 - **Pocket Bombs** covers Bomb, Blast Stick, Glimmer Charge, Hallowed Bomb and Fire Keg: ours of the seven spells whose card
   Noita marks as a thing to throw (the other two are a rock and a knife). One with no uses left stays, to be refilled.
   Endless Spells covers throws too, a guess.
