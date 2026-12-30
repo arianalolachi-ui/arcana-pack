@@ -37,14 +37,51 @@ public record Area(Kind kind, double radius, int every, double power, double eat
         /** Its {@link Shards} go off at random places within its radius, now and then right at a foe. */
         BLASTS,
         /** Its {@link Shards} fall from up to {@code power} blocks above it, or from the ceiling. */
-        RAIN
+        RAIN,
+        /** A level sheet, {@code radius} blocks to each side, that hurts whoever touches it by {@code power}. */
+        FLOOR,
+        /** The same, upright and across the way it was cast. */
+        WALL,
+        /** The same, as the six sides of a cube. */
+        CAGE
     }
+
+    /** Half as thick as a barrier is, in blocks. */
+    private static final double SKIN = 0.15;
 
     public static final Area NONE = new Area(Kind.NONE, 0.0, 1, 0.0, 0.0);
 
     /** Whether its shards are what it sends out as it lives, rather than what it bursts into. */
     public boolean sends() {
         return kind == Kind.EMIT || kind == Kind.BLASTS || kind == Kind.RAIN;
+    }
+
+    public boolean barrier() {
+        return kind == Kind.FLOOR || kind == Kind.WALL || kind == Kind.CAGE;
+    }
+
+    /**
+     * Whether an upright box touches this barrier.
+     *
+     * @param x  the box's middle as seen from the barrier's, and y and z
+     * @param hx half the box's size, and hy and hz
+     * @param nx the level direction a WALL faces, length 1, and nz
+     */
+    public boolean touches(double x, double y, double z, double hx, double hy, double hz, double nx, double nz) {
+        return switch (kind) {
+            case FLOOR -> Math.abs(x) <= radius + hx && Math.abs(z) <= radius + hz && Math.abs(y) <= SKIN + hy;
+            case WALL -> Math.abs(x * nx + z * nz) <= SKIN + hx * Math.abs(nx) + hz * Math.abs(nz)
+                    && Math.abs(z * nx - x * nz) <= radius + hx * Math.abs(nz) + hz * Math.abs(nx)
+                    && Math.abs(y) <= radius + hy;
+            case CAGE -> {
+                double out = radius + SKIN;
+                double in = radius - SKIN;
+                boolean reaches = Math.abs(x) <= out + hx && Math.abs(y) <= out + hy && Math.abs(z) <= out + hz;
+                boolean within = Math.abs(x) + hx < in && Math.abs(y) + hy < in && Math.abs(z) + hz < in;
+                yield reaches && !within;
+            }
+            default -> false;
+        };
     }
 
     /** Whether it waits to be set off, rather than going off by itself when its time is up. */

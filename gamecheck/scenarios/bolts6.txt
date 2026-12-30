@@ -1,0 +1,45 @@
+# The sixth batch: barriers of light, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+cmd tp @s ~16 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 glowing_floor
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~3 ~-10
+look 0 20
+wait 8
+shot 01_glowing_floor
+wait 12
+cmd tp @s ~16 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 glowing_wall
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~0 ~-10
+look 0 0
+wait 8
+shot 02_glowing_wall
+wait 12
+cmd tp @s ~16 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 glowing_cage
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~0 ~-10
+look 0 0
+wait 8
+shot 03_glowing_cage
+wait 12

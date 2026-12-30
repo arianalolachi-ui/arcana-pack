@@ -1013,13 +1013,13 @@ public class PerkGameTest {
             ann.snapTo(aloft(t, 96), 0, 0);
             PerkManager.take(ann, Perks.SPOTLESS_GUARD);
             float health = ann.getHealth();
-            ann.hurtServer(level, level.damageSources().generic(), 20);
+            ann.hurtServer(level, level.damageSources().generic(), 4);
             t.assertValueEqual(health - ann.getHealth(), 10f, "Spotless Guard: damage while clean");
-            StainEffects.splash(ann, Stain.WET, 1.0);
+            StainEffects.splash(ann, Stain.SOAKED, 1.0);
             t.assertTrue(!MatterPerks.isClean(ann), "a wet player isn't clean");
             health = ann.getHealth();
-            ann.hurtServer(level, level.damageSources().generic(), 40);
-            t.assertTrue(health - ann.getHealth() >= 20f, "no protection while stained");
+            ann.hurtServer(level, level.damageSources().generic(), 8);
+            t.assertTrue(health - ann.getHealth() > 20f, "no protection while stained");
 
             PerkManager.take(ann, Perks.SHEDDING_CLOAK);
             t.assertValueEqual(ann.getAttributeValue(StainEffects.DRYING),
@@ -1086,7 +1086,7 @@ public class PerkGameTest {
             level.setBlockAndUpdate(far, ModBlocks.state(Material.WATER.id()));
             MatterPerks.tick(ann, 3);
             t.assertTrue(level.getBlockState(water).is(Blocks.PACKED_ICE), "water beside the player freezes");
-            t.assertTrue(is(level, lava, Material.ROCK), "molten rock sets");
+            t.assertTrue(level.getBlockState(lava) == ModBlocks.state(Material.ROCK.id()), "molten rock sets");
             t.assertTrue(is(level, oil, Material.OIL), "oil doesn't freeze");
             t.assertTrue(is(level, far, Material.WATER), "nothing happens five blocks away");
 
@@ -1116,7 +1116,7 @@ public class PerkGameTest {
             ServerPlayer ann = players.getFirst();
             ServerLevel level = t.getLevel();
             ann.snapTo(aloft(t, 96), 0, 0);
-            ItemStack staff = new ItemStack(ModItems.STAVES.get(StaffTier.values()[0]));
+            ItemStack staff = new ItemStack(ModItems.staff(StaffTier.APPRENTICE));
             StaffStack.setData(staff, StaffStack.data(staff).withMana(0, level.getGameTime()));
             ann.getInventory().setItem(3, staff);
             PerkManager.take(ann, Perks.HARVEST);

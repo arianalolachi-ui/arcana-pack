@@ -9,18 +9,20 @@ public enum Herd {
     DEAD,
     /** Skitterlings. */
     VERMIN,
-    /** Sappers and Scattergunners: they can't stand the dead, who don't mind them. */
+    /** Sappers, Scattergunners and Squibs: they can't stand the dead, who don't mind them. */
     RAIDERS,
     /** Cinder Adepts. */
     CASTERS,
-    /** Blight and Caustic Bloats. */
+    /** Blight, Caustic and Brood Bloats. */
     BLOATS,
-    /** Gnawers: they go for anything small that flies. */
+    /** Gnawers: they go for bats, insects and flames. */
     RODENTS,
-    /** Duskwings. */
+    /** Duskwings and Gloamwings. */
     BATS,
-    /** Cinderflies. */
-    FLIES;
+    /** Cinderflies and Kilnwasps. */
+    FLIES,
+    /** Scorchskulls. They and the Gnawers can't stand each other. */
+    FLAMES;
 
     /** A herd attacks whom it likes less than this. */
     private static final int HOSTILE = 25;
@@ -32,16 +34,14 @@ public enum Herd {
         if (this == other) {
             return 100;
         }
-        boolean hunts = switch (this) {
-            case RAIDERS -> other == DEAD || other == RODENTS;
-            case RODENTS -> other == BATS || other == FLIES;
-            default -> false;
-        };
-        if (hunts) {
+        if (this == RAIDERS && (other == DEAD || other == RODENTS)) {
             return 10;
         }
-        if (other == RAIDERS && (this == DEAD || this == RODENTS)) {
-            return 40; // they know who hunts them
+        if (this == RODENTS && (other == BATS || other == FLIES || other == FLAMES) || this == FLAMES && other == RODENTS) {
+            return 10;
+        }
+        if (this == DEAD && other == RAIDERS) {
+            return 40;
         }
         return this == VERMIN || other == VERMIN ? 60 : 80;
     }

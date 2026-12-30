@@ -433,6 +433,10 @@ public final class EngineSelfTest {
         ShotResult encore = shot("double_spell", "fire_bolt", "copy_shot", "spark_bolt", "arcane_orb", "arcane_orb");
         check(fired(encore).equals(List.of("fire_bolt", "spark_bolt", "arcane_orb", "fire_bolt", "arcane_orb")),
                 "encore: the copied double draws two, then the fire bolt again, then its own draw: " + fired(encore));
+        String place = Spells.all().stream().filter(d -> d.kind() == SpellKind.AREA && d.draw() == 0).findFirst().get().id();
+        ShotResult places = shot("copy_standing", "fire_bolt", place);
+        check(fired(places).equals(List.of(place, "fire_bolt")) && places.usesSpent().isEmpty()
+                && places.waitTicks() == 10 + 10 + 3, "copy: standing spells only, then the next spell");
         List<SpellDef> other = deck("arcane_orb");
         check(fired(shot(new Situation(false, false, false, other, 100, 0, 5), WandState.START, "copy_borrowed", "spark_bolt"))
                 .equals(List.of("arcane_orb", "spark_bolt"))
@@ -514,6 +518,8 @@ public final class EngineSelfTest {
         }
         for (int seed = 1; seed <= 400; seed++) {
             own.addAll(fired(shot(luck(seed, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt")));
+            same &= shot(luck(seed, 100), WandState.START, "random_standing").emissions().getFirst().spell().kind()
+                    == SpellKind.AREA;
             ShotResult m = shot(luck(seed, 100), WandState.START, "random_modifier", "spark_bolt");
             modified |= !m.emissions().isEmpty() && !m.emissions().get(0).mods().equals(Mods.NONE);
             List<String> thrice = fired(shot(luck(seed, 100), WandState.START, "copy_random_thrice", "spark_bolt",
@@ -525,7 +531,7 @@ public final class EngineSelfTest {
         long projectiles = Spells.all().stream().filter(d -> d.kind() == SpellKind.PROJECTILE).count();
         check(any.size() == projectiles, "random: every projectile comes up, " + any.size() + " of " + projectiles);
         check(own.equals(java.util.Set.of("spark_bolt", "fire_bolt")), "random: from the row " + own);
-        check(modified && same && mostActs <= Shot.MAX_ACTS, "random: a modifier; one spell three times");
+        check(modified && same && mostActs <= Shot.MAX_ACTS, "random: a modifier; a standing spell; one spell three times");
         check(fired(shot(luck(9, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt")).equals(
                 fired(shot(luck(9, 100), WandState.START, "copy_random", "spark_bolt", "fire_bolt"))),
                 "random: the same luck, the same shot");
@@ -548,6 +554,22 @@ public final class EngineSelfTest {
                 && trigger.emissions().get(1).payload().size() == 1, "more: the extra one carries no payload");
         check(shot("twin_back", "damage_plus", "fire_bolt").emissions().size() == 1, "more: only straight before it");
         check(six.usesSpent().equals(List.of(0)), "more: takes one of its uses");
+    }
+
+    /** What a projectile does besides flying and hitting. */
+    private static void extras() {
+        check(mods("bounce_pop", "bounce_zap", "spark_bolt").extras().equals(List.of(Extra.BOUNCE_ZAP))
+                && mods("bounce_pop", "bounce_zap", "spark_bolt").bounces() == 2,
+                "extras: one effect per bounce, the last one, but both bounces");
+        check(mods("throw_fire", "throw_fire", "bounce_pop", "spark_bolt").extras().equals(List.of(Extra.THROW_FIRE,
+                Extra.THROW_FIRE, Extra.BOUNCE_POP)), "extras: the others add up");
+        check(!Mods.NONE.addExtra(Extra.CHAIN).equals(Mods.NONE) && Mods.NONE.extras().isEmpty(), "extras: part of the values");
+        check(mods("through_blocks", "spark_bolt").throughBlocks() && mods("chill", "chill", "spark_bolt").chill() == 120
+                && mods("chain", "spark_bolt").lifetimeAdd() == -10, "extras: through blocks, chill, chain");
+        for (Extra extra : Extra.values()) {
+            check(Spells.all().stream().filter(d -> d.modifier() != null
+                    && d.modifier().apply(Mods.NONE).extras().contains(extra)).count() == 1, "extras: a spell for " + extra);
+        }
     }
 
     /** Power for mana or health. */
@@ -691,6 +713,20 @@ public final class EngineSelfTest {
         check(strict.usesSpent().equals(List.of(0)), "uses: except for spells that stay limited");
     }
 
+    /** The staff screen's list. */
+    private static void spellSearch() {
+        check(Spells.matching(null, "").size() == Spells.all().size(), "list: everything without a filter");
+        int byKind = 0;
+        for (SpellKind kind : SpellKind.values()) {
+            byKind += Spells.matching(kind, " ").size();
+        }
+        check(byKind == Spells.all().size(), "list: every spell is in one group");
+        check(Spells.matching(null, "BOLT spark").contains(Spells.SPARK_BOLT), "list: any case, words in any order");
+        check(Spells.matching(SpellKind.MODIFIER, "spark bolt").stream().noneMatch(d -> d == Spells.SPARK_BOLT),
+                "list: search stays inside the group");
+        check(Spells.matching(null, "no such spell").isEmpty(), "list: nothing found");
+    }
+
     /** Staffs found in the world (Noita: generate_gun). */
     private static void foundStaffs() {
         int n = 4000, levels = StaffGenerator.MAX_LEVEL;
@@ -784,7 +820,10 @@ public final class EngineSelfTest {
             dear[0] += SpellDepth.level(SpellDepth.pick(rnd::nextDouble, 1, d -> true)) == 3 ? 1 : 0;
             dear[1] += SpellDepth.level(SpellDepth.pick(rnd::nextDouble, 3, d -> true)) == 3 ? 1 : 0;
         }
-        check(dear[0] > 0 && dear[0] * 3 < dear[1], "found: strong spells are rare at the top: " + dear[0] + ", " + dear[1]);
+        // By odds, not by share: how many of all spells are strong changes with every spell added.
+        double top = dear[0] / (20000.0 - dear[0]);
+        double deep = dear[1] / (20000.0 - dear[1]);
+        check(dear[0] > 0 && top * 4 < deep, "found: strong spells are rare at the top: " + dear[0] + ", " + dear[1]);
         check(SpellDepth.pick(rnd::nextDouble, 1, d -> false) == null, "found: no spell of a sort that doesn't exist");
     }
 
@@ -1399,6 +1438,7 @@ public final class EngineSelfTest {
         alwaysCast();
         limitedUses();
         foundStaffs();
+        spellSearch();
         SpellListSelfTest.run(EngineSelfTest::check);
         formations();
         numberModifiers();
@@ -1410,6 +1450,7 @@ public final class EngineSelfTest {
         randomSpells();
         moreOfNext();
         prices();
+        extras();
 
         System.out.println("engine self-test: " + checks + " checks, " + failures + " failures");
         System.exit(failures == 0 ? 0 : 1);

@@ -57,9 +57,9 @@ public final class ModSounds {
         return switch (particleKey) {
             case "flame", "bomb", "stick", "comet", "star" -> FIRE_CAST;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
-                 "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave" -> ARCANE_CAST;
-            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate" -> AIR_CAST;
-            case "storm", "cloud" -> THUNDER_CAST;
+                 "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_CAST;
+            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell" -> AIR_CAST;
+            case "storm", "cloud", "barrier" -> THUNDER_CAST;
             case "void", "overflow" -> VOID_CAST;
             case "rime" -> FROST_CAST;
             case "mend", "bitter" -> MEND_CAST;
@@ -71,9 +71,9 @@ public final class ModSounds {
         return switch (particleKey) {
             case "flame", "bomb", "stick", "comet", "star" -> FIRE_IMPACT;
             case "arcane", "arrow", "dig", "teleport", "hammer", "skip", "lance", "glimmer", "crystal",
-                 "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave" -> ARCANE_IMPACT;
-            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate" -> AIR_IMPACT;
-            case "storm", "cloud" -> THUNDER_IMPACT;
+                 "sleeper", "hallowed", "swell", "hex", "light", "great_ray", "grave", "passing" -> ARCANE_IMPACT;
+            case "gust", "bubble", "seed", "quarrel", "disc", "grapple", "lift", "crate", "goose", "elk", "fish", "shell" -> AIR_IMPACT;
+            case "storm", "cloud", "barrier" -> THUNDER_IMPACT;
             case "void", "overflow" -> VOID_IMPACT;
             case "rime" -> FROST_IMPACT;
             case "mend", "bitter" -> MEND_IMPACT;

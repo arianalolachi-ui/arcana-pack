@@ -1,0 +1,52 @@
+# Items on the ground: the use key takes them, walking over them doesn't.
+cmd gamemode survival
+cmd time set noon
+cmd clear @s
+cmd item replace entity @s hotbar.0 with arcana_staves:apprentice_staff
+cmd staff set 1 spark_bolt
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"arcana_staves:adept_staff"},Motion:[0.0,0.0,0.0]}
+wait 40
+look 0 35
+wait 5
+shot 01_aim_at_a_staff
+hold forward
+wait 25
+release forward
+wait 5
+shot 02_walked_over_it
+hold back
+wait 25
+release back
+wait 10
+# Held for a second: it takes the staff and doesn't cast
+hold use
+wait 20
+shot 03_taken_with_the_key_held
+release use
+wait 20
+# With a full inventory it changes places with the staff in the hand
+cmd give @s minecraft:stone 2304
+wait 5
+cmd kill @e[type=minecraft:item]
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"arcana_staves:master_staff"},Motion:[0.0,0.0,0.0]}
+wait 20
+shot 04_no_room
+key use 3
+wait 15
+shot 05_swapped
+# Thrown away and taken back
+key drop
+wait 30
+look 0 20
+wait 5
+shot 06_dropped
+# Something else than a staff
+cmd clear @s minecraft:stone
+cmd kill @e[type=minecraft:item]
+cmd summon minecraft:item ~ ~ ~2 {Item:{id:"minecraft:amethyst_shard",count:5},Motion:[0.0,0.0,0.0]}
+look 0 35
+wait 20
+shot 07_other_items
+key use 3
+wait 10
+shot 08_taken

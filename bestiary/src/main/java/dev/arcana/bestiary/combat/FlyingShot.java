@@ -118,10 +118,12 @@ final class FlyingShot implements AirShot {
         boolean hitBlock = block.getType() != HitResult.Type.MISS;
         Vec3 end = hitBlock ? block.getLocation() : to;
 
-        if (kind.hit().damage() > 0.0) {
+        if (!kind.rolls()) {
             Struck struck = firstStruck(from, end);
             if (struck != null) {
-                hit(struck.target);
+                if (kind.hit().damage() > 0.0) {
+                    hit(struck.target);
+                }
                 pos = struck.at;
                 finish(struck.target);
                 return true;
@@ -204,10 +206,15 @@ final class FlyingShot implements AirShot {
     private void finish(LivingEntity struck) {
         if (kind.blast() != null) {
             explode();
-            return;
         }
         if (kind.splash() != null) {
             Spill.at(level, pos, kind, shooter, struck);
+        }
+        if (kind.blast() != null || kind.splash() != null) {
+            return;
+        }
+        if (kind == EnemyShot.BROOD) {
+            Hatchlings.duskwing(level, pos);
             return;
         }
         level.sendParticles(ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);
@@ -215,11 +222,16 @@ final class FlyingShot implements AirShot {
 
     /** Kicked: only what bounces and rolls is an object that can be. Its fuse keeps burning. */
     boolean kick(ServerLevel where, Vec3 foot, double radius, Vec3 velocity) {
-        if (where != level || kind.flight().bounces() >= 0 || pos.distanceToSqr(foot) > radius * radius) {
+        if (where != level || !kind.rolls() || pos.distanceToSqr(foot) > radius * radius) {
             return false;
         }
         vel = velocity;
         return true;
+    }
+
+    /** Ends here and now, without having flown. */
+    void end() {
+        finish(null);
     }
 
     /**
@@ -231,7 +243,7 @@ final class FlyingShot implements AirShot {
         ExplosionDamageCalculator rules = new ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(Explosion e, Entity entity) {
-                return distance(entity) < blast.radius() && !spares(entity);
+                return blast.damage() > 0.0 && distance(entity) < blast.radius() && !spares(entity);
             }
 
             @Override

@@ -30,6 +30,7 @@ public final class ShotParticles {
     private static final int LOST_TICKS = 20;
     private static final ParticleOptions SLUDGE_TRAIL = new DustParticleOptions(0x4FBF5A, 0.6f);
     private static final ParticleOptions ACID_TRAIL = new DustParticleOptions(0xB8E03A, 0.6f);
+    private static final ParticleOptions GLITTER_TRAIL = new DustParticleOptions(0xD96BFF, 0.5f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -83,9 +84,12 @@ public final class ShotParticles {
             this.target = at;
             this.quadSize = switch (kind) {
                 case BOMB -> 0.2f;
+                case GLITTERBOMB -> 0.15f;
+                case FLARE -> 0.26f;
+                case BROOD -> 0.3f;
                 case PELLET -> 0.09f;
                 case FIREBALL -> 0.32f;
-                case SLUDGE, ACID -> 0.24f;
+                case SLUDGE, ACID, ACID_BURST -> 0.24f;
                 case EMBER -> 0.17f;
             };
         }
@@ -112,6 +116,16 @@ public final class ShotParticles {
                         puff(ParticleTypes.SMALL_FLAME, target.add(0.0, quadSize, 0.0), 0.01);
                     }
                 }
+                case GLITTERBOMB -> {
+                    roll += (float) Math.min(0.8, moved);
+                    along(from, target, 0.3, GLITTER_TRAIL);
+                    puff(GLITTER_TRAIL, target, 0.05);
+                }
+                case FLARE -> {
+                    along(from, target, 0.25, ParticleTypes.FLAME);
+                    puff(ParticleTypes.SMOKE, from, 0.02);
+                }
+                case BROOD -> along(from, target, 0.4, ParticleTypes.SMOKE);
                 case PELLET -> along(from, target, 0.25, PELLET_TRAIL);
                 case FIREBALL -> {
                     setSprite(sprites.get(age % 8, 8));
@@ -119,7 +133,7 @@ public final class ShotParticles {
                     puff(ParticleTypes.SMOKE, from, 0.02);
                 }
                 case SLUDGE -> along(from, target, 0.3, SLUDGE_TRAIL);
-                case ACID -> along(from, target, 0.3, ACID_TRAIL);
+                case ACID, ACID_BURST -> along(from, target, 0.3, ACID_TRAIL);
                 case EMBER -> along(from, target, 0.3, ParticleTypes.SMALL_FLAME);
             }
         }
@@ -144,7 +158,7 @@ public final class ShotParticles {
 
         @Override
         public int getLightCoords(float partialTick) {
-            return kind == EnemyShot.BOMB ? super.getLightCoords(partialTick) : FULL_BRIGHT;
+            return kind == EnemyShot.BOMB || kind == EnemyShot.BROOD ? super.getLightCoords(partialTick) : FULL_BRIGHT;
         }
     }
 }

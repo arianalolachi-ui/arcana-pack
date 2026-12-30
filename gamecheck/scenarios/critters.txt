@@ -38,9 +38,13 @@ shot 10_blight_spits
 wait 10
 shot 11_blob
 wait 30
-look 0 65
+look 0 55
 wait 5
 shot 12_sludge_left
+cmd tp @s ~ ~ ~-4
+look 0 35
+wait 4
+shot 13_sludge_from_afar
 cmd bestiary clear
 
 cmd bestiary health 100

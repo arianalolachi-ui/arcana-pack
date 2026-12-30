@@ -1,6 +1,7 @@
 package dev.arcana.staves.client.mixin;
 
 import dev.arcana.staves.client.KickControls;
+import dev.arcana.staves.client.PickUpControls;
 import dev.arcana.staves.client.StaffControls;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * While a staff is held, its mouse buttons do staff things (client/StaffControls): left click doesn't attack or break
  * blocks, and right click doesn't use the item when it is the aim button. With an empty hand, left click is a kick
- * (client/KickControls) and never digs.
+ * (client/KickControls) and never digs. Right click at an item on the ground picks it up, whatever is held
+ * (client/PickUpControls).
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftStaffControlsMixin {
@@ -37,7 +39,7 @@ public abstract class MinecraftStaffControlsMixin {
 
     @Inject(method = "startUseItem()V", at = @At("HEAD"), cancellable = true)
     private void arcana$staffStartUse(CallbackInfo ci) {
-        if (StaffControls.blocksUse((Minecraft) (Object) this)) {
+        if (PickUpControls.use((Minecraft) (Object) this) || StaffControls.blocksUse((Minecraft) (Object) this)) {
             ci.cancel();
         }
     }
