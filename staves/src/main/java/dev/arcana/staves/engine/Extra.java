@@ -98,6 +98,10 @@ public enum Extra {
     SEND_AWAY,
     /** Kills it if it has little health left. */
     PETRIFY,
+    /** A blighted creature fights for the players for a minute. */
+    CHARM,
+    /** What dies of it rises again to help the players. */
+    RAISE,
     /** A blast if the creature is covered in ooze. */
     OOZE_BLAST,
     OOZE_BLAST_GREAT,

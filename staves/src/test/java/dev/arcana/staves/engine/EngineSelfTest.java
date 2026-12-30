@@ -600,6 +600,8 @@ public final class EngineSelfTest {
                 "the last page never turns up by chance");
         check(mods("recoil", "no_recoil", "spark_bolt").recoil() == 0 && mods("recoil", "spark_bolt").recoil() > 0,
                 "recoil: none left, and never the other way");
+        check(mods("charm_blighted", "raise_dead", "spark_bolt").extras().containsAll(List.of(Extra.CHARM, Extra.RAISE)),
+                "both ways to win enemies over");
         ShotResult gone = shot("nowhere");
         check(gone.waitTicks() >= 200, "nowhere: a long wait after it, " + gone.waitTicks());
         ShotResult steady = shot("quick_recharge", "steady", "spark_bolt");

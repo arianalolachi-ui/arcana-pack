@@ -3,10 +3,14 @@ package dev.arcana.bestiary.gametest;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.Extra;
+import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.StaffTier;
@@ -48,6 +52,43 @@ public class EnemyStaffGameTest {
                 });
             }
         });
+    }
+
+    /** Charmed, it leaves the player alone and fights its own; then it is an enemy again, and worth its gold. */
+    @GameTest(maxTicks = 100)
+    public void aCharmedEnemyChangesSidesForAWhile(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy charmed = put(t, EnemyType.SHAMBLER, HERE);
+        ArcanaEnemy other = put(t, EnemyType.SHAMBLER, THERE);
+        charmed.charm(60);
+        t.assertTrue(charmed.herd() == Herd.FRIENDS && charmed.herd().attacks(other.herd()), "on the players' side");
+        t.runAfterDelay(50, () -> t.assertTrue(charmed.isFriend(), "still charmed"));
+        t.runAfterDelay(70, () -> {
+            t.assertTrue(charmed.isAlive() && charmed.herd() == EnemyType.SHAMBLER.herd(), "its old self again");
+            t.succeed();
+        });
+    }
+
+    /** Killed by a haunted shot, it gets up again as a friend, once; killed otherwise, it doesn't. */
+    @GameTest(maxTicks = 40)
+    public void theDeadRiseToHelp(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        ArcanaEnemy enemy = put(t, EnemyType.SHAMBLER, THERE);
+        enemy.setNoAi(true);
+        enemy.setHealth(0.5f);
+        Vec3 from = t.absoluteVec(HERE.add(1.0, 1.0, 0.0));
+        CastManager.fireFrom(player, from, enemy.getBoundingBox().getCenter().subtract(from).normalize(), Spells.SPARK_BOLT,
+                Mods.NONE.addExtra(Extra.RAISE));
+        t.runAfterDelay(15, () -> ShotsGameTest.end(t, player, () -> {
+            t.assertTrue(enemy.isDeadOrDying(), "it died");
+            List<ArcanaEnemy> risen = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class,
+                    enemy.getBoundingBox().inflate(6.0), Risen::isRisen);
+            t.assertTrue(risen.size() == 1 && risen.getFirst().isFriend(), risen.size() + " have risen");
+            risen.getFirst().hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
+            t.assertTrue(t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, enemy.getBoundingBox().inflate(6.0),
+                    e -> Risen.isRisen(e) && e.isAlive()).isEmpty(), "only once");
+        }));
     }
 
     @GameTest(maxTicks = 60)

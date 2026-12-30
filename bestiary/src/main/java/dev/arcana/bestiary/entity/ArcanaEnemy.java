@@ -127,6 +127,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Ticks a friend still has, 0 = no end. */
     private int friendFor;
+    /** Ticks a charm still holds, 0 = it isn't charmed. */
+    private int charmedFor;
     private LivingEntity prey;
     private Vec3 lastSeen;
     /** Where whoever hurt it last stood. */
@@ -195,10 +197,20 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         friendFor = ticks;
     }
 
+    /** It fights for the players for a while, then against them again. Unlike a friend it stays its own master. */
+    public void charm(int ticks) {
+        if (isFriend() && charmedFor == 0) {
+            return; // a friend already
+        }
+        entityData.set(FRIEND, true);
+        charmedFor = ticks;
+    }
+
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        output.putInt("friend_for", isFriend() ? friendFor : -1);
+        output.putInt("friend_for", isFriend() && charmedFor == 0 ? friendFor : -1);
+        output.putInt("charmed_for", charmedFor);
     }
 
     @Override
@@ -207,6 +219,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         int ticks = input.getIntOr("friend_for", -1);
         if (ticks >= 0) {
             befriend(ticks);
+        }
+        int charm = input.getIntOr("charmed_for", 0);
+        if (charm > 0) {
+            charm(charm);
         }
     }
 
@@ -337,7 +353,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         switch (move) {
             case STAY -> getNavigation().stop();
             case WANDER -> {
-                if (isFriend() && followPlayer()) {
+                if (isFriend() && charmedFor == 0 && followPlayer()) {
                     return;
                 }
                 if (getNavigation().isDone() && dice.nextInt(WANDER_CHANCE) == 0) {
@@ -390,7 +406,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** A friend is told from an enemy by its sparkle, and it goes when its time is up. */
     private void befriended() {
         if (level() instanceof ServerLevel level) {
-            if (friendFor > 0 && --friendFor == 0) {
+            if (charmedFor > 0) {
+                if (--charmedFor == 0) {
+                    entityData.set(FRIEND, false);
+                }
+            } else if (friendFor > 0 && --friendFor == 0) {
                 level.sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 8, 0.2, 0.2, 0.2, 0.02);
                 discard();
             }
@@ -800,7 +820,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every kill pays, whoever made it. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
-        if (isFriend()) {
+        if (isFriend() && charmedFor == 0) {
             return;
         }
         boolean trick = GoldHooks.isTrick(source);

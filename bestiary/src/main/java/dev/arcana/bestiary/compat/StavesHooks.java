@@ -6,6 +6,7 @@ import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
 import dev.arcana.staves.cast.BoltHit;
@@ -13,12 +14,14 @@ import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
 import dev.arcana.staves.cast.OtherShots;
 import dev.arcana.staves.cast.Purse;
+import dev.arcana.staves.cast.Thralls;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.rules.Kick;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -57,6 +60,22 @@ public final class StavesHooks {
                 && Shots.sameSide(caster, target));
         // Spells that stop or bend shots do so to an enemy's as well.
         OtherShots.set((level, at, radius) -> Shots.near(level, at, radius).stream().map(StavesHooks::seen).toList());
+        // Spells that win enemies over.
+        Thralls.set(new Thralls.Source() {
+            @Override
+            public void charm(LivingEntity who, int ticks) {
+                if (who instanceof ArcanaEnemy enemy) {
+                    enemy.charm(ticks);
+                }
+            }
+
+            @Override
+            public void haunt(LivingEntity who, int ticks) {
+                if (who instanceof ArcanaEnemy enemy) {
+                    Risen.haunt(enemy, ticks);
+                }
+            }
+        });
         // Some spells turn gold into damage.
         Purse.set(new Purse.Source() {
             @Override

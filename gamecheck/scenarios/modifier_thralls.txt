@@ -1,0 +1,33 @@
+# Batch 13 of the modifiers: an enemy that changes sides, and one that gets up again.
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat recharge 0
+cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b,Health:1.0f}
+cmd staff clear
+cmd staff set 1 raise_dead
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 0 5
+wait 25
+shot raise_before
+key use 1
+wait 12
+shot raise_risen
+wait 40
+shot raise_follows
+cmd kill @e[type=arcana_bestiary:shambler]
+wait 25
+# Sludge on it makes it blighted; then the shot charms it
+cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:glass
+cmd setblock ~0 ~ ~6 arcana_materials:sludge
+cmd summon arcana_bestiary:shambler ~0 ~ ~6 {NoAI:1b}
+cmd staff clear
+cmd staff set 1 charm_blighted
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 0 0
+wait 45
+key use 1
+wait 20
+shot charmed
