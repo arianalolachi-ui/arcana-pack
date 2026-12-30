@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcana_materials:item/pouch_powder",
+    "layer1": "arcana_materials:item/pouch_rim"
+  }
+}

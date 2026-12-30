@@ -218,9 +218,70 @@ def flask_liquid(rows):
     return img
 
 
+# The pouch, open at the top: o leather's edge, l leather, d its folds, s cord, p the powder in it.
+POUCH = (
+    "................",
+    "................",
+    "....oo....oo....",
+    "...olppppppo....",
+    "...olppppppdo...",
+    "....odllldo.....",
+    "....sssssss.....",
+    "....odllldos....",
+    "...oldlllldo....",
+    "..ollldllldlo...",
+    "..olllldlldlo...",
+    ".ollllllllldlo..",
+    ".ollllllllllho..",
+    "..olllllllllo...",
+    "...ooooooooo....",
+    "................",
+)
+
+
+def write_pouch():
+    items = os.path.join(ASSETS, "textures", "item")
+    colours = {"o": (70, 46, 30, 255), "l": (150, 106, 68, 255), "d": (116, 78, 48, 255), "h": (116, 78, 48, 255),
+               "s": (212, 190, 140, 255)}
+    leather = Image.new("RGBA", (16, 16))
+    powder = Image.new("RGBA", (16, 16))
+    rnd = random.Random("pouch")
+    for y, row in enumerate(POUCH):
+        for x, c in enumerate(row):
+            if c == "p":
+                leather.putpixel((x, y), (48, 32, 22, 255))
+                shade = 255 - rnd.randrange(0, 50)
+                powder.putpixel((x, y), (shade, shade, shade, 255))
+            elif c in colours:
+                r, g, b, a = colours[c]
+                if c == "l" and (x < 5 or y == 5):  # light from the upper left
+                    r, g, b = r + 20, g + 18, b + 14
+                leather.putpixel((x, y), (r, g, b, a))
+    leather.save(os.path.join(items, "pouch.png"))
+    powder.save(os.path.join(items, "pouch_powder.png"))
+    pouch = f"{MOD}:item/pouch"
+    write_json(os.path.join(ASSETS, "models", "item", "pouch.json"),
+               {"parent": "minecraft:item/generated", "textures": {"layer0": pouch}})
+    write_json(os.path.join(ASSETS, "models", "item", "pouch_filled.json"),
+               {"parent": "minecraft:item/generated", "textures": {"layer0": f"{pouch}_powder", "layer1": pouch + "_rim"}})
+    rim = leather.copy()
+    for y, row in enumerate(POUCH):
+        for x, c in enumerate(row):
+            if c == "p":
+                rim.putpixel((x, y), (0, 0, 0, 0))
+    rim.save(os.path.join(items, "pouch_rim.png"))
+    write_json(os.path.join(ASSETS, "items", "pouch.json"),
+               {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
+                          "fallback": {"type": "minecraft:model", "model": pouch},
+                          "entries": [{"threshold": 0.001, "model": {
+                              "type": "minecraft:model", "model": f"{pouch}_filled",
+                              "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 0xFFFFFF}]}}]}})
+
+
 def write_flask():
     items = os.path.join(ASSETS, "textures", "item")
     os.makedirs(items, exist_ok=True)
+    write_pouch()
     flask_glass().save(os.path.join(items, "flask.png"))
     glass = f"{MOD}:item/flask"
     write_json(os.path.join(ASSETS, "models", "item", "flask.json"),
@@ -284,6 +345,10 @@ def main():
     lang[f"item.{MOD}.flask.empty"] = "Empty Flask"
     lang[f"item.{MOD}.flask.of"] = "Flask of %s"
     lang[f"item.{MOD}.flask.how"] = "Attack: spray. Use: throw. Sneak and use: drink."
+    lang[f"item.{MOD}.pouch"] = "Pouch"
+    lang[f"item.{MOD}.pouch.empty"] = "Empty Pouch"
+    lang[f"item.{MOD}.pouch.of"] = "Pouch of %s"
+    lang[f"item.{MOD}.pouch.how"] = "Attack: pour out. Use: toss."
     lang[f"entity.{MOD}.thrown_flask"] = "Thrown Flask"
     lang[f"{MOD}.drunk"] = "%s (drunk) %ss"
     lang[f"{MOD}.stomach"] = "Stomach %s%% full"
