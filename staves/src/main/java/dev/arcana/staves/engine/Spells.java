@@ -899,6 +899,10 @@ public final class Spells {
             m -> m.addCurse(Curse.SPARKS)).desc("What it hits takes a quarter more from lightning for 5 seconds"));
     public static final SpellDef PETRIFY = reg(SpellDef.modifier("petrify", "Turn to Stone", 10,
             m -> m.addExtra(Extra.PETRIFY)).desc("Kills what it hits if less than 40% of its health is left"));
+    public static final SpellDef CHARM_BLIGHTED = reg(SpellDef.modifier("charm_blighted", "Sick with Love", 70,
+            m -> m.addExtra(Extra.CHARM)).desc("Blighted enemies it hits fight for you for a minute"));
+    public static final SpellDef RAISE_DEAD = reg(SpellDef.modifier("raise_dead", "Second Shift", 20,
+            m -> m.addExtra(Extra.RAISE)).delays(3, 0).desc("Enemies that die of it get up again and help you"));
     public static final SpellDef MISFIRE = reg(SpellDef.modifier("misfire", "Loose Thread", 0,
             m -> m.addExtra(Extra.MISFIRE).scaleSpeed(1.2)).delays(-3, 0)
             .desc("Faster, and quicker to cast, but one in ten goes out at once"));

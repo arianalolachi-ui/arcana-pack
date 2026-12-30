@@ -2879,6 +2879,25 @@ def crackers(img):
         put(img, [(x, y)], rgb(0xFFF6C0))
 
 
+@icon
+def charm_blighted(img):
+    foe(img, 7, 10, 0x6FBF4A)
+    disc(img, 5, 3, 1.6, rgb(0xFF5A8A))
+    disc(img, 9, 3, 1.6, rgb(0xFF5A8A))
+    for y, w in ((4, 4), (5, 3), (6, 1)):
+        line(img, 7 - w, y, 7 + w, y, rgb(0xFF5A8A))
+
+
+@icon
+def raise_dead(img):
+    line(img, 1, 14, 14, 14, rgb(0x6A4A32))
+    line(img, 1, 13, 14, 13, rgb(0x8A6242))
+    foe(img, 7, 8, 0x9FE8D8)
+    for x in (3, 12):
+        line(img, x, 11, x, 7, rgb(0x4FD0B8))
+        put(img, [(x, 6)], rgb(0xD8FFF4))
+
+
 def write_items():
     """The loose spell item shows the icon of the spell it is."""
     def write(path, data):

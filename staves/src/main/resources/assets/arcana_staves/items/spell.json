@@ -369,6 +369,13 @@
         }
       },
       {
+        "when": "charm_blighted",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/charm_blighted"
+        }
+      },
+      {
         "when": "chill",
         "model": {
           "type": "minecraft:model",
@@ -1934,6 +1941,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/rain_cloud"
+        }
+      },
+      {
+        "when": "raise_dead",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/raise_dead"
         }
       },
       {

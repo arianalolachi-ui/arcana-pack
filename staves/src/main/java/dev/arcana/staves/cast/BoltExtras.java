@@ -36,6 +36,10 @@ final class BoltExtras {
     private static final BoltParams RAY = new BoltParams(2.0, 3, 5.0, 0.0, 0, "ray").flight(Flight::atOnce);
     private static final BoltParams BEAMS = new BoltParams(0.0, 14, 0.0, 0.0, 0, "ray").area(Area.Kind.EMIT, 0.0, 3, 0.0)
             .shards(2, new BoltParams(2.0, 5, 6.0, 0.0, 0, "ray").flight(Flight::atOnce)).flight(Flight::ghostly);
+    /** Ticks a charmed creature stays on the players' side. */
+    private static final int CHARMED = 1200;
+    /** Ticks within which a creature has to die of a hit to rise again. */
+    private static final int HAUNTED = 67;
     private static final BoltParams FIRE = new BoltParams(0.7, 16, 2.0, 0.0, 3, "flame").explode(0.9, false);
     private static final BoltParams DART = new BoltParams(0.5, 80, 6.0, 0.02, 0, "star").explode(1.0, true);
     private static final BoltParams BOMBLET = new BoltParams(0.45, 50, 3.0, 0.04, 0, "bomb").bounce(3).explode(1.0, true);
@@ -275,6 +279,16 @@ final class BoltExtras {
                 case CLING_PULL -> cling(self, who, extra, CLINGING_PULL, null, out);
                 case SEND_AWAY -> Areas.stray(level, who, SEND_AWAY_RANGE);
                 case PETRIFY -> petrify(self, level, who);
+                case CHARM -> {
+                    if (self.caster() instanceof Player && Conditions.on(who, Condition.BLIGHTED)) {
+                        Thralls.charm(who, CHARMED);
+                    }
+                }
+                case RAISE -> {
+                    if (self.caster() instanceof Player) {
+                        Thralls.haunt(who, HAUNTED);
+                    }
+                }
                 case OOZE_BLAST, OOZE_BLAST_GREAT -> {
                     if (Conditions.on(who, Condition.OOZY)) {
                         launch(self, extra == Extra.OOZE_BLAST ? BLAST : GREAT_BLAST, who.getBoundingBox().getCenter(),
