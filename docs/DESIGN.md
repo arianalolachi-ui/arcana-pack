@@ -122,7 +122,7 @@ The same seed and level give the same staff. In the game: `StaffStack.found(seed
 `CastManager.tryFire(mob, staff, origin, target)` lets a creature fire a staff it carries, by the same rules as a player:
 the staff's own mana, waits, modifiers and uses. Perks don't count for it. Its bolts, blasts and areas hurt players, and
 a teleport bolt moves it. Players still spare each other. Its bolts pass whom `CasterRules.sparing` names (its own herd),
-its blasts pass nobody. Which enemies pick staffs up, fight with them and drop them belongs to the bestiary.
+its blasts pass nobody. Which enemies pick staffs up, fight with them and drop them: section 3b.
 
 ### Tiers (placeholders, not Noita values)
 
@@ -188,7 +188,8 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   - The base value of the max-health attribute, 100 instead of 20, marks a player as being on these rules. It is saved
     and sent to the client by the game itself. Whatever raises the maximum later (hearts, perks) adds an attribute
     modifier and leaves the base alone.
-  - A hit's number is in our points if its damage type belongs to a mod or a player dealt it (staff, kick). Everything
+  - A hit's number is in our points if its damage type belongs to a mod, or a player or one of our enemies dealt it
+    (staff, kick). Everything
     else is Minecraft's and counts x5, and so does Minecraft's healing (`player.heal`); to heal in our points, set the
     health. `/damage` and potions are Minecraft's.
   - Every hit of our own lands, on players and on enemies, so all bolts of a burst count. Minecraft's own damage keeps
@@ -230,7 +231,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   of the body.
 - **One entity class for all** (`entity/ArcanaEnemy`): the brain decides, the class walks, hits and shoots. None of
   Minecraft's goals, loot or experience. Water, resistances and head hits (the top quarter of the body) follow the stat
-  block. Four kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
+  block. Nine kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
   Spawn eggs and `/bestiary spawn` make them; in the descent its own table does (`world/engine/EnemyTable`).
 - **The second five** come from Noita's first two biomes (section 9). Bloats spit slow blobs: poison that splashes and
   leaves sludge, or acid that leaves acid (blocks of the materials mod, put there by name; without it nothing is left).
@@ -240,6 +241,18 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   `combat/Hatchlings`). A Scorchskull drops flames as it flies and sets alight whoever it touches. A Gloamwing spits
   Duskwings; no more hatch with six around, a limit of ours for the frame rate. A Kilnwasp's flare hurts on contact and
   its burst only burns. A Squib's glitterbomb is a weaker bomb on a shorter fuse, and can be kicked.
+- **The fourth five** come from Noita's next two biomes, snow caves and the raiders' base. A Rimeskull's splinters leave
+  you nearly stuck for a second, and each hit on it sends twelve more out in a ring. A Longshot fires one heavy bullet
+  from up to 48 blocks; a red line shows where it aims, and lags a little behind someone who runs. Rattlers and Lobbers
+  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. A Lobber's grenade hurts whoever
+  it hits and skips off walls; it has no blast to speak of. A Storm Adept's orb goes off three blocks wide, its caster
+  included. Noita has lightning and ice as kinds of damage of their own; ours count as projectile and explosion for now.
+- **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
+  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber) takes a staff that lies in its
+  way, holds it, and fires it in place of its own shot, with its own timing and the staff's mana and waits. One that has
+  nothing left to cast is only carried. They leave it when they die, and drop it when kicked; then they need 3 s before
+  they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
+  for sale don't. `mob_griefing false` stops it. Whatever our enemies cause is the same on every difficulty.
 - **Gold** (`gold/`, rules in `GoldRules`): every kill drops its worth, whoever made it; nuggets lie for 15 s and blink
   for the last 3; whoever touches one has it. Each player has a purse of their own, as Noita has a wallet per player.
   Other mods use `api/Gold` (`get`, `add`, `spend`); shops and perk rerolls do. **Ours, for co-op:** the purse outlives
@@ -737,7 +750,27 @@ place. This is what the engine and item now do (section 3).
   whether the skull's blood, an unstable gunpowder, blows up in its own fire (ours doesn't). Still without a version of
   ours from these biomes: the worm, shaman, the miner with fire bottles, the drone, the tank, the mine layer, the
   spirit, and the mages of the big spots. Frogs live in the side cave of the first biome and in the fungus caves.
-- [ ] Enemy rosters of the other biomes, bosses and where they sit.
+- [x] **Who picks up wands** (2026-12-29, `ItemPickUpperComponent` in `data/entities/animals/*.xml`,
+  `base_wand_ghost.xml`, `base_apparition.xml`, `component_documentation.txt`; from the files). Miners, shotgunners, all
+  the raiders with jetpacks, snipers, mages and wizards, shamans, robots with hands, phantoms and a few big ones. Not
+  zombies, not the little bomb thrower, no animals. They take only wands a player could take, and drop them when they
+  die or are kicked. Only the wand ghosts start with one; no kick takes it from them. **Needs an in-game test:** how
+  soon one picks its wand up again, and whether it still uses its own attack while it holds one (ours doesn't).
+- [x] **Enemies of the third and fourth biomes, first part** (2026-12-29, `snowcave.lua`, `snowcastle.lua`,
+  `data/entities/animals/*.xml` and their projectiles, `iceskull_damage.lua`; from the files unless marked).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Rimeskull (`iceskull`) | 37.5 | slow ice shot, 7.5 + 7.5, freezes for under a second, every 0.7 s; dash | flies; when someone hurts it, twelve of its shots in a circle, at most every 10 frames; at war with fire, flies, rats and slimes |
+  | Longshot (`sniper`) | 45 | very fast bullet, 25 + 10, every 1.7 s from up to 800 px, with a laser sight | flees from 70 % of hits |
+  | Rattler (`scavenger_smg`) | 25 | small bullets, 4 + 10 in a tiny burst, 2.5 a second | jetpack; tries to land before it shoots; always flees when hurt |
+  | Lobber (`scavenger_grenade`) | 25 | grenade that hurts on contact, 32, skips four times, its blast does no damage; every 2 s | jetpack; flees from 40 % of hits |
+  | Storm Adept (`thundermage`) | 125 | ball of lightning: 37 on contact, 45 and more within 50 px, digs, spares nobody; every 2.3 s | half damage from explosions; lightning heals it |
+
+  Three of the numbers are lower in ours (Rattler, Rimeskull, Storm Adept). `ice` and `orcs` tolerate each other.
+  Still without a version of ours from these two biomes: the giant, tanks, the raiders' leader, medic and coward, the
+  glue thrower, laser and shield drones, thunder skull, ice mage, worms, and the rare wizards.
+- [ ] Enemy rosters of the biomes after that (read, not built: jungle, vault, crypt), bosses and where they sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
 - [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;
   confirmed from the scripts). All 106 perks, how altars, rerolls and stacking work, how perks change a shot, and what

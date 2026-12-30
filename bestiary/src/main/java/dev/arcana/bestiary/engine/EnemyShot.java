@@ -37,6 +37,21 @@ public enum EnemyShot {
     /** Smaller than a {@link #BOMB}, thrown harder and sooner off. */
     GLITTERBOMB(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(25.0, 1.8, 1.5, false, false),
             new Flight(0.95, 0.05, 17, 3.0, -1, 90.0, 0.35, 0.4)),
+    /** A slow splinter of ice that stiffens whoever it hits. */
+    ICE_SHARD(new Hit(10.0, DamageType.PROJECTILE, 0.2), null,
+            new Flight(0.45, 0.002, 40, 4.0, 0, 0.0, 0.0, 0.0)),
+    /** One heavy bullet, there almost at once. */
+    RIFLE_ROUND(new Hit(25.0, DamageType.PROJECTILE, 0.8), null,
+            new Flight(4.0, 0.0, 14, 0.4, 0, 0.0, 0.0, 0.0)),
+    /** Next to nothing by itself; there are always more. */
+    SLUG(new Hit(5.0, DamageType.PROJECTILE, 0.06), null,
+            new Flight(1.4, 0.0, 16, 8.0, 0, 0.0, 0.0, 0.0)),
+    /** Hurts whoever it hits, not whoever stands by; skips off walls four times, then pops. */
+    GRENADE(new Hit(28.0, DamageType.PROJECTILE, 0.45), new Blast(0.0, 1.4, 1.5, false, false),
+            new Flight(0.8, 0.04, 80, 3.0, 4, 90.0, 0.5, 0.75)),
+    /** A ball of lightning that goes off wide and tears rock out. Its caster is not safe from it. */
+    STORM_ORB(new Hit(15.0, DamageType.PROJECTILE, 0.5), new Blast(45.0, 3.0, 3.0, false, false),
+            new Flight(0.6, 0.0, 33, 2.0, 0, 0.0, 0.0, 0.0)),
     /** Not fired at anyone: how a Brood Bloat ends. */
     ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
             new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 10, 0.0, 0.0));
@@ -132,6 +147,11 @@ public enum EnemyShot {
     /** Whether it lies around until its fuse runs out, as bombs do. Nobody stops such a thing by standing in its way. */
     public boolean rolls() {
         return flight.bounces < 0;
+    }
+
+    /** For how many ticks whoever it hits can hardly move. */
+    public int chillTicks() {
+        return this == ICE_SHARD ? 20 : 0;
     }
 
     /** What it spills, or null if nothing. */

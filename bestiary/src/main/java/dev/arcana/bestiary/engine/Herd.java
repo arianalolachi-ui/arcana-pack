@@ -9,9 +9,9 @@ public enum Herd {
     DEAD,
     /** Skitterlings. */
     VERMIN,
-    /** Sappers, Scattergunners and Squibs: they can't stand the dead, who don't mind them. */
+    /** Sappers, Scattergunners, Squibs, Longshots, Rattlers and Lobbers: they can't stand the dead, who don't mind them. */
     RAIDERS,
-    /** Cinder Adepts. */
+    /** Cinder and Storm Adepts. */
     CASTERS,
     /** Blight, Caustic and Brood Bloats. */
     BLOATS,
@@ -22,7 +22,9 @@ public enum Herd {
     /** Cinderflies and Kilnwasps. */
     FLIES,
     /** Scorchskulls. They and the Gnawers can't stand each other. */
-    FLAMES;
+    FLAMES,
+    /** Rimeskulls: at war with everything that crawls, buzzes, drips or burns. */
+    FROST;
 
     /** A herd attacks whom it likes less than this. */
     private static final int HOSTILE = 25;
@@ -39,6 +41,13 @@ public enum Herd {
         }
         if (this == RODENTS && (other == BATS || other == FLIES || other == FLAMES) || this == FLAMES && other == RODENTS) {
             return 10;
+        }
+        if (this == FROST && (other == RODENTS || other == FLIES || other == FLAMES || other == BLOATS)
+                || other == FROST && (this == RODENTS || this == FLIES || this == FLAMES)) {
+            return 10;
+        }
+        if (this == FROST && other == RAIDERS || this == RAIDERS && other == FROST) {
+            return 45;
         }
         if (this == DEAD && other == RAIDERS) {
             return 40;

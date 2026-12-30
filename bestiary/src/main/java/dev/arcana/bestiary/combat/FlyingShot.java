@@ -11,6 +11,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -180,8 +182,14 @@ final class FlyingShot implements AirShot {
     }
 
     private void hit(LivingEntity target) {
-        if (target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))
-                && kind.hit().push() > 0.0) {
+        if (!target.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) (kind.hit().damage() * factor))) {
+            return;
+        }
+        if (kind.chillTicks() > 0) {
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, kind.chillTicks(), 3), shooter);
+            target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() - 1));
+        }
+        if (kind.hit().push() > 0.0) {
             Vec3 way = vel.normalize();
             target.knockback(kind.hit().push(), -way.x, -way.z, EnemyDamage.hit(level, shooter, kind),
                     (float) kind.hit().damage());
@@ -207,6 +215,9 @@ final class FlyingShot implements AirShot {
         if (kind.blast() != null) {
             explode();
         }
+        if (kind == EnemyShot.STORM_ORB) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 60, 0.8, 0.8, 0.8, 0.9);
+        }
         if (kind.splash() != null) {
             Spill.at(level, pos, kind, shooter, struck);
         }
@@ -217,7 +228,7 @@ final class FlyingShot implements AirShot {
             Hatchlings.duskwing(level, pos);
             return;
         }
-        level.sendParticles(ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);
+        level.sendParticles(kind == EnemyShot.ICE_SHARD ? ParticleTypes.SNOWFLAKE : ParticleTypes.CRIT, pos.x, pos.y, pos.z, 5, 0.05, 0.05, 0.05, 0.15);
     }
 
     /** Kicked: only what bounces and rolls is an object that can be. Its fuse keeps burning. */

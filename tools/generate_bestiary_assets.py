@@ -129,7 +129,57 @@ def wings():
     return img
 
 
+def shard():
+    """A splinter of ice."""
+    img = Image.new("RGBA", (12, 12))
+    for y in range(12):
+        for x in range(12):
+            across, along = abs(x - y), (x + y) / 22.0
+            if across <= 2.6 * math.sin(math.pi * min(1.0, along * 1.05)) and 0.04 < along < 0.97:
+                img.putpixel((x, 11 - y), mix((236, 252, 255), (96, 176, 232), across / 2.6 + (x > y) * 0.3) + (255,))
+    return img
+
+
+def grenade():
+    """An olive grenade with a red band and a pin."""
+    img = Image.new("RGBA", (12, 12))
+    for y in range(12):
+        for x in range(12):
+            d = math.hypot((x - 5.5) * 1.15, y - 6.5) / 4.9
+            if d <= 1.0:
+                c = (204, 62, 44) if y == 6 else mix((132, 144, 84), (44, 52, 32), d * 0.7 + (x + y - 12) * 0.05)
+                img.putpixel((x, y), c + (255,))
+    for x, y in ((5, 1), (6, 1), (7, 0), (8, 1), (8, 2)):
+        img.putpixel((x, y), (206, 200, 176, 255))
+    return img
+
+
+def orb():
+    """A ball of lightning: a white core with crooked arms."""
+    rnd = random.Random(41)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5) / 5.2
+            if d <= 1.0:
+                img.putpixel((x, y), mix((255, 255, 255), (74, 116, 244), d * 1.1) + (255 if d < 0.7 else 170,))
+    for i in range(7):
+        a, r = i * math.pi * 2 / 7, 3.0
+        while r < 8:
+            a += rnd.uniform(-0.35, 0.35)
+            x, y = int(round(7.5 + math.cos(a) * r)), int(round(7.5 + math.sin(a) * r))
+            if 0 <= x < 16 and 0 <= y < 16:
+                img.putpixel((x, y), (206, 226, 255, 255))
+            r += 0.8
+    return img
+
+
 def shots():
+    save(shard(), "particle", "shot_ice_shard")
+    save(grenade(), "particle", "shot_grenade")
+    save(orb(), "particle", "shot_storm_orb")
+    save(pellet(), "particle", "shot_rifle_round")
+    save(pellet(), "particle", "shot_slug")
     save(blob((24, 92, 48), (112, 226, 122), 5), "particle", "shot_sludge")
     save(blob((104, 128, 12), (222, 250, 96), 6), "particle", "shot_acid")
     save(fireball(1).resize((8, 8), Image.NEAREST), "particle", "shot_ember")
@@ -563,6 +613,148 @@ def squib():
     s.save()
 
 
+def rimeskull():
+    """A skull frozen through, blue light in its eyes, icicles for hair."""
+    s = Skin("rimeskull", 32, 126)
+    skull, jaw, spike = (0, 0, 8, 7, 8), (0, 15, 6, 2, 6), (32, 0, 2, 7, 2)
+    bone, ice, deep, light = (176, 206, 222), (128, 188, 226), (40, 70, 110), (190, 246, 255)
+    s.box(skull, bone, 9, 0.2)
+    s.box(jaw, mix(bone, ice, 0.5), 8)
+    s.rows(skull, 0, 2, ice, 10, 0.8)
+    s.box(skull, ice, 10, faces=("top",))
+    for _ in range(16):
+        s.dot(skull, s.rnd.choice(("left", "right", "back")), s.rnd.randint(0, 7), s.rnd.randint(2, 6), deep)
+    for x in (1, 5):
+        s.dot(skull, "front", x, 2, deep, w=2, h=3)
+        s.dot(skull, "front", x, 3, (70, 170, 255), True, w=2, h=2)
+        s.dot(skull, "front", x + (0 if x == 5 else 1), 3, light, True)
+    s.dot(skull, "front", 3, 5, deep, w=2)
+    for x in range(8):
+        s.dot(skull, "front", x, 6, (238, 248, 252) if x % 2 else deep)
+    for x in range(6):
+        s.dot(jaw, "front", x, 0, (238, 248, 252) if x % 2 else deep)
+    s.box(spike, ice, 10)
+    s.rows(spike, 0, 2, (236, 252, 255), 5)
+    s.save()
+
+
+def longshot():
+    """A gaunt raider under a grey hood with one red lens, a ragged cape and a very long rifle."""
+    s = Skin("longshot", 64, 137)
+    skin, cloth, dark, steel = (138, 118, 106), (108, 104, 96), (52, 48, 50), (84, 90, 104)
+    s.box(HEAD, skin, 7, 0.1)
+    s.box(HAT, cloth, 8, 0.15)
+    s.dot(HAT, "front", 1, 2, None, w=6, h=6)
+    fx, fy, fw, fh = s.faces(*HAT)["bottom"]
+    s.img.paste((0, 0, 0, 0), (fx, fy, fx + fw, fy + fh))
+    s.rows(HEAD, 5, 8, dark, 6)
+    s.dot(HEAD, "front", 2, 4, (30, 26, 30))
+    s.dot(HEAD, "front", 4, 3, dark, w=3, h=3)
+    s.dot(HEAD, "front", 5, 4, (255, 48, 36), True)
+    s.box(BODY, (84, 74, 62), 8, 0.2)
+    s.box(ARM, cloth, 8, 0.2)
+    s.box(LEG, dark, 6, 0.2)
+    for i in range(12):
+        s.dot(BODY, "front", 7 - i * 8 // 12, i, (150, 112, 62))
+    s.rows(BODY, 9, 10, (46, 36, 32), 5)
+    s.rows(ARM, 7, 12, (70, 52, 40), 7)
+    barrel, scope, stock, cape = (56, 32, 2, 21, 2), (0, 32, 1, 5, 2), (38, 50, 3, 8, 3), (8, 32, 10, 17, 1)
+    s.box(barrel, steel, 7)
+    s.rows(barrel, 0, 8, (110, 76, 46), 8)
+    s.rows(barrel, 18, 21, (44, 44, 54), 4)
+    s.box(scope, dark, 5)
+    s.box(scope, (255, 48, 36), 3, faces=("bottom",))
+    s.box(stock, (110, 76, 46), 9)
+    s.box(cape, cloth, 9, 0.35)
+    s.tear(cape, 5, 14)
+    s.save()
+
+
+def jet_raider(name, seed, suit, metal, lens):
+    """A raider in overalls and a steel cap, two fuel tanks on its back."""
+    s = Skin(name, 64, seed)
+    skin, dark = (152, 122, 100), (46, 42, 46)
+    tank, helmet = (0, 32, 3, 9, 3), (0, 46, 9, 4, 9)
+    s.box(HEAD, skin, 7, 0.12)
+    s.box(BODY, suit, 8, 0.2)
+    s.box(ARM, suit, 8, 0.15)
+    s.box(LEG, suit, 8, 0.3)
+    s.rows(HEAD, 3, 5, dark, 5)
+    for x in (1, 5):
+        s.dot(HEAD, "front", x, 3, lens, True, w=2, h=2)
+        s.dot(HEAD, "front", x, 4, mix(lens, dark, 0.35), True, w=2)
+    s.dot(HEAD, "front", 2, 6, (88, 52, 46), w=4)
+    s.box(helmet, metal, 8, 0.2)
+    s.rows(helmet, 3, 4, dark, 5)
+    for x in (1, 6):
+        s.dot(BODY, "front", x, 0, dark, h=9)
+        s.dot(BODY, "back", x, 0, dark, h=9)
+    s.rows(BODY, 9, 10, dark, 5)
+    s.dot(BODY, "front", 3, 9, metal, w=2)
+    s.rows(ARM, 9, 12, dark, 6)
+    s.rows(LEG, 8, 12, dark, 6)
+    s.box(tank, metal, 9, 0.15)
+    s.rows(tank, 2, 3, (206, 72, 48), 6)
+    s.rows(tank, 8, 9, dark, 4)
+    s.box(tank, (255, 170, 60), 4, faces=("bottom",))
+    return s
+
+
+def rattler():
+    s = jet_raider("rattler", 148, (122, 96, 48), (120, 126, 134), (255, 196, 84))
+    s.box((54, 32, 2, 9, 3), (74, 76, 88), 7)
+    s.rows((54, 32, 2, 9, 3), 6, 7, (40, 40, 48), 4)
+    s.box((38, 48, 3, 6, 4), (92, 62, 42), 8)
+    s.box((40, 32, 2, 4, 4), (150, 122, 58), 8)
+    s.save()
+
+
+def lobber():
+    s = jet_raider("lobber", 159, (72, 90, 58), (142, 104, 62), (140, 232, 120))
+    snout, bomb_box = (14, 32, 4, 3, 3), (44, 48, 5, 5, 5)
+    s.box(snout, (58, 54, 56), 6)
+    s.dot(snout, "front", 1, 1, (24, 22, 26), w=2)
+    s.box(bomb_box, (102, 114, 66), 8, 0.3)
+    s.rows(bomb_box, 2, 3, (204, 62, 44), 6)
+    s.save()
+
+
+def storm_adept():
+    """A tall caster in midnight blue with gold at the seams, a crown of crystals and two lights around it."""
+    s = Skin("storm_adept", 64, 160)
+    robe, night, gold_, spark, white = (46, 54, 104), (22, 24, 44), (196, 160, 84), (120, 176, 255), (232, 244, 255)
+    s.box(HEAD, night, 5, 0.1)
+    s.box(BODY, robe, 8, 0.15)
+    s.box(ARM, robe, 8, 0.1)
+    s.box(LEG, night, 5)
+    for x in (1, 5):
+        s.dot(HEAD, "front", x, 3, spark, True, w=2)
+        s.dot(HEAD, "front", x + (1 if x == 1 else 0), 3, white, True)
+    s.rows(HEAD, 0, 1, gold_, 8)
+    x = 4
+    for y in range(12):
+        s.dot(BODY, "front", x, y, white if y % 3 == 0 else spark, True)
+        x = max(1, min(6, x + (1, 1, -1, -1, -1, 1)[y % 6]))
+    s.rows(ARM, 8, 9, gold_, 8)
+    s.rows(ARM, 9, 12, night, 5)
+    skirt, mantle, spike, light = (0, 32, 10, 13, 7), (0, 53, 17, 4, 6), (36, 32, 2, 6, 2), (46, 32, 3, 3, 3)
+    s.box(skirt, robe, 8, 0.5)
+    s.rows(skirt, 10, 11, gold_, 8)
+    for face in ("front", "back"):
+        for x in (2, 7):
+            for y in range(1, 9, 2):
+                s.dot(skirt, face, x + (y // 2) % 2, y, spark, True)
+    s.tear(skirt, 2, 19)
+    s.box(mantle, night, 6, 0.1)
+    s.rows(mantle, 3, 4, gold_, 8)
+    for part, color in ((spike, spark), (light, white)):
+        for face, (_, _, fw, fh) in s.faces(*part).items():
+            for y in range(fh):
+                for x in range(fw):
+                    s.dot(part, face, x, y, mix(color, white if part is spike else spark, s.rnd.random() * 0.6), True)
+    s.save()
+
+
 def egg(name, shell, spots, mark):
     """A spawn egg in the enemy's colours."""
     rnd = random.Random(name)
@@ -633,6 +825,16 @@ def enemies():
     duskwing("gloamwing", 84, (44, 48, 72), (74, 92, 104), (26, 28, 44), (160, 255, 120))
     cinderfly("kilnwasp", 95, (118, 40, 30), (255, 150, 40), (255, 236, 150))
     squib()
+    rimeskull()
+    longshot()
+    rattler()
+    lobber()
+    storm_adept()
+    egg("rimeskull", (176, 206, 222), (128, 188, 226), (70, 170, 255))
+    egg("longshot", (108, 104, 96), (52, 48, 50), (255, 48, 36))
+    egg("rattler", (122, 96, 48), (120, 126, 134), (255, 196, 84))
+    egg("lobber", (72, 90, 58), (142, 104, 62), (140, 232, 120))
+    egg("storm_adept", (46, 54, 104), (196, 160, 84), (232, 244, 255))
     egg("brood_bloat", (118, 132, 58), (70, 58, 34), (214, 246, 110))
     egg("scorchskull", (186, 170, 146), (62, 50, 48), (255, 104, 26))
     egg("gloamwing", (44, 48, 72), (74, 92, 104), (160, 255, 120))

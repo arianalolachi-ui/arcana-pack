@@ -103,6 +103,10 @@ public final class BestiaryEntities {
             case GLOAMWING -> builder.sized(1.15f, 1.3f).eyeHeight(0.85f);
             case KILNWASP -> builder.sized(1.0f, 0.95f).eyeHeight(0.6f);
             case SQUIB -> builder.sized(0.5f, 1.15f).eyeHeight(0.95f);
+            case RIMESKULL -> builder.sized(0.7f, 0.75f).eyeHeight(0.4f);
+            case LONGSHOT -> builder.sized(0.6f, 1.9f).eyeHeight(1.65f);
+            case RATTLER, LOBBER -> builder.sized(0.6f, 1.7f).eyeHeight(1.45f);
+            case STORM_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
             builder.fireImmune();

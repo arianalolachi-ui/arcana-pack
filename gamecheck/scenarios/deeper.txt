@@ -1,0 +1,102 @@
+# Enemies of the third and fourth layers: how they look, then each one at it.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:rimeskull ~-3.2 ~0.8 ~4 {NoAI:1b,Rotation:[160f,0f]}
+cmd summon arcana_bestiary:longshot ~-1.6 ~ ~4 {NoAI:1b,Rotation:[170f,0f]}
+cmd summon arcana_bestiary:rattler ~0 ~ ~4 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:lobber ~1.5 ~ ~4 {NoAI:1b,Rotation:[190f,0f]}
+cmd summon arcana_bestiary:storm_adept ~3.2 ~ ~4 {NoAI:1b,Rotation:[200f,0f]}
+look 0 8
+wait 30
+shot 01_lineup
+cmd time set midnight
+wait 20
+shot 02_night
+cmd bestiary clear
+cmd time set noon
+cmd summon arcana_bestiary:longshot ~-1.6 ~ ~3 {NoAI:1b,Rotation:[0f,0f]}
+cmd summon arcana_bestiary:rattler ~0 ~ ~3 {NoAI:1b,Rotation:[0f,0f]}
+cmd summon arcana_bestiary:lobber ~1.5 ~ ~3 {NoAI:1b,Rotation:[30f,0f]}
+wait 20
+shot 03_backs
+cmd bestiary clear
+
+cmd gamemode survival
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd summon arcana_bestiary:rimeskull ~ ~1 ~8
+wait 20
+shot 10_rimeskull
+wait 14
+shot 11_rimeskull
+wait 20
+shot 12_chilled
+cmd damage @e[type=arcana_bestiary:rimeskull,limit=1] 1 minecraft:player_attack by @s
+wait 3
+shot 13_ring
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:longshot ~3 ~ ~24
+wait 28
+shot 20_line
+wait 5
+shot 21_line
+wait 5
+shot 22_line
+wait 10
+shot 23_hit
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 -4
+wait 10
+cmd summon arcana_bestiary:rattler ~-1.5 ~ ~16
+cmd summon arcana_bestiary:lobber ~1.5 ~ ~16
+wait 20
+shot 30_raiders
+wait 8
+shot 31_raiders
+wait 8
+shot 32_raiders
+wait 12
+shot 33_raiders
+cmd bestiary clear
+
+# Someone on a tower: they fly up.
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+cmd fill ~-1 ~ ~-1 ~1 ~6 ~1 minecraft:stone
+cmd tp @s ~ ~7 ~
+look 0 30
+wait 10
+cmd summon arcana_bestiary:rattler ~-1.5 ~-7 ~13
+cmd summon arcana_bestiary:lobber ~1.5 ~-7 ~13
+wait 24
+shot 40_jets
+wait 10
+shot 41_jets
+wait 20
+shot 42_jets
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~-7 ~
+look 0 6
+wait 10
+cmd summon arcana_bestiary:storm_adept ~ ~ ~14
+wait 22
+shot 50_storm
+wait 8
+shot 51_storm
+wait 8
+shot 52_storm
+wait 10
+shot 53_storm
+cmd bestiary clear

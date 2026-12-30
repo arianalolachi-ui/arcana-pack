@@ -97,6 +97,16 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                 skull.addOrReplaceChild("flame0", box(32, 0, -5, -8, 0, 10, 8, 0), PartPose.offsetAndRotation(0, -4, 0, 0, 0.785f, 0));
                 skull.addOrReplaceChild("flame1", box(32, 0, -5, -8, 0, 10, 8, 0), PartPose.offsetAndRotation(0, -4, 0, 0, -0.785f, 0));
             }
+            case RIMESKULL -> {
+                PartDefinition skull = root.addOrReplaceChild("body", box(0, 0, -4, -5, -4, 8, 7, 8), PartPose.offset(0, 17, 0));
+                skull.addOrReplaceChild("jaw", box(0, 15, -3, 0, -6, 6, 2, 6), PartPose.offset(0, 2, 2));
+                // A crown of icicles that leans outwards, and one beard of ice below.
+                for (int i = 0; i < 6; i++) {
+                    float turn = (float) (i * Math.PI / 3 + 0.5);
+                    skull.addOrReplaceChild("limb" + i, box(32, 0, -1, i % 2 == 0 ? -7 : -5, -1, 2, i % 2 == 0 ? 7 : 5, 2),
+                            PartPose.offsetAndRotation(Mth.sin(turn) * 3, -4, Mth.cos(turn) * 3, -0.35f * Mth.cos(turn), 0, 0.35f * Mth.sin(turn)));
+                }
+            }
             default -> throw new IllegalArgumentException(kind + " is not one of these");
         }
         return LayerDefinition.create(mesh, 64, 32);
@@ -117,7 +127,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
             case GNAWER -> run(s);
             case DUSKWING, GLOAMWING -> flutter(s);
             case CINDERFLY, KILNWASP -> buzz(s);
-            case SCORCHSKULL -> hover(s);
+            case SCORCHSKULL, RIMESKULL -> hover(s);
             default -> drift(s);
         }
     }
@@ -176,7 +186,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         body.zRot = Mth.sin(s.ageInTicks * 0.13f) * 0.08f;
         body.y += Mth.sin(s.ageInTicks * 0.17f) * 0.8f;
         body.getChild("jaw").xRot = 0.12f + 0.06f * Mth.sin(s.ageInTicks * 0.4f) + 0.7f * bite(s);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 2 && s.kind == EnemyType.SCORCHSKULL; i++) {
             body.getChild("flame" + i).yScale = 1.0f + 0.22f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
         }
     }

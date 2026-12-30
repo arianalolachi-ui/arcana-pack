@@ -57,10 +57,11 @@ public final class EnemyRenderers {
 
     private static Shape shape(EnemyType kind) {
         return switch (kind) {
-            case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB -> Shape.HUMAN;
+            case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB,
+                 LONGSHOT, RATTLER, LOBBER, STORM_ADEPT -> Shape.HUMAN;
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
-                 BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP -> Shape.CRITTER;
+                 BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL -> Shape.CRITTER;
         };
     }
 
@@ -78,14 +79,15 @@ public final class EnemyRenderers {
     /** How big each is next to the model's own size (a player's, or a big spider's). */
     private static float size(EnemyType kind) {
         return switch (kind) {
-            case SHAMBLER, SCATTERGUNNER -> 0.95f;
+            case SHAMBLER, SCATTERGUNNER, LONGSHOT -> 0.95f;
             case SKITTERLING -> 0.42f;
             case SAPPER -> 0.8f;
-            case CINDER_ADEPT -> 1.12f;
+            case CINDER_ADEPT, STORM_ADEPT -> 1.12f;
+            case RATTLER, LOBBER -> 0.86f;
             case BLIGHT_BLOAT, GNAWER, DUSKWING, CINDERFLY -> 1.0f;
             case CAUSTIC_BLOAT -> 1.1f;
             case BROOD_BLOAT -> 2.1f;
-            case SCORCHSKULL -> 1.15f;
+            case SCORCHSKULL, RIMESKULL -> 1.15f;
             case GLOAMWING -> 1.9f;
             case KILNWASP -> 1.75f;
             case SQUIB -> 0.6f;

@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -168,6 +169,82 @@ public class EnemiesGameTest {
                 fire |= t.getBlockState(at).is(Blocks.FIRE);
             }
             t.assertTrue(fire, "no fire yet");
+        });
+    }
+
+    /** Up close it bites, so its shard is fired here by hand. */
+    @GameTest(maxTicks = 60)
+    public void aRimeskullsShardChills(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy skull = still(t, EnemyType.RIMESKULL);
+        Shots.fire(skull, EnemyShot.ICE_SHARD, skull.getEyePosition(), player.getBoundingBox().getCenter());
+        t.onEachTick(() -> {
+            float taken = 100 - player.getHealth();
+            if (taken > 0) {
+                ShotsGameTest.end(t, player, () -> {
+                    ShotsGameTest.near(t, taken, 10, "a shard's damage");
+                    t.assertTrue(player.hasEffect(MobEffects.SLOWNESS) && player.getTicksFrozen() > 0, "chilled");
+                });
+            }
+        });
+    }
+
+    /** Every hit on it sends a ring of splinters out, but only so often. */
+    @GameTest(maxTicks = 40)
+    public void aRimeskullShatters(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy skull = still(t, EnemyType.RIMESKULL);
+        ArcanaEnemy sapper = still(t, EnemyType.SAPPER);
+        t.runAfterDelay(6, () -> {
+            Vec3 at = skull.position();
+            int before = Shots.near(t.getLevel(), at, 3).size();
+            skull.hurtServer(t.getLevel(), EnemyDamage.blow(t.getLevel(), sapper), 1);
+            int after = Shots.near(t.getLevel(), at, 3).size();
+            t.assertTrue(after - before == 12, "a ring of " + (after - before));
+            t.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aLongshotShoots(GameTestHelper t) {
+        hunt(t, EnemyType.LONGSHOT, 25.1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aRattlerShoots(GameTestHelper t) {
+        hunt(t, EnemyType.RATTLER, 16.1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aLobberThrowsGrenades(GameTestHelper t) {
+        hunt(t, EnemyType.LOBBER, 28.1);
+    }
+
+    @GameTest(maxTicks = 400)
+    public void aStormAdeptCasts(GameTestHelper t) {
+        hunt(t, EnemyType.STORM_ADEPT, 60);
+    }
+
+    /** A jetpack gets it up to someone out of reach, and down again when it has nowhere to go. */
+    @GameTest(maxTicks = 200)
+    public void aJetpackLiftsAndLands(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy rattler = put(t, EnemyType.RATTLER, new Vec3(3.5, 5, 3.5));
+        Vec3 up = t.absoluteVec(new Vec3(5.5, 4.5, 5.5));
+        double[] low = {Double.NaN};
+        t.onEachTick(() -> {
+            // It may potter about first, so it is given time to land.
+            if (Double.isNaN(low[0])) {
+                if (rattler.onGround()) {
+                    low[0] = rattler.getY();
+                }
+                return;
+            }
+            rattler.getNavigation().moveTo(up.x, up.y, up.z, 1.0);
+            if (rattler.getY() > low[0] + 1.5) {
+                t.succeed();
+            }
         });
     }
 
