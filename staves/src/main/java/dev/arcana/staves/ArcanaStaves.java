@@ -29,6 +29,7 @@ public class ArcanaStaves implements ModInitializer {
     public void onInitialize() {
         ModComponents.init();
         ModItems.init();
+        dev.arcana.staves.block.PassingBlock.init();
         StaffCommands.init();
         CastManager.init();
         SetStaffSpellsPayload.init();

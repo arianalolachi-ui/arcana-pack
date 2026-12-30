@@ -1,5 +1,6 @@
 package dev.arcana.staves.cast;
 
+import dev.arcana.staves.block.PassingBlock;
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
@@ -106,6 +107,9 @@ final class Bolt implements AirBolt {
     private boolean payloadFired;
     /** Lies still on the ground. */
     private boolean resting;
+    /** On the ground and going on along it by {@link #stride} a tick (Flight.runs). */
+    private boolean running;
+    private Vec3 stride = Vec3.ZERO;
     /** A blast, a visitor or its caster has set it off. */
     private boolean setOff;
     private boolean stopped;
@@ -223,6 +227,10 @@ final class Bolt implements AirBolt {
         } else if (params.area().eats() >= 1.0 && params.flight().ghost()) {
             shell(pos, params.area().eats(), 8);
         }
+        if (running) {
+            run();
+            return --ticksLeft <= 0 && expire(caster, spawned);
+        }
         if (resting) {
             if (age % REST_CHECK == 0) {
                 resting = supported();
@@ -329,6 +337,7 @@ final class Bolt implements AirBolt {
             scatter(pos, spawned);
         }
         moveCaster(caster, pos);
+        build(caster, pos);
         if (params.effect() == BoltParams.Effect.SEEK) {
             List<LivingEntity> foes = Areas.inside(level, pos, params.effectPower()).stream()
                     .filter(e -> e != caster && canHit(e)).toList();
@@ -358,6 +367,7 @@ final class Bolt implements AirBolt {
             crumble(caster, block.getLocation());
         }
         moveCaster(caster, at);
+        build(caster, at);
         firePayload(caster, at, spawned);
         extras.ended(this, at, block == null ? null : block.getDirection().getUnitVec3(), spawned);
     }
@@ -365,9 +375,71 @@ final class Bolt implements AirBolt {
     /** A thing with weight hits the ground or a wall: it bounces dully, slides a little and comes to rest. */
     private void tumble(BlockHitResult hit) {
         Vec3 n = hit.getDirection().getUnitVec3();
+        if (params.flight().runs() > 0 && n.y > 0.5) {
+            Vec3 way = new Vec3(vel.x, 0.0, vel.z);
+            stride = (way.lengthSqr() < 1.0e-6 ? facing() : way.normalize()).scale(params.flight().runs());
+            pos = hit.getLocation().add(n.scale(0.1));
+            running = true;
+            return;
+        }
         vel = BoltMotion.tumble(vel, n);
         pos = hit.getLocation().add(n.scale(0.1));
         resting = vel == Vec3.ZERO;
+    }
+
+    /**
+     * One tick along the ground. What is alive climbs a step of one block and turns round at a wall; anything else
+     * stops there. Past an edge it falls, and goes on where it lands.
+     */
+    private void run() {
+        Vec3 from = pos;
+        boolean alive = params.area().waits();
+        Vec3 ahead = stride.add(stride.normalize().scale(0.3));
+        if (free(pos.add(0.0, 0.3, 0.0), ahead)) {
+            pos = pos.add(stride);
+        } else if (alive && free(pos.add(0.0, 0.3, 0.0), new Vec3(0.0, 1.0, 0.0)) && free(pos.add(0.0, 1.3, 0.0), ahead)) {
+            pos = pos.add(stride).add(0.0, 1.0, 0.0);
+        } else if (alive) {
+            stride = stride.scale(-1.0);
+        }
+        BlockHitResult ground = level.clip(new ClipContext(pos.add(0.0, 0.3, 0.0), pos.add(0.0, -0.4, 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        if (ground.getType() == HitResult.Type.MISS) {
+            running = false;
+            vel = stride;
+        } else {
+            pos = ground.getLocation().add(0.0, 0.1, 0.0);
+        }
+        trail(from, pos);
+        if (age % 2 == 0) {
+            lie();
+        }
+    }
+
+    private boolean free(Vec3 from, Vec3 way) {
+        return level.clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                CollisionContext.empty())).getType() == HitResult.Type.MISS;
+    }
+
+    /** Puts up blocks that go away by themselves, wherever there is air and nobody stands. */
+    private void build(Entity caster, Vec3 at) {
+        boolean wall = params.effect() == BoltParams.Effect.WALL;
+        if (!wall && params.effect() != BoltParams.Effect.PLATFORM) {
+            return;
+        }
+        // Along the axis nearest to the way it was cast, so that the wall has no gaps.
+        boolean alongX = Math.abs(heading.x) > Math.abs(heading.z);
+        BlockPos centre = BlockPos.containing(at);
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= (wall ? 2 : 1); b++) {
+                BlockPos bp = !wall ? centre.offset(a, 0, b) : alongX ? centre.offset(0, b, a) : centre.offset(a, b, 0);
+                BlockState there = level.getBlockState(bp);
+                if (there.isAir() && level.isLoaded(bp) && level.mayInteract(caster, bp)
+                        && level.getEntitiesOfClass(LivingEntity.class, new AABB(bp), Entity::isAlive).isEmpty()) {
+                    level.setBlockAndUpdate(bp, PassingBlock.BLOCK.defaultBlockState());
+                }
+            }
+        }
     }
 
     private boolean supported() {
@@ -435,6 +507,7 @@ final class Bolt implements AirBolt {
         }
         vel = velocity;
         resting = false;
+        running = false;
         return true;
     }
 

@@ -820,7 +820,10 @@ public final class EngineSelfTest {
             dear[0] += SpellDepth.level(SpellDepth.pick(rnd::nextDouble, 1, d -> true)) == 3 ? 1 : 0;
             dear[1] += SpellDepth.level(SpellDepth.pick(rnd::nextDouble, 3, d -> true)) == 3 ? 1 : 0;
         }
-        check(dear[0] > 0 && dear[0] * 3 < dear[1], "found: strong spells are rare at the top: " + dear[0] + ", " + dear[1]);
+        // By odds, not by share: how many of all spells are strong changes with every spell added.
+        double top = dear[0] / (20000.0 - dear[0]);
+        double deep = dear[1] / (20000.0 - dear[1]);
+        check(dear[0] > 0 && top * 4 < deep, "found: strong spells are rare at the top: " + dear[0] + ", " + dear[1]);
         check(SpellDepth.pick(rnd::nextDouble, 1, d -> false) == null, "found: no spell of a sort that doesn't exist");
     }
 

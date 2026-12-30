@@ -1,5 +1,7 @@
 package dev.arcana.staves.gametest;
 
+import net.minecraft.core.BlockPos;
+import dev.arcana.staves.block.PassingBlock;
 import dev.arcana.staves.cast.BoltMotion;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.BoltParams;
@@ -220,6 +222,60 @@ public class SpellGameTest {
         CastManager.fireFrom(player, husk.getBoundingBox().getCenter(), AHEAD, Spells.GLOWING_CAGE);
         t.runAfterDelay(8, () -> {
             t.assertValueEqual(husk.getHealth(), husk.getMaxHealth(), "health of a husk in the middle");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 140)
+    public void aPassingWallStandsAWhileAndGoes(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.5, 1.5)), AHEAD, Spells.PASSING_WALL);
+        t.runAfterDelay(4, () -> t.assertValueEqual(passing(t), 12, "blocks of light"));
+        t.runAfterDelay(95, () -> t.assertValueEqual(passing(t), 12, "blocks of light just before the end"));
+        t.runAfterDelay(110, () -> {
+            t.assertValueEqual(passing(t), 0, "blocks of light after five seconds");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aPassingStepLeavesRoomForWhoeverStandsThere(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        target(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 2.4)), AHEAD, Spells.PASSING_STEP);
+        t.runAfterDelay(4, () -> {
+            t.assertValueEqual(passing(t), 8, "blocks of light around the husk");
+            leave(t, player);
+        });
+    }
+
+    private static int passing(GameTestHelper t) {
+        int n = 0;
+        for (int x = 0; x < 8; x++) {
+            for (int y = 1; y < 8; y++) {
+                for (int z = 0; z < 8; z++) {
+                    n += t.getBlockState(new BlockPos(x, y, z)).is(PassingBlock.BLOCK) ? 1 : 0;
+                }
+            }
+        }
+        return n;
+    }
+
+    @GameTest(maxTicks = 80)
+    public void anElkRunsUntilItMeetsAFoe(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        for (int x = 0; x < 7; x++) { // it goes back and forth between these until it is armed
+            for (int y = 2; y < 5; y++) {
+                t.setBlock(x, y, 0, Blocks.STONE);
+                t.setBlock(x, y, 6, Blocks.STONE);
+            }
+        }
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.4, 1.5)), AHEAD, Spells.VOLATILE_ELK);
+        t.runAfterDelay(60, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the elk meets the husk");
+            t.assertValueEqual(CastManager.countOf(player), 0, "elks left");
             leave(t, player);
         });
     }

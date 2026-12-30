@@ -130,7 +130,7 @@ public final class AimPreview {
                 Vec3 n = hit.getDirection().getUnitVec3();
                 vel = BoltMotion.tumble(vel, n);
                 pos = end.add(n.scale(0.1));
-                if (vel != Vec3.ZERO) {
+                if (vel != Vec3.ZERO && (p.flight().runs() <= 0 || n.y <= 0.5)) {
                     continue;
                 }
                 level.addAlwaysVisibleParticle(ColorParticleOption.create(ModParticles.AIM_MARK, argb),
