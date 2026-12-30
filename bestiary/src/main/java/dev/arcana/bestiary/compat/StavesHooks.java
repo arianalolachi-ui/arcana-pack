@@ -2,6 +2,8 @@ package dev.arcana.bestiary.compat;
 
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.combat.HerdMember;
+import dev.arcana.bestiary.api.AirShot;
+import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -9,6 +11,7 @@ import dev.arcana.bestiary.health.HitRules;
 import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
+import dev.arcana.staves.cast.OtherShots;
 import dev.arcana.staves.cast.Purse;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.item.StaffItem;
@@ -17,6 +20,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
 
 /** What the bestiary and the staves mod do together. Only loaded when that mod is there. */
 public final class StavesHooks {
@@ -48,6 +53,8 @@ public final class StavesHooks {
         });
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
+        // Spells that stop or bend shots do so to an enemy's as well.
+        OtherShots.set((level, at, radius) -> Shots.near(level, at, radius).stream().map(StavesHooks::seen).toList());
         // Some spells turn gold into damage.
         Purse.set(new Purse.Source() {
             @Override
@@ -60,5 +67,40 @@ public final class StavesHooks {
                 Gold.spend(player, gold);
             }
         });
+    }
+
+    private static OtherShots.Shot seen(AirShot shot) {
+        return new OtherShots.Shot() {
+            @Override
+            public Vec3 pos() {
+                return shot.pos();
+            }
+
+            @Override
+            public Vec3 velocity() {
+                return shot.velocity();
+            }
+
+            @Override
+            public double damage() {
+                EnemyShot kind = shot.kind();
+                return kind.hit().damage() + (kind.blast() == null ? 0.0 : kind.blast().damage());
+            }
+
+            @Override
+            public boolean by(UUID shooter) {
+                return shot.shooter() != null && shot.shooter().getUUID().equals(shooter);
+            }
+
+            @Override
+            public void send(Vec3 velocity) {
+                shot.redirect(shot.pos(), velocity);
+            }
+
+            @Override
+            public void stop() {
+                shot.stop();
+            }
+        };
     }
 }

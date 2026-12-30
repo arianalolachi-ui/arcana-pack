@@ -43,7 +43,17 @@ public record Area(Kind kind, double radius, int every, double power, double eat
         /** The same, upright and across the way it was cast. */
         WALL,
         /** The same, as the six sides of a cube. */
-        CAGE
+        CAGE,
+        /** Leaves its {@link Shards} standing around it as it flies, and touches nobody itself. */
+        TRAIL,
+        /** Stops shots that come in from outside, until they have cost it {@code power} points of damage. */
+        SHIELD,
+        /** {@code power} small shields that circle its caster, {@code radius} blocks away ({@link Guard}). */
+        RING,
+        /** Turns every shot in it into its {@link Shards}, sent outward. */
+        STRIKE,
+        /** Draws shots alone toward its middle, by up to {@code power} blocks a tick each turn. */
+        BEND
     }
 
     /** Half as thick as a barrier is, in blocks. */
@@ -53,7 +63,8 @@ public record Area(Kind kind, double radius, int every, double power, double eat
 
     /** Whether its shards are what it sends out as it lives, rather than what it bursts into. */
     public boolean sends() {
-        return kind == Kind.EMIT || kind == Kind.BLASTS || kind == Kind.RAIN;
+        return kind == Kind.EMIT || kind == Kind.BLASTS || kind == Kind.RAIN || kind == Kind.TRAIL
+                || kind == Kind.STRIKE;
     }
 
     public boolean barrier() {

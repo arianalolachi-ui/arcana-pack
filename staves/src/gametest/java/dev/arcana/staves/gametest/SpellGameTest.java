@@ -367,6 +367,47 @@ public class SpellGameTest {
         });
     }
 
+    /** High up, out of the way of the other tests' bolts, as the next one is. */
+    @GameTest(maxTicks = 40)
+    public void aShieldStopsWhatComesInButNotWhatGoesOut(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Vec3 middle = t.absoluteVec(new Vec3(3.5, 250.0, 3.5));
+        CastManager.fireFrom(player, middle, AHEAD, Spells.SHIELD_FIELD);
+        CastManager.fireFrom(player, middle.add(0.0, 0.0, -5.0), AHEAD, Spells.SPARK_BOLT);
+        t.runAfterDelay(6, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "the shield alone");
+            CastManager.fireFrom(player, middle, AHEAD, Spells.SPARK_BOLT);
+        });
+        t.runAfterDelay(11, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 2, "the shield and a spark that went out");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aBoltInAShotStormTurnsToLightning(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Vec3 middle = t.absoluteVec(new Vec3(3.5, 270.0, 3.5));
+        CastManager.fireFrom(player, middle, AHEAD, Spells.SHOT_STORM_FIELD);
+        CastManager.fireFrom(player, middle.add(0.0, 0.0, 1.0), AHEAD, Spells.SPARK_BOLT);
+        t.runAfterDelay(4, () -> {
+            t.assertValueEqual(CastManager.countOf(player), 1, "the field alone");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void darkFlamesBurnWhoeverStandsInThem(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        Husk husk = target(t);
+        cast(t, player, Spells.DARK_FLAME);
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the flames hurt the husk");
+            t.assertTrue(CastManager.countOf(player) <= 32, "no more flames than can burn at once");
+            leave(t, player);
+        });
+    }
+
     /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */
     @GameTest
     public void modifiersAddToASpellsOwnFlight(GameTestHelper t) {

@@ -66,13 +66,13 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | BLACK_HOLE_GIGA, WHITE_HOLE_GIGA | Endless Hunger, Endless Overflow | batch 9 |
 | DESTRUCTION, SUMMON_ROCK | Great Silence, Boulder (drawn as light, no model; not solid) | batch 9 |
 | ALL_ACID, _NUKES, _DISCS, _ROCKETS, _DEATHCROSSES, _BLACKHOLES | All Is Acid, Ruin, Saws, Comets, Graves, Hunger (bolts only, not the enemies' own shots yet) | batch 9 |
+| DARKFLAME | Dark Flame | batch 10 |
+| SHIELD_FIELD, MAGIC_SHIELD, BIG_MAGIC_SHIELD | Shield Field, Circling Shields, Great Circling Shields (`engine/Guard`; the circling ones let their caster's own bolts by, which needs an in-game test in Noita) | batch 10 |
+| PROJECTILE_THUNDER_FIELD, PROJECTILE_GRAVITY_FIELD | Shot Storm Field, Shot Well (bolts and enemies' shots, through `cast/OtherShots`) | batch 10 |
 
 ## To do, by what they need
 
-- **Its own kind of fire:** DARKFLAME.
-- **Fields that need more:** SHIELD_FIELD, MAGIC_SHIELD (and big), PROJECTILE_THUNDER_FIELD and PROJECTILE_GRAVITY_FIELD act on
-  enemy shots, so they need a hook in the bestiary's `Shots`. BERSERK_FIELD needs a way for a creature to deal more damage
-  with staves too.
+- **Fields that need more:** BERSERK_FIELD needs a way for a creature to deal more damage with staves too.
 - **Others:** CASTER_CAST only moves the shot's bolts to the caster's middle, so it belongs with the modifiers.
 - **Summoned:** SUMMON_EGG and PEBBLE hatch friends, so they wait for enemies
   of ours as friends (below).

@@ -134,5 +134,18 @@ final class SpellListSelfTest {
         check.accept(!cage.touches(0, 0, 0, 0.3, 0.9, 0.3, 1, 0) && cage.touches(4.2, 0, 0, 0.3, 0.9, 0.3, 1, 0)
                 && cage.touches(0, -3.8, 0, 0.3, 0.9, 0.3, 1, 0) && !cage.touches(6, 0, 0, 0.3, 0.9, 0.3, 1, 0),
                 "barrier: a cage hurts at its sides, not inside");
+
+        Guard ball = Guard.of(new Area(Area.Kind.SHIELD, 3.0, 1, 50.0, 0.0));
+        check.accept(!ball.stops(0, 0, 0, 5, 0, 0, 10) && !ball.stops(5, 0, 0, 1, 0, 0, 10) && !ball.stops(5, 0, 0, -1, 0, 0, 10),
+                "shield: what is inside, leaves or isn't there yet flies on");
+        check.accept(ball.stops(3.5, 0, 0, -8, 0, 0, 40) && !ball.spent() && ball.stops(0, 4, 0, 0, -2, 0, 40) && ball.spent()
+                && !ball.stops(0, 4, 0, 0, -2, 0, 1), "shield: fast ones too, until its energy is gone");
+        Guard ring = Guard.of(new Area(Area.Kind.RING, 1.8, 1, 4.0, 0.0));
+        check.accept(ring.parts() == 4 && ring.stops(3, 0, 0, -1, 0, 0, 30) && !ring.up(0) && ring.up(1) && !ring.spent(),
+                "shield: each ball of a ring has its own energy");
+        for (int i = 0; i < 100; i++) {
+            ring.tick();
+        }
+        check.accept(ring.up(0), "shield: a ring's come back");
     }
 }

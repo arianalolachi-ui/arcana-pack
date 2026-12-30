@@ -600,6 +600,29 @@ public final class Spells {
                     .shards(1, HUNGRY_VOID.bolt()).flight(Flight::ghostly)).as(SpellKind.UTILITY).delays(33, 33).uses(10).alwaysLimited()
             .desc("Every other bolt in the air turns into a Hungry Void"));
 
+    // ---- Tenth batch: dark fire, and what stops or bends shots ----
+    public static final SpellDef DARK_FLAME = reg(SpellDef.bolt("dark_flame", "Dark Flame", 85,
+            new BoltParams(0.5, 33, 0.0, 0.0, 0, "dark").area(Area.Kind.TRAIL, 0.9, 1, 0.0)
+                    .shards(1, new BoltParams(0.0, 30, 11.0, 0.0, 0, "dark").flight(f -> f.size(0.35)))).delays(7, 0).uses(60)
+            .desc("Passes by, and what it leaves behind burns"));
+    public static final SpellDef SHIELD_FIELD = reg(SpellDef.bolt("shield_field", "Shield Field", 20,
+            new BoltParams(0.0, 2400, 0.0, 0.0, 0, "shield").area(Area.Kind.SHIELD, 3.2, 1, 480.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(10).desc("Shots stay out, until it has had enough"));
+    public static final SpellDef CIRCLING_SHIELDS = reg(SpellDef.bolt("circling_shields", "Circling Shields", 40,
+            new BoltParams(0.0, 167, 0.0, 0.0, 0, "shield").area(Area.Kind.RING, 1.8, 1, 4.0).flight(Flight::ghostly))
+            .delays(7, 0).desc("Four small shields go round you"));
+    public static final SpellDef GREAT_CIRCLING_SHIELDS = reg(SpellDef.bolt("great_circling_shields",
+            "Great Circling Shields", 60, new BoltParams(0.0, 167, 0.0, 0.0, 0, "shield")
+                    .area(Area.Kind.RING, 4.4, 1, 8.0).flight(Flight::ghostly)).delays(10, 0)
+            .desc("Eight of them, further out"));
+    public static final SpellDef SHOT_STORM_FIELD = reg(SpellDef.bolt("shot_storm_field", "Shot Storm Field", 140,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "storm").area(Area.Kind.STRIKE, 5.3, 1, 0.0)
+                    .shards(1, THUNDER_STRIKE.bolt()).flight(Flight::ghostly)).as(SpellKind.AREA).delays(5, 0).uses(6)
+            .desc("Any shot in it becomes lightning, going out"));
+    public static final SpellDef SHOT_WELL = reg(SpellDef.bolt("shot_well", "Shot Well", 120,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "void").area(Area.Kind.BEND, 10.0, 1, 0.5).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(6).desc("Shots fall into it. People don't"));
+
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
             m -> m.scaleSpeed(2.0)).delays(-2, 0));

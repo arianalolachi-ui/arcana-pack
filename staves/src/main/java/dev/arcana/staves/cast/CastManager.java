@@ -338,6 +338,20 @@ public final class CastManager {
         HugeBlasts.clear();
     }
 
+    /** Everything in the air around a point that a spell can stop or bend: bolts, and other mods' shots. */
+    static List<OtherShots.Shot> shots(ServerLevel level, Bolt self, Vec3 at, double radius) {
+        List<OtherShots.Shot> found = new ArrayList<>(OtherShots.near(level, at, radius));
+        for (Bolt bolt : BOLTS) {
+            if (bolt != self && bolt.isIn(level) && bolt.pos().distanceToSqr(at) <= radius * radius) {
+                OtherShots.Shot shot = bolt.asShot();
+                if (shot != null) {
+                    found.add(shot);
+                }
+            }
+        }
+        return found;
+    }
+
     /** Turns every other bolt around into {@code other}, the oldest first, as far as one blast after another goes. */
     static void become(ServerLevel level, Bolt self, Vec3 at, double radius, BoltParams other) {
         int most = other.explosion() > 4.0 || other.area().eats() > 0 ? BECOME_LARGE : BECOME_SMALL;

@@ -4,6 +4,7 @@ import dev.arcana.staves.block.PassingBlock;
 import dev.arcana.staves.engine.Area;
 import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Emission;
+import dev.arcana.staves.engine.Guard;
 import dev.arcana.staves.engine.Matter;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
@@ -69,6 +70,12 @@ final class Bolt implements AirBolt {
     /** Hardest block (destroy time) a digging bolt breaks: deepslate is 3, obsidian 50. */
     private static final float DIG_HARDNESS = 3.0f;
     private static final int DIG_MAX = 27;
+    /** How many specks each ball of a ring gets a tick. */
+    private static final int RING_DOTS = 5;
+    private static final int RING_REST = 7;
+    private static final float RING_DAMAGE = 1.2F;
+    /** The fastest a shot goes, more or less: how far outside a shield it has to be looked for. */
+    private static final double SHOT_SPEED = 4.0;
     /** What a giant hole cuts away in one turn. */
     private static final int DIG_MAX_GIANT = 120;
     private static final double GIANT = 3.0;
@@ -112,6 +119,8 @@ final class Bolt implements AirBolt {
     private final boolean hitsCaster;
     private final BoltPath path;
     private final BoltExtras extras;
+    /** Of a shield, else null. */
+    private final Guard guard;
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
@@ -119,7 +128,7 @@ final class Bolt implements AirBolt {
     private int pierceLeft;
     private int bouncesLeft;
     private boolean payloadFired;
-    /** Turned into another bolt ({@link #become}). */
+    /** Turned into another bolt ({@link #become}), or stopped by a shield. */
     private boolean gone;
     /** Lies still on the ground. */
     private boolean resting;
@@ -172,6 +181,7 @@ final class Bolt implements AirBolt {
         this.fireTrail = m.fireTrail();
         this.knockback = params.flight().knockback() + m.knockback();
         this.returning = m.returning();
+        this.guard = Guard.of(params.area());
     }
 
     /** Creates the bolts of one emission and adds them to {@code out}, as far as the global cap allows. */
@@ -273,12 +283,30 @@ final class Bolt implements AirBolt {
                 case BLASTS -> barrage(caster, spawned);
                 case RAIN -> rain(caster, spawned);
                 case FLOOR, WALL, CAGE -> barrier(caster);
+                case TRAIL -> shard(randomSpot(params.area().radius()), Vec3.ZERO, spawned);
+                case SHIELD, RING -> guard(caster);
+                case STRIKE -> strike(spawned);
+                case BEND -> {
+                    for (OtherShots.Shot shot : CastManager.shots(level, this, pos, params.area().radius())) {
+                        shot.send(shot.velocity().add(Areas.pull(pos, shot.pos(), params.area().radius(),
+                                -params.area().power())));
+                    }
+                }
                 default -> Areas.act(level, this, caster, pos, params.area(), mods.harmless() ? 0.0 : mods.damageMult());
             }
+        }
+        if (guard != null && guard.spent()) {
+            return expire(caster, spawned);
         }
         if (params.area().barrier()) {
             if (age % 2 == 0) {
                 sheet();
+            }
+        } else if (params.area().kind() == Area.Kind.RING) {
+            for (int i = 0; i < guard.parts(); i++) {
+                if (guard.up(i)) {
+                    shell(pos.add(guard.x(i), 0.0, guard.z(i)), guard.radius(), RING_DOTS);
+                }
             }
         } else if (params.area().radius() <= DRAWN_RADIUS && params.area().kind() != Area.Kind.RAIN && age % 2 == 0) {
             shell(pos, params.area().radius(), 14);
@@ -318,7 +346,7 @@ final class Bolt implements AirBolt {
         double best = Double.MAX_VALUE;
         double reach = 0.3 + params.flight().size() + params.flight().growth() * age;
         AABB sweep = new AABB(from, end).inflate(reach + 0.2);
-        boolean touches = !params.flight().ghost()
+        boolean touches = !params.flight().ghost() && params.area().kind() != Area.Kind.TRAIL
                 && (!params.flight().rests() || damage > 0.0 && vel.length() > ROCK_HURTS);
         Entity spared = hitsCaster && age > CASTER_SAFE_TICKS ? null : caster;
         for (Entity e : touches ? level.getEntities(spared, sweep, this::canHit) : List.<Entity>of()) {
@@ -1019,6 +1047,80 @@ final class Bolt implements AirBolt {
                 // nothing far-reaching
             }
         }
+    }
+
+    /** Stops what comes in from outside; a ring lets its caster's own bolts by, and singes whoever it brushes. */
+    private void guard(Entity caster) {
+        boolean ring = params.area().kind() == Area.Kind.RING;
+        if (ring) {
+            pos = caster.getBoundingBox().getCenter();
+        }
+        guard.tick();
+        for (OtherShots.Shot shot : CastManager.shots(level, this, pos,
+                params.area().radius() + guard.radius() + SHOT_SPEED)) {
+            Vec3 p = shot.pos().subtract(pos);
+            Vec3 v = shot.velocity();
+            if (!(ring && shot.by(casterId)) && guard.stops(p.x, p.y, p.z, v.x, v.y, v.z, shot.damage())) {
+                shot.stop();
+                impact(shot.pos());
+            }
+        }
+        if (ring && age % RING_REST == 0 && !mods.harmless()) {
+            for (int i = 0; i < guard.parts(); i++) {
+                for (LivingEntity e : Areas.inside(level, pos.add(guard.x(i), 0.0, guard.z(i)), guard.radius())) {
+                    if (e != caster && canHit(e)) {
+                        e.hurtServer(level, level.damageSources().indirectMagic(caster, caster), RING_DAMAGE);
+                    }
+                }
+            }
+        }
+    }
+
+    private void strike(List<Bolt> spawned) {
+        for (OtherShots.Shot shot : CastManager.shots(level, this, pos, params.area().radius())) {
+            Vec3 way = shot.pos().subtract(pos);
+            shot.stop();
+            shard(shot.pos(), way.lengthSqr() < 1.0e-6 ? new Vec3(0.0, 1.0, 0.0) : way.normalize(), spawned);
+        }
+    }
+
+    /** This bolt as something that shields and the like can stop, or null: areas, bombs and lightning can't be. */
+    OtherShots.Shot asShot() {
+        if (gone || resting || params.flight().ghost() || params.flight().rests() || params.flight().instant()
+                || vel.lengthSqr() < 1.0e-6) {
+            return null;
+        }
+        return new OtherShots.Shot() {
+            @Override
+            public Vec3 pos() {
+                return pos;
+            }
+
+            @Override
+            public Vec3 velocity() {
+                return vel;
+            }
+
+            @Override
+            public double damage() {
+                return damage;
+            }
+
+            @Override
+            public boolean by(UUID shooter) {
+                return casterId.equals(shooter);
+            }
+
+            @Override
+            public void send(Vec3 velocity) {
+                vel = velocity;
+            }
+
+            @Override
+            public void stop() {
+                gone = true;
+            }
+        };
     }
 
     boolean isIn(ServerLevel where) {

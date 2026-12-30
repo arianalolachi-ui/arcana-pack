@@ -1,0 +1,55 @@
+# The tenth batch: dark fire and what stops or bends shots, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 0
+cmd staff clear
+cmd staff set 1 dark_flame
+wait 25
+key use 1
+wait 18
+shot 01_dark_flame
+wait 10
+wait 60
+cmd staff clear
+cmd staff set 1 circling_shields
+wait 25
+key use 1
+wait 12
+shot 02_circling_shields
+wait 10
+wait 170
+cmd staff clear
+cmd staff set 1 great_circling_shields
+wait 25
+key use 1
+wait 12
+shot 03_great_circling_shields
+wait 10
+wait 170
+cmd staff clear
+cmd staff set 1 shield_field
+wait 25
+key use 1
+wait 10
+shot 04_shield_field
+wait 10
+cmd tp @s ~8 ~ ~ 0 0
+look 0 0
+cmd staff clear
+cmd staff set 1 shot_storm_field
+wait 25
+key use 1
+wait 10
+cmd staff set 1 crackle
+wait 25
+key use 1
+wait 3
+shot 05_shot_storm_field
+wait 10
+wait 10

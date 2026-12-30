@@ -1456,6 +1456,59 @@ ICONS.update({"all_is_acid": all_is("acid_ball"), "all_is_ruin": all_is("catacly
               "all_is_comets": all_is("comet"), "all_is_graves": all_is("grave_mark"), "all_is_hunger": all_is("hungry_void")})
 
 
+# Tenth batch: dark fire, and what stops or bends shots.
+
+@icon
+def dark_flame(img):
+    ICONS["flame_jet"](img)
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = img.getpixel((x, y))
+            if a:
+                light = (r + g + b) // 3
+                img.putpixel((x, y), (min(255, light // 2 + 30), light // 6, min(255, light * 3 // 4 + 40), a))
+
+
+@icon
+def shield_field(img):
+    disc(img, 7.5, 7.5, 7, (0x7A, 0xC8, 0xFF, 90))
+    ring(img, 7.5, 7.5, 7, 0x7AC8FF)
+    ring(img, 7.5, 7.5, 6, 0xD8F0FF, 14)
+    line(img, 1, 7, 4, 7, rgb(0xFFD060))
+
+
+def circling(count, far, size):
+    def draw(img):
+        for i in range(count):
+            a = math.tau * i / count + 0.4
+            x, y = 7.5 + far * math.cos(a), 7.5 + far * math.sin(a)
+            disc(img, x, y, size, rgb(0x7AC8FF))
+            put(img, [(round(x), round(y))], rgb(0xFFFFFF))
+        disc(img, 7.5, 7.5, 1.2, rgb(0xFFE070))
+    return draw
+
+
+ICONS.update({"circling_shields": circling(4, 4.6, 1.8), "great_circling_shields": circling(8, 6, 1.5)})
+
+
+@icon
+def shot_storm_field(img):
+    ring(img, 7.5, 7.5, 7, 0xFFE070)
+    for x0, y0, x1, y1, x2, y2 in ((8, 6, 11, 5, 13, 2), (6, 6, 4, 5, 2, 2), (8, 9, 9, 12, 12, 13), (6, 9, 4, 10, 3, 13)):
+        line(img, x0, y0, x1, y1, rgb(0xFFF8C0))
+        line(img, x1, y1, x2, y2, rgb(0xFFD040))
+    disc(img, 7.5, 7.5, 1.6, rgb(0xFFFFFF))
+
+
+@icon
+def shot_well(img):
+    disc(img, 7.5, 7.5, 3, rgb(0x2A1060))
+    disc(img, 7.5, 7.5, 1.6, rgb(0x08020F))
+    for x0, y0, x1, y1 in ((1, 1, 4, 4), (14, 1, 11, 4), (1, 14, 4, 11), (14, 14, 11, 11)):
+        line(img, x0, y0, x1, y1, rgb(0x8A5CFF))
+        put(img, [(x1, y1)], rgb(0xFFFFFF))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
