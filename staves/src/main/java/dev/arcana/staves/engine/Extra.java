@@ -11,6 +11,8 @@ public enum Extra {
     BOUNCE_BUBBLES,
     /** Four copies of itself, crosswise. */
     BOUNCE_COPIES,
+    /** Pulls in what is near for a moment. */
+    BOUNCE_PULL,
     BOUNCE_ZAP,
 
     // Again and again on its way.
@@ -26,6 +28,8 @@ public enum Extra {
     COPIES_BEHIND,
     /** Hurts everything close to its path. */
     STING,
+    /** Is suddenly at a foe that comes near. */
+    JUMP,
 
     // Once.
     /** Takes in its caster's other projectiles nearby, and their damage. */
@@ -37,9 +41,24 @@ public enum Extra {
     /** Falls apart into bolts all around once it is slow. */
     STAR,
 
+    // Four things that circle it as long as it flies.
+    ORBIT_DISCS,
+    ORBIT_FIRE,
+    ORBIT_BOMBS,
+    ORBIT_COPIES,
+
+    // On a creature it hits: something that clings to it for a while, one of each kind.
+    CLING_FIRE,
+    CLING_ZAPS,
+    CLING_PULL,
+    /** The creature is suddenly somewhere else nearby. */
+    SEND_AWAY,
+
     // Where it ends.
     COPIES_AT_END,
     BOMBLETS,
+    /** Becomes some other spell. */
+    SURPRISE,
     /** Goes on as a copy of itself, {@link #CHAIN_LENGTH} projectiles in all. */
     CHAIN;
 

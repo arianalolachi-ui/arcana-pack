@@ -2103,6 +2103,121 @@ def chill(img):
     disc(img, 7, 7, 1.4, rgb(0xFFFFFF))
 
 
+@icon
+def bounce_pull(img):
+    bounce_mark(img, lambda: (disc(img, 7, 10, 3.0, rgb(0x5A1A7A)), disc(img, 7, 10, 1.3, rgb(0xFF6AC8))))
+
+
+def orbiters(img, col, r=1.8):
+    """Four things around a projectile."""
+    for (x0, y0), (x1, y1) in zip(ring_points(7, 7, 5, 5, 0, 360), ring_points(7, 7, 5, 5, 0, 360)[1:]):
+        line(img, x0, y0, x1, y1, rgb(0x5A6A7A))
+    disc(img, 7, 7, 1.6, rgb(0x8FD8FF))
+    for x, y in ((7, 2), (12, 7), (7, 12), (2, 7)):
+        disc(img, x, y, r, rgb(col))
+
+
+@icon
+def orbit_discs(img):
+    orbiters(img, 0xD8DCE4)
+
+
+@icon
+def orbit_fire(img):
+    orbiters(img, 0xFF8A2A)
+
+
+@icon
+def orbit_bombs(img):
+    orbiters(img, 0x3A3A46, 2.4)
+    put(img, [(8, 0), (13, 4), (8, 9), (3, 4)], rgb(0xFFB040))
+
+
+@icon
+def orbit_copies(img):
+    orbiters(img, 0xC79BFF)
+
+
+@icon
+def cling_fire(img):
+    foe(img, 7, 8)
+    for x0, y0, x1, y1 in ((4, 5, 1, 2), (10, 5, 13, 2), (4, 11, 1, 14), (10, 11, 13, 14)):
+        line(img, x0, y0, x1, y1, rgb(0xFF8A2A))
+        put(img, [(x1, y1)], rgb(0xFFE070))
+
+
+@icon
+def cling_zaps(img):
+    foe(img, 7, 8)
+    for x0, y0, x1, y1, x2, y2 in ((4, 6, 3, 3, 1, 2), (10, 6, 11, 3, 13, 2), (4, 11, 2, 12, 2, 14), (10, 11, 12, 12, 12, 14)):
+        line(img, x0, y0, x1, y1, rgb(0xB39CFF))
+        line(img, x1, y1, x2, y2, rgb(0xFFFFFF))
+
+
+@icon
+def cling_pull(img):
+    disc(img, 7, 8, 4.4, rgb(0x5A1A7A))
+    foe(img, 7, 8)
+    for x, y in ((1, 2), (13, 2), (1, 14), (13, 14)):
+        line(img, x, y, (x + 7) // 2, (y + 8) // 2, rgb(0xFF6AC8))
+
+
+@icon
+def send_away(img):
+    disc(img, 3, 11, 2.2, rgb(0x5A3A8C))
+    line(img, 5, 9, 9, 5, rgb(0x9B5CFF))
+    foe(img, 11, 3)
+
+
+@icon
+def jump(img):
+    disc(img, 2, 8, 1.6, rgb(0x8FD8FF))
+    put(img, [(5, 8), (7, 8)], rgb(0x9B5CFF))
+    for (x0, y0), (x1, y1) in zip(ring_points(10, 8, 4, 4, 0, 360), ring_points(10, 8, 4, 4, 0, 360)[1:]):
+        line(img, x0, y0, x1, y1, rgb(0x9B5CFF))
+    foe(img, 10, 8)
+
+
+@icon
+def surprise(img):
+    die(img, 4, 7, FIVE)
+    burst(img, 7, 3, 3)
+
+
+@icon
+def ignite(img):
+    foe(img, 7, 11)
+    flame(img, 0, -3)
+
+
+def crit_mark(img, col, core):
+    """A hit on a creature covered in something."""
+    disc(img, 6, 9, 4.4, rgb(col))
+    foe(img, 6, 9, core)
+    for x0, y0, x1, y1 in ((11, 1, 11, 7), (8, 4, 14, 4), (9, 2, 13, 6), (13, 2, 9, 6)):
+        line(img, x0, y0, x1, y1, rgb(0xFFFFFF))
+
+
+@icon
+def crit_burning(img):
+    crit_mark(img, 0xFF8A2A, 0xB02A1A)
+
+
+@icon
+def crit_wet(img):
+    crit_mark(img, 0x4A8AFF, 0x2A4AA0)
+
+
+@icon
+def crit_oily(img):
+    crit_mark(img, 0x4A3A2A, 0x8A6A3A)
+
+
+@icon
+def crit_bloody(img):
+    crit_mark(img, 0xB01A2A, 0x6A0A1A)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")

@@ -113,9 +113,18 @@ final class Bolt implements AirBolt {
     /** A blast, a visitor or its caster has set it off. */
     private boolean setOff;
     private boolean stopped;
+    /** What it is tied to, or null. */
+    private Anchor anchor;
     /** Where it was aimed: what a payload follows when the bolt itself doesn't move. */
     private Vec3 heading;
     private BlockPos lastFire;
+
+    /** Moves a bolt instead of its own flight. */
+    @FunctionalInterface
+    interface Anchor {
+        /** Where the bolt has to be, or null if there is nothing left to hold it: then it ends. */
+        Vec3 at(int age);
+    }
 
     private Bolt(ServerLevel level, UUID casterId, Vec3 pos, Vec3 vel, int lifetime, double damage, BoltParams params,
                  TriggerKind trigger, List<Emission> payload, Mods m) {
@@ -196,6 +205,7 @@ final class Bolt implements AirBolt {
         while (!over && params.flight().instant()) {
             over = step(caster, spawned);
         }
+        stopped |= over;
         return over;
     }
 
@@ -203,6 +213,14 @@ final class Bolt implements AirBolt {
         age++;
         if (extras.fly(this, level, caster, age, spawned)) {
             return true;
+        }
+        if (anchor != null) {
+            Vec3 at = anchor.at(age);
+            if (at == null) {
+                return expire(caster, spawned);
+            }
+            vel = at.subtract(pos);
+            resting = false;
         }
         if (params.area().waits()) {
             watch();
@@ -283,9 +301,14 @@ final class Bolt implements AirBolt {
         if (target != null) {
             hurt(caster, target, targetPoint);
             touch(caster, target);
+            LivingEntity struck = (LivingEntity) target;
             if (mods.chill() > 0) {
-                Areas.chill((LivingEntity) target, caster, mods.chill());
+                Areas.chill(struck, caster, mods.chill());
             }
+            if (mods.ignite() > 0) {
+                struck.igniteForSeconds(mods.ignite());
+            }
+            extras.touched(this, level, struck, spawned);
             alreadyHit.put(target.getUUID(), age);
             if (pierceLeft > 0) {
                 pierceLeft--;
@@ -559,6 +582,38 @@ final class Bolt implements AirBolt {
         return extras;
     }
 
+    /** Whether it is over: it hit something, ran out or was taken away. */
+    boolean stopped() {
+        return stopped;
+    }
+
+    void tie(Anchor to) {
+        anchor = to;
+    }
+
+    /** Never touches this creature. */
+    void spare(Entity e) {
+        alreadyHit.put(e.getUUID(), Integer.MAX_VALUE);
+    }
+
+    /** To the middle of the nearest creature it could hit within {@code range}, if there is one. */
+    void jump(Entity caster, double range) {
+        if (params.flight().ghost() || params.flight().rests()) {
+            return;
+        }
+        Vec3 there = null;
+        for (Entity e : level.getEntities(caster, AABB.ofSize(pos, range * 2, range * 2, range * 2), this::canHit)) {
+            Vec3 centre = e.getBoundingBox().getCenter();
+            if (centre.distanceTo(pos) <= range && (there == null || centre.distanceTo(pos) < there.distanceTo(pos))) {
+                there = centre;
+            }
+        }
+        if (there != null) {
+            level.sendParticles(ParticleTypes.PORTAL, pos.x, pos.y, pos.z, 8, 0.1, 0.1, 0.1, 0.2);
+            pos = there;
+        }
+    }
+
     /** Another bolt of the same caster, without a trigger. Null if there are too many. */
     Bolt launch(BoltParams p, Vec3 at, Vec3 velocity, Mods m, List<Bolt> out) {
         if (!CastManager.hasRoom(out.size())) {
@@ -633,7 +688,8 @@ final class Bolt implements AirBolt {
             return;
         }
         double dmg = damage;
-        if (critChance > 0 && ThreadLocalRandom.current().nextDouble() < critChance) {
+        if (critChance > 0 && ThreadLocalRandom.current().nextDouble() < critChance
+                || mods.critOn().stream().anyMatch(c -> Conditions.on(living, c))) {
             dmg *= CRIT_MULT;
             level.sendParticles(ParticleTypes.CRIT, McUtil.x(at), McUtil.y(at), McUtil.z(at), 24, 0.3, 0.3, 0.3, 0.4);
             level.sendParticles(ParticleTypes.ENCHANTED_HIT, McUtil.x(at), McUtil.y(at), McUtil.z(at), 12, 0.3, 0.3,
