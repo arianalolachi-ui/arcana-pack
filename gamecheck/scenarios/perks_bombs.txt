@@ -1,0 +1,38 @@
+# Pocket Bombs: a loose bomb thrown from the hand. Insulated: a storm orb's hit does nothing, its blast still hurts.
+cmd gamemode survival
+cmd weather clear
+cmd perk newrun
+cmd time set noon
+cmd execute positioned ~40 ~ ~ positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+cmd clear @s
+wait 20
+cmd bestiary health 100
+cmd item replace entity @s weapon.mainhand with arcana_staves:spell[arcana_staves:spell="bomb"]
+cmd summon arcana_bestiary:shambler ~ ~ ~9 {NoAI:1b,PersistenceRequired:1b,Tags:["m"]}
+wait 20
+key use 4
+wait 20
+shot 01_without_the_perk
+cmd perk give pocket_bombs
+wait 5
+look 0 -10
+key use 4
+wait 6
+shot 02_thrown
+wait 14
+shot 03_rolls
+wait 45
+shot 04_gone_off
+cmd tellraw @s ["uses left ",{"nbt":"SelectedItem.components.\"arcana_staves:spell_uses\"","entity":"@s"}]
+cmd perk clear
+cmd kill @e[type=!player]
+# Deep Well: the spells that no longer fit fall at your feet, and you gather them up like any loose spell
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff[arcana_staves:staff_data={spells:["spark_bolt","spark_bolt","spark_bolt","spark_bolt","spark_bolt","spark_bolt","spark_bolt","bomb","spark_bolt","bomb"]}]
+cmd perk give deep_well
+wait 5
+look 0 88
+shot 05_deep_well
+wait 40
+cmd tellraw @s ["loose spells carried ",{"nbt":"Inventory[].components.\"arcana_staves:spell\"","entity":"@s"}]
+wait 5
+shot 06_gathered

@@ -836,7 +836,7 @@ final class Bolt implements AirBolt {
                     0.3, 0.3);
         }
         // Checked against the 26.3 jar: DamageSources.indirectMagic, hurtServer, igniteForSeconds(float).
-        DamageSource source = new BoltHit(level.damageSources().indirectMagic(caster, caster), at);
+        DamageSource source = new BoltHit(level.damageSources().indirectMagic(caster, caster), at, isElectric());
         dmg *= Curses.more(living, isElectric() ? Curse.SPARKS : Curse.BOLTS);
         SpellDamage.hit(level, living, source, (float) dmg);
         if (knockback > 0) {

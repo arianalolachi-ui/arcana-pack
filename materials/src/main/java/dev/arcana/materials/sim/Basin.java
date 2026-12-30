@@ -31,11 +31,13 @@ public final class Basin {
     }
 
     /**
-     * @param cells the most it may fill. Only full layers, so a pool's surface is flat
+     * @param cells the most blocks it may use. What isn't enough for a full layer makes a shallower one on top, so a
+     *              pool's surface is always flat
      * @param reach how far from the start it may spread, sideways
-     * @return the cells to fill as {x, y, z}, from the bottom up; empty if nothing would stay
+     * @return the cells to fill as {x, y, z, eighths}, from the bottom up; empty if nothing would stay
      */
     public static List<int[]> fill(Space space, int x, int y, int z, int cells, int reach) {
+        int left = cells * Cells.FULL;
         List<int[]> filled = new ArrayList<>();
         if (space.at(x, y, z) != Cell.FREE) {
             return filled;
@@ -48,7 +50,7 @@ public final class Basin {
                 return filled;
             }
             int[][] lower = new int[1][];
-            layer = layer(space, List.of(start), Set.of(), cells, x, z, reach, lower);
+            layer = layer(space, List.of(start), Set.of(), left, x, z, reach, lower);
             if (lower[0] == null) {
                 break;
             }
@@ -57,7 +59,14 @@ public final class Basin {
         }
         Set<Long> below = new HashSet<>();
         while (layer != null && !layer.isEmpty()) {
-            filled.addAll(layer);
+            int deep = Math.min(Cells.FULL, left / layer.size());
+            for (int[] c : layer) {
+                filled.add(new int[]{c[0], c[1], c[2], deep});
+            }
+            left -= deep * layer.size();
+            if (deep < Cells.FULL || left == 0) {
+                break;
+            }
             below.clear();
             List<int[]> above = new ArrayList<>();
             for (int[] c : layer) {
@@ -67,7 +76,7 @@ public final class Basin {
                 }
             }
             layer = above.isEmpty() ? null
-                    : layer(space, above, below, cells - filled.size(), x, z, reach, new int[1][]);
+                    : layer(space, above, below, left, x, z, reach, new int[1][]);
         }
         return filled;
     }

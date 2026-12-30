@@ -13,7 +13,7 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * Two ways to kick (rules/Kick): the kick key (F, as in Noita; rebindable under Controls, "Arcana"), which works with
- * anything in hand, and left click with an empty hand, where Minecraft would punch
+ * anything in hand, and left click where Minecraft would hit or dig, with anything but a staff in hand
  * (client/mixin/MinecraftStaffControlsMixin asks {@link #replacesPunch} and {@link #replacesDigging}).
  *
  * <p>F is also Minecraft's "swap item with off-hand". While both sit on the same key the kick wins; giving either
@@ -63,16 +63,16 @@ public final class KickControls {
         ClientPlayNetworking.send(KickPayload.INSTANCE);
     }
 
-    /** Left click with an empty hand kicks; a Creative builder pointing at a block still breaks it. */
+    /** Left click kicks. A Creative builder kicks only with an empty hand, and still breaks blocks with it. */
     public static boolean replacesPunch(Minecraft mc) {
-        if (mc.player == null || !NoHandDigging.bareHanded(mc.player)) {
+        if (mc.player == null || !NoHandDigging.cannotHit(mc.player)) {
             return false;
         }
         boolean atBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
         return NoHandDigging.cannotDig(mc.player) || !atBlock;
     }
 
-    /** Holding left click with an empty hand digs nothing. */
+    /** Holding left click digs nothing. */
     public static boolean replacesDigging(Minecraft mc) {
         return mc.player != null && NoHandDigging.cannotDig(mc.player);
     }

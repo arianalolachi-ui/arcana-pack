@@ -97,6 +97,10 @@ public final class Perks {
             "Fire doesn't hurt you. Lava still does."));
     public static final Perk BLASTPROOF = reg(Perk.single("blastproof", "Blastproof",
             "Explosions don't hurt you."));
+    public static final Perk INSULATED = reg(Perk.single("insulated", "Insulated",
+            "Lightning doesn't hurt you. The blast it ends in still does."));
+    public static final Perk POCKET_BOMBS = reg(Perk.single("pocket_bombs", "Pocket Bombs",
+            "Hold a loose bomb spell in your hand to throw it without a staff."));
 
     // ---- Enemies (FoeRules) ----
     public static final Perk IRON_HIDE = reg(Perk.single("iron_hide", "Iron Hide",

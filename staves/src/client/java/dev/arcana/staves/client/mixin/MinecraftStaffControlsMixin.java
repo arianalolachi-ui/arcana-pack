@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * While a staff is held, its mouse buttons do staff things (client/StaffControls): left click doesn't attack or break
- * blocks, and right click doesn't use the item when it is the aim button. With an empty hand, left click is a kick
+ * blocks, and right click doesn't use the item when it is the aim button. Without a staff, left click is a kick
  * (client/KickControls) and never digs. Right click at an item on the ground picks it up, whatever is held
  * (client/PickUpControls).
  */

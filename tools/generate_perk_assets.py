@@ -872,6 +872,32 @@ sssssssddddk
 .TTTTTTTTTT.
 tttttttttttt
 ............"""),
+    "insulated": ("you", """
+bbbbbbbbbbb.
+bcccccccccb.
+bc....yy.cb.
+bc...yy..cb.
+bc..yyyy.cb.
+bc....yy.cb.
+bc...yy..cb.
+.bc.yy..cb..
+.bc.y...cb..
+..bcc.ccb...
+...bbcbb....
+.....b......"""),
+    "pocket_bombs": ("you", """
+........oy..
+.......d....
+.....ddd....
+....dkkkd...
+...dkwkkkd..
+...dkkkkkd..
+...dkkkkkd..
+.tt.dkkkd.t.
+.ttt.ddd.tt.
+.ttttttttTt.
+..tttttttt..
+...TTTTTT..."""),
     "fireproof": ("you", """
 bbbbbbbbbbb.
 bcccccccccb.

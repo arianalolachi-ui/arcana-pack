@@ -253,8 +253,16 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   never moves: it lets ten seeds go in every direction, and each then turns towards you a little (`EnemyShot.turnDeg`).
   A Pyrebearer (the works) throws fireballs and leaps; like Noita's, it can pick up a staff. Gravegnaws (the halls)
   hunt in packs, through the air. The last four have the health Noita gives them in the one biome they live in.
+- **The sixth five** are the rest of the raiders' camp and two that go with it. A Warcaller throws two shells at a time,
+  and a Lobber appears beside it at the first scratch and for every fifth of its health it loses (`Brood.calls`); no more
+  come with six Lobbers around, a limit of ours. A Mender has no weapon: it goes to whichever raider or Mender is hurt and
+  shoots health at them, 5 points at a time, and at you if you step in the way. A Treadhulk's gun comes round slowly and
+  then doesn't stop; close to it, it drops grenades. A Torchframe's flames reach under five blocks and set you alight.
+  Around a Frost Adept water turns to ice, lava to stone, and fires go out (not with `mob_griefing false`; the liquids of
+  the materials mod don't freeze yet).
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
-  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber) takes a staff that lies in its
+  and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
+  Adept) takes a staff that lies in its
   way, holds it, and fires it in place of its own shot, with its own timing and the staff's mana and waits. One that has
   nothing left to cast is only carried. They leave it when they die, and drop it when kicked; then they need 3 s before
   they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
@@ -388,6 +396,20 @@ speed the materials kept; the limits slow them down, not the server.
 | lava 64 | 0.43 / 1.44 / 2.01 | 0.03 / 0.09 / 0.45 | 529 / 4106 | 99% |
 | layers 64 cube | 0.63 / 2.00 / 2.45 | 0.12 / 0.18 / 4.51 | 3846 / 4127 | 16% |
 
+With fill levels, measured again the same way on 2026-12-29 (30 s each). Water stays awake about twice as long, because it
+goes on levelling out; everything stays within the limits:
+
+| Box | Sim ms avg / p95 / max | World ms avg / p95 / max | Writes/tick avg / max | Speed |
+|---|---|---|---|---|
+| layers 24 | 0.03 / 0.16 / 1.34 | 0.02 / 0.07 / 0.96 | 60 / 2793 | 100% |
+| layers 48 | 0.28 / 1.09 / 16.62 | 0.06 / 0.20 / 1.33 | 583 / 4109 | 97% |
+| layers 64 | 0.38 / 1.45 / 2.82 | 0.07 / 0.20 / 2.38 | 1035 / 4126 | 88% |
+| water 64 | 0.87 / 1.94 / 17.11 | 0.06 / 0.12 / 3.80 | 449 / 4115 | 99% |
+| fire 64 | 0.39 / 1.37 / 3.48 | 0.09 / 0.22 / 4.77 | 1058 / 4107 | 98% |
+| lava 64 | 0.78 / 2.03 / 11.80 | 0.14 / 0.17 / 41.31 | 554 / 4113 | 98% |
+| layers 64 cube | 0.80 / 2.02 / 6.17 | 0.16 / 0.28 / 6.01 | 3843 / 4127 | 14% |
+| water 64 cube | 1.74 / 2.39 / 28.30 | 0.19 / 0.41 / 9.10 | 1589 / 4121 | 45% |
+
 So the write cap, not the simulation, is what slows big scenes. Full cubes gave single slow ticks (up to 134 ms) in one
 run out of two; in the second run the only slow tick inside a run was a garbage collection pause (13 ms).
 
@@ -402,12 +424,11 @@ How to measure that by hand (new Creative superflat world, windowed, same render
 4. All of step 1 again with a second player in the world, standing next to you.
 5. Copy the rows from `arcana-materials-results.md` in the game folder to the table above.
 
-Keep in mind when judging: liquids have no fill levels yet, so pools end in ragged single blocks; nothing gives off
-light; blocks that aren't full cubes (slabs, plants) count as walls.
+Keep in mind when judging: nothing gives off light; blocks that aren't full cubes (slabs, plants) count as walls.
 
 ### Materials and stains as built (2026-12-28, `materials/`)
 
-What Noita does is in section 9; this is ours. Fifteen materials, with the pairs that react in one table
+What Noita does is in section 9; this is ours. Twenty-one materials, with the pairs that react in one table
 (`sim/Reaction`): each pair has a chance and what both sides become, as in Noita's material file.
 
 | Ours | In Noita | What it does here |
@@ -418,6 +439,17 @@ What Noita does is in section 9; this is ours. Fifteen materials, with the pairs
 | Acid Fumes | flammable gas | harmless, but burns |
 | Black Powder | gunpowder | always catches; goes off cell by cell, hurts and pushes who is within 2.5 blocks, cracks a little of the ground |
 | Ooze | slime | thick and slow; puts out fire and goes with it; water washes it away |
+| Spirits | whiskey (`alcohol`) | burns off fast; dissolves ooze; goes to the head |
+| Venom | poison | puts out fire; turns blood to ooze; molten rock makes the same of it as of sludge |
+| Loose Coal | coal | catches slowly, and embers creep through a heap of it for long |
+| Loose Snow | snow | lies on water; fire melts it to water and goes out |
+
+**Fill levels** (2026-12-29, `sim/Cells`, block property `fill`). A cell of a liquid holds one to eight eighths of a
+block. Liquid tops up the same liquid below it, then shares with emptier cells beside it until they differ by an eighth
+at most: pools end flat, and one block on open floor is a puddle an eighth high. There is no pressure, as in Noita, so
+it doesn't rise on the other side of a wall. Reactions go by how much there is: a thin film of acid or molten rock does
+only its share of what a full block would, and every second block acid eats costs it an eighth, so a level pool of it eats
+about as much as a heap: five to seven blocks for each of its own. `ModBlocks.cell(state)` says how full a block is.
 
 **Touching materials** (`sim/Contact`, points a second for a body at least half in it; players have 100): acid 30, molten rock
 20 and it sets you alight, Blight Gas 6, Blighted Rock 5, sludge in your clothes 2.5. Damage types
@@ -433,6 +465,8 @@ count from 20% cover on, wash each other off, drop off in 15 s on the move and 4
 | Bloodied | blood | can't burn; 5% more critical hits (**not connected yet**: `staves` has to add `BLOODIED_CRIT_CHANCE`) |
 | Oozy | ooze | can't burn; up to 35% slower on foot |
 | Blighted | sludge | can't burn; loses health |
+| Tipsy | spirits | the view sways; burns off in no time |
+| Envenomed | venom | can't burn; loses health twice as fast as from sludge |
 
 Whoever burns also lights the oil, powder or fumes they walk through. The icons are on the right (`client/StainHud`).
 `/arcana stain <stain> [percent]` and `/arcana stain clean` are for trying it.
@@ -442,10 +476,11 @@ Whoever burns also lights the oil, powder or fumes they walk through. The icons 
 `StainEffects.splash` and `clean`.
 
 **Bleeding** (`world/Bleeding`). A hurt creature drops what it bleeds: mostly drops that fade, a little of it real
-(about one and a half blocks over the whole life of a body as big as yours, half as much again when it dies), and it
+(drops of one to three eighths, about one and a half blocks over the whole life of a body as big as yours, half as much again when it dies), and it
 stains whoever is within 1.5 blocks. What a kind bleeds is an entity type tag, `arcana_materials:bleeds/<block>`: blood for
 players and four of the first five enemies, molten rock for the Cinder Adept. What is in its veins doesn't hurt a
-creature from outside either. Fire, poison and the like draw no blood (damage type tag `draws_no_blood`).
+creature from outside either, and cooled rock that would smother someone breaks instead (our own rule; what Noita does
+with a creature caught in cooling lava is not checked). Fire, poison and the like draw no blood (damage type tag `draws_no_blood`).
 `Bleeding.change` is for perks such as Slime Blood.
 
 **Loose ground** (`world/Loose`). Holds for every explosion and every block a spell breaks, whichever mod it comes from.
@@ -455,11 +490,29 @@ creature from outside either. Fire, poison and the like draw no blood (damage ty
 - What burns catches fire in a blast. `Loose.light` does the same for a fire bolt; no spell calls it yet.
 
 **Pools:** `Pools.pour(level, at, Material.WATER, 60)` pours a liquid out at a free block. It runs down to the lowest
-ground near there and fills the hollow with full layers, lying still from the start. It returns how many blocks it
+ground near there and fills the hollow layer by layer, flat and lying still from the start. It returns how many blocks it
 used, 0 on open ground. It works while chunks are being made as well. To try it: `/arcana pool <liquid> [blocks]`.
 
-**Not in yet:** liquids don't slow or carry you, drinking, freezing, electricity, poison (Noita has it besides sludge),
-liquid fill levels, coal that burns, corpses, and spells that put materials down.
+**Placing and spraying:** `Spray.place(level, at, material, blocks)` puts down a ball of a material, `Spray.spray(level,
+from, way, spread, reach, material, blocks)` throws it along a direction. For spells, flasks and the like. Block tags
+`arcana_materials:liquids`, `powders` and `gases` say what is what.
+
+**Flasks** (2026-12-29, `flask/`, rules in `sim/Flask` and `sim/Stomach`). Used as in Noita:
+- **Fill:** held in a liquid, or lying in one, a flask takes it in by itself, up to ten blocks. Different liquids share
+  it, react in it, and come out in the proportion they are in.
+- **Attack button:** sprays, six blocks far; a full flask lasts four seconds. Creatures in the stream get stained.
+- **Use button:** throws it. It breaks where it lands, and everything in it is there.
+- **Sneak and use:** drinks, five eighths of a block a gulp. In Noita that is a click in the inventory; we have no
+  such screen while playing. A stomach holds seven and a half flasks and empties by itself; more than that hurts.
+  Acid, venom, sludge and oil poison, oil and ooze make sick, spirits make drunk, molten rock burns from the inside.
+- **For other mods:** `FlaskItem.full(material)`, `FlaskItem.found(random)` (what lies about in the world),
+  `Drinking.onDrink(...)` (a perk that heals with blood), `Flasks.shatter`. By command:
+  `/give @s arcana_materials:flask[arcana_materials:contents={oil:80}]`.
+- **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock, powder
+  pouches, and Noita's magic liquids, which three out of four of its flasks hold.
+
+**Not in yet:** liquids don't slow or carry you, freezing, electricity, corpses, liquid fire, vapour over spirits and
+venom.
 
 ### The descent as built (2026-12-28, `world/`)
 
@@ -612,6 +665,20 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   alone. Bombs fill part of it with fire (chance 40 for the bomb, 10 to 30 for smaller ones); digging spells don't, and
   throw up to 7 bits of what they dug. Ours follows that, except that bombs only light what burns: the explosion hook
   can't tell which spell it came from. How far loose matter flies needs an in-game look.
+- **Flasks** (2026-12-29, `data/entities/items/pickup/potion.xml`, `data/scripts/items/potion*.lua`,
+  `component_documentation.txt`; confirmed from the files, except where noted). A flask holds a thousand cells, takes in up
+  to five a frame of any liquid it touches, in the hand and on the ground, and mixes them; what is inside reacts, and
+  such reactions can explode. In the hand it sprays; thrown it breaks when it hits hard enough, and spills all of it. Lava
+  hurts one lying in it. One found in the world holds one of twelve magic liquids three times out of four, else a plain
+  one. The run starts with one of water; after the first death it can be something else.
+- **Drinking** (2026-12-29, `player_base.xml` and the ingestion settings in `materials.xml` and `status_list.lua`). A stomach
+  holds 7,500 cells; after ten seconds one goes every five frames; each cell too many hurts a little. Each material names
+  the effects it has when swallowed and how strongly: alcohol makes drunk in stages, acid poisons most, then poison, toxic
+  sludge and oil; slime and oil give food poisoning; lava burns from the inside; blood only does something with the
+  vampire perk. **To test in game:** how long each lasts for a given amount, and how fast one drinks.
+- **What the first layers are made of** (2026-12-29, `coalmine.lua`, `coalmine.xml`, `excavationsite.xml`). Their tanks and
+  puddles hold oil, water, toxic sludge and alcohol most, then sand, blood, gunpowder, and now and then lava, poison
+  and slime; their walls soil, coal, gold and fungus, with snow from the second layer on.
 - **Stains** (2026-12-28, `status_list.lua`, `data/entities/misc/effect_*.xml`, the stain settings in `materials.xml`,
   the in-game descriptions). Wet, bloody, slimy and toxic clothes stop fire; oil makes you slippery and burn better
   (the list marks oil as stopping fire as well, its description says the opposite; ours follows the description);
@@ -832,8 +899,8 @@ place. This is what the engine and item now do (section 3).
   | Storm Adept (`thundermage`) | 125 | ball of lightning: 37 on contact, 45 and more within 50 px, digs, spares nobody; every 2.3 s | half damage from explosions; lightning heals it |
 
   Three of the numbers are lower in ours (Rattler, Rimeskull, Storm Adept). `ice` and `orcs` tolerate each other.
-  Still without a version of ours from these two biomes: tanks, the raiders' leader, medic and coward, the glue
-  thrower, laser and shield drones, thunder skull, ice mage, worms, and the rare wizards.
+  Still without a version of ours from these two biomes: the rocket tanks, the raiders' coward, the
+  glue thrower, laser and shield drones, thunder skull, worms, and the rare wizards.
 - [x] **One or two enemies for each of the deeper biomes** (2026-12-29, `snowcave.lua`, `rainforest.lua`, `vault.lua`,
   `crypt.lua`, `data/entities/animals/*.xml`, the biome versions beside them, `pebble_spawn.lua`; from the files).
 
@@ -851,6 +918,20 @@ place. This is what the engine and item now do (section 3).
   enemies have a version per biome with more health: Longshot 45, 90 in the jungle, 155 in the vault; Rattler and Lobber
   25 and 50 in the jungle; Cinder Adept 125 and 375 in the vault; Storm Adept 125, 375 in the vault, 425 in the crypt;
   Caustic Bloat 25, 100, 150. Ours have one health each, wherever they are.
+- [x] **The raiders' leader, medic and tank, the flamethrower machine, the ice mage** (2026-12-29,
+  `data/entities/animals/*.xml` and their projectiles, `leader_damage.lua`, `genome_relations.csv`; from the files).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Warcaller (`scavenger_leader`) | 100, 200 in the jungle, 300 in the vault | two grenades every 0.8 s, 12.5 on contact and 12.5 in the blast | jetpack; a grenade raider appears for every fifth of its health, starting with the first hit; flees from 60 % |
+  | Mender (`scavenger_heal`) | 17.5, 50 in the jungle | heals 5 a shot, every half second | jetpack; aims at friends; always flees when hurt; a herd of its own that only rats dislike |
+  | Treadhulk (`tank`) | 112.5, 337 in the vault | machine gun, a bullet every 3 frames, 3.75 + 10; grenades below 40 px | slow turning aim; half damage from projectiles, a tenth from fire; never flees |
+  | Torchframe (`flamer`) | 50, 100 in the jungle, 150 in the vault | flames every other frame from 10 to 70 px, 11 + 12 | flies; machines and ice are at war |
+  | Frost Adept (`icemage`) | 125 | ice ball, 9 + 50 and frozen for a moment, every 2.3 s | freezes liquids and puts out fires within 72 px; weak to fire, a third of the damage from explosions, healed by ice |
+
+  **Different in ours:** the gun and the flames do far less a second (about 20 points; the files add up to several
+  times that). The Mender leaves staffs alone, as it would fire them at its friends. **Needs an in-game test:** whom the
+  medic counts as a friend besides raiders, and whether its shot also heals the player.
 - [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
   sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
@@ -1034,7 +1115,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 |---|---|---|
 | Blocks drop themselves, ores drop experience | A destroyed block drops nothing, however it breaks. Containers still spill what was in them, shulker boxes included | `rules/NoBlockDrops`, `mixin/BlockExperienceMixin` |
 | Digging by hand and with tools | Nobody breaks blocks by hand outside Creative, whatever they hold: only spells dig | `rules/NoHandDigging` |
-| Punching | A kick (section 9): F with anything in hand, or left click with an empty hand. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
+| Punching | A kick (section 9): F with anything in hand, or left click with anything but a staff in hand, so nothing you hold hits. Weak damage; shoves creatures, loose items, lit bombs, TNT, falling blocks, boats and carts; a creature carrying a staff drops it; breaks no blocks; other players are not kicked unless `FRIENDLY_FIRE` is on | `rules/Kick`, `client/KickControls`, `client/KickAnimation` |
 | Swapping items with the off-hand on F | F kicks. The swap comes back only if you give one of the two its own key | `client/KickControls` |
 | Outline on every block you look at | Only blocks in the tag `arcana_staves:interactable` (chests, barrels, ender chests, shulker boxes). An item on the ground glows while you aim at it within 4.5 blocks | `client/InteractHighlight` |
 | All mobs: monsters, animals, villagers, bosses | None gets into a world, whatever makes it: natural spawns, new chunks, spawners, structures, spawn eggs, breeding. Mobs saved in an older world are gone for good once their chunk loads with the mod. Only mob types registered under `minecraft:` are stopped, so our enemies need types of their own; a reskin that keeps the vanilla type would be stopped too. `/summon` still works (it needs command rights), for the dev menu's practice target | `bestiary`: `vanilla/NoMinecraftMobs` |
@@ -1047,11 +1128,12 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
-| Tools, weapons, shields and armour in chests, arrows, gliding with elytra | Minecraft's loot comes without them, wherever it is found; the rest of the loot stays. Loot of our own mods and what already lies in a chest are left alone. Elytra carry nobody | `rules/NoMinecraftGear`, item tag `arcana_staves:minecraft_gear` |
+| Loot: ore, food, seeds, blocks, tools, weapons, armour | Minecraft's loot tables give nothing of Minecraft's, wherever they are used, so its chests are empty. What a mod adds to them stays, and so do loot tables of our own mods, what already lies in a chest, and what spills from a broken container | `rules/NoMinecraftItems` |
+| Buckets, boats, and using tools, weapons and armour with a right click; gliding with elytra | They do nothing in survival; a bucket doesn't fill or empty a cauldron either. Food, potions and books work. Carrying liquids comes with the flasks of `materials` | `rules/NoMinecraftItems`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlocksMixin` |
 | Changing a staff anywhere | In the descent only in rest rooms | `world`: `rest/StaffEditing`, `mixin/SetStaffSpellsMixin` |
 | Picking items up by walking over them | The use key takes the item you aim at, within 4.5 blocks; it glows, and a line says what it is. With no room left it changes places with what is in your hand. Walking over it does nothing, except for items in the tag `arcana_staves:touch_pickup` (empty now; gold nuggets and hearts are not items here and always come by touch). A staff on the ground never vanishes. Creative keeps Minecraft's way. Staffs and spells of the descent work the same (section 7) | `rules/PickUp`, `mixin/NoTouchPickupMixin`, `client/PickUpControls`, `client/InteractHighlight`; `world`: `rest/Pickup` |
 
-From crafting to gear, mining with tools and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
+From crafting to loot, mining and hitting with tools, and picking up by touch, there is one switch: `/gamerule arcana_staves:minecraft_features true`
 brings them all back.
 
 ### What Minecraft still has: "Is this in Noita?"
@@ -1066,8 +1148,6 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |
 | Fishing, farming, bees, composters | No. Grass, fungi and vines do grow there | Goes by itself: without mobs, crafting and block drops there is little left of it. `world` won't place any |
-| Buckets, boats, and what is left in Minecraft's chests: ore, food, seeds, building blocks | No, apart from flasks that pour liquids | Chests get loot of ours with `world` and `materials` |
-| Hitting with whatever you hold | No. Only a kick, and what staffs do | Left click kicks, whatever is in your hand |
 | Villages, trading posts, bells, strongholds, the Nether and the End | No. Noita has places of its own, joined by portals | `world` replaces the whole map |
 | Redstone, rails, pistons, dispensers | Partly: pressure plates, mine carts and electricity | `world` places only what it needs |
 | Bar that points to other players, names above heads, death messages | Noita has one player | Keep: useful for two |

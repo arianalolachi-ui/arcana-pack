@@ -10,7 +10,7 @@ import dev.arcana.staves.rules.Levitation;
 import dev.arcana.staves.rules.MinecraftFeatures;
 import dev.arcana.staves.rules.NoBlockDrops;
 import dev.arcana.staves.rules.NoHandDigging;
-import dev.arcana.staves.rules.NoMinecraftGear;
+import dev.arcana.staves.rules.NoMinecraftItems;
 import dev.arcana.staves.rules.PickUp;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier; // checked against the 26.3 jar
@@ -42,7 +42,7 @@ public class ArcanaStaves implements ModInitializer {
         Kick.init();
         Levitation.init();
         MinecraftFeatures.init();
-        NoMinecraftGear.init();
+        NoMinecraftItems.init();
         PickUp.init();
         dev.arcana.staves.dev.DevTestStaff.init(); // dev client: a staff with every spell on each join
         LOGGER.info("Arcana: Staves loaded");

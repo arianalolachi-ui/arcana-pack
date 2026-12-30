@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: twenty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: thirty enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -73,13 +73,13 @@ left to top right. A smooth white line follows the staff's crystal. Other player
 Minecraft features that Noita doesn't have are being taken out (`docs/DESIGN.md` section 11). So far: destroyed blocks
 drop nothing (containers still spill), nobody digs by hand outside Creative, and only containers show an outline. **Items on
 the ground** are taken with the use key (right click): the one you aim at glows. With a full inventory it changes places
-with what you hold. Punching is replaced by a **kick**: press **F** with anything in hand, or
-left click with an empty hand. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
+with what you hold. Hitting is replaced by a **kick**: press **F** with anything in hand, or
+left click with anything but a staff. It barely hurts, but it shoves creatures, loose items and lit bombs away. F no longer
 swaps items with the off-hand; to get the swap back, give it or the kick another key under Controls.
 
 Minecraft's own **crafting, workbenches, furnaces, enchanting, beds, experience and advancements** are off as well. In
-survival nobody **places or mines blocks** by hand, and Minecraft's chests hold no **tools, weapons or armour**; Creative
-builds as before. To have all of it back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
+survival nobody **places or mines blocks** by hand, **buckets, boats, tools and armour** do nothing, and **Minecraft's
+chests are empty**; Creative builds as before. To have all of it back in a world: `/gamerule arcana_staves:minecraft_features true`. What Minecraft still has, and whether it is
 in Noita, is listed in `docs/DESIGN.md` section 11.
 
 ### Levitation
@@ -102,9 +102,10 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Twenty-five enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Thirty enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
 Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp, Squib, Rimeskull, Longshot,
-Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer and Gravegnaw. The first fifteen live in the
+Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer, Gravegnaw,
+Warcaller, Mender, Treadhulk, Torchframe and Frost Adept. The first fifteen live in the
 descent, the others are not placed in it yet. To meet them elsewhere use their spawn eggs in Creative, or
 `/bestiary spawn <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
@@ -143,7 +144,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
 perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
-and what you just got is spelled out for a few seconds. All 95 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
+and what you just got is spelled out for a few seconds. All 97 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -152,18 +153,21 @@ world.
 ### Materials prototype
 
 `./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
-Seventeen blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
-Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble. What the newer ones do, and the stains they
+Twenty-one blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
+Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble, Spirits, Venom, Loose Coal, Loose Snow. What the newer ones do, and the stains they
 leave on you, is in `docs/DESIGN.md` section 7. Sand piles up and
 sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
-steam rains back down.
+steam rains back down. Liquids fill a block by eighths, so pools end flat and a single block becomes a puddle.
+
+**Flasks** (Tools tab): stand in a liquid with one in your hand and it fills. The attack button sprays, the use button
+throws it, sneaking and holding the use button drinks. The tooltip says what is in it.
 
 | Command | What |
 |---|---|
 | `/arcana testbox [size] [layers\|sand\|water\|fire\|lava\|powder\|acid] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
 | `/arcana testbox remove` | Clears the room away |
 | `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
-| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted` |
+| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted`, `tipsy`, `envenomed` |
 | `/arcana pool <liquid> [blocks]` | Pours a liquid into the hollow you look at |
 | `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
 | `/arcana sim stats [reset]` | The same as numbers in chat |
@@ -269,11 +273,13 @@ player nobody plays) waking a friend at the stone, watching one while dead, bein
 Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
 
 The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
+The **perks mod** (97 perks on 2026-12-29, `docs/PERKS.md`) has 123 self-test checks (`:perks:perkSelfTest`) and 52
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
 all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
 Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
-mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone.
+mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone; bombs thrown
+by hand; lightning that does nothing to the Insulated.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -316,6 +322,10 @@ Bubbles or two of each Warding perk, and kills itself on Return to Sender and La
 Dead; Frost Step over water, Dustbane in a sand heap, Kindled Air in poisonous gas; all changed veins and Red Tide; Blood
 Drinker (10 health to 22); a shop with ten columns, staves changed outside a rest room, and not at all with Sealed Staves.
 Seeking Spells now hits the husk it used to miss.
+The same day, scenario `perks_allies`: the spider's company; rats, mushrooms and spores fighting shamblers, with a green
+sparkle on the friends; extra legs that strike, hold on to a wall 5 blocks up and let go when you crouch; a first shot that
+heals 20 health to 48; the Skyfall Stone, its warning and a beam that cuts through a stone roof. Scenario `perks_bombs`: a
+bomb thrown by hand (4 uses to 3), and nothing without the perk; Deep Well halving a staff's row.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
@@ -325,7 +335,14 @@ tests (`:staves:runLoadCheck`). A log that isn't placed and an axe that breaks n
 
 **Picking up with the use key, seen the same day** (scenario `pick_up`): the glow and the line under the crosshair,
 walking over a staff without taking it, taking it with the key held and no shot fired, swapping with a full inventory,
-other items. 6 in-world tests check the server's side. Not tried: the swapped mouse buttons, two players at one item.
+other items. 9 in-world tests check the server's side.
+
+On 2026-12-29 the same was seen with the staff's mouse buttons swapped (scenario `pick_up_swapped`): the press that takes
+a staff neither aims nor casts, and the next one aims again. Two players reaching for the same item, swapping it and
+sharing a pile were tested with stand-in players on the server only: one gets it, nothing is lost or doubled. Also seen
+that day (scenario `minecraft_items`): a bucket and a boat that do nothing, a sword in hand that only kicks (a husk kept
+19 of 20 health), an empty chest at a village smith's, and the bucket and the loot back with the game rule. The boat, the
+sword and gear with the rule on are in-world tests.
 
 **Enemies and gold, seen the same day** (scenarios `enemies`, `critters`, `gold`): how all ten look, by day and with
 their glow at night; a Shambler's lunge, Skitterlings biting, a Sapper's bomb and its blast, a Scattergunner's volley, a
@@ -346,9 +363,13 @@ Thornbell's seeds spreading and some finding the player; a Pyrebearer's fireball
 Gravegnaws flying up, and the health they take (`bites`; the dash carries them out of view); a hurt Rattler taking off on
 its jetpack, fleeing through the air and landing.
 
+**Enemies 26 to 30, seen the same day** (scenario `raiders`): how all five look, by day, at night and three from behind; a
+Warcaller's shells, and the Lobber that comes when it is hurt; a Mender healing a Warcaller; a Treadhulk's gun; a
+Torchframe's flames; a Frost Adept's ice ball, the frost on the screen, and a pool freezing under it.
+
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
-- Enemies 16 to 25 in a run: the descent does not place them yet.
+- Enemies 16 to 30 in a run: the descent does not place them yet.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.
@@ -356,7 +377,7 @@ Still unverified (needs a game run):
   slippery oil and how slow ooze feels, and whether bleeding and rubble are too much in a real fight
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
-- The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
+- The rest of the kick (2026-12-27): left click kicks too, with no crack animation and no off-hand
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).

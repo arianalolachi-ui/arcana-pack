@@ -1,6 +1,7 @@
 package dev.arcana.staves.mixin;
 
 import dev.arcana.staves.rules.MinecraftFeatures;
+import dev.arcana.staves.rules.NoMinecraftItems;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +22,9 @@ public abstract class MinecraftBlocksMixin {
     private void arcana$noUse(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit,
                               CallbackInfoReturnable<InteractionResult> cir) {
         arcana$passIfOut(player, cir);
+        if (!cir.isCancelled() && NoMinecraftItems.areUseless(stack, player)) {
+            cir.setReturnValue(InteractionResult.TRY_WITH_EMPTY_HAND); // a bucket at a cauldron; a chest still opens
+        }
     }
 
     @Inject(method = "useWithoutItem", at = @At("HEAD"), cancellable = true)
