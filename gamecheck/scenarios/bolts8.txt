@@ -1,0 +1,139 @@
+# The eighth batch: materials, seen from behind at dusk.
+cmd time set 13000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+cmd fill ~-30 ~-3 ~-30 ~60 ~-1 ~30 minecraft:stone
+wait 20
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 acid_ball
+wait 25
+key use 1
+wait 3
+look 0 0
+wait 20
+shot 01_acid_ball
+wait 20
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 flame_jet
+wait 25
+key use 1
+wait 3
+look 0 0
+wait 8
+shot 02_flame_jet
+wait 20
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 rain_cloud
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-8 0 0
+look 0 0
+wait 60
+shot 03_rain_cloud
+wait 10
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 blood_mist
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-8 0 0
+look 0 0
+wait 60
+shot 04_blood_mist
+wait 10
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 ring_of_oil
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-9 0 0
+look 0 0
+wait 14
+shot 05_ring_of_oil
+wait 30
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 sea_of_lava
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-10 0 0
+look 0 20
+wait 18
+shot 06_sea_of_lava
+wait 30
+cmd tp @s ~14 ~ ~ 0 40
+look 0 40
+wait 5
+cmd staff set 1 turn_to_oil
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-8 0 0
+look 0 30
+wait 10
+shot 07_turn_to_oil
+wait 30
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 clod_of_earth
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-8 0 0
+look 0 15
+wait 8
+shot 08_clod_of_earth
+wait 10
+cmd tp @s ~0 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 powder_vacuum
+wait 25
+key use 1
+wait 3
+look 0 15
+wait 40
+shot 09_powder_vacuum
+wait 10
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 glowing_cage
+wait 25
+key use 1
+wait 3
+cmd tp @s ~ ~ ~-11 0 0
+look 0 0
+wait 12
+shot 10_glowing_cage
+wait 10
+cmd tp @s ~14 ~ ~ 0 0
+look 0 0
+wait 5
+cmd staff set 1 stranded_fish
+wait 25
+key use 1
+wait 3
+look 0 10
+wait 40
+shot 11_stranded_fish
+wait 10

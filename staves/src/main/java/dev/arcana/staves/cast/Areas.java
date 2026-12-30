@@ -100,7 +100,7 @@ final class Areas {
     }
 
     /** To a random place with room to stand, if one turns up in a few tries. */
-    private static void stray(ServerLevel level, LivingEntity e, double range) {
+    static void stray(ServerLevel level, LivingEntity e, double range) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int i = 0; i < STRAY_TRIES; i++) {
             Vec3 by = new Vec3(r.nextDouble(-range, range), r.nextDouble(-range / 2, range / 2),

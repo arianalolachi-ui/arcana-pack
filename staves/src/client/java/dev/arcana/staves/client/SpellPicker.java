@@ -114,6 +114,7 @@ final class SpellPicker {
             case MODIFIER -> "Modifiers";
             case MULTICAST -> "Multicasts";
             case UTILITY -> "Utility";
+            case MATERIAL -> "Materials";
             default -> kind.name().charAt(0) + kind.name().substring(1).toLowerCase(Locale.ROOT);
         };
     }

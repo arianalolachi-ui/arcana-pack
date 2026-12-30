@@ -12,6 +12,8 @@ import java.util.List;
 public record Stock(boolean staffs, List<Offer> offers) {
 
     public static final int COLUMNS = 5;
+    /** With every copy of the perk that adds one. */
+    public static final int MOST_COLUMNS = 10;
     private static final double ORDERED_CHANCE = 0.5;
 
     /**
@@ -24,12 +26,17 @@ public record Stock(boolean staffs, List<Offer> offers) {
 
     /** @param rest the rest room, 0 for the first */
     public static Stock of(long runSeed, int rest) {
+        return of(runSeed, rest, 0);
+    }
+
+    /** @param more columns on top (a perk); what the others hold doesn't change */
+    public static Stock of(long runSeed, int rest, int more) {
         Rand r = new Rand(Rand.mix(runSeed, 500 + rest));
         int depth = rest + 1;
         boolean staffs = r.chance(0.5);
         int sale = r.below(COLUMNS);
         List<Offer> offers = new ArrayList<>();
-        for (int column = 0; column < COLUMNS; column++) {
+        for (int column = 0; column < Math.min(MOST_COLUMNS, COLUMNS + more); column++) {
             for (int row = 0; row < (staffs ? 1 : 2); row++) {
                 // Only the front one of the column on sale.
                 boolean half = column == sale && row == 0;

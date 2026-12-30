@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -59,7 +60,8 @@ final class Spill {
         EnemyShot.Splash splash = kind.splash();
         if (splash.radius() > 0.0) {
             for (Entity e : level.getEntities(shooter, new AABB(pos, pos).inflate(splash.radius()),
-                    e -> e instanceof LivingEntity && e != struck && e.isAlive() && !e.isSpectator())) {
+                    e -> e instanceof LivingEntity && e != struck && e.isAlive() && !e.isSpectator()
+                            && !(shooter instanceof Player && e instanceof Player))) {
                 double damage = kind.splashDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(pos)));
                 if (damage > 0.0) {
                     e.hurtServer(level, EnemyDamage.hit(level, shooter, kind), (float) damage);

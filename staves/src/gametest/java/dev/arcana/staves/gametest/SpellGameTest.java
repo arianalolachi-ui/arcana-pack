@@ -1,5 +1,7 @@
 package dev.arcana.staves.gametest;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import dev.arcana.staves.block.PassingBlock;
 import dev.arcana.staves.cast.BoltMotion;
@@ -278,6 +280,43 @@ public class SpellGameTest {
             t.assertValueEqual(CastManager.countOf(player), 0, "elks left");
             leave(t, player);
         });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aClodOfEarthIsThereAndAVacuumTakesIt(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.5, 3.5)), new Vec3(0.0, -1.0, 0.0), Spells.CLOD_OF_EARTH);
+        t.runAfterDelay(3, () -> t.assertValueEqual(count(t, "loose_earth"), 10, "blocks of loose earth"));
+        t.runAfterDelay(5, () -> {
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 3.5)), AHEAD, Spells.POWDER_VACUUM);
+        });
+        t.runAfterDelay(30, () -> {
+            t.assertValueEqual(count(t, "loose_earth"), 0, "blocks of loose earth beside a vacuum");
+            leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void groundTurnsToOilButNotWhatIsTooHard(GameTestHelper t) {
+        ServerPlayer player = join(t);
+        floor(t);
+        t.setBlock(3, 1, 4, Blocks.OBSIDIAN);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 3.5)), AHEAD, Spells.TURN_TO_OIL);
+        t.runAfterDelay(4, () -> {
+            t.assertTrue(count(t, "oil") > 5, "the floor is oil");
+            t.assertBlockPresent(Blocks.OBSIDIAN, 3, 1, 4);
+            leave(t, player);
+        });
+    }
+
+    private static int count(GameTestHelper t, String material) {
+        Identifier id = Identifier.fromNamespaceAndPath("arcana_materials", material);
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-1, 0, -1), new BlockPos(8, 8, 8))) {
+            n += BuiltInRegistries.BLOCK.getKey(t.getBlockState(p).getBlock()).equals(id) ? 1 : 0;
+        }
+        return n;
     }
 
     /** Not about the world, but {@link BoltMotion} needs Minecraft's vectors. The aim preview flies by it too. */

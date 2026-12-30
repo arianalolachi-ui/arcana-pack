@@ -155,6 +155,44 @@ public final class Perks {
     public static final Perk GOLD_LURE = reg(Perk.stacking("gold_lure", "Gold Lure",
             "Gold nearby comes to you.").upTo(6).listed(1));
 
+    // ---- Materials and stains (MatterRules) ----
+    public static final Perk SHEDDING_CLOAK = reg(Perk.rare("shedding_cloak", "Shedding Cloak",
+            "Stains wear off you twice as fast.").upTo(8));
+    public static final Perk SPOTLESS_GUARD = reg(Perk.rare("spotless_guard", "Spotless Guard",
+            "While nothing stains you, everything hurts you only half as much."));
+    public static final Perk BLIGHTPROOF = reg(Perk.single("blightproof", "Blightproof",
+            "Poisonous sludge, gas and rock can't hurt you."));
+    public static final Perk OOZE_VEINS = reg(Perk.rare("ooze_veins", "Ooze Veins",
+            "You bleed ooze, and it doesn't slow you. Shots hurt you a quarter less."));
+    public static final Perk OIL_VEINS = reg(Perk.single("oil_veins", "Oil Veins",
+            "You bleed oil. Fire doesn't hurt you."));
+    public static final Perk FUME_VEINS = reg(Perk.single("fume_veins", "Fume Veins",
+            "You bleed fumes that burn, fall more softly, and poison can't hurt you."));
+    public static final Perk RED_TIDE = reg(Perk.stacking("red_tide", "Red Tide",
+            "Everything bleeds five times as much.").listed(1).forEveryone());
+    public static final Perk BLOOD_DRINKER = reg(Perk.single("blood_drinker", "Blood Drinker",
+            "Crouch in blood to drink it and heal. Your maximum health is a quarter lower."));
+    public static final Perk FROST_STEP = reg(Perk.single("frost_step", "Frost Step",
+            "Liquids around you freeze and flames go out. Fire doesn't hurt you."));
+    public static final Perk DUSTBANE = reg(Perk.single("dustbane", "Dustbane",
+            "Loose sand, earth, rubble and powder around you crumble away."));
+    public static final Perk KINDLED_AIR = reg(Perk.single("kindled_air", "Kindled Air",
+            "Fumes and poisonous gas near you catch fire."));
+    public static final Perk HARVEST = reg(Perk.single("harvest", "Harvest",
+            "When an enemy dies near you, your staves refill much faster for a while."));
+
+    // ---- The descent: these work in the world mod, which looks for them ----
+    public static final Perk POCKET_WORKSHOP = reg(Perk.single("pocket_workshop", "Pocket Workshop",
+            "You can change your staves anywhere."));
+    public static final Perk SEALED_STAVES = reg(Perk.single("sealed_staves", "Sealed Staves",
+            "You can't change your staves any more. One in five enemies leaves red gold, which heals."));
+    public static final Perk FULLER_SHELVES = reg(Perk.stacking("fuller_shelves", "Fuller Shelves",
+            "Every shop from now on has one more thing to offer.").upTo(5).forEveryone());
+    public static final Perk NEW_HORIZONS = reg(Perk.single("healthy_exploration", "New Horizons",
+            "The first time you enter an area, you heal."));
+    public static final Perk HEARTY_FINDS = reg(Perk.rare("stronger_hearts", "Hearty Finds",
+            "Hearts you find in the caves give more health.").upTo(9).forEveryone());
+
     // ---- The altars (PerkRun) ----
     public static final Perk WIDER_CHOICE = reg(Perk.stacking("wider_choice", "Wider Choice",
             "Every altar from now on offers one more perk.").upTo(5).listed(3).forEveryone());
