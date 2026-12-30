@@ -44,7 +44,9 @@ TIER_TEX_H = 128        # tier textures' height; the bottom TEX_H/32 rows stay w
 SURFACE = {"body": "wood", "trim": "metal", "stone": "stone", "moss": "moss", "tassel": "cloth",
            "crystal": "glass", "gem": "glass", "leaf": "none", "petal": "none", "silver": "silver"}
 # Per staff overrides of SURFACE: polished metals get a mirror-like band across them instead of a flat colour.
-TIER_SURFACE = {"celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued", "hollow": "gold", "orbit": "gold",
+# "clean metal" is "metal" without its single bright pixels: on the master's halo, close to the eye, they look like faults.
+TIER_SURFACE = {"master": {"trim": "clean metal"}, "archmage": {"trim": "clean metal"},
+                "celestial": {"body": "titanium", "trim": "gold", "silver": "silver", "ring": "blued", "ring_bare": "blued", "hollow": "gold", "orbit": "gold",
                               "orbit_silver": "silver"}}
 # The three orbit rings: their metal's stripes are half as strong. On so thin a bar the strong ones are narrower than a
 # pixel along the edge, and a pixel there showed the light stripe or the dark one by chance: a broken, dotted outline.
@@ -79,8 +81,8 @@ PALETTES = {
                   "crystal": ((40, 170, 200), (200, 255, 255)), "gem": ((120, 200, 255), (240, 250, 255)),
                   "ring": ((80, 101, 145), (136, 168, 220), (213, 235, 255)),
                   "ring_bare": ((190, 190, 192), (225, 225, 228), (255, 255, 255)),
-                  "hollow": ((34, 23, 8), (84, 58, 18), (190, 146, 62)),
-                  "orbit": ((150, 108, 30), (255, 224, 130)), "orbit_silver": ((150, 156, 168), (250, 252, 255))},  # gold in shadow: inside the crystal's socket
+                  "hollow": ((34, 23, 8), (84, 58, 18), (190, 146, 62)),  # gold in shadow: inside the crystal's socket
+                  "orbit": ((150, 108, 30), (255, 224, 130)), "orbit_silver": ((150, 156, 168), (250, 252, 255))},
     # Skin for a friend's character (stone, bark and antlers, moss, white flowers, pale-blue cloth, gold trim, green
     # energy seams). The crystal fades from water blue at the bottom through gold to white at the tip.
     "skin_vaelen": {"body": "BARK", "trim": ((150, 108, 40), (245, 212, 122)),
@@ -1081,10 +1083,12 @@ def surface(kind, col, across, along, px, py, w, h, soft=False):
         streak = vnoise(a * 2.5, v * 0.25, 11, wrap_x=15)
         line = abs(math.sin((across * 9.0 + 0.8 * vnoise(a, v * 0.3, 12, wrap_x=6)) * math.pi))
         k = 0.84 + 0.26 * streak - 0.14 * (line > 0.93) + 0.06 * (_hash(px, py, 13) - 0.5)
-    elif kind == "metal":                                 # brushed: fine streaks, tarnished patches, sparkle
+    elif kind in ("metal", "clean metal"):                # brushed: fine streaks, tarnished patches, sparkle
         brush = _hash(px, py // 6, 21)
         tarnish = vnoise(a * 0.8, v * 0.6, 22, wrap_x=5)
-        k = 0.90 + 0.10 * brush - 0.16 * max(0.0, 0.55 - tarnish) + 0.18 * (_hash(px, py, 23) > 0.985)
+        k = 0.90 + 0.10 * brush - 0.16 * max(0.0, 0.55 - tarnish)
+        if kind == "metal":
+            k += 0.18 * (_hash(px, py, 23) > 0.985)
     elif kind == "stone":                                 # mottled, speckled, with small pits
         mottle = vnoise(a * 1.2, v * 1.2, 31, wrap_x=7)
         k = 0.82 + 0.24 * mottle + 0.14 * (_hash(px, py, 32) - 0.5) - 0.18 * (_hash(px, py, 33) > 0.95)
