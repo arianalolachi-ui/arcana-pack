@@ -546,6 +546,7 @@ venom.
   | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | casters, bats, rodents alive and dead, burning skulls; no raiders |
 
 - **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
+- **Arriving in a layer** you face the way the cave goes on furthest (`Runs.lookAround`).
 - **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
   their own. The heart of a rest room adds 8 and heals to full.
 - **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
@@ -598,7 +599,8 @@ venom.
   finds, enemies, shops and perks' places of its own from the run's seed. The name shown on entering an area says which
   one you are in ("one world west"). Enemies, finds and rest rooms are kept track of per world.
 - **The wall:** 32 blocks of cursed rock between two worlds, plus the 4 blocks of rim on either side, from the bottom to
-  above the surface. The front and back of a run keep their unbreakable rim. Inside the wall and up to 2 blocks from it
+  the top of the dimension, as in Noita. The front and back of a run keep their unbreakable rim, as high. An invisible lid
+  43 blocks above the start keeps anyone from levitating over them. Inside the wall and up to 2 blocks from it
   everything alive loses 5 health every half second (`Curse.DAMAGE`), whatever it wears. Walking through takes about ten
   seconds, so about the 100 health a new player has. Enemies are only hurt within 32 blocks of a player.
 - **Getting through:** only Light Chisel digs it (`Effect.DIG_HARD` and the block tag `arcana_staves:hard_rock` in the
