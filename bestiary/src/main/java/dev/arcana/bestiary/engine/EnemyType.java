@@ -131,6 +131,11 @@ public enum EnemyType {
         };
     }
 
+    /** Whether it picks up a staff that lies in its way and uses it. As in Noita, that takes hands and a trade. */
+    public boolean takesStaffs() {
+        return this == SAPPER || this == SCATTERGUNNER || this == CINDER_ADEPT;
+    }
+
     public Herd herd() {
         return herd;
     }

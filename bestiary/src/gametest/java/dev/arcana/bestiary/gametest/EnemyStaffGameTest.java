@@ -1,0 +1,122 @@
+package dev.arcana.bestiary.gametest;
+
+import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.staves.component.StaffStack;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.engine.StaffTier;
+import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.registry.ModItems;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/** Enemies with staffs, as Noita's pick up wands: they take one that lies there, fire it, and leave it when they die. */
+public class EnemyStaffGameTest {
+
+    private static final Vec3 HERE = new Vec3(1.5, 2, 3.5);
+    private static final Vec3 THERE = new Vec3(6.0, 2, 3.5);
+
+    /** Its bolts count in the pack's points: a spark is a scratch, not half a life. */
+    @GameTest(maxTicks = 200)
+    public void aGunnerFiresTheStaffItFinds(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        ArcanaEnemy gunner = put(t, EnemyType.SCATTERGUNNER, HERE);
+        lay(t, HERE);
+        t.onEachTick(() -> {
+            float taken = 100 - player.getHealth();
+            if (taken > 0) {
+                ShotsGameTest.end(t, player, () -> {
+                    t.assertTrue(hasStaff(gunner), "it holds the staff");
+                    t.assertTrue(StaffStack.data(gunner.getMainHandItem()).mana() < 100, "and has used its mana");
+                    t.assertTrue(taken < 7, "one spark took " + taken);
+                    t.assertTrue(lying(t) == 0, "nothing is left on the ground");
+                });
+            }
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void itLeavesItsStaffWhenItDies(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, HERE);
+        sapper.setItemSlot(EquipmentSlot.MAINHAND, staff());
+        sapper.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
+        t.runAfterDelay(5, () -> {
+            t.assertTrue(lying(t) == 1, lying(t) + " staffs on the ground");
+            t.succeed();
+        });
+    }
+
+    /** Knocked out of its hand, it takes a while to pick it up again. */
+    @GameTest(maxTicks = 160)
+    public void aLostStaffIsNotBackAtOnce(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, HERE);
+        sapper.setItemSlot(EquipmentSlot.MAINHAND, staff());
+        t.runAfterDelay(5, () -> sapper.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY));
+        t.runAfterDelay(7, () -> lay(t, sapper.position().subtract(t.absoluteVec(Vec3.ZERO))));
+        t.runAfterDelay(45, () -> t.assertTrue(!hasStaff(sapper), "it has it back already"));
+        // It wanders meanwhile, so the staff comes to it.
+        t.runAfterDelay(80, () -> {
+            for (ItemEntity e : t.getLevel().getEntitiesOfClass(ItemEntity.class, t.getBounds())) {
+                e.setPos(sapper.position());
+            }
+        });
+        t.runAfterDelay(100, () -> {
+            t.assertTrue(hasStaff(sapper), "and later it does");
+            t.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void theDeadWantNoStaff(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy shambler = put(t, EnemyType.SHAMBLER, HERE);
+        lay(t, HERE);
+        t.runAfterDelay(30, () -> {
+            t.assertTrue(!hasStaff(shambler) && lying(t) == 1, "it stays where it is");
+            t.succeed();
+        });
+    }
+
+    private static boolean hasStaff(ArcanaEnemy enemy) {
+        return enemy.getMainHandItem().getItem() instanceof StaffItem;
+    }
+
+    private static int lying(GameTestHelper t) {
+        return t.getLevel().getEntitiesOfClass(ItemEntity.class, t.getBounds(), e -> e.getItem().getItem() instanceof StaffItem).size();
+    }
+
+    private static void lay(GameTestHelper t, Vec3 where) {
+        Vec3 at = t.absoluteVec(where);
+        ItemEntity item = new ItemEntity(t.getLevel(), at.x, at.y, at.z, staff(), 0, 0, 0);
+        item.setNoPickUpDelay();
+        t.getLevel().addFreshEntity(item);
+    }
+
+    private static ItemStack staff() {
+        ItemStack staff = new ItemStack(ModItems.staff(StaffTier.APPRENTICE));
+        StaffStack.setStats(staff, new StaffStats(3, 100, 10, 3, 20, 0.0));
+        StaffStack.setData(staff, StaffStack.data(staff).withSpells(List.of("spark_bolt")));
+        return staff;
+    }
+
+    private static ArcanaEnemy put(GameTestHelper t, EnemyType kind, Vec3 where) {
+        ArcanaEnemy enemy = BestiaryEntities.of(kind).create(t.getLevel(), EntitySpawnReason.COMMAND);
+        Vec3 at = t.absoluteVec(where);
+        enemy.snapTo(at.x, at.y, at.z, 0, 0);
+        t.getLevel().addFreshEntity(enemy);
+        return enemy;
+    }
+}

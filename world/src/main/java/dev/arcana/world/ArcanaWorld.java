@@ -1,5 +1,6 @@
 package dev.arcana.world;
 
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.world.command.DescentCommands;
 import dev.arcana.world.gen.DescentGenerator;
 import dev.arcana.world.registry.WorldBlocks;
@@ -7,6 +8,7 @@ import dev.arcana.world.registry.WorldComponents;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
 import dev.arcana.world.rest.Hearts;
+import dev.arcana.world.rest.Pickup;
 import dev.arcana.world.run.Runs;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
@@ -37,6 +39,7 @@ public class ArcanaWorld implements ModInitializer {
         WorldItems.init();
         WorldEntities.init();
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);
+        EnemyHooks.addStaffPlace(Pickup::snatch);
         Runs.init();
         Hearts.init();
         DescentCommands.init();

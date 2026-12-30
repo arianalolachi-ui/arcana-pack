@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.health;
 
+import dev.arcana.bestiary.combat.HerdMember;
 import dev.arcana.bestiary.engine.DamageType;
 import dev.arcana.bestiary.engine.PlayerRules;
 import net.minecraft.resources.Identifier;
@@ -18,13 +19,14 @@ public final class HitRules {
     }
 
     /**
-     * Whether a hit's number is already in our points: every damage type of a mod's own, and whatever a player deals (a
-     * staff, a kick). The rest is Minecraft's and counts in half-hearts; so does a vanilla explosion a player set off.
+     * Whether a hit's number is already in our points: every damage type of a mod's own, and whatever a player or one of
+     * our enemies deals (a staff, a kick). The rest is Minecraft's and counts in half-hearts; so does a vanilla explosion a player set off.
      */
     public static boolean onOurScale(DamageSource source) {
         boolean minecrafts = source.typeHolder().unwrapKey()
                 .map(key -> key.identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE)).orElse(true);
-        return !minecrafts || source.getEntity() instanceof Player && !source.is(DamageTypeTags.IS_EXPLOSION);
+        return !minecrafts || (source.getEntity() instanceof Player
+                || source.getEntity() instanceof HerdMember) && !source.is(DamageTypeTags.IS_EXPLOSION);
     }
 
     public static DamageType typeOf(DamageSource source) {

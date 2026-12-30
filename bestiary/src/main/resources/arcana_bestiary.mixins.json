@@ -4,6 +4,7 @@
   "package": "dev.arcana.bestiary.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DamageSourceMixin",
     "EnderDragonFightMixin",
     "FoodDataMixin",
     "LivingEntityHealthMixin",
