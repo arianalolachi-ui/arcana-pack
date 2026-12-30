@@ -24,12 +24,15 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
 
     /** The bomb in a Sapper's or Squib's hand. Null for the others. */
     private final ModelPart bomb;
+    /** The Scattergunner's gun, away while it has a staff. Null for the others. */
+    private final ModelPart[] gun;
     /** The Cinder Adept's robe, which hides the legs. Null for the others. */
     private final ModelPart robe;
 
     public EnemyModel(ModelPart root) {
         super(root);
         this.bomb = rightArm.hasChild("bomb") ? rightArm.getChild("bomb") : null;
+        this.gun = rightArm.hasChild("barrel") ? new ModelPart[] {rightArm.getChild("barrel"), rightArm.getChild("stock")} : null;
         this.robe = root.hasChild("robe") ? root.getChild("robe") : null;
     }
 
@@ -89,7 +92,9 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
     @Override
     public void setupAnim(EnemyRenderState s) {
         super.setupAnim(s);
-        switch (s.kind) {
+        if (s.hasStaff()) {
+            wield(s);
+        } else switch (s.kind) {
             case SHAMBLER -> shamble(s);
             case SAPPER, SQUIB -> lob(s);
             case SCATTERGUNNER -> aim(s);
@@ -101,7 +106,12 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             blow(s);
         }
         if (bomb != null) {
-            bomb.visible = s.attack != null && s.attack.kind() == Attack.Kind.SHOOT && s.attackAge < s.attack.windupTicks();
+            bomb.visible = !s.hasStaff() && s.attack != null && s.attack.kind() == Attack.Kind.SHOOT && s.attackAge < s.attack.windupTicks();
+        }
+        if (gun != null) {
+            for (ModelPart part : gun) {
+                part.visible = !s.hasStaff();
+            }
         }
         if (robe != null) {
             robe.xRot = 0.06f * s.walkAnimationSpeed + Mth.cos(s.walkAnimationPos * 0.6662f) * 0.12f * s.walkAnimationSpeed;
@@ -125,6 +135,15 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             rightArm.xRot = rightArm.xRot * 0.4f - 0.35f + sway;
             leftArm.xRot = leftArm.xRot * 0.4f - 0.2f - sway;
         }
+    }
+
+    /** A staff in the right hand: upright as it walks, levelled at you to cast, with a jolt each time it does. */
+    private void wield(EnemyRenderState s) {
+        boolean casting = s.attack != null && s.attack.kind() == Attack.Kind.SHOOT;
+        float up = casting ? Mth.lerp(s.windup(), -40.0f, -85.0f) : s.roused ? -40.0f : -18.0f;
+        rightArm.xRot = up * DOWN + (casting ? head.xRot + Mth.sin(s.after() * 18.0f) * 0.08f : 0.0f);
+        rightArm.yRot = casting ? head.yRot : -0.1f;
+        leftArm.xRot = leftArm.xRot * 0.5f - (s.roused ? 0.4f : 0.0f);
     }
 
     /** Bent under its pack. To throw, the right arm goes back over the shoulder and whips forward. */
