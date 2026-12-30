@@ -897,9 +897,23 @@ place. This is what the engine and item now do (section 3).
     away what it hits; jumps to a foe within 3 blocks; some other dangerous spell at the end; sets alight; always
     critical on burning, wet, oily or bloody creatures (stains come from the materials mod through `Conditions`).
     Checked in a world by `ModifierGameTest`, with batch 5.
-  - *Next:* a shield on the projectile, trails of water, acid, oil and powder (needs a way to pour materials).
+  - *Batch 7, done:* curses (5 seconds; wasting adds up, the others give a quarter more damage from projectiles, blasts,
+    kicks or lightning, `cast/Curses`); turn to stone (kills below 40% health); faster but one in ten goes out; cast from
+    where the caster stands; every projectile in the air becomes a Cataclysm, a saw, a comet, a grave mark or a void
+    (within 48 blocks, whoever cast it, without its blast or payload; `Area.Kind.TURN`). Checked by `ModifierGameTest`.
+  - **Every hit counts in full** (2026-12-29; `invincibility_frames` in `component_documentation.txt`: 0 for all creatures
+    but a few ghosts). Minecraft lets a creature that was just hit ignore weaker hits for half a second, so of three
+    bolts at once two did nothing. Hits and blasts of staffs now lift that for creatures (`SpellDamage.hit`), not for
+    players. Areas that hurt at intervals still go by Minecraft's rule.
+  - *Batch 8, done: materials* (`cast/MatterExtras`). Trails of water, oil, acid, sludge and black powder, which also cover
+    what they hit; lines of fire, lightning, powder or sludge between projectiles that have the same one (within 8
+    blocks, for 2 seconds); changes of what it passes (water to sludge, blood to acid, molten rock to blood, sludge to
+    acid, any liquid to blasts, ground to sand, all to something random); a shot that eats the ground; ground that falls
+    where it ends; creatures covered in ooze explode; every projectile in the air becomes acid. Checked by
+    `SpellMatterGameTests` in the materials mod. Without that mod only the lines of fire and lightning do something.
+  - *Next:* a shield on the projectile, homing toward staffs, colours, light and notes, the passive ones.
   - *Needs materials or status effects* (Phase 2 and `bestiary`): trails and arcs of liquids, material conversion,
-    charm, curses, petrify, matter eater.
+    charm, matter eater.
   - *Colours, light and notes:* glimmers, invisible, light, ocarina and kantele.
 - [ ] **One set of values per shot (2026-12-27, `draw_shot` in `gun.lua`).** The engine now works this way (self-test
   p2 to p4). The scripts show both rules, but the last step is in the compiled engine, so look at each once in game:

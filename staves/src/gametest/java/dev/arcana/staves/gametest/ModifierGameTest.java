@@ -2,6 +2,7 @@ package dev.arcana.staves.gametest;
 
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.Condition;
+import dev.arcana.staves.engine.Curse;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
@@ -164,6 +165,19 @@ public class ModifierGameTest {
         });
     }
 
+    @GameTest(maxTicks = 40)
+    public void everyBoltOfAShotDoesItsFullDamage(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        for (int i = 0; i < 3; i++) {
+            cast(t, player, Spells.SPARK_BOLT, Mods.NONE);
+        }
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(lost(husk) > 7.0f, "three sparks at once: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
     @GameTest(maxTicks = 60)
     public void hitsOnBurningCreaturesAreCritical(GameTestHelper t) {
         ServerPlayer player = SpellGameTest.join(t);
@@ -198,6 +212,107 @@ public class ModifierGameTest {
             t.assertTrue(husk.isOnFire(), "it burns");
             t.assertTrue(husk.position().distanceTo(was) > 1.0, "moved " + husk.position().distanceTo(was));
             husk.discard();
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aWastingCurseEatsAwayAndAddsUp(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, Mods.NONE.addCurse(Curse.WASTING).addCurse(Curse.WASTING));
+        float[] after = {0};
+        t.runAfterDelay(5, () -> after[0] = lost(husk));
+        t.runAfterDelay(26, () -> {
+            float more = lost(husk) - after[0];
+            t.assertTrue(more >= 5.5f && more <= 9.5f, "two curses take 3 twice a second: " + more);
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aCurseMakesTheNextBoltHurtMore(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, Mods.NONE.addCurse(Curse.BOLTS));
+        t.runAfterDelay(6, () -> {
+            float plain = lost(husk);
+            cast(t, player, Spells.SPARK_BOLT, Mods.NONE);
+            t.runAfterDelay(6, () -> {
+                float second = lost(husk) - plain;
+                t.assertTrue(second > plain * 1.2f && second < plain * 1.3f, plain + ", then " + second);
+                SpellGameTest.leave(t, player);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void onlyTheWeakTurnToStone(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, with(Extra.PETRIFY));
+        t.runAfterDelay(6, () -> {
+            t.assertTrue(husk.isAlive(), "a healthy one lives");
+            husk.setHealth(10.0f);
+            cast(t, player, Spells.SPARK_BOLT, with(Extra.PETRIFY));
+            t.runAfterDelay(6, () -> {
+                t.assertTrue(!husk.isAlive(), "a weak one doesn't: " + husk.getHealth());
+                SpellGameTest.leave(t, player);
+            });
+        });
+    }
+
+    /** Runs apart from the others: it would turn their bolts too. */
+    @GameTest(maxTicks = 40, environment = "arcana_staves_gametest:alone")
+    public void everyProjectileBecomesASaw(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, Mods.NONE.scaleSpeed(0.5));
+        t.runAfterDelay(1, () -> cast(t, player, Spells.TURN_SAWS, Mods.NONE));
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(lost(husk) > 10.0f, "a saw's damage, not a spark's 3: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void aSpellCastFarAwayStartsAtItsCaster(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        // From behind the husk and away from it: only from the caster does it hit.
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 6.5)), AHEAD, Spells.SPARK_BOLT,
+                Mods.NONE.withFromCaster());
+        t.runAfterDelay(8, () -> {
+            t.assertTrue(lost(husk) > 1.0f, "hit: " + lost(husk));
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 90)
+    public void flamesClingToAFoeAndSpareIt(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        cast(t, player, Spells.SPARK_BOLT, with(Extra.CLING_FIRE));
+        float[] after = {0};
+        t.runAfterDelay(6, () -> after[0] = husk.getHealth());
+        t.runAfterDelay(80, () -> {
+            t.assertValueEqual(husk.getHealth(), after[0], "health of the one they cling to");
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 40)
+    public void lightningRunsBetweenTwoProjectiles(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 3.5));
+        // One on either side of the husk; neither touches it.
+        for (double x : new double[] {1.5, 5.5}) {
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(x, 3.0, 2.5)), AHEAD, Spells.ARCANE_ORB,
+                    with(Extra.LINE_SPARKS).scaleSpeed(0.15));
+        }
+        t.runAfterDelay(25, () -> {
+            t.assertTrue(lost(husk) >= 3.0f, "struck in passing: " + lost(husk));
             SpellGameTest.leave(t, player);
         });
     }
