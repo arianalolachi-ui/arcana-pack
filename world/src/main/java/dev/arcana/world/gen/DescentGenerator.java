@@ -38,7 +38,7 @@ public final class DescentGenerator extends ChunkGenerator {
     private final Holder<Biome> biome;
     /** Runs whose layout is worked out. A few milliseconds and a few kilobytes each, and only visited runs get in. */
     private final Map<Integer, RunPlan> plans = new ConcurrentHashMap<>();
-    private volatile long worldSeed;
+    private volatile long levelSeed;
 
     public DescentGenerator(Holder<Biome> biome) {
         super(new FixedBiomeSource(biome));
@@ -53,13 +53,13 @@ public final class DescentGenerator extends ChunkGenerator {
     /** Called once when the dimension is set up, before any chunk: the only place where a generator is told the seed. */
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structures, RandomState random, long seed) {
-        worldSeed = seed;
+        levelSeed = seed;
         plans.clear();
         return super.createState(structures, random, seed);
     }
 
     public RunPlan plan(int slot) {
-        return plans.computeIfAbsent(slot, s -> new RunPlan(Descent.runSeed(worldSeed, s)));
+        return plans.computeIfAbsent(slot, s -> new RunPlan(Descent.runSeed(levelSeed, s)));
     }
 
     @Override
@@ -68,9 +68,11 @@ public final class DescentGenerator extends ChunkGenerator {
                                                        Set<Holder<Biome>> biomes) {
         int x0 = chunk.getPos().getMinBlockX();
         int z0 = chunk.getPos().getMinBlockZ();
-        int slot = Descent.slotAt(x0);
-        if (slot >= 0 && z0 >= 0 && z0 < Descent.DEPTH) {
-            byte[] column = plan(slot).column((x0 - Descent.originX(slot)) >> 4, z0 >> 4);
+        int slot = Descent.slotAt(z0);
+        int world = Descent.worldAt(x0);
+        // The parallel worlds aren't built yet.
+        if (slot >= 0 && world == Descent.MAIN_WORLD && !Descent.inGap(x0)) {
+            byte[] column = plan(slot).column((x0 - Descent.originX(world)) >> 4, (z0 - Descent.originZ(slot)) >> 4);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int y = Descent.MIN_Y; y < Descent.MAX_Y; y++) {
                 for (int dz = 0; dz < 16; dz++) {

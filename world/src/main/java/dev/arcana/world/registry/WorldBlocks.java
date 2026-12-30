@@ -2,6 +2,7 @@ package dev.arcana.world.registry;
 
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Mat;
+import dev.arcana.world.rest.WakingStoneBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,12 +47,33 @@ public final class WorldBlocks {
         plain(Mat.PIT_STONE, 1.8F, 4.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.PIT_COAL, 1.2F, 2.0F, 0, BlockSoundSets.STONE);
         plain(Mat.PIT_EMBER, 1.8F, 4.0F, 7, BlockSoundSets.DEEPSLATE);
+        plain(Mat.RIME_ROCK, 2.0F, 4.0F, 0, BlockSoundSets.STONE);
+        plain(Mat.RIME_SNOW, 0.6F, 0.8F, 0, BlockSoundSets.SNOW);
+        plain(Mat.RIME_ICE, 1.0F, 1.0F, 6, BlockSoundSets.GLASS);
+        plain(Mat.HOLD_ROCK, 2.2F, 5.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.HOLD_PLATE, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
+        plain(Mat.HOLD_PANEL, 3.0F, 6.0F, 9, BlockSoundSets.METAL);
+        plain(Mat.HOLD_LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
+        plain(Mat.WILD_SOIL, 0.8F, 1.0F, 0, BlockSoundSets.GRAVEL);
+        plain(Mat.WILD_MOSS, 0.6F, 0.8F, 0, BlockSoundSets.GRASS);
+        plain(Mat.WILD_BLOOM, 0.6F, 0.5F, 12, BlockSoundSets.GRASS);
+        plain(Mat.WILD_TRUNK, 1.5F, 2.0F, 0, BlockSoundSets.WOOD);
+        plain(Mat.WORKS_ROCK, 3.0F, 6.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.WORKS_BRASS, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
+        plain(Mat.WORKS_VAT, 1.5F, 2.0F, 11, BlockSoundSets.GLASS);
+        // Too hard for the digging spells of the layers above.
+        plain(Mat.HALL_STONE, 5.0F, 9.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.HALL_BRICK, 6.0F, 12.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.HALL_GILT, 5.0F, 9.0F, 4, BlockSoundSets.METAL);
+        plain(Mat.HALL_LAMP, 2.0F, 2.0F, 15, BlockSoundSets.LANTERN);
         plain(Mat.BEAM, 1.5F, 1.5F, 0, BlockSoundSets.WOOD);
         plain(Mat.LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
         plain(Mat.PEDESTAL, 2.0F, 6.0F, 7, BlockSoundSets.STONE);
         plain(Mat.BRICK, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.TILE, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.REST_LAMP, 30.0F, 1200.0F, 15, BlockSoundSets.GLASS);
+        register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(30.0F, 1200.0F)
+                .lightLevel(state -> 12).sound(BlockSoundSets.DEEPSLATE).noOcclusion());
         register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
                 .lightLevel(state -> 13).noCollision());
     }

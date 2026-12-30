@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -87,6 +88,12 @@ public final class Shots {
             any |= shot.kick(level, foot, radius, velocity);
         }
         return any;
+    }
+
+    /** Whether two of them are on the same side: players and their friends, or one herd. Their shots pass each other. */
+    public static boolean sameSide(Entity a, Entity b) {
+        Herd one = a instanceof Player ? Herd.FRIENDS : herdOf(a);
+        return one != null && one == (b instanceof Player ? Herd.FRIENDS : herdOf(b));
     }
 
     /** The herd of an enemy of ours, or null for anything else. */

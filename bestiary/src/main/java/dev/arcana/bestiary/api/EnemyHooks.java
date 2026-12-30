@@ -1,17 +1,21 @@
 package dev.arcana.bestiary.api;
 
+import dev.arcana.bestiary.engine.Herd;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.ToIntFunction;
 
 /** What another mod may change about enemies; the perks mod does. */
 public final class EnemyHooks {
 
     private static ToIntFunction<ServerLevel> mood = level -> 0;
+
+    private static BiPredicate<ServerLevel, Herd> tame = (level, herd) -> false;
 
     /** Finds a staff within reach that is no ordinary dropped item, and takes it away from there. */
     public interface StaffPlace {
@@ -22,6 +26,16 @@ public final class EnemyHooks {
     private static final List<StaffPlace> STAFF_PLACES = new ArrayList<>();
 
     private EnemyHooks() {
+    }
+
+    /** Whether a herd leaves players alone here, as long as they don't hurt it. */
+    public static boolean isTame(ServerLevel level, Herd herd) {
+        return tame.test(level, herd);
+    }
+
+    /** For one mod, while the game starts. */
+    public static void setTame(BiPredicate<ServerLevel, Herd> herds) {
+        tame = herds;
     }
 
     /** For mods in which staffs lie about in their own way, while the game starts: enemies pick those up too. */

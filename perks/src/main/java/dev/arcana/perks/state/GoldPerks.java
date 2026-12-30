@@ -7,7 +7,6 @@ import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.Perks;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -52,7 +51,7 @@ public final class GoldPerks implements GoldHooks {
     @Override
     public void lying(ServerLevel level, GoldNugget nugget) {
         if (inRun(level, Perks.VOLATILE_GOLD) > 0 && !level.getEntities(nugget, nugget.getBoundingBox().inflate(TOUCH),
-                e -> e instanceof Enemy && e.isAlive()).isEmpty()) {
+                FoePerks::isFoe).isEmpty()) {
             nugget.discard();
             gone(level, nugget, null);
         }

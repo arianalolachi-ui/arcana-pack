@@ -7,6 +7,7 @@ by the spell's type, and the loose spell item shows it too (item models and defi
     python tools/generate_spell_icons.py        (needs Pillow)
 """
 import json
+import math
 from pathlib import Path
 
 from PIL import Image
@@ -1387,6 +1388,127 @@ def blight_burst(img):
     ICONS["plain_burst"](img)
     disc(img, 7.5, 7.5, 3, rgb(0x4FBF5A))
     put(img, [(6, 6), (7, 6)], rgb(0xD8FFD8))
+
+
+# Ninth batch: the giants, and what changes everything in the air.
+
+@icon
+def last_dawn(img):
+    for i in range(16):
+        a = i * math.pi / 8
+        line(img, 7, 7, round(7.5 + 7 * math.cos(a)), round(7.5 + 7 * math.sin(a)), rgb(0xFF7A2A if i % 2 else 0xFFD060))
+    disc(img, 7.5, 7.5, 4.6, rgb(0xFFE8A0))
+    disc(img, 7.5, 7.5, 2.8, rgb(0xFFFFFF))
+
+
+@icon
+def hallowed_colossus(img):
+    ICONS["hallowed_bomb"](img)
+    ring(img, 7.5, 7.5, 7, 0xFFE8A0)
+    ring(img, 7.5, 7.5, 6, 0xFFFFFF, 12)
+
+
+@icon
+def endless_hunger(img):
+    disc(img, 7.5, 7.5, 7.4, rgb(0x5A2AD8))
+    disc(img, 7.5, 7.5, 6, rgb(0x08020F))
+    swirl(img, 0x8A5CFF, 0x3A1A7A)
+    disc(img, 7.5, 7.5, 2.4, rgb(0x000000))
+
+
+@icon
+def endless_overflow(img):
+    disc(img, 7.5, 7.5, 7.4, rgb(0x8CB8FF))
+    disc(img, 7.5, 7.5, 6, rgb(0xFFFFFF))
+    swirl(img, 0xA8C8FF, 0xD8E8FF)
+
+
+@icon
+def great_silence(img):
+    ring(img, 7.5, 7.5, 6.4, 0xE8E0FF)
+    for x, y in ((4, 5), (9, 5)):
+        line(img, x, y, x + 2, y + 2, rgb(0xFF5A7A))
+        line(img, x + 2, y, x, y + 2, rgb(0xFF5A7A))
+    line(img, 5, 11, 10, 11, rgb(0xFFFFFF))
+
+
+@icon
+def boulder(img):
+    disc(img, 7.5, 8.5, 5.8, rgb(0x6A6A76))
+    disc(img, 6.5, 7, 3.6, rgb(0x9A9AA6))
+    put(img, [(5, 5), (6, 5), (5, 6)], rgb(0xD0D0DA))
+    line(img, 9, 7, 11, 11, rgb(0x4A4A54))
+    line(img, 9, 11, 7, 13, rgb(0x4A4A54))
+
+
+def all_is(inner):
+    """Three small bolts around the thing they all become."""
+    def draw(img):
+        small = Image.new("RGBA", img.size)
+        ICONS[inner](small)
+        small = small.resize((10, 10), Image.NEAREST)
+        img.paste(small, (3, 3), small)
+        for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+            put(img, [(x, y)], rgb(0xFFFFFF))
+            put(img, [(x + (1 if x < 8 else -1), y + (1 if y < 8 else -1))], rgb(0xFFE070))
+    return draw
+
+
+ICONS.update({"all_is_acid": all_is("acid_ball"), "all_is_ruin": all_is("cataclysm"), "all_is_saws": all_is("great_saw_disc"),
+              "all_is_comets": all_is("comet"), "all_is_graves": all_is("grave_mark"), "all_is_hunger": all_is("hungry_void")})
+
+
+# Tenth batch: dark fire, and what stops or bends shots.
+
+@icon
+def dark_flame(img):
+    ICONS["flame_jet"](img)
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = img.getpixel((x, y))
+            if a:
+                light = (r + g + b) // 3
+                img.putpixel((x, y), (min(255, light // 2 + 30), light // 6, min(255, light * 3 // 4 + 40), a))
+
+
+@icon
+def shield_field(img):
+    disc(img, 7.5, 7.5, 7, (0x7A, 0xC8, 0xFF, 90))
+    ring(img, 7.5, 7.5, 7, 0x7AC8FF)
+    ring(img, 7.5, 7.5, 6, 0xD8F0FF, 14)
+    line(img, 1, 7, 4, 7, rgb(0xFFD060))
+
+
+def circling(count, far, size):
+    def draw(img):
+        for i in range(count):
+            a = math.tau * i / count + 0.4
+            x, y = 7.5 + far * math.cos(a), 7.5 + far * math.sin(a)
+            disc(img, x, y, size, rgb(0x7AC8FF))
+            put(img, [(round(x), round(y))], rgb(0xFFFFFF))
+        disc(img, 7.5, 7.5, 1.2, rgb(0xFFE070))
+    return draw
+
+
+ICONS.update({"circling_shields": circling(4, 4.6, 1.8), "great_circling_shields": circling(8, 6, 1.5)})
+
+
+@icon
+def shot_storm_field(img):
+    ring(img, 7.5, 7.5, 7, 0xFFE070)
+    for x0, y0, x1, y1, x2, y2 in ((8, 6, 11, 5, 13, 2), (6, 6, 4, 5, 2, 2), (8, 9, 9, 12, 12, 13), (6, 9, 4, 10, 3, 13)):
+        line(img, x0, y0, x1, y1, rgb(0xFFF8C0))
+        line(img, x1, y1, x2, y2, rgb(0xFFD040))
+    disc(img, 7.5, 7.5, 1.6, rgb(0xFFFFFF))
+
+
+@icon
+def shot_well(img):
+    disc(img, 7.5, 7.5, 3, rgb(0x2A1060))
+    disc(img, 7.5, 7.5, 1.6, rgb(0x08020F))
+    for x0, y0, x1, y1 in ((1, 1, 4, 4), (14, 1, 11, 4), (1, 14, 4, 11), (14, 14, 11, 11)):
+        line(img, x0, y0, x1, y1, rgb(0x8A5CFF))
+        put(img, [(x1, y1)], rgb(0xFFFFFF))
 
 
 def glow_particle():

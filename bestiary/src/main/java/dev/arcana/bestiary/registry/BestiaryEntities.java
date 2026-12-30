@@ -112,6 +112,10 @@ public final class BestiaryEntities {
             case THORNBELL -> builder.sized(0.8f, 1.5f).eyeHeight(1.1f);
             case PYREBEARER -> builder.sized(0.8f, 2.25f).eyeHeight(1.95f);
             case GRAVEGNAW -> builder.sized(0.7f, 0.65f).eyeHeight(0.35f);
+            case WARCALLER, TORCHFRAME -> builder.sized(0.65f, 1.95f).eyeHeight(1.7f);
+            case MENDER -> builder.sized(0.6f, 1.7f).eyeHeight(1.45f);
+            case TREADHULK -> builder.sized(1.4f, 1.3f).eyeHeight(1.0f);
+            case FROST_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {
             builder.fireImmune();

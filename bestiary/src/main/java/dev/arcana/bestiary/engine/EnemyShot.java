@@ -58,6 +58,18 @@ public enum EnemyShot {
     /** Fired ten at a time in every direction; each then bends towards the target. */
     SEED(new Hit(3.0, DamageType.PROJECTILE, 0.03), null,
             new Flight(0.3, 0.0, 45, 360.0, 1, 90.0, 0.8, 1.0)),
+    /** A grenade in a high arc that does go off: the hit and the blast are worth about the same. */
+    SHELL(new Hit(12.0, DamageType.PROJECTILE, 0.4), new Blast(12.0, 1.4, 1.5, false, false),
+            new Flight(0.65, 0.04, 100, 4.0, 4, 90.0, 0.5, 0.75)),
+    /** Hurts nobody. It heals whoever it hits, you too. */
+    HEAL(new Hit(0.0, DamageType.PROJECTILE, 0.0), null,
+            new Flight(0.9, 0.0, 20, 1.0, 0, 0.0, 0.0, 0.0)),
+    /** One lick of a flamethrower. */
+    FLAME(new Hit(3.0, DamageType.FIRE, 0.02), null,
+            new Flight(0.6, 0.0, 8, 14.0, 0, 0.0, 0.0, 0.0)),
+    /** A fireball's opposite: whoever it hits is stiff for a moment, and its burst breaks more than it burns. */
+    FROST_BALL(new Hit(8.0, DamageType.PROJECTILE, 0.3), new Blast(40.0, 1.7, 0.6, false, false),
+            new Flight(1.1, 0.03, 24, 2.0, 0, 0.0, 0.0, 0.0)),
     /** Not fired at anyone: how a Brood Bloat ends. */
     ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
             new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 10, 0.0, 0.0));
@@ -162,7 +174,17 @@ public enum EnemyShot {
 
     /** For how many ticks whoever it hits can hardly move. */
     public int chillTicks() {
-        return this == ICE_SHARD ? 20 : 0;
+        return this == ICE_SHARD ? 20 : this == FROST_BALL ? 30 : 0;
+    }
+
+    /** Points it gives back to whoever it hits. */
+    public double heals() {
+        return this == HEAL ? 5.0 : 0.0;
+    }
+
+    /** For how many seconds whoever it hits burns. */
+    public int burnSeconds() {
+        return this == FLAME ? 1 : 0;
     }
 
     /** What it spills, or null if nothing. */

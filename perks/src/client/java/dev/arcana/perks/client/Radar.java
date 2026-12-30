@@ -2,6 +2,7 @@ package dev.arcana.perks.client;
 
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.engine.Perks;
+import dev.arcana.perks.state.FoePerks;
 import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -11,7 +12,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
@@ -71,7 +71,7 @@ final class Radar {
         for (Entity e : mc.level.entitiesForRendering()) {
             // As in Noita a staff counts as a staff in an enemy's hand too, but not in a player's.
             double away = e.distanceTo(mc.player);
-            if (foes && e instanceof Enemy && e.isAlive() && away > TOO_CLOSE && away <= FOE_RANGE) {
+            if (foes && FoePerks.isFoe(e) && away > TOO_CLOSE && away <= FOE_RANGE) {
                 foeMarks.add(new Mark(e, away, FOE_RANGE, FOE));
             }
             boolean staff = e instanceof ItemEntity item && item.getItem().getItem() instanceof StaffItem

@@ -61,6 +61,48 @@
         }
       },
       {
+        "when": "all_is_acid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/all_is_acid"
+        }
+      },
+      {
+        "when": "all_is_comets",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/all_is_comets"
+        }
+      },
+      {
+        "when": "all_is_graves",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/all_is_graves"
+        }
+      },
+      {
+        "when": "all_is_hunger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/all_is_hunger"
+        }
+      },
+      {
+        "when": "all_is_ruin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/all_is_ruin"
+        }
+      },
+      {
+        "when": "all_is_saws",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/all_is_saws"
+        }
+      },
+      {
         "when": "anti_gravity",
         "model": {
           "type": "minecraft:model",
@@ -194,6 +236,13 @@
         }
       },
       {
+        "when": "boulder",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/boulder"
+        }
+      },
+      {
         "when": "bounce",
         "model": {
           "type": "minecraft:model",
@@ -324,6 +373,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/chill"
+        }
+      },
+      {
+        "when": "circling_shields",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/circling_shields"
         }
       },
       {
@@ -621,6 +677,13 @@
         }
       },
       {
+        "when": "dark_flame",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/dark_flame"
+        }
+      },
+      {
         "when": "dawn_lance",
         "model": {
           "type": "minecraft:model",
@@ -702,6 +765,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/ember_flask"
+        }
+      },
+      {
+        "when": "endless_hunger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/endless_hunger"
+        }
+      },
+      {
+        "when": "endless_overflow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/endless_overflow"
         }
       },
       {
@@ -929,6 +1006,13 @@
         }
       },
       {
+        "when": "great_circling_shields",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/great_circling_shields"
+        }
+      },
+      {
         "when": "great_comet",
         "model": {
           "type": "minecraft:model",
@@ -985,6 +1069,13 @@
         }
       },
       {
+        "when": "great_silence",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/great_silence"
+        }
+      },
+      {
         "when": "ground_to_sand",
         "model": {
           "type": "minecraft:model",
@@ -1003,6 +1094,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/hallowed_bomb"
+        }
+      },
+      {
+        "when": "hallowed_colossus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/hallowed_colossus"
         }
       },
       {
@@ -1262,6 +1360,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/lashing_vine"
+        }
+      },
+      {
+        "when": "last_dawn",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/last_dawn"
         }
       },
       {
@@ -2021,6 +2126,13 @@
         }
       },
       {
+        "when": "shield_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/shield_field"
+        }
+      },
+      {
         "when": "shielded",
         "model": {
           "type": "minecraft:model",
@@ -2039,6 +2151,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/short_life"
+        }
+      },
+      {
+        "when": "shot_storm_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/shot_storm_field"
+        }
+      },
+      {
+        "when": "shot_well",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/shot_well"
         }
       },
       {

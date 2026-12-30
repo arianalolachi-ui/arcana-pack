@@ -3,14 +3,17 @@ package dev.arcana.world;
 import dev.arcana.staves.cast.BoltPath;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.bestiary.api.EnemyHooks;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.world.command.DescentCommands;
 import dev.arcana.world.gen.DescentGenerator;
+import dev.arcana.world.network.NewRunPayload;
+import dev.arcana.world.network.RunOverPayload;
 import dev.arcana.world.registry.WorldBlocks;
-import dev.arcana.world.registry.WorldComponents;
 import dev.arcana.world.registry.WorldEntities;
 import dev.arcana.world.registry.WorldItems;
 import dev.arcana.world.rest.Hearts;
 import dev.arcana.world.rest.Pickup;
+import dev.arcana.world.run.Fallen;
 import dev.arcana.world.run.Runs;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
@@ -37,15 +40,19 @@ public class ArcanaWorld implements ModInitializer {
     @Override
     public void onInitialize() {
         WorldBlocks.init();
-        WorldComponents.init();
         WorldItems.init();
         WorldEntities.init();
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("descent"), DescentGenerator.CODEC);
         // Spells that seek staffs find these too.
         BoltPath.STAFFS.add(e -> e instanceof Pickup p && p.stack().getItem() instanceof StaffItem);
+        RunOverPayload.init();
+        NewRunPayload.init();
         EnemyHooks.addStaffPlace(Pickup::snatch);
         Runs.init();
+        Fallen.init();
         Hearts.init();
+        // Staffs take only spells their owner has found or bought. In other dimensions, where we test, any.
+        SpellStock.ownedOnly(player -> player.level().dimension().equals(DESCENT));
         DescentCommands.init();
         LOGGER.info("Arcana: World loaded");
     }

@@ -1,0 +1,70 @@
+# What the scenario deepest missed: bites from the air, and a jetpack at work.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd gamemode survival
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:mirefly ~ ~1 ~5
+wait 24
+shot 10_mirefly0
+wait 8
+shot 10_mirefly1
+wait 8
+shot 10_mirefly2
+wait 8
+shot 10_mirefly3
+wait 8
+shot 10_mirefly4
+wait 8
+shot 10_mirefly5
+wait 8
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:gravegnaw ~ ~1 ~5
+wait 24
+shot 20_gravegnaw0
+wait 8
+shot 20_gravegnaw1
+wait 8
+shot 20_gravegnaw2
+wait 8
+shot 20_gravegnaw3
+wait 8
+shot 20_gravegnaw4
+wait 8
+shot 20_gravegnaw5
+wait 8
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 0
+wait 10
+cmd summon arcana_bestiary:rattler ~ ~ ~8
+wait 6
+cmd damage @e[type=arcana_bestiary:rattler,limit=1,sort=nearest] 1 minecraft:player_attack by @s
+wait 5
+shot 30_jet0
+wait 6
+shot 30_jet1
+wait 6
+shot 30_jet2
+wait 6
+shot 30_jet3
+wait 6
+shot 30_jet4
+wait 6
+shot 30_jet5
+wait 6
+shot 30_jet6
+wait 6
+shot 30_jet7
+wait 6
+cmd bestiary clear

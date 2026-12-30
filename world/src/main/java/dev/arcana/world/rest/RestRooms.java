@@ -4,6 +4,7 @@ import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkBlocks;
 import dev.arcana.perks.state.PerkManager;
+import dev.arcana.staves.component.SpellStack;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.Stock;
@@ -52,7 +53,7 @@ public final class RestRooms {
             for (int up = 0; up <= offer.row(); up++) {
                 level.setBlockAndUpdate(Runs.block(server, x, room.floor() + up, z), WorldBlocks.state(Mat.PEDESTAL));
             }
-            ItemStack goods = offer.spell() != null ? Goods.spell(offer.spell())
+            ItemStack goods = offer.spell() != null ? SpellStack.of(offer.spell())
                     : Goods.staff(offer.seed(), room.layer() + 1, offer.ordered());
             level.addFreshEntity(Pickup.forSale(level, goods, offer.price(), offer.sale(),
                     Runs.at(server, x, room.floor() + 1 + offer.row(), z)));

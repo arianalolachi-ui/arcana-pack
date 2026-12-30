@@ -2,5 +2,9 @@
   "block.arcana_perks.perk_altar": "Perk Altar",
   "block.arcana_perks.reroll_stone": "Reroll Stone",
   "entity.arcana_perks.perk": "Perk",
-  "entity.arcana_perks.copycat_spirit": "Copycat Spirit"
+  "entity.arcana_perks.copycat_spirit": "Copycat Spirit",
+  "entity.arcana_perks.famished_spirit": "Famished Spirit",
+  "entity.arcana_perks.weaver": "Weaver",
+  "entity.arcana_perks.sprout": "Sprout",
+  "item.arcana_perks.skyfall_stone": "Skyfall Stone"
 }

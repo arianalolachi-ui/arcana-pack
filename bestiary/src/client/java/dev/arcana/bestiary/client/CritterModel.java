@@ -130,9 +130,16 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                     }
                 }
             }
+            case TREADHULK -> {
+                PartDefinition hull = root.addOrReplaceChild("body", box(0, 0, -7, -3, -8, 14, 6, 16), PartPose.offset(0, 16, 0));
+                hull.addOrReplaceChild("right_tread", box(0, 22, -11, 1, -10, 4, 7, 20), PartPose.ZERO);
+                hull.addOrReplaceChild("left_tread", box(0, 22, 7, 1, -10, 4, 7, 20), PartPose.ZERO);
+                hull.addOrReplaceChild("head", box(0, 49, -4, -5, -4, 8, 5, 8), PartPose.offset(0, -3, 0))
+                        .addOrReplaceChild("barrel", box(32, 49, -1, -3.5f, -14, 2, 2, 10), PartPose.ZERO);
+            }
             default -> throw new IllegalArgumentException(kind + " is not one of these");
         }
-        return LayerDefinition.create(mesh, 64, 32);
+        return LayerDefinition.create(mesh, 64, kind == EnemyType.TREADHULK ? 64 : 32);
     }
 
     private static CubeListBuilder box(int u, int v, float x, float y, float z, int w, int h, int d) {
@@ -152,6 +159,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
             case CINDERFLY, KILNWASP, MIREFLY -> buzz(s);
             case THORNBELL -> bloom(s);
             case GRAVEGNAW -> writhe(s);
+            case TREADHULK -> roll(s);
             case SCORCHSKULL, RIMESKULL -> hover(s);
             default -> drift(s);
         }
@@ -239,6 +247,17 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
             part = part.getChild("spine");
             part.yRot = Mth.sin(s.ageInTicks * 0.25f - i * 0.8f) * 0.22f;
             part.xRot = Mth.cos(s.ageInTicks * 0.15f - i * 0.6f) * 0.12f;
+        }
+    }
+
+    /** The hull shakes on its treads, the turret turns after you, and the barrel jumps back with every shot. */
+    private void roll(EnemyRenderState s) {
+        body.zRot = Mth.sin(s.walkAnimationPos * 1.6f) * 0.03f * s.walkAnimationSpeed;
+        body.xRot = Mth.cos(s.walkAnimationPos * 1.1f) * 0.03f * s.walkAnimationSpeed;
+        head.yRot = s.yRot * DOWN;
+        head.xRot = Math.clamp(s.xRot, -30.0f, 20.0f) * DOWN;
+        if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
+            head.getChild("barrel").z += 1.0f + Mth.sin(s.ageInTicks * 2.5f);
         }
     }
 

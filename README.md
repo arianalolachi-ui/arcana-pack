@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: fifteen enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: twenty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -102,9 +102,10 @@ get Minecraft's health back in a world, for a test: `/gamerule arcana_bestiary:p
 
 ### Enemies and gold
 
-Twenty enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
+Twenty-five enemies: Shambler, Skitterling, Sapper, Scattergunner, Cinder Adept, Blight Bloat, Caustic Bloat, Gnawer,
 Duskwing, Cinderfly, Brood Bloat, Scorchskull, Gloamwing, Kilnwasp, Squib, Rimeskull, Longshot,
-Rattler, Lobber and Storm Adept. They live in the descent. To meet them elsewhere use their spawn eggs in Creative, or
+Rattler, Lobber, Storm Adept, Cragback, Mirefly, Thornbell, Pyrebearer and Gravegnaw. The first fifteen live in the
+descent, the others are not placed in it yet. To meet them elsewhere use their spawn eggs in Creative, or
 `/bestiary spawn <enemy|all> [count]` in Survival (they leave Creative players alone); `/bestiary clear` takes them away. A bomb at your
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
 
@@ -141,8 +142,8 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
 Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
-perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left, and what you just got is spelled out for a few
-seconds. All 41 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
+perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
+and what you just got is spelled out for a few seconds. All 95 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -175,17 +176,23 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 
 ### The descent
 
-`./gradlew :world:runClient` starts the dev client with all mods. Make a new world (one made before this mod has no
-descent) with commands allowed:
+`./gradlew :world:runClient` starts the dev client with all mods. Make a new world with commands allowed
+(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers). Runs moved to other
+places on 2026-12-29: in a world with a run from before that, start another with `/descent new`; the old one is lost.
 
 ```
 /descent new            start a run with everyone who is online; takes everything they carry
 /descent join           back to the current run, at the last rest room anyone reached
 /descent info           its seed and progress
-/descent layer 1, staff 1, portal 1, rest 1     for testing: to the top of a layer, a staff in it, its way down, its rest room
+/descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
+/descent layer 1       for testing: to the top of a layer (1 to 7); also staff, heart, enemy, portal (its way down), rest
 ```
 Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
-Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is.
+Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
+(`/bestiary gold 500` for testing). Only a staff's spells are tied to rest rooms: staffs can be dropped and swapped anywhere.
+
+Whoever dies stays dead and watches a living player until somebody uses the Waking Stone of a rest room. When nobody is
+alive the run is over: the screen then offers a new run or the way back to the menu.
 
 `./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
 top to bottom in a headless world.
@@ -251,11 +258,22 @@ staff's own blast included; three staff hits in one tick all count, on a player 
 protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
 `/kill`; and the game rule that switches it all off and on.
 
-The **perks mod** (41 perks on 2026-12-28, `docs/PERKS.md`) has 77 self-test checks (`:perks:perkSelfTest`) and 29
+The **descent** (`world`) has a layout self-test over many seeds (`:world:worldSelfTest`) and one long in-world test with
+two players (`:world:runLoadCheck`): a run from the start through a rest room, buying and rerolling with gold, hearts,
+enemies by the table and none in a rest room, the way closing; and since 2026-12-29 death: Second Wind first, watching and
+not getting away from it, being woken again and again, leaving and coming back dead, both dead, a new run, and the last
+living player leaving. **Seen in the running game on 2026-12-29** (scenario `world`): the gully, all seven layers with
+their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out, taking a staff, stepping into
+the pool, being too poor for a spell, buying it and finding it in the staff screen; and (scenario `death`, with a second
+player nobody plays) waking a friend at the stone, watching one while dead, being woken, the end screen and its New run.
+Not tried in the game: putting a bought spell on a staff there, and Quit to menu. Never tried: two real clients in one run.
+
+The **perks mod** (95 perks on 2026-12-29, `docs/PERKS.md`) has 121 self-test checks (`:perks:perkSelfTest`) and 50
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
 all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
-Far Grasp with an item and with a bomb.
+Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
+mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -291,6 +309,14 @@ Hasty Flight, the sparks of Stinging Wake, Battle Lift filling the flight bar; F
 and a bomb; Returning Spells, Ricochet and Echoing Spells in flight. Measured: two Fleet Feet run 8.6 blocks a second
 instead of 4.3; a spark shoves a husk 4.1 blocks with Forceful Spells, 2.0 without; a kick with two Heavy Boots kills it.
 
+**More perks, seen on 2026-12-29** (scenarios `perks_gold`, `perks_foes`, `perks_matter`, `perks_descent`): gold doubled by
+Golden Touch and drawn in by Gold Lure, red gold healing, Volatile Gold's craters, a reroll for 100 gold with the next at
+200; Foe Sense's marks; a Scattergunner that takes 28 health from a player without perks takes none through three Arcane
+Bubbles or two of each Warding perk, and kills itself on Return to Sender and Lashing Grudge; Bursting Foes and Restless
+Dead; Frost Step over water, Dustbane in a sand heap, Kindled Air in poisonous gas; all changed veins and Red Tide; Blood
+Drinker (10 health to 22); a shop with ten columns, staves changed outside a rest room, and not at all with Sealed Staves.
+Seeking Spells now hits the husk it used to miss.
+
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
 an outline on a shulker box and none on concrete; the glow around a staff on the ground. Recipes, furnaces, anvils, beds,
@@ -309,24 +335,32 @@ walked over, and the bigger pieces of a bigger sum. 41 in-world tests (`:bestiar
 kind finds and hurts a player, flyers stay up and drop when killed, gold vanishes after 15 s, and paying is all or
 nothing.
 
+**Enemies 11 to 15 and enemies with staffs, seen 2026-12-29** (scenarios `brood`, `enemy_staffs`): a Brood Bloat splitting
+into three young, its burst and acid; a Sapper, a Scattergunner and a Cinder Adept holding staffs; a Scattergunner picking
+one up and hurting the player with it; the staff lying there after its owner died.
+
+**Enemies 16 to 25, seen the same day** (scenarios `deeper`, `deepest`): how all ten look, by day and with their glow at
+night; a Rimeskull's splinters and the frost they leave on the screen; a Longshot's red line and its bullet; a Rattler and a
+Lobber with their jets lit, and a grenade; a Storm Adept's orb and its blast; a Cragback's rock breaking on the player; a
+Thornbell's seeds spreading and some finding the player; a Pyrebearer's fireball and the fire it leaves. Mireflies and
+Gravegnaws flying up, and the health they take (`bites`; the dash carries them out of view); a hurt Rattler taking off on
+its jetpack, fleeing through the air and landing.
+
 Still unverified (needs a game run):
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
+- Enemies 16 to 25 in a run: the descent does not place them yet.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
 - Enemies: a kicked bomb and headshots with a real staff bolt (both pass only as in-world tests); how hard they are to
   play against; many at once; how they find their way in real caves; two players.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials; how
   slippery oil and how slow ooze feels, and whether bleeding and rubble are too much in a real fight
-- The health bar (`bestiary`: `client/HealthHud`, 2026-12-27): its place above the staff's bars, which start one row
-  lower with the bestiary loaded; the pale part after a hit; the red blink at 33 or less; no hearts or food, and both
-  back when the game rule is off. It builds, but the client has not been started with it.
 - No Minecraft mobs in a normal, generated world (2026-12-27): the tests run in a flat test world. Also
   `./gradlew :bestiary:runClient`, which has not been started yet.
 - The rest of the kick (2026-12-27): left click with an empty hand kicks too, with no crack animation and no off-hand
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
-- How perks feel to play, and with two people on one server: all their numbers are first guesses. Seeking Spells: in
-  `perks_shots` the shot bent toward the husk but missed it (health stayed at 20), so it may be too weak. How much Swift
+- How perks feel to play, and with two people on one server: all their numbers are first guesses. How much Swift
   Spells gains was not measured. What Stinging Wake does to an enemy has only been tested headless.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the
@@ -422,7 +456,7 @@ Still unverified (needs a game run):
 
 ## Known limits (Phase 1)
 
-- The staff screen offers every spell for free (no spell items yet).
+- Outside the descent the staff screen offers every spell for free, for testing.
 - All spell and tier numbers are placeholders.
 
 ## Verify against the real Noita (you own it)

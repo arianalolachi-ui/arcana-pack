@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.HumanoidArm;
 
@@ -23,7 +24,7 @@ import java.util.stream.Stream;
 
 /**
  * Plays each scenario file in a fresh world. One step per line; see gamecheck/README.md for the list. A step that
- * fails stops its scenario with the file name and line, and the next scenario still runs.
+ * fails, or a player who dies, stops its scenario with the file name and line, and the next scenario still runs.
  */
 public final class ScenarioRunner implements FabricClientGameTest {
 
@@ -37,6 +38,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
             System.out.println("[gamecheck] scenario " + name);
             int line = 0;
             String step = "";
+            boolean dyingIsFine = false;
             try (TestSingleplayerContext world = context.worldBuilder().create()) {
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
@@ -45,6 +47,13 @@ public final class ScenarioRunner implements FabricClientGameTest {
                     line = next.line();
                     step = next.text();
                     play(context, world, shots, step);
+                    world.getServer().runOnServer(Friend::arrive);
+                    dyingIsFine |= step.equals("dying allowed");
+                    // The rest would only show the death screen. In the descent the dead are spectators.
+                    if (!dyingIsFine && context.computeOnClient(mc -> mc.player != null
+                            && (mc.player.isDeadOrDying() || mc.player.isSpectator()))) {
+                        throw new AssertionError("the player died");
+                    }
                 }
                 System.out.println("[gamecheck] scenario " + name + " finished");
             } catch (Exception | AssertionError e) {
@@ -122,7 +131,25 @@ public final class ScenarioRunner implements FabricClientGameTest {
             // Typed by the player, as in chat: needs the player's own rights and shows its answer in the chat.
             case "chat" -> context.runOnClient(mc -> mc.player.connection.sendCommand(rest));
             // Run by the server for the player, at the player: always allowed.
-            case "cmd" -> world.getServer().runCommand("execute as @p at @s run " + rest);
+            case "cmd" -> world.getServer().runCommand("execute as "
+                    + context.computeOnClient(mc -> mc.player.getGameProfile().name()) + " at @s run " + rest);
+            case "check" -> { // a command that must succeed
+                String name = context.computeOnClient(mc -> mc.player.getGameProfile().name());
+                boolean ok = world.getServer().computeOnServer(server -> {
+                    ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+                    boolean[] done = {false};
+                    server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(player)
+                            .withPosition(player.position()).withRotation(player.getRotationVector())
+                            .withLevel(player.level()).withCallback((success, result) -> done[0] |= success && result > 0), rest);
+                    return done[0];
+                });
+                if (!ok) {
+                    throw new AssertionError("Not so: " + rest);
+                }
+            }
+            case "dying" -> { // "dying allowed": this scenario is about it
+            }
+            case "friend" -> world.getServer().runOnServer(server -> Friend.join(server, args[0]));
             case "wait" -> context.waitTicks(Integer.parseInt(args[0]));
             case "key" -> {
                 KeyMapping key = key(context, args[0]);

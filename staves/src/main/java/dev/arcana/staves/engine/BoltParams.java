@@ -60,7 +60,13 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** As long as it lasts its caster is not of this world: unseen and out of reach. */
         VANISH,
         /** Everything there is, one thing after another ({@code cast/Finale}). */
-        FINALE
+        FINALE,
+        /** A blast of effectPower blocks where it ends, too large for one tick (cast/HugeBlasts). */
+        HUGE_BLAST,
+        /** Ends every foe within effectPower blocks, and takes some of its caster's health. */
+        ERASE,
+        /** Every other bolt within effectPower blocks turns into its {@link Shards}. */
+        BECOME
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,

@@ -1,45 +1,69 @@
 package dev.arcana.world.gametest;
 
+import com.mojang.authlib.GameProfile;
 import dev.arcana.perks.altar.PerkAltars;
 import dev.arcana.perks.registry.PerkBlocks;
-import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.rules.PickUp;
+import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
+import dev.arcana.world.engine.HeartRules;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.RunPlan;
 import dev.arcana.world.engine.Spot;
 import dev.arcana.world.engine.Stock;
 import dev.arcana.world.registry.WorldBlocks;
-import dev.arcana.world.rest.Goods;
-import dev.arcana.world.rest.Hearts;
 import dev.arcana.world.rest.Pickup;
 import dev.arcana.world.rest.RestRooms;
 import dev.arcana.world.rest.StaffEditing;
+import dev.arcana.world.run.RunPerks;
 import dev.arcana.world.run.RunState;
 import dev.arcana.world.run.Runs;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The descent in a real headless world: {@code ./gradlew :world:runLoadCheck}. There is one run per server, so
@@ -47,8 +71,36 @@ import java.util.List;
  */
 public class DescentGameTest {
 
-    private static ServerPlayer player(GameTestHelper t) {
-        ServerPlayer p = t.makeMockServerPlayerInLevel();
+    /** How a player was saved when they left, and where. A real server has files for that, the test server hasn't. */
+    private record Left(CompoundTag saved, ServerLevel level) {
+    }
+
+    private static final Map<UUID, Left> LEFT = new HashMap<>();
+
+    /** Leaves the game. With the same profile {@link #player} brings them back as they were. */
+    static void leave(ServerPlayer p) {
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, p.registryAccess());
+        p.saveWithoutId(out);
+        LEFT.put(p.getUUID(), new Left(out.buildResult(), p.level()));
+        p.level().getServer().getPlayerList().remove(p);
+    }
+
+    /** Like Minecraft's own test player, except that one always says it is in Creative. */
+    static ServerPlayer player(GameTestHelper t, GameProfile profile) {
+        MinecraftServer server = t.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        Left left = LEFT.remove(profile.id());
+        ServerPlayer p = new ServerPlayer(server, left == null ? t.getLevel() : left.level(), cookie.gameProfile(),
+                cookie.clientInformation());
+        if (left != null) {
+            p.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), left.saved()));
+        }
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, p, cookie);
+        if (!p.isSpectator()) {
+            p.setGameMode(GameType.SURVIVAL);
+        }
         p.getAbilities().invulnerable = false;
         p.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         return p;
@@ -66,7 +118,8 @@ public class DescentGameTest {
     @GameTest(maxTicks = 6000)
     public void aRunFromTopToBottom(GameTestHelper t) {
         MinecraftServer server = t.getLevel().getServer();
-        List<ServerPlayer> players = new ArrayList<>(List.of(player(t), player(t)));
+        List<ServerPlayer> players = new ArrayList<>(List.of(
+                player(t, new GameProfile(UUID.randomUUID(), "Ann")), player(t, new GameProfile(UUID.randomUUID(), "Ben"))));
         ServerPlayer ann = players.get(0);
         ServerPlayer ben = players.get(1);
         Runs.start(server);
@@ -74,25 +127,26 @@ public class DescentGameTest {
         RunPlan plan = Runs.plan(server);
         RunState state = Runs.state(server);
         RestRoom rest = plan.rest(0);
+        Set<Integer> met = new HashSet<>();
+        List<ArcanaEnemy> intruders = new ArrayList<>();
         Spot find = plan.layer(0).spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).findFirst().orElseThrow();
-        t.startSequence()
+        GameTestSequence sequence = t.startSequence()
                 .thenExecute(() -> {
                     t.assertValueEqual(plan.seed(), Descent.runSeed(level.getSeed(), state.slot()), "the run's seed");
                     for (ServerPlayer p : players) {
                         t.assertTrue(p.level() == level, "everyone is in the descent");
-                        t.assertTrue(p.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 0.1,
+                        t.assertTrue(p.position().distanceTo(Runs.at(server, Descent.START_X, Descent.GROUND, Descent.START_Z)) < 7,
                                 "at the start");
+                        t.assertTrue(players.stream().noneMatch(o -> o != p && o.distanceTo(p) < 1), "not inside each other");
                         t.assertValueEqual(p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count(), 2L,
                                 "starting staffs");
                     }
                     blocksFollowThePlan(t, server, level, plan);
-                    t.assertTrue(!StaffEditing.allowed(ann), "no changing staffs up here");
+                    t.assertTrue(!StaffEditing.allowed(ann), "no changing a staff's spells up here");
                     keepAwake(level, Runs.block(server, find.x(), find.y(), find.z()));
                     Runs.move(ann, find.x(), find.y(), find.z());
                 })
                 .thenWaitUntil(() -> t.assertTrue(state.isUsed(0, find.index()), "the staff's spot is filled"))
-                // The chunks around wake up one by one, and the spawner looks only every few ticks.
-                .thenWaitUntil(() -> enemiesFollowTheTable(t, server, level, plan, find))
                 .thenExecute(() -> {
                     Pickup staff = finds(server, level, find).getFirst();
                     ItemStack lying = staff.stack().copy();
@@ -102,15 +156,30 @@ public class DescentGameTest {
                     t.assertTrue(ItemStack.matches(ann.getInventory().getItem(2), lying), "it is Ann's now");
                     use(ben, staff);
                     t.assertTrue(ben.getInventory().getItem(2).isEmpty() && finds(server, level, find).isEmpty(), "and nobody else's");
+                })
+                .thenWaitUntil(() -> enemiesFollowTheTable(t, server, level, plan, find, met))
+                .thenExecute(() -> {
+                    dropAndPickUp(t, level, ann, ben);
+                    healingOncePerArea(t, ann, ben);
+                    level.addFreshEntity(Pickup.heart(level, ann.position()));
+                    ann.setHealth(50);
+                    ben.setHealth(50);
+                })
+                .thenWaitUntil(() -> t.assertValueEqual(ann.getMaxHealth(), 100.0F + HeartRules.FOUND, "maximum after a heart in the caves"))
+                .thenWaitUntil(() -> t.assertValueEqual(ben.getMaxHealth(), 100.0F + HeartRules.FOUND, "and Ben beside her has his own"))
+                .thenExecute(() -> {
+                    t.assertTrue(ann.getHealth() <= 50, "which doesn't heal");
+                    finds(server, level, find).forEach(Pickup::discard);
+                    ItemStack lying = ann.getInventory().getItem(2).copy();
                     // With full hands it changes places with the staff held.
                     for (int i = 0; i < ann.getInventory().getNonEquipmentItems().size(); i++) {
                         ann.getInventory().setItem(i, new ItemStack(Items.STICK));
                     }
                     level.addFreshEntity(Pickup.found(level, lying, Runs.at(server, find.x(), find.y(), find.z())));
-                    ann.getInventory().setItem(0, Goods.spell("bomb"));
+                    ann.getInventory().setItem(0, SpellStack.of("bomb"));
                     use(ann, finds(server, level, find).getFirst());
                     t.assertTrue(ItemStack.matches(ann.getMainHandItem(), lying), "swapped");
-                    t.assertTrue(ItemStack.matches(finds(server, level, find).getFirst().stack(), Goods.spell("bomb")), "for what she held");
+                    t.assertTrue(ItemStack.matches(finds(server, level, find).getFirst().stack(), SpellStack.of("bomb")), "for what she held");
                     ann.getInventory().clearContent();
                     ann.getInventory().add(ben.getInventory().getItem(0).copy());
                     ann.getInventory().add(ben.getInventory().getItem(1).copy());
@@ -124,10 +193,14 @@ public class DescentGameTest {
                     BlockPos altar = RestRooms.altar(server, rest);
                     t.assertTrue(level.getBlockState(altar).is(PerkBlocks.PERK_ALTAR), "the perk altar");
                     t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
-                    Gold.add(ann, 100); // the first reroll's price
-                    t.assertValueEqual(PerkAltars.buyReroll(ann, altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z)),
-                            3, "perks the stone beside it rerolls");
-                    t.assertTrue(StaffEditing.allowed(ann), "staffs can be changed here");
+                    BlockPos stone = altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z);
+                    int price = (int) PerkManager.run(server).rerollPrice();
+                    Gold.add(ann, price - 1);
+                    t.assertValueEqual(PerkAltars.buyReroll(ann, stone), 0, "perks rerolled with one gold too few");
+                    Gold.add(ann, 1);
+                    t.assertValueEqual(PerkAltars.buyReroll(ann, stone), 3, "perks the stone beside it rerolls");
+                    t.assertValueEqual(Gold.get(ann), 0, "gold after the reroll");
+                    t.assertTrue(StaffEditing.allowed(ann), "a staff's spells can be changed here");
                     shopFollowsTheStock(t, server, level, plan, ann);
                     ann.setHealth(30);
                     empty(ann);
@@ -135,7 +208,7 @@ public class DescentGameTest {
                     Runs.move(ann, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z);
                 })
                 .thenWaitUntil(() -> t.assertTrue(level.isPositionEntityTicking(ann.blockPosition()), "the rest room is awake"))
-                .thenWaitUntil(() -> t.assertValueEqual(ann.getHealth(), (float) (100 + Hearts.EXTRA_HEALTH), "health after the heart"))
+                .thenWaitUntil(() -> t.assertValueEqual(ann.getHealth(), (float) (100 + HeartRules.FOUND + HeartRules.REST), "health after the heart"))
                 .thenExecute(() -> Runs.move(ann, RestRoom.REFRESH_X, rest.floor(), RestRoom.MID_Z))
                 .thenWaitUntil(() -> t.assertValueEqual(bombs(ann), Spells.BOMB.maxUses(), "bombs after the font"))
                 .thenExecute(() -> {
@@ -149,14 +222,31 @@ public class DescentGameTest {
                             "Ben's are still there");
                     // Ann goes on alone; Ben is still up in the first layer.
                     Runs.move(ann, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
+                    ann.getAbilities().invulnerable = true;
+                    // One of each kind in the way down, and one in the shaft below the room.
+                    Spot pool = plan.layer(0).portals().get(1);
+                    keepAwake(level, Runs.block(server, pool.x(), pool.y(), pool.z()));
+                    keepAwake(level, Runs.block(server, RestRoom.SHAFT_X0, rest.floor(), RestRoom.MID_Z));
+                    // And one that made it into the corridor.
+                    intruders.add(enemy(level, EnemyType.DUSKWING, Runs.at(server, RestRoom.X1 + 3, rest.floor() + 1, RestRoom.MID_Z)));
+                    for (EnemyType kind : EnemyType.values()) {
+                        intruders.add(enemy(level, kind, Runs.at(server, pool.x(), pool.y() - 1, pool.z())));
+                        intruders.add(enemy(level, kind, Runs.at(server, RestRoom.SHAFT_X0 + 2, rest.leftBelow() - 4, RestRoom.MID_Z)));
+                    }
                 })
                 .thenIdle(12)
                 .thenExecute(() -> {
                     t.assertTrue(!state.isClosed(0) && open(server, level, rest), "it stays open for Ben");
                     Runs.toRest(ben, 0);
                 })
-                .thenIdle(12)
+                .thenWaitUntil(() -> t.assertTrue(intruders.stream().allMatch(e -> e.isRemoved() || e.tickCount > 60),
+                        "the enemies have had time to try"))
                 .thenExecute(() -> {
+                    t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(
+                            Runs.at(server, RestRoom.X0, rest.floor() - 1, RestRoom.Z0),
+                            Runs.at(server, RestRoom.SHAFT_X1, rest.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1))).isEmpty(),
+                            "no enemy gets into a rest room, by the pool or from below");
+                    intruders.forEach(ArcanaEnemy::discard);
                     t.assertTrue(!state.isClosed(0), "and while he is in it");
                     Runs.move(ben, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 2, RestRoom.MID_Z);
                 })
@@ -172,10 +262,10 @@ public class DescentGameTest {
                     t.assertTrue(state.slot() == before + 1 && state.deepest() == -1 && !state.isClosed(0), "a new run");
                     t.assertTrue(Runs.plan(server).seed() != plan.seed(), "with another seed");
                     t.assertValueEqual(ann.getMaxHealth(), 100.0F, "without the last run's hearts");
-                    t.assertTrue(Descent.slotAt(ann.blockPosition().getX()) == state.slot(), "and everyone is in it");
-                    players.forEach(server.getPlayerList()::remove);
-                })
-                .thenSucceed();
+                    t.assertTrue(Descent.slotAt(ann.blockPosition().getZ()) == state.slot()
+                            && Descent.worldAt(ann.blockPosition().getX()) == Descent.MAIN_WORLD, "and everyone is in it");
+                });
+        new DeathChecks(t, ann, ben).play(sequence).thenSucceed();
     }
 
     private static void empty(ServerPlayer p) {
@@ -196,30 +286,78 @@ public class DescentGameTest {
         }
     }
 
+    static ArcanaEnemy enemy(ServerLevel level, EnemyType kind, Vec3 at) {
+        ArcanaEnemy enemy = BestiaryEntities.of(kind).create(level, EntitySpawnReason.STRUCTURE);
+        enemy.snapTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(enemy);
+        return enemy;
+    }
+
     private static void use(ServerPlayer player, Pickup thing) {
         thing.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
+    }
+
+    private static void healingOncePerArea(GameTestHelper t, ServerPlayer ann, ServerPlayer ben) {
+        Area here = Area.at(ann.getY());
+        t.assertValueEqual(here.id(), "diggings", "the area Ann is in");
+        ann.setHealth(10);
+        ben.setHealth(70);
+        t.assertTrue(RunPerks.healOnce(ann, here) && RunPerks.healOnce(ben, here), "the first time");
+        t.assertValueEqual(ann.getHealth(), 10.0F + RunPerks.AREA_HEAL, "healed");
+        t.assertValueEqual(ben.getHealth(), 100.0F, "up to the maximum");
+        t.assertTrue(!RunPerks.healOnce(ann, here) && RunPerks.healOnce(ann, Area.REST_ROOM), "once for each area");
+    }
+
+    /** Only a staff's spells are tied to the rest rooms; the staff itself changes hands anywhere. */
+    private static void dropAndPickUp(GameTestHelper t, ServerLevel level, ServerPlayer from, ServerPlayer to) {
+        t.assertTrue(!StaffEditing.allowed(from), "in the caves");
+        to.teleportTo(from.getX(), from.getY(), from.getZ());
+        ItemStack staff = from.getMainHandItem().copy();
+        t.assertTrue(staff.getItem() instanceof StaffItem, "a staff in hand");
+        from.drop(true);
+        t.assertTrue(from.getMainHandItem().isEmpty(), "out of her hand");
+        for (ServerPlayer taker : List.of(to, from)) {
+            ItemEntity lying = level.getEntitiesOfClass(ItemEntity.class, from.getBoundingBox().inflate(4), ItemEntity::isAlive).getFirst();
+            t.assertTrue(ItemStack.matches(lying.getItem(), staff), "the same staff lies there");
+            t.assertTrue(PickUp.take(taker, lying), "taken with the use key");
+            // Both have their two starting staffs: the first free slot is Ben's third, and Ann's hand.
+            int slot = taker == to ? 2 : 0;
+            t.assertTrue(lying.isRemoved() && ItemStack.matches(taker.getInventory().getItem(slot), staff), "picked up");
+            if (taker == to) {
+                to.getInventory().setSelectedSlot(slot);
+                to.drop(true);
+                to.getInventory().setSelectedSlot(0);
+            }
+        }
     }
 
     private static List<Pickup> finds(MinecraftServer server, ServerLevel level, Spot spot) {
         return level.getEntitiesOfClass(Pickup.class, AABB.ofSize(Runs.at(server, spot.x(), spot.y(), spot.z()), 2, 2, 2), Pickup::isAlive);
     }
 
-    /** Spots near Ann are used up if the bestiary's enemies exist (they come later than this mod), and kept if not. */
-    private static void enemiesFollowTheTable(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, Spot near) {
+    /**
+     * Every spot in reach of Ann gets its enemies, of the right kind. Chunks wake up one by one, so this is asked every
+     * tick until all are there; enemies that have been counted are taken away before they wander off or get to Ann.
+     */
+    private static void enemiesFollowTheTable(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, Spot near,
+                                              Set<Integer> met) {
         RunState state = Runs.state(server);
         for (Spot spot : plan.layer(0).spots()) {
             EnemyTable.Group group = EnemyTable.at(0, spot);
             Vec3 at = Runs.at(server, spot.x(), spot.y(), spot.z());
-            if (group == null || !level.isPositionEntityTicking(BlockPos.containing(at))
+            if (group == null || met.contains(spot.index()) || !level.isPositionEntityTicking(BlockPos.containing(at))
                     || at.distanceTo(Runs.at(server, near.x(), near.y(), near.z())) > 38) {
                 continue;
             }
-            boolean known = BuiltInRegistries.ENTITY_TYPE.containsKey(ArcanaBestiary.id(group.type().id()));
-            t.assertValueEqual(state.isUsed(0, spot.index()), known, "spot " + spot.index() + " used");
-            if (known) {
-                t.assertTrue(level.getEntitiesOfClass(Mob.class, AABB.ofSize(at, 12, 8, 12)).size() >= group.count(), "enemies at it");
-            }
+            t.assertTrue(state.isUsed(0, spot.index()), "spot " + spot.index() + " used");
+            List<ArcanaEnemy> there = level.getEntitiesOfClass(ArcanaEnemy.class, AABB.ofSize(at, 8, 6, 8),
+                    e -> e.kind() == group.type());
+            t.assertTrue(there.size() >= group.count(), "enemies at spot " + spot.index());
+            there.stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(at))).limit(group.count())
+                    .forEach(ArcanaEnemy::discard);
+            met.add(spot.index());
         }
+        t.assertTrue(!met.isEmpty(), "an enemy spot near enough to check");
     }
 
     private static void shopFollowsTheStock(GameTestHelper t, MinecraftServer server, ServerLevel level, RunPlan plan, ServerPlayer buyer) {
@@ -232,17 +370,32 @@ public class DescentGameTest {
             Pickup goods = all.stream().filter(p -> p.position().distanceTo(place) < 1).findFirst().orElseThrow();
             t.assertValueEqual(goods.price(), offer.price(), "its price");
             t.assertTrue(offer.spell() == null ? goods.stack().getItem() instanceof StaffItem
-                    : ItemStack.matches(goods.stack(), Goods.spell(offer.spell())), "what is for sale");
+                    : ItemStack.matches(goods.stack(), SpellStack.of(offer.spell())), "what is for sale");
         }
         Pickup bought = all.stream().filter(p -> p.price() > 0).findFirst().orElseThrow();
         ItemStack goods = bought.stack().copy();
+        t.assertValueEqual(Gold.get(buyer), 0, "gold at the start of a run");
         Gold.add(buyer, bought.price() - 1);
         use(buyer, bought);
-        t.assertTrue(!bought.isRemoved() && Gold.get(buyer) == bought.price() - 1, "one gold short buys nothing");
-        Gold.add(buyer, 6);
+        t.assertTrue(!bought.isRemoved() && buyer.getInventory().getItem(2).isEmpty(), "one gold short");
+        t.assertValueEqual(Gold.get(buyer), bought.price() - 1, "gold kept");
+        Gold.add(buyer, 26);
         use(buyer, bought);
-        t.assertValueEqual(Gold.get(buyer), 5, "gold left after paying");
-        t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(2), goods), "bought");
+        t.assertValueEqual(Gold.get(buyer), 25, "gold left");
+        // Spells go where the hotbar stays free for staffs, a staff goes to the first free place.
+        boolean spell = SpellStack.spell(goods) != null;
+        t.assertTrue(bought.isRemoved() && ItemStack.matches(buyer.getInventory().getItem(
+                spell ? SpellStock.slots(buyer).getFirst() : 2), goods), "bought");
+        t.assertTrue(!SpellStock.free(buyer), "only spells you own go on staffs");
+        while (SpellStock.give(buyer, SpellStack.of("bomb"))) {
+            continue;
+        }
+        Pickup oneMore = Pickup.found(level, SpellStack.of("spark_bolt"), buyer.position());
+        level.addFreshEntity(oneMore);
+        use(buyer, oneMore);
+        t.assertTrue(!oneMore.isRemoved() && SpellStock.slots(buyer).size() == SpellStock.ROOM, "no room for a seventeenth spell");
+        oneMore.discard();
+        SpellStock.slots(buyer).forEach(slot -> buyer.getInventory().setItem(slot, ItemStack.EMPTY));
     }
 
     private static boolean at(MinecraftServer server, ServerPlayer p, int x, int y, int z) {

@@ -3,8 +3,8 @@ package dev.arcana.bestiary.engine;
 import java.util.List;
 
 /**
- * The enemies, after the rosters of Noita's biomes in their order: fifteen from the first two, ten from those
- * below (docs/DESIGN.md section 9). The roles and the order
+ * The enemies, after the rosters of Noita's biomes in their order: fifteen from the first two, fifteen from
+ * those below (docs/DESIGN.md section 9). The roles and the order
  * of the numbers follow Noita; the numbers themselves are ours and are waiting for play-testing, speeds most of all.
  */
 public enum EnemyType {
@@ -143,28 +143,58 @@ public enum EnemyType {
             Attack.shoot(EnemyShot.BOULDER, 1, 1, 2.2, 28, 10, 18, 33)))),
 
     /** A big fast fly that dashes at you, and it never comes alone. */
-    MIREFLY("mirefly", "Mirefly", Herd.FLIES, new EnemyStats(38, 0.8, Resistances.BASE, 1.0, 0.0,
+    MIREFLY("mirefly", "Mirefly", Herd.FLIES, new EnemyStats(75, 0.8, Resistances.BASE, 1.0, 0.0,
             28, 90, 4, 0.4, List.of(
             Attack.melee(1.4, 4, 9, 12, 10, 15),
             Attack.lunge(1.4, 6.0, 5, 12, 30, 6)))),
 
     /** A flower that stays where it grows and sends its seeds after you. */
-    THORNBELL("thornbell", "Thornbell", Herd.FLOWERS, new EnemyStats(125, 0.1, Resistances.BASE, 1.0, 0.0,
+    THORNBELL("thornbell", "Thornbell", Herd.FLOWERS, new EnemyStats(250, 0.1, Resistances.BASE, 1.0, 0.0,
             26, 90, 4, 0.0, List.of(
             Attack.shoot(EnemyShot.SEED, 10, 10, 0, 13, 7, 16, 33)))),
 
     /** One of the dead, twice as big and still burning inside: fireballs from afar, a leap and heavy fists up close. */
-    PYREBEARER("pyrebearer", "Pyrebearer", Herd.DEAD, new EnemyStats(100, 0.5, Resistances.BASE, 1.0, 0.0,
+    PYREBEARER("pyrebearer", "Pyrebearer", Herd.DEAD, new EnemyStats(250, 0.5, Resistances.BASE, 1.0, 0.0,
             26, 90, 6, 0.35, List.of(
             Attack.melee(1.8, 4, 8, 12, 15, 20),
             Attack.lunge(1.8, 5.5, 5, 12, 40, 6),
             Attack.shoot(EnemyShot.FIREBALL, 1, 1, 1.8, 16, 6, 13, 18)))),
 
     /** The skull and spine of a giant rat, flying. Comes in packs, like the living ones. */
-    GRAVEGNAW("gravegnaw", "Gravegnaw", Herd.SPIRITS, new EnemyStats(93, 0.65, Resistances.BASE, 1.0, 0.0,
+    GRAVEGNAW("gravegnaw", "Gravegnaw", Herd.SPIRITS, new EnemyStats(330, 0.65, Resistances.BASE, 1.0, 0.0,
             26, 90, 4, 0.35, List.of(
             Attack.melee(1.4, 4, 9, 12, 15, 20),
-            Attack.lunge(1.4, 5.5, 5, 12, 40, 6))));
+            Attack.lunge(1.4, 5.5, 5, 12, 40, 6)))),
+
+    /** The raiders' leader. Two shells at a time, and for every fifth of its health it loses a Lobber comes to help. */
+    WARCALLER("warcaller", "Warcaller", Herd.RAIDERS, new EnemyStats(100, 0.55, Resistances.BASE, 1.0, 0.0,
+            32, 90, 6, 0.6, List.of(
+            Attack.melee(1.6, 4, 8, 10, 10, 17),
+            Attack.shoot(EnemyShot.SHELL, 2, 2, 1.6, 16, 8, 14, 17)))),
+
+    /** Unarmed. It goes to whichever raider is hurt and patches them up; hurt it and it runs. */
+    MENDER("mender", "Mender", Herd.MENDERS, new EnemyStats(18, 0.65, Resistances.BASE, 1.0, 0.0,
+            28, 90, 2, 1.0, List.of(
+            Attack.shoot(EnemyShot.HEAL, 1, 1, 0, 14, 3, 7, 10)))),
+
+    /** The raiders' tank: a gun that comes round slowly and then doesn't stop, and a grenade for whoever hugs it. */
+    TREADHULK("treadhulk", "Treadhulk", Herd.RAIDERS, new EnemyStats(112, 0.3,
+            Resistances.BASE.with(DamageType.PROJECTILE, 0.5).with(DamageType.EXPLOSION, 1.1).with(DamageType.FIRE, 0.1), 1.0, 0.0,
+            36, 90, 10, 0.0, List.of(
+            Attack.shoot(EnemyShot.GRENADE, 1, 1, 0, 2.5, 8, 13, 40),
+            Attack.shoot(EnemyShot.SLUG, 1, 1, 0, 20, 2, 4, 5)))),
+
+    /** A machine with a jetpack and a flamethrower: harmless from afar, deadly up close, and hardly ever scared. */
+    TORCHFRAME("torchframe", "Torchframe", Herd.MACHINES, new EnemyStats(100, 0.6, Resistances.BASE, 1.0, 0.0,
+            28, 90, 6, 0.04, List.of(
+            Attack.shoot(EnemyShot.FLAME, 1, 1, 0, 4.5, 2, 3, 3)))),
+
+    /** A caster of cold. Water freezes around it, fires go out, and its ice blows up. */
+    FROST_ADEPT("frost_adept", "Frost Adept", Herd.CASTERS, new EnemyStats(125, 0.45,
+            Resistances.BASE.with(DamageType.PROJECTILE, 0.9).with(DamageType.EXPLOSION, 0.3).with(DamageType.FIRE, 1.5), 1.0, 0.0,
+            30, 90, 0, 0.3, List.of(
+            Attack.melee(1.6, 4, 11, 12, 10, 16),
+            Attack.shoot(EnemyShot.FROST_BALL, 1, 1, 1.6, 18, 10, 18, 47))));
 
     private final String id;
     private final String displayName;
@@ -201,15 +231,29 @@ public enum EnemyType {
         return this == THORNBELL;
     }
 
+    /** Whether it looks for hurt friends rather than for someone to hurt. */
+    public boolean mends() {
+        return this == MENDER;
+    }
+
+    /** Whether it patches up this herd: the raiders and its own. */
+    public boolean mends(Herd herd) {
+        return mends() && (herd == Herd.RAIDERS || herd == this.herd);
+    }
+
     /** Whether it has a jetpack: it gets about in the air but stands on the ground. */
     public boolean jets() {
-        return this == RATTLER || this == LOBBER;
+        return switch (this) {
+            case RATTLER, LOBBER, WARCALLER, MENDER, TORCHFRAME -> true;
+            default -> false;
+        };
     }
 
     /** Whether it picks up a staff that lies in its way and uses it. As in Noita, that takes hands and a trade. */
     public boolean takesStaffs() {
         return switch (this) {
-            case SAPPER, SCATTERGUNNER, CINDER_ADEPT, LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, PYREBEARER -> true;
+            case SAPPER, SCATTERGUNNER, CINDER_ADEPT, LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, PYREBEARER,
+                 WARCALLER, TORCHFRAME, FROST_ADEPT -> true;
             default -> false;
         };
     }

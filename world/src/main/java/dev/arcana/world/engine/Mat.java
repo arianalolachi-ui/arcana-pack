@@ -11,10 +11,20 @@ public enum Mat {
     DIG_EARTH, DIG_STONE, DIG_SEAM,
     // Second layer, the Cinder Pits.
     PIT_STONE, PIT_COAL, PIT_EMBER,
+    // Third, the Rime Caverns.
+    RIME_ROCK, RIME_SNOW, RIME_ICE,
+    // Fourth, the Raiders' Hold.
+    HOLD_ROCK, HOLD_PLATE, HOLD_PANEL, HOLD_LAMP,
+    // Fifth, the Rootwild.
+    WILD_SOIL, WILD_MOSS, WILD_BLOOM, WILD_TRUNK,
+    // Sixth, the Brass Works.
+    WORKS_ROCK, WORKS_BRASS, WORKS_VAT,
+    // Seventh, the Silent Halls.
+    HALL_STONE, HALL_BRICK, HALL_GILT, HALL_LAMP,
     // Things people left in the layers.
     BEAM, LAMP, PEDESTAL,
     // Rest rooms and portals.
-    BRICK, TILE, REST_LAMP, PORTAL;
+    BRICK, TILE, REST_LAMP, WAKING_STONE, PORTAL;
 
     private static final Mat[] ALL = values();
 

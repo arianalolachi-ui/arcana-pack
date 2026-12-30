@@ -20,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -226,12 +225,8 @@ final class BoltExtras {
             Vec3 p = self.pos().add(Bolt.withSpread(way, 90.0).scale(SHIELD_RADIUS));
             level.sendParticles(BoltLook.coloured(0x6AC8FF), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
-        List<AirBolt> shots = new ArrayList<>(CastManager.hostile(level, self.caster(), self.pos(), SHIELD_SEES));
-        if (self.caster() instanceof Player) {
-            shots.addAll(Incoming.near(level, self.pos(), SHIELD_SEES));
-        }
         turnedAway += Wards.turn(level, self.pos(), self.vel(), SHIELD_RADIUS, way, SHIELD_COS, SHIELD_HOLDS - turnedAway,
-                shots);
+                CastManager.hostile(level, self.caster(), self.pos(), SHIELD_SEES));
     }
 
     /** It has just bounced and is on its new way. */

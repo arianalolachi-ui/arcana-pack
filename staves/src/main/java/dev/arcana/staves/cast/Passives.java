@@ -20,9 +20,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -92,10 +90,8 @@ final class Passives {
         double left = Math.min(Passive.WARD_HOLDS, WARDS.getOrDefault(player, Passive.WARD_HOLDS) + Passive.WARD_REGAINS);
         if (left >= 1.0) {
             Vec3 facing = player.getLookAngle();
-            List<AirBolt> shots = new ArrayList<>(Incoming.near(level, at, WARD_SEES));
-            shots.addAll(CastManager.hostile(level, player, at, WARD_SEES));
             left -= Wards.turn(level, at, player.getDeltaMovement(), WARD_RADIUS, facing, frontOnly ? FRONT : -1.0,
-                    (int) left, shots);
+                    (int) left, CastManager.hostile(level, player, at, WARD_SEES));
             if (player.tickCount % 3 == 0) {
                 Vec3 p = at.add(Bolt.withSpread(facing, frontOnly ? 170.0 : 360.0).scale(WARD_RADIUS));
                 level.sendParticles(BoltLook.coloured(0x6AC8FF), p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);

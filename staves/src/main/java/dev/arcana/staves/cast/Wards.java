@@ -21,9 +21,9 @@ final class Wards {
      * @return how many it turned
      */
     static int turn(ServerLevel level, Vec3 at, Vec3 moves, double radius, Vec3 facing, double cos, int most,
-                    List<AirBolt> shots) {
+                    List<OtherShots.Shot> shots) {
         int turned = 0;
-        for (AirBolt shot : shots) {
+        for (OtherShots.Shot shot : shots) {
             Vec3 from = shot.pos().subtract(at);
             Vec3 v = shot.velocity();
             Vec3 step = v.subtract(moves);
@@ -32,7 +32,7 @@ final class Wards {
             // What flies away from it already is left alone.
             if (turned < most && from.add(step.scale(t)).length() <= radius && off.dot(facing) >= cos && v.dot(off) < 0.0) {
                 turned++;
-                shot.redirect(shot.pos(), v.subtract(off.scale(2.0 * v.dot(off))));
+                shot.send(v.subtract(off.scale(2.0 * v.dot(off))));
                 level.sendParticles(ParticleTypes.END_ROD, shot.pos().x, shot.pos().y, shot.pos().z, 8, 0.1, 0.1, 0.1, 0.1);
             }
         }

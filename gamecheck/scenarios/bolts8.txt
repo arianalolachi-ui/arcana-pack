@@ -1,5 +1,5 @@
-# The eighth batch: materials, seen from behind at dusk.
-cmd time set 13000
+# The eighth batch: materials, seen from behind by day.
+cmd time set 6000
 cmd gamerule advance_time false
 cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
 cmd staff stat mana_max 5000
@@ -103,7 +103,7 @@ look 0 15
 wait 8
 shot 08_clod_of_earth
 wait 10
-cmd tp @s ~0 ~ ~ 0 0
+cmd tp @s ~ ~ ~5 0 0
 look 0 0
 wait 5
 cmd staff set 1 powder_vacuum

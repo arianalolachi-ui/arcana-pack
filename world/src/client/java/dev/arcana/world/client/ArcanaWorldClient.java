@@ -13,11 +13,12 @@ public class ArcanaWorldClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, WorldEntities.PICKUP, PickupRenderer::new);
+        RunOverScreen.register();
         // Staves are changed in rest rooms only. This runs after the staves mod's own tick, so the screen never shows.
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player != null && mc.gui.screen() instanceof StaffScreen && !StaffEditing.allowed(mc.player)) {
                 mc.gui.setScreen(null);
-                mc.player.sendOverlayMessage(Component.literal("You can only change staffs in a rest room."));
+                mc.player.sendOverlayMessage(Component.literal("You can only change a staff's spells in a rest room."));
             }
         });
     }

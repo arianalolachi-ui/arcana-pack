@@ -25,6 +25,11 @@ public final class PerkShots {
     static final double FOCUS_SPREAD = -2.5;
     static final double FOCUS_DAMAGE = 3.5;
     static final int FOCUS_DELAY = 1;
+    /** Steady Focus kicks back a little; Braced Stance takes half of any push and a bit more. */
+    static final double FOCUS_RECOIL = 0.12;
+    static final double BRACED_RECOIL = 0.5;
+    static final double BRACED_LESS = 0.1;
+    static final double BRACED_SPEED = 0.8;
     static final int BOUNCES = 3;
     static final int BOUNCE_LIFETIME = 20;
     static final double SWIFT_SPEED = 1.75;
@@ -66,6 +71,7 @@ public final class PerkShots {
         int ricochet = PerkRun.count(taken, Perks.RICOCHET);
         int swift = PerkRun.count(taken, Perks.SWIFT_SPELLS);
         int sight = PerkRun.count(taken, Perks.SIGHTLINE);
+        boolean braced = taken.contains(Perks.BRACED_STANCE.id());
         int repeats = echo ? PerkRun.count(taken, Perks.ECHOING_SPELLS) : 0;
 
         // One ray, however many copies: it slows the staff once.
@@ -81,18 +87,25 @@ public final class PerkShots {
         if (seeking > 0) {
             start = start.addPath(Path.SEEK_CLOSE);
         }
-        if (returning + forceful + focus + ricochet + swift + sight + delay == 0) {
+        if (returning + forceful + focus + ricochet + swift + sight + delay == 0 && !braced) {
             return new ShotRules(start, m -> m, 0, repeats);
         }
-        double speed = Math.pow(RETURN_SPEED, returning) * Math.pow(SWIFT_SPEED, swift) * Math.pow(SIGHT_SPEED, sight);
-        return new ShotRules(start, m -> m
+        double speed = Math.pow(RETURN_SPEED, returning) * Math.pow(SWIFT_SPEED, swift) * Math.pow(SIGHT_SPEED, sight)
+                * (braced ? BRACED_SPEED : 1.0);
+        return new ShotRules(start, m -> braced(m
                 .scaleSpeed(speed)
                 .addDamage(RETURN_DAMAGE * returning + FOCUS_DAMAGE * focus)
                 .addSpread(FOCUS_SPREAD * focus + SIGHT_SPREAD * sight)
                 .addLifetime(RETURN_LIFETIME * returning + BOUNCE_LIFETIME * ricochet)
                 .addBounces(BOUNCES * ricochet)
                 .addKnockback(KNOCKBACK * forceful)
-                .addReturning(RETURN_PULL * returning),
+                .addReturning(RETURN_PULL * returning)
+                .addRecoil(FOCUS_RECOIL * focus), braced),
                 delay, repeats);
+    }
+
+    private static Mods braced(Mods m, boolean braced) {
+        return braced && m.recoil() > 0.0
+                ? m.addRecoil(Math.max(0.0, m.recoil() * BRACED_RECOIL - BRACED_LESS) - m.recoil()) : m;
     }
 }
