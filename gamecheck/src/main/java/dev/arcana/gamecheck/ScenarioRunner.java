@@ -214,9 +214,9 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 input.releaseMouse(1);
             }
             case "button" -> context.clickScreenButton(rest);
-            case "quit" -> { // a button that leaves the world: waits until the world is saved and closed
+            case "quit" -> { // a button that leaves the world: the title screen comes once the world is saved and closed
                 context.clickScreenButton(rest);
-                context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 1200);
+                context.waitForScreen(TitleScreen.class);
                 context.waitTicks(20);
             }
             case "view" -> context.runOnClient(mc -> mc.options.setCameraType(switch (args[0]) {
