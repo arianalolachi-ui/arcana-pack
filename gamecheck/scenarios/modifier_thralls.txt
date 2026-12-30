@@ -31,3 +31,29 @@ wait 45
 key use 1
 wait 20
 shot charmed
+cmd kill @e[type=arcana_bestiary:shambler]
+cmd fill ~-1 ~ ~5 ~1 ~ ~7 minecraft:air
+# Seen again: the beams at a bounce, moment by moment, and the wards by day
+cmd fill ~-5 ~ ~8 ~5 ~5 ~8 minecraft:bedrock
+cmd staff clear
+cmd staff set 1 bounce_beams
+cmd staff set 2 spark_bolt
+cmd staff refill
+look 25 0
+wait 25
+key use 1
+for X in 1 2 3 4 5 6
+wait 3
+shot beams_{X}
+end
+wait 30
+cmd fill ~-5 ~ ~8 ~5 ~5 ~8 minecraft:air
+view third
+look 0 15
+for X in ward front_ward
+cmd staff clear
+cmd staff set 1 {X}
+cmd staff set 2 spark_bolt
+wait 25
+shot day_{X}
+end
