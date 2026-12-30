@@ -74,8 +74,15 @@ public final class FlaskGameTests {
         ServerLevel level = helper.getLevel();
         LivingEntity pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(5, 1, 3));
         LivingEntity thrower = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 3));
-        ThrownFlask flask = new ThrownFlask(level, thrower,
-                FlaskItem.with(Flask.of(Material.BLOOD, 60).with(Material.OIL, 20)));
+        Flask mix = Flask.of(Material.BLOOD, 60).with(Material.OIL, 20);
+        // Checked at once: a moment later it also matters what the pig ends up standing in.
+        Flasks.shatter(level, pig.position().add(-0.7, 0.5, 0), mix);
+        helper.assertTrue(StainEffects.of(pig).has(Stain.BLOODIED) && !StainEffects.of(thrower).any(),
+                "whoever it hits is covered, and nobody else");
+        helper.assertTrue(ModBlocks.materialId(level.getBlockState(BlockPos.containing(pig.position().add(-0.7, 0.5, 0))))
+                == Material.BLOOD.id(), "what there is most of lands in the middle");
+        room(helper);
+        ThrownFlask flask = new ThrownFlask(level, thrower, FlaskItem.with(mix));
         Vec3 at = Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 2, 3)));
         flask.setPos(at);
         flask.setDeltaMovement(0.5, -0.2, 0);
@@ -84,7 +91,6 @@ public final class FlaskGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(amount(helper, Material.BLOOD) == 7.5 && amount(helper, Material.OIL) == 2.5,
                             "everything in it is there: " + amount(helper, Material.BLOOD) + " and " + amount(helper, Material.OIL));
-                    helper.assertTrue(StainEffects.of(pig).has(Stain.BLOODIED), "whoever it hits is covered");
                     pig.discard();
                     thrower.discard();
                 }).thenSucceed();

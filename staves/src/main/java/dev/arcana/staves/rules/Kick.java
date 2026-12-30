@@ -1,6 +1,8 @@
 package dev.arcana.staves.rules;
 
 import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.cast.Curses;
+import dev.arcana.staves.engine.Curse;
 import dev.arcana.staves.item.StaffItem;
 import dev.arcana.staves.network.KickAnimPayload;
 import dev.arcana.staves.network.KickPayload;
@@ -195,7 +197,8 @@ public final class Kick {
 
     private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push, float damage) {
         if (e instanceof LivingEntity living) {
-            living.hurtServer(level, level.damageSources().playerAttack(player), damage);
+            living.hurtServer(level, level.damageSources().playerAttack(player),
+                    (float) (damage * Curses.more(living, Curse.KICKS)));
             double grip = 1.0 - Math.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             living.push(push.scale(CREATURE_PUSH * grip));
             living.syncVelocity = true;

@@ -75,15 +75,7 @@ public final class MaterialGameTests {
                 .thenExecute(() -> {
                     sim.keepActive("check", area);
                     // A 5x5 stone basin, one block high, with a stone lid later used as a trapdoor.
-                    for (int x = 0; x < 7; x++) {
-                        for (int z = 0; z < 7; z++) {
-                            helper.setBlock(x, 1, z, Blocks.STONE);
-                            boolean rim = x == 0 || z == 0 || x == 6 || z == 6;
-                            for (int y = 2; y < 6; y++) {
-                                helper.setBlock(x, y, z, rim ? Blocks.STONE : Blocks.AIR);
-                            }
-                        }
-                    }
+                    basin(helper);
                     // Placed the ordinary way, as a player or /setblock would.
                     helper.setBlock(3, 7, 3, block("loose_sand"));
                 })
@@ -140,6 +132,8 @@ public final class MaterialGameTests {
                     helper.assertTrue(stone < 24, "acid eats stone, " + stone + " of 24 left");
                     helper.assertBlockPresent(Blocks.GLASS, 3, 1, 3);
                     sim.clear(area);
+                    // Rim and all: acid spreads over the whole floor and eats holes in it, which powder slides into.
+                    basin(helper);
                     fillFloor(helper, Blocks.STONE);
                     for (int x = 1; x < 6; x++) {
                         helper.setBlock(x, 2, 1, block("black_powder"));
@@ -328,6 +322,18 @@ public final class MaterialGameTests {
     }
 
     /** A whole floor under the basin again, two blocks thick, and nothing in it. */
+    private static void basin(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                helper.setBlock(x, 1, z, Blocks.STONE);
+                boolean rim = x == 0 || z == 0 || x == 6 || z == 6;
+                for (int y = 2; y < 6; y++) {
+                    helper.setBlock(x, y, z, rim ? Blocks.STONE : Blocks.AIR);
+                }
+            }
+        }
+    }
+
     private static void fillFloor(GameTestHelper helper, Block floor) {
         for (int x = 1; x < 6; x++) {
             for (int z = 1; z < 6; z++) {

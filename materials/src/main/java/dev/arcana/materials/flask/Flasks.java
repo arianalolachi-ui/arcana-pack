@@ -11,7 +11,6 @@ import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.world.Spray;
 import dev.arcana.materials.world.StainEffects;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -199,15 +198,18 @@ public final class Flasks {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.SPLASH_POTION_BREAK, SoundSource.NEUTRAL, 1.0F, 0.9F);
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStackTemplate(FLASK)), at.x, at.y, at.z, 10,
                 0.1, 0.1, 0.1, 0.12);
-        Map<Material, Integer> all = new HashMap<>(contents.contents());
-        all.forEach((m, some) -> {
+        // What there is most of lands in the middle, where whoever was hit stands in it.
+        contents.contents().entrySet().stream().sorted(Map.Entry.<Material, Integer>comparingByValue().reversed()
+                .thenComparing(Map.Entry.comparingByKey())).forEach(e -> {
+            Material m = e.getKey();
+            int some = e.getValue();
             Spray.place(level, at, m, some / (double) Cells.FULL);
             Stain stain = Stain.of(m);
             if (stain != null) {
                 double cover = SPLASH_STAINS * some / Flask.CAPACITY;
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
-                        AABB.ofSize(at, 0, 0, 0).inflate(SPLASHES_WITHIN), e -> e.isAlive() && !e.isSpectator())) {
-                    StainEffects.splash(e, stain, cover);
+                for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class,
+                        AABB.ofSize(at, 0, 0, 0).inflate(SPLASHES_WITHIN), c -> c.isAlive() && !c.isSpectator())) {
+                    StainEffects.splash(near, stain, cover);
                 }
             }
         });

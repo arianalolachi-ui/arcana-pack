@@ -26,8 +26,8 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Matters {
 
     private static final String MOD = "arcana_materials";
-    private static final Set<String> POWDERS = Set.of("loose_sand", "black_powder", "loose_earth", "rubble");
-    private static final Set<String> LIQUIDS =
+    static final Set<String> POWDERS = Set.of("loose_sand", "black_powder", "loose_earth", "rubble");
+    static final Set<String> LIQUIDS =
             Set.of("flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze");
     /** The most blocks all spells together change in one tick, so that a fast staff can't flood the simulation. */
     private static final int MOST_PER_TICK = 160;
@@ -120,6 +120,43 @@ final class Matters {
                 }
             }
         }
+    }
+
+    /** One block of a material at a place, if there is room. */
+    static void leave(ServerLevel level, Entity caster, Vec3 at, String block) {
+        BlockState state = state(block);
+        if (state != null && allowed(level, caster)) {
+            put(level, caster, BlockPos.containing(at), state);
+        }
+    }
+
+    /**
+     * Turns the materials named {@code from} around a place into another, or takes them away if {@code to} is null.
+     *
+     * @return how many blocks it changed, at most {@code most}
+     */
+    static int change(ServerLevel level, Entity caster, Vec3 at, double radius, Set<String> from, String to, int most) {
+        BlockState state = to == null ? Blocks.AIR.defaultBlockState() : state(to);
+        if (state == null || !allowed(level, caster)) {
+            return 0;
+        }
+        int done = 0;
+        for (BlockPos p : around(at, radius)) {
+            if (done < most && level.isLoaded(p) && isOneOf(level.getBlockState(p), from)
+                    && !level.getBlockState(p).is(state.getBlock()) && level.mayInteract(caster, p) && spend()) {
+                level.setBlock(p, state, FLAGS);
+                done++;
+            }
+        }
+        return done;
+    }
+
+    private static boolean isOneOf(BlockState there, Set<String> names) {
+        if (there.isAir()) {
+            return false;
+        }
+        Identifier id = BuiltInRegistries.BLOCK.getKey(there.getBlock());
+        return id.getNamespace().equals(MOD) && names.contains(id.getPath());
     }
 
     private static void suck(ServerLevel level, Entity caster, Vec3 at, Matter m, List<BlockState> held) {

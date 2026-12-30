@@ -3,12 +3,17 @@ package dev.arcana.staves.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.client.dev.DevTools;
+import dev.arcana.staves.component.SpellStack;
+import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
+
+import java.util.List;
 
 public class ArcanaStavesClient implements ClientModInitializer {
     @Override
@@ -33,6 +38,14 @@ public class ArcanaStavesClient implements ClientModInitializer {
         StaffHud.init(); // mana, wait and slot row for the held staff, top right
         FlightHud.init(); // levitation bar above them
         NoTreeHints.init();
+        // A loose spell says in the inventory what it says in the staff screen; its name is there already.
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            SpellDef spell = SpellStack.spell(stack);
+            if (spell != null) {
+                List<Component> about = StaffScreen.tooltip(spell, SpellStack.uses(stack), false);
+                lines.addAll(1, about.subList(1, about.size()));
+            }
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openStaff.consumeClick()) {
                 if (mc.player == null || mc.gui.screen() != null) {

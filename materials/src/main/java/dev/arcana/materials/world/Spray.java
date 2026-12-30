@@ -71,7 +71,12 @@ public final class Spray {
      */
     public static double spray(ServerLevel level, Vec3 from, Vec3 way, double spread, double reach, Material material,
                                double blocks) {
-        RandomSource random = level.getRandom();
+        return spray(level, level.getRandom(), from, way, spread, reach, material, blocks);
+    }
+
+    /** The same with dice of your own, for a spray that has to come out the same every time. */
+    public static double spray(ServerLevel level, RandomSource random, Vec3 from, Vec3 way, double spread, double reach,
+                               Material material, double blocks) {
         Vec3 straight = way.normalize();
         int left = eighths(random, material, blocks);
         int drop = material.kind() == Material.Kind.LIQUID ? Math.clamp(left / DROPS, 1, Cells.FULL) : Cells.FULL;

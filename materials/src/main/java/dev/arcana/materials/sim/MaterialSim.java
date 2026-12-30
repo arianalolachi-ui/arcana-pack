@@ -46,6 +46,7 @@ public final class MaterialSim {
     private static final int SLUDGE = Material.SLUDGE.id();
     private static final int SLIME = Material.SLIME.id();
     private static final int GUNPOWDER = Material.GUNPOWDER.id();
+    private static final int ACID = Material.ACID.id();
     private static final int EARTH = Material.EARTH.id();
     private static final int LAVA = Material.LAVA.id();
     private static final int VENOM = Material.VENOM.id();
@@ -99,6 +100,11 @@ public final class MaterialSim {
     private static final int[] NEXT_Y = {1, -1, 0, 0, 0, 0};
     private static final int[] NEXT_Z = {0, 0, 0, 0, 1, -1};
 
+    /**
+     * How often, out of 256, eating a block costs acid an eighth. Without it only air would use acid up, and a level
+     * pool, which touches little of it, would eat twice as much as a heap.
+     */
+    private static final int ACID_SPENT = 128;
     // How many of their own updates (2 steps) flames last on average.
     private static final int FLAME_LASTS = 6;
     private static final int FED_FLAME_LASTS = 12;
@@ -540,6 +546,10 @@ public final class MaterialSim {
             boolean turns = share(AMOUNT[cell]);
             if (reaction.otherTo().id() != other && share(AMOUNT[id])) {
                 become(at, atIndex, nx & 15, ny & 15, nz & 15, turned(cell, reaction.otherTo().id()));
+                if (mat == ACID && reaction.activeTo() == Material.ACID && turns && (next() >>> 8 & 255) < ACID_SPENT) {
+                    become(s, i, x, y, z, AMOUNT[id] == 1 ? AIR : Cells.code(ACID, AMOUNT[id] - 1));
+                    return true;
+                }
             }
             if (reaction.activeTo().id() != mat && turns) {
                 become(s, i, x, y, z, turned(id, reaction.activeTo().id()));

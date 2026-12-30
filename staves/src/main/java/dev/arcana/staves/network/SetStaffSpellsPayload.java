@@ -1,10 +1,7 @@
 package dev.arcana.staves.network;
 
 import dev.arcana.staves.ArcanaStaves;
-import dev.arcana.staves.component.StaffData;
-import dev.arcana.staves.component.StaffStack;
-import dev.arcana.staves.engine.SpellDef;
-import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.component.SpellStock;
 import dev.arcana.staves.item.StaffItem;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -15,19 +12,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Client to server: "this is the new spell row of the staff in my main hand", sent by the staff screen after
- * every change. The server checks it (a staff in hand, no more slots than the staff has, only known spells)
- * and saves it; as with {@code /staff set}, the staff goes back to its first slot.
+ * every change. The server checks it ({@link SpellStock#change}) and saves it; as with {@code /staff set}, the staff
+ * goes back to its first slot.
  *
  * @param spells spell id per slot, "" for an empty slot
- * @param from   per slot, the slot (0-based) the spell was in before this change, so that it keeps the uses it has left;
- *               -1 for a fresh one
+ * @param from   per slot, where the spell comes from: see {@link dev.arcana.staves.engine.RowChange}
  */
 public record SetStaffSpellsPayload(List<String> spells, List<Integer> from) implements CustomPacketPayload {
 
@@ -53,31 +46,10 @@ public record SetStaffSpellsPayload(List<String> spells, List<Integer> from) imp
 
     /** Checks the new row and saves it on the staff in the player's main hand. */
     public static void apply(ServerPlayer player, SetStaffSpellsPayload payload) {
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof StaffItem)) {
-            return;
-        }
-        int capacity = StaffStack.stats(stack).capacity();
-        StaffData data = StaffStack.data(stack);
-        List<String> clean = new ArrayList<>();
-        List<Integer> uses = new ArrayList<>();
-        Set<Integer> moved = new HashSet<>(); // each old slot gives its spell away once
-        for (int i = 0; i < Math.min(capacity, payload.spells().size()); i++) {
-            SpellDef def = Spells.get(payload.spells().get(i));
-            int from = i < payload.from().size() ? payload.from().get(i) : -1;
-            boolean old = def != null && from >= 0 && from < data.spells().size()
-                    && data.spells().get(from).equals(def.id()) && moved.add(from);
-            clean.add(def == null ? "" : def.id());
-            uses.add(old ? data.usesLeft(from) : def == null ? SpellDef.UNLIMITED : def.maxUses());
-        }
-        while (!clean.isEmpty() && clean.getLast().isEmpty()) {
-            clean.removeLast();
-            uses.removeLast();
-        }
-        StaffData edited = data.withSpells(clean, uses);
-        if (!data.spells().equals(clean) || !data.filledSlots().stream()
-                .allMatch(slot -> data.usesLeft(slot) == edited.usesLeft(slot))) {
-            StaffStack.setData(stack, edited);
+        ItemStack staff = player.getMainHandItem();
+        if (!(staff.getItem() instanceof StaffItem) || !SpellStock.change(player, staff, payload.spells(), payload.from())) {
+            // The client has made the change already: show it what is really there.
+            player.inventoryMenu.sendAllDataToRemote();
         }
     }
 }

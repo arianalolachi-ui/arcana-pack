@@ -356,7 +356,7 @@ public final class SimSelfTest {
         int eaten = 12 * 12 * 12 - w.count(EARTH);
         check(ticks >= 0 && w.count(ACID) == 0 && w.count(FUMES) == 0, "acid is used up in the end, after " + ticks
                 + ", left " + w.count(ACID) + " and " + w.count(FUMES) + " fumes");
-        check(eaten > 32 && eaten < 32 * 12, "a block of acid eats several blocks of earth, ate " + eaten + " with 32");
+        check(eaten > 32 * 3 && eaten < 32 * 9, "a block of acid eats several blocks of earth, ate " + eaten + " with 32");
         check(same(w, sim), "grid and world agree after acid");
 
         // It leaves walls (glass and the like), oil and molten rock alone.
@@ -504,7 +504,7 @@ public final class SimSelfTest {
         sim = start(w);
         settle(w, sim, 60000);
         int eaten = 24 * 24 * 8 - w.count(EARTH);
-        check(w.count(ACID) == 0 && eaten > 144 && eaten < 144 * 12, "nor does thin acid eat more, " + eaten + " with 144");
+        check(w.count(ACID) == 0 && eaten > 144 * 3 && eaten < 144 * 9, "nor does thin acid eat more, " + eaten + " with 144");
     }
 
     /** A map from text: one string a layer row, from the bottom up; '#' is solid, '?' is away, all else is free. */

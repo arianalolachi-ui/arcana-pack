@@ -1,5 +1,6 @@
 package dev.arcana.materials.gametest;
 
+import net.minecraft.util.RandomSource;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
@@ -89,9 +90,21 @@ public final class MatterGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(4, 1, 4, 6, 2, 6)) {
             helper.setBlock(pos, ModBlocks.all().get("molten_rock"));
         }
+        // Blood on top of it, which cools it to rock where the cow stands.
+        for (BlockPos pos : BlockPos.betweenClosed(4, 3, 4, 6, 3, 6)) {
+            helper.setBlock(pos, ModBlocks.all().get("blood"));
+        }
+        keepActive(helper, "bleed", true);
         helper.startSequence().thenExecuteAfter(25, () -> {
+            keepActive(helper, "bleed", false);
+            helper.assertTrue(amount(helper, Material.LAVA) < 18, "blood cools molten rock");
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth() && !cow.isOnFire(),
-                    "molten rock doesn't hurt who bleeds it");
+                    "molten rock doesn't hurt who bleeds it, nor smother it when it cools: " + cow.getLastDamageSource());
+            helper.setBlock(5, 1, 5, Blocks.BLACKSTONE);
+            helper.setBlock(5, 2, 5, Blocks.BLACKSTONE);
+        }).thenExecuteAfter(15, () -> {
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth()
+                    && !helper.getBlockState(new BlockPos(5, 2, 5)).is(Blocks.BLACKSTONE), "it breaks out of cooled rock");
             cow.discard();
         }).thenSucceed();
     }
@@ -178,13 +191,14 @@ public final class MatterGameTests {
         helper.assertTrue(put == 0.75 && count(helper, "oil") == 1 && amount(helper, oil) == 0.75,
                 "a little and a little more fill one block up, " + put);
         room(helper, Blocks.GLASS);
-        put = Spray.spray(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 3, 3))), new Vec3(1, 0, 0), 0.2, 5,
+        put = Spray.spray(level, RandomSource.create(7), Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 3, 3))), new Vec3(1, 0, 0), 0.2, 5,
                 Material.ACID, 4);
-        int far = 0;
+        double far = 0;
         for (BlockPos pos : BlockPos.betweenClosed(3, 1, 1, 6, 6, 6)) {
-            far += helper.getBlockState(pos).is(ModBlocks.all().get("acid")) ? 1 : 0;
+            byte cell = ModBlocks.cell(helper.getBlockState(pos));
+            far += Cells.material(cell) == Material.ACID ? Cells.amount(cell) / 8.0 : 0;
         }
-        helper.assertTrue(put >= 3 && amount(helper, Material.ACID) == put && far >= put / 2, "a spray goes the way it is aimed, "
+        helper.assertTrue(put == 4 && amount(helper, Material.ACID) == put && far == put, "a spray goes the way it is aimed, "
                 + far + " of " + put);
         helper.succeed();
     }

@@ -3,7 +3,7 @@ cmd time set noon
 cmd gamerule minecraft:advance_time false
 cmd summon arcana_bestiary:sapper ~-1.6 ~ ~3 {NoAI:1b,Rotation:[165f,0f],equipment:{mainhand:{id:"arcana_staves:apprentice_staff",count:1,components:{"arcana_staves:staff_data":{spells:["spark_bolt","spark_bolt"]}}}}}
 cmd summon arcana_bestiary:scattergunner ~0 ~ ~3 {NoAI:1b,Rotation:[180f,0f],equipment:{mainhand:{id:"arcana_staves:apprentice_staff",count:1,components:{"arcana_staves:staff_data":{spells:["spark_bolt","spark_bolt"]}}}}}
-cmd summon arcana_bestiary:cinder_adept ~1.8 ~ ~3.4 {NoAI:1b,Rotation:[195f,0f],equipment:{mainhand:{id:"arcana_staves:adept_staff",count:1,components:{"arcana_staves:staff_data":{spells:["firebolt"]}}}}}
+cmd summon arcana_bestiary:cinder_adept ~1.8 ~ ~3.4 {NoAI:1b,Rotation:[195f,0f],equipment:{mainhand:{id:"arcana_staves:adept_staff",count:1,components:{"arcana_staves:staff_data":{spells:["fire_bolt"]}}}}}
 look 0 10
 wait 30
 shot 01_held
@@ -27,7 +27,10 @@ shot 13_bolt
 wait 20
 shot 14_health
 cmd execute as @e[type=arcana_bestiary:scattergunner] run kill @s
-wait 25
+wait 4
+cmd tp @s ~ ~ ~4
+look 0 35
+wait 21
 shot 15_dropped
 cmd bestiary clear
 
