@@ -45,14 +45,17 @@ cmd summon arcana_bestiary:shambler ~ ~ ~8 {PersistenceRequired:1b}
 look 0 15
 wait 5
 hold sneak
+wait 5
 hold use
-wait 70
+wait 50
+shot 05_drinking
+wait 20
 release use
 release sneak
-shot 05_drank
+shot 06_drank
 wait 40
-shot 06_rats
+shot 07_rats
 wait 50
-shot 07_rats_fight
+shot 08_rats_fight
 cmd perk clear
 cmd kill @e[type=!player]
