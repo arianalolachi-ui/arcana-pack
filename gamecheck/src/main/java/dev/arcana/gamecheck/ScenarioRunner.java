@@ -20,7 +20,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -28,6 +30,9 @@ import java.util.stream.Stream;
  * fails, or a player who dies, stops its scenario with the file name and line, and the next scenario still runs.
  */
 public final class ScenarioRunner implements FabricClientGameTest {
+
+    /** Keys that "hold" pressed and no "release" let go of yet. */
+    private static final Set<String> HELD = new LinkedHashSet<>();
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -43,6 +48,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
             boolean quit = false;
             TestSingleplayerContext world = null;
             try {
+                tidy(context);
                 world = context.worldBuilder().create();
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
@@ -50,8 +56,8 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 for (Step next : unroll(Files.readAllLines(file), 0)) {
                     line = next.line();
                     step = next.text();
-                    if (quit && !step.startsWith("shot ") && !step.startsWith("wait ")) {
-                        throw new IllegalArgumentException("After 'quit' there is no game left, only 'shot' and 'wait' work");
+                    if (quit) {
+                        throw new IllegalArgumentException("'quit' has to be the last step");
                     }
                     play(context, world, shots, step);
                     quit |= step.startsWith("quit ");
@@ -81,6 +87,17 @@ public final class ScenarioRunner implements FabricClientGameTest {
         if (!failures.isEmpty()) {
             throw new AssertionError("Scenarios failed:\n" + String.join("\n", failures));
         }
+    }
+
+    /** Minecraft keeps these between worlds: what one scenario leaves behind would show in the next one's pictures. */
+    private static void tidy(ClientGameTestContext context) {
+        HELD.forEach(name -> context.getInput().releaseKey(key(context, name)));
+        HELD.clear();
+        context.runOnClient(mc -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.options.mainHand().set(HumanoidArm.RIGHT);
+            mc.options.guiScale().set(0);
+        });
     }
 
     /** Closes the scenario's world, if the scenario didn't already do so itself. */
@@ -185,8 +202,14 @@ public final class ScenarioRunner implements FabricClientGameTest {
                     input.pressKey(key);
                 }
             }
-            case "hold" -> input.holdKey(key(context, args[0]));
-            case "release" -> input.releaseKey(key(context, args[0]));
+            case "hold" -> {
+                input.holdKey(key(context, args[0]));
+                HELD.add(args[0]);
+            }
+            case "release" -> {
+                input.releaseKey(key(context, args[0]));
+                HELD.remove(args[0]);
+            }
             case "escape" -> input.pressKey(InputConstants.KEY_ESCAPE);
             case "look" -> {
                 float yaw = Float.parseFloat(args[0]);
@@ -214,10 +237,12 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 input.releaseMouse(1);
             }
             case "button" -> context.clickScreenButton(rest);
-            case "quit" -> { // a button that leaves the world: waits until the world is saved and closed
+            // A button that leaves the world. Minecraft closes the world and then shows the title screen. The test API puts
+            // the closing off until after that, so here "Saving world" stays on the screen: no use in taking a picture.
+            case "quit" -> {
                 context.clickScreenButton(rest);
-                context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 1200);
-                context.waitTicks(20);
+                context.waitForScreen(TitleScreen.class);
+                context.waitFor(mc -> mc.level == null && mc.getSingleplayerServer() == null, 1200);
             }
             case "view" -> context.runOnClient(mc -> mc.options.setCameraType(switch (args[0]) {
                 case "third" -> CameraType.THIRD_PERSON_BACK;

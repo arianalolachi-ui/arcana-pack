@@ -2,6 +2,7 @@ package dev.arcana.world.run;
 
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.materials.flask.FlaskItem;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,6 +68,10 @@ final class Spawner {
             // Now and then a better one than its layer's.
             int depth = LayerStyle.ALL.get(layer).staffs() + (r.chance(0.25) ? 1 : 0);
             level.addFreshEntity(Pickup.found(level, Goods.staff(r.nextLong(), depth, r.chance(0.5)), at));
+            return;
+        }
+        if (spot.kind() == Spot.Kind.FLASK) {
+            level.addFreshEntity(Pickup.found(level, FlaskItem.found(RandomSource.create(spot.seed())), at));
             return;
         }
         if (spot.kind() == Spot.Kind.HEART) {

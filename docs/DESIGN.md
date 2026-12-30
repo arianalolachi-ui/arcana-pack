@@ -546,6 +546,7 @@ venom.
   | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | casters, bats, rodents alive and dead, burning skulls; no raiders |
 
 - **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
+- **Arriving in a layer** you face the way the cave goes on furthest (`Runs.lookAround`).
 - **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
   their own. The heart of a rest room adds 8 and heals to full.
 - **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
@@ -566,6 +567,10 @@ venom.
 - **Layers:** spots get enemies or a staff on a pedestal when a player first comes within 40 blocks, each once in a run,
   fuller towards the bottom of a layer. Tables: `engine/EnemyTable`.
 - **Staffs lying around** are taken with the use key; with full hands they change places with what you hold.
+- **Flasks** (2026-12-29) stand on pedestals like staffs, full of a random liquid (`FlaskItem.found`): about five in the first
+  layer, four in the third, one or two in the others and hardly any in the second (`LayerPlan.FLASK_CHANCE`).
+- **Raiders' leaders and helpers, and the Frost Adept** (2026-12-29): Treadhulks from the third layer to the sixth but not
+  in the Rootwild, Warcallers in layers 3 to 5, Menders in 4 to 6, Torchframes in 5 and 6, Frost Adepts only in the third. All rare.
 - **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
   gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
@@ -598,7 +603,8 @@ venom.
   finds, enemies, shops and perks' places of its own from the run's seed. The name shown on entering an area says which
   one you are in ("one world west"). Enemies, finds and rest rooms are kept track of per world.
 - **The wall:** 32 blocks of cursed rock between two worlds, plus the 4 blocks of rim on either side, from the bottom to
-  above the surface. The front and back of a run keep their unbreakable rim. Inside the wall and up to 2 blocks from it
+  the top of the dimension, as in Noita. The front and back of a run keep their unbreakable rim, as high. An invisible lid
+  43 blocks above the start keeps anyone from levitating over them. Inside the wall and up to 2 blocks from it
   everything alive loses 5 health every half second (`Curse.DAMAGE`), whatever it wears. Walking through takes about ten
   seconds, so about the 100 health a new player has. Enemies are only hurt within 32 blocks of a player.
 - **Getting through:** only Light Chisel digs it (`Effect.DIG_HARD` and the block tag `arcana_staves:hard_rock` in the
@@ -1029,6 +1035,18 @@ place. This is what the engine and item now do (section 3).
   parallel world it leads to the main world's Holy Mountain. The parallel ones exist too, with shops of their own; perks
   come from the one list of the run. Besides that, some bosses have another version there (`parallel_check`,
   `parallel_tentacles`) and give other rewards. **Needs an in-game test:** how fast the curse really kills. Ours: section 7.
+- [x] **Potions lying about** (read 2026-12-29; `spawn_potion_altar` and `spawn_potions` in `data/scripts/biome_scripts.lua`,
+  `data/scripts/item_spawnlists.lua`, `data/scripts/wang_scripts.csv`, markers counted in `data/wang_tiles/*.png`; from the
+  files). They stand on small altars at places marked in the level tiles. A third of those places get an altar. About seven
+  times in ten it holds a potion, otherwise something else: powder, eggs, stones with powers, a broken wand, an orb. The
+  tiles of the mines have by far the most such places, the snowy depths come next, the coal pits have almost none. Deep
+  down a potion is now and then a creature in disguise. **Different in ours:** every altar has a flask, as we have none of
+  the other things; no disguised ones.
+- [x] **Where the raiders' leader, medic, tank, flamethrower machine and ice mage live** (read 2026-12-29; enemy tables in
+  `data/scripts/biomes/*.lua`; from the files). Each has a small share of its tables. Leader: snowy depths, base, jungle,
+  and rarely with raiders in the crypt. Medic: base, jungle, vault, there up to three together. Tank: snowy depths, base,
+  vault. Flamethrower machine: jungle, vault. Ice mage: of the main biomes only the snowy depths. Ours follow this,
+  without the crypt.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
