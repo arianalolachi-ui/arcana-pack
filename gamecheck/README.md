@@ -19,7 +19,7 @@ fresh flat world, in first person, with no key held, the staff in the right hand
 
 | Step | What it does |
 |---|---|
-| `cmd <command>` | runs a command for the player, at the player, with full rights (no `/`) |
+| `cmd <command>` | runs a command for the player, at the player, with full rights (no `/`). If the player is in a crater, heights (`~`) count from the flat ground, and after `cmd tp @s` they always stand on ground and never inside blocks |
 | `check <command>` | the scenario fails unless this command succeeds with a result above 0, such as `check execute if entity @a[name=Ben,gamemode=survival]` |
 | `chat <command>` | the same, but as if the player typed it, so its answer shows in the chat |
 | `wait <ticks>` | 20 ticks are a second |
@@ -38,6 +38,6 @@ fresh flat world, in first person, with no key held, the staff in the right hand
 | `quit <text>` | presses a button that leaves the world, and fails unless Minecraft goes for the title screen and the world is saved and closed. Last step only |
 | `friend <name>` | a second player joins, beside the first. Nobody plays them: `cmd execute as <name> at @s run ...` |
 | `dying allowed` | from here on the scenario goes on when the player dies |
-| `shot <name>` | saves a screenshot |
+| `shot <name>` | saves a screenshot. Fails if the player's head is inside a block |
 
 New mods go into `gamecheck/build.gradle` as another `runtimeOnly project(...)`. Nothing here is ever part of a mod jar.
