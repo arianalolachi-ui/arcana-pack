@@ -137,6 +137,46 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
                             PartPose.offsetAndRotation(0.0f, -1.5f, 3.0f, 0.0f, i == 0 ? 0.785f : -0.785f, 0.0f));
                 }
             }
+            case WARCALLER -> {
+                CubeListBuilder tank = box(0, 32, -1.5f, 0.0f, 0.0f, 3, 9, 3);
+                PartDefinition body = root.getChild("body");
+                body.addOrReplaceChild("right_tank", tank, PartPose.offset(-2.0f, 0.5f, 2.0f));
+                body.addOrReplaceChild("left_tank", tank, PartPose.offset(2.0f, 0.5f, 2.0f));
+                body.addOrReplaceChild("cape", box(36, 32, -5.0f, 0.0f, 0.0f, 10, 14, 1),
+                        PartPose.offsetAndRotation(0.0f, -0.2f, 5.2f, 0.12f, 0.0f, 0.0f));
+                PartDefinition head = root.getChild("head");
+                head.addOrReplaceChild("helmet", box(0, 46, -4.5f, -9.0f, -4.5f, 9, 4, 9), PartPose.ZERO);
+                head.addOrReplaceChild("crest", box(14, 32, -0.5f, -13.0f, -4.5f, 1, 5, 9), PartPose.ZERO);
+                root.getChild("right_arm").addOrReplaceChild("bomb", box(44, 48, -3.0f, 8.5f, -2.5f, 5, 5, 5), PartPose.ZERO);
+            }
+            case MENDER -> {
+                root.getChild("head").addOrReplaceChild("helmet", box(0, 46, -4.5f, -9.0f, -4.5f, 9, 4, 9), PartPose.ZERO);
+                root.getChild("body").addOrReplaceChild("pack", box(14, 32, -4.0f, 0.5f, 2.0f, 8, 8, 3), PartPose.ZERO);
+                PartDefinition arm = root.getChild("right_arm");
+                arm.addOrReplaceChild("barrel", box(54, 32, -2.0f, 9.0f, -2.5f, 2, 6, 2), PartPose.ZERO);
+                arm.addOrReplaceChild("stock", box(38, 48, -2.5f, 6.0f, -2.5f, 3, 5, 4), PartPose.ZERO);
+            }
+            case TORCHFRAME -> {
+                root.getChild("body").addOrReplaceChild("drum", box(0, 32, -3.0f, 0.5f, 2.0f, 6, 8, 5), PartPose.ZERO);
+                root.getChild("head").addOrReplaceChild("aerial", box(46, 32, 2.0f, -12.0f, 1.0f, 1, 4, 1), PartPose.ZERO);
+                PartDefinition arm = root.getChild("right_arm");
+                arm.addOrReplaceChild("barrel", box(54, 32, -2.0f, 10.0f, -1.5f, 2, 8, 3), PartPose.ZERO);
+                arm.addOrReplaceChild("stock", box(24, 32, -3.5f, 5.0f, -2.5f, 5, 6, 5), PartPose.ZERO);
+            }
+            case FROST_ADEPT -> {
+                root.addOrReplaceChild("robe", box(0, 32, -5.0f, 0.0f, -3.5f, 10, 13, 7), PartPose.offset(0.0f, 10.5f, 0.0f));
+                PartDefinition mantle = root.getChild("body").addOrReplaceChild("mantle", box(0, 53, -8.5f, -0.6f, -3.0f, 17, 4, 6), PartPose.ZERO);
+                CubeListBuilder spike = box(36, 32, -1.0f, -6.0f, -1.0f, 2, 6, 2);
+                for (int i = 0; i < 5; i++) {
+                    float turn = (i - 2) * 0.8f;
+                    root.getChild("head").addOrReplaceChild("spike" + i, spike, PartPose.offsetAndRotation(Mth.sin(turn) * 3.5f, -7.0f,
+                            Mth.cos(turn) * -3.5f, 0.3f * Mth.cos(turn), 0.0f, 0.3f * Mth.sin(turn)));
+                }
+                for (int i = 0; i < 4; i++) {
+                    mantle.addOrReplaceChild("icicle" + i, spike, PartPose.offsetAndRotation(i < 2 ? -7.0f : 7.0f, 0.0f,
+                            i % 2 == 0 ? -1.5f : 1.5f, 0.0f, 0.0f, i < 2 ? -0.5f : 0.5f));
+                }
+            }
             default -> throw new IllegalArgumentException(kind + " does not stand on two legs");
         }
         return LayerDefinition.create(mesh, 64, 64);
@@ -153,15 +193,15 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             wield(s);
         } else switch (s.kind) {
             case SHAMBLER -> shamble(s);
-            case SAPPER, SQUIB, LOBBER, CRAGBACK -> lob(s);
+            case SAPPER, SQUIB, LOBBER, CRAGBACK, WARCALLER -> lob(s);
             case PYREBEARER -> {
                 shamble(s);
                 if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
                     cast(s);
                 }
             }
-            case SCATTERGUNNER, LONGSHOT, RATTLER -> aim(s);
-            case CINDER_ADEPT, STORM_ADEPT -> cast(s);
+            case SCATTERGUNNER, LONGSHOT, RATTLER, MENDER, TORCHFRAME -> aim(s);
+            case CINDER_ADEPT, STORM_ADEPT, FROST_ADEPT -> cast(s);
             default -> {
             }
         }
@@ -219,7 +259,7 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
 
     /** Bent under its pack. To throw, the right arm goes back over the shoulder and whips forward. */
     private void lob(EnemyRenderState s) {
-        lean(s.kind == EnemyType.LOBBER ? 0.05f : 0.16f);
+        lean(s.kind == EnemyType.LOBBER || s.kind == EnemyType.WARCALLER ? 0.05f : 0.16f);
         if (s.attack != null && s.attack.kind() == Attack.Kind.SHOOT) {
             rightArm.xRot = s.after() > 0.0f ? Mth.lerp(ease(s.after()), -170.0f, -20.0f) * DOWN
                     : Mth.lerp(s.windup(), -60.0f, -200.0f) * DOWN;

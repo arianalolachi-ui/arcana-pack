@@ -64,5 +64,15 @@
   "entity.arcana_bestiary.pyrebearer": "Pyrebearer",
   "item.arcana_bestiary.pyrebearer_spawn_egg": "Pyrebearer Spawn Egg",
   "entity.arcana_bestiary.gravegnaw": "Gravegnaw",
-  "item.arcana_bestiary.gravegnaw_spawn_egg": "Gravegnaw Spawn Egg"
+  "item.arcana_bestiary.gravegnaw_spawn_egg": "Gravegnaw Spawn Egg",
+  "entity.arcana_bestiary.warcaller": "Warcaller",
+  "item.arcana_bestiary.warcaller_spawn_egg": "Warcaller Spawn Egg",
+  "entity.arcana_bestiary.mender": "Mender",
+  "item.arcana_bestiary.mender_spawn_egg": "Mender Spawn Egg",
+  "entity.arcana_bestiary.treadhulk": "Treadhulk",
+  "item.arcana_bestiary.treadhulk_spawn_egg": "Treadhulk Spawn Egg",
+  "entity.arcana_bestiary.torchframe": "Torchframe",
+  "item.arcana_bestiary.torchframe_spawn_egg": "Torchframe Spawn Egg",
+  "entity.arcana_bestiary.frost_adept": "Frost Adept",
+  "item.arcana_bestiary.frost_adept_spawn_egg": "Frost Adept Spawn Egg"
 }

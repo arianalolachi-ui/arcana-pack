@@ -38,6 +38,11 @@ final class EnemySounds {
             case THORNBELL -> SoundEvents.SLIME_SQUISH;
             case PYREBEARER -> SoundEvents.HUSK_AMBIENT;
             case GRAVEGNAW -> SoundEvents.SKELETON_AMBIENT;
+            case WARCALLER -> SoundEvents.PILLAGER_AMBIENT;
+            case MENDER -> SoundEvents.VILLAGER_AMBIENT;
+            case TREADHULK -> SoundEvents.IRON_GOLEM_STEP;
+            case TORCHFRAME -> SoundEvents.IRON_GOLEM_STEP;
+            case FROST_ADEPT -> SoundEvents.EVOKER_AMBIENT;
         };
     }
 
@@ -69,6 +74,11 @@ final class EnemySounds {
             case THORNBELL -> SoundEvents.PUFFER_FISH_BLOW_UP;
             case PYREBEARER -> SoundEvents.ZOMBIE_AMBIENT;
             case GRAVEGNAW -> SoundEvents.PHANTOM_SWOOP;
+            case WARCALLER -> SoundEvents.PILLAGER_CELEBRATE;
+            case MENDER -> SoundEvents.VILLAGER_YES;
+            case TREADHULK -> SoundEvents.IRON_GOLEM_REPAIR;
+            case TORCHFRAME -> SoundEvents.FLINTANDSTEEL_USE;
+            case FROST_ADEPT -> SoundEvents.EVOKER_PREPARE_WOLOLO;
         };
     }
 
@@ -99,6 +109,11 @@ final class EnemySounds {
             case THORNBELL -> SoundEvents.SLIME_HURT;
             case PYREBEARER -> SoundEvents.HUSK_HURT;
             case GRAVEGNAW -> SoundEvents.SKELETON_HURT;
+            case WARCALLER -> SoundEvents.PILLAGER_HURT;
+            case MENDER -> SoundEvents.VILLAGER_HURT;
+            case TREADHULK -> SoundEvents.IRON_GOLEM_HURT;
+            case TORCHFRAME -> SoundEvents.IRON_GOLEM_HURT;
+            case FROST_ADEPT -> SoundEvents.EVOKER_HURT;
         };
     }
 
@@ -129,6 +144,11 @@ final class EnemySounds {
             case THORNBELL -> SoundEvents.SLIME_DEATH;
             case PYREBEARER -> SoundEvents.HUSK_DEATH;
             case GRAVEGNAW -> SoundEvents.SKELETON_DEATH;
+            case WARCALLER -> SoundEvents.PILLAGER_DEATH;
+            case MENDER -> SoundEvents.VILLAGER_DEATH;
+            case TREADHULK -> SoundEvents.IRON_GOLEM_DEATH;
+            case TORCHFRAME -> SoundEvents.IRON_GOLEM_DEATH;
+            case FROST_ADEPT -> SoundEvents.EVOKER_DEATH;
         };
     }
 
@@ -168,17 +188,22 @@ final class EnemySounds {
             case THORNBELL -> 0.7f;
             case PYREBEARER -> 0.55f;
             case GRAVEGNAW -> 1.4f;
+            case WARCALLER -> 0.65f;
+            case MENDER -> 1.3f;
+            case TREADHULK -> 0.6f;
+            case TORCHFRAME, FROST_ADEPT -> 1.2f;
         };
     }
 
     static SoundEvent fire(EnemyShot shot) {
         return switch (shot) {
-            case BOMB, GLITTERBOMB, GRENADE, BOULDER -> SoundEvents.SNOWBALL_THROW;
+            case BOMB, GLITTERBOMB, GRENADE, BOULDER, SHELL -> SoundEvents.SNOWBALL_THROW;
             case PELLET -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
-            case FIREBALL, EMBER, FLARE -> SoundEvents.FIRECHARGE_USE;
+            case FIREBALL, EMBER, FLARE, FLAME -> SoundEvents.FIRECHARGE_USE;
             case SLUDGE, ACID, ACID_BURST, SEED -> SoundEvents.LLAMA_SPIT;
             case BROOD -> SoundEvents.PHANTOM_FLAP;
-            case ICE_SHARD -> SoundEvents.PLAYER_HURT_FREEZE;
+            case ICE_SHARD, FROST_BALL -> SoundEvents.PLAYER_HURT_FREEZE;
+            case HEAL -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case RIFLE_ROUND -> SoundEvents.FIREWORK_ROCKET_LARGE_BLAST;
             case SLUG -> SoundEvents.FIREWORK_ROCKET_BLAST;
             case STORM_ORB -> SoundEvents.TRIDENT_RIPTIDE_1.value();
@@ -195,7 +220,9 @@ final class EnemySounds {
             case FLARE, BROOD -> 0.8f;
             case GLITTERBOMB -> 1.1f;
             case EMBER, ICE_SHARD, SLUG -> 1.6f;
-            case RIFLE_ROUND, GRENADE -> 0.75f;
+            case RIFLE_ROUND, GRENADE, SHELL, FROST_BALL -> 0.75f;
+            case HEAL -> 1.8f;
+            case FLAME -> 0.6f;
             case BOULDER -> 0.4f;
             case SEED -> 1.3f;
             case STORM_ORB -> 1.3f;
@@ -220,6 +247,9 @@ final class EnemySounds {
             case MIREFLY, THORNBELL -> 0x6FC04A;
             case PYREBEARER -> 0x7A1420;
             case GRAVEGNAW -> 0xD8D0B8;
+            case WARCALLER, MENDER -> 0xA01822;
+            case TREADHULK, TORCHFRAME -> 0x2A2422;
+            case FROST_ADEPT -> 0xB8E8FF;
         };
     }
 }

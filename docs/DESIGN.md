@@ -244,9 +244,15 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
 - **The fourth five** come from Noita's next two biomes, snow caves and the raiders' base. A Rimeskull's splinters leave
   you nearly stuck for a second, and each hit on it sends twelve more out in a ring. A Longshot fires one heavy bullet
   from up to 48 blocks; a red line shows where it aims, and lags a little behind someone who runs. Rattlers and Lobbers
-  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. A Lobber's grenade hurts whoever
+  have jetpacks (`EnemyType.jets`): they fly wherever they go and come down to stand. (`entity/AirNavigation`
+  sees to it that they arrive.) A Lobber's grenade hurts whoever
   it hits and skips off walls; it has no blast to speak of. A Storm Adept's orb goes off three blocks wide, its caster
   included. Noita has lightning and ice as kinds of damage of their own; ours count as projectile and explosion for now.
+- **The fifth five** give every layer of the descent something of its own. A Cragback (snow caves) throws rocks in an
+  arc; it hardly feels bombs and never burns or runs. Mireflies (jungle) come in swarms and dash. A Thornbell (jungle)
+  never moves: it lets ten seeds go in every direction, and each then turns towards you a little (`EnemyShot.turnDeg`).
+  A Pyrebearer (the works) throws fireballs and leaps; like Noita's, it can pick up a staff. Gravegnaws (the halls)
+  hunt in packs, through the air. The last four have the health Noita gives them in the one biome they live in.
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber) takes a staff that lies in its
   way, holds it, and fires it in place of its own shot, with its own timing and the staff's mana and waits. One that has
@@ -826,9 +832,27 @@ place. This is what the engine and item now do (section 3).
   | Storm Adept (`thundermage`) | 125 | ball of lightning: 37 on contact, 45 and more within 50 px, digs, spares nobody; every 2.3 s | half damage from explosions; lightning heals it |
 
   Three of the numbers are lower in ours (Rattler, Rimeskull, Storm Adept). `ice` and `orcs` tolerate each other.
-  Still without a version of ours from these two biomes: the giant, tanks, the raiders' leader, medic and coward, the
-  glue thrower, laser and shield drones, thunder skull, ice mage, worms, and the rare wizards.
-- [ ] Enemy rosters of the biomes after that (read, not built: jungle, vault, crypt), bosses and where they sit.
+  Still without a version of ours from these two biomes: tanks, the raiders' leader, medic and coward, the glue
+  thrower, laser and shield drones, thunder skull, ice mage, worms, and the rare wizards.
+- [x] **One or two enemies for each of the deeper biomes** (2026-12-29, `snowcave.lua`, `rainforest.lua`, `vault.lua`,
+  `crypt.lua`, `data/entities/animals/*.xml`, the biome versions beside them, `pebble_spawn.lua`; from the files).
+
+  | Ours (Noita file) | Health | Attack | Behaviour |
+  |---|---|---|---|
+  | Cragback (`giant`) | 150 | throws a stone every 1.7 s, in a slight arc; 10 to 17 up close | slow, never flees; a fifth of the damage from explosions, none from fire, healed by ice; at war with most, not with ice or flowers |
+  | Mirefly (`rainforest/fly`) | 75 | 10 to 15, dashes from 90 px | fast flyer, one to a handful together |
+  | Thornbell (`rainforest/shooterflower`) | 250 | ten small orbs in random directions every 1.7 s, 3 each, one bounce, turning towards you | rooted; only the player and bosses are its enemies |
+  | Pyrebearer (`vault/bigzombie`) | 250 | fireball every 0.7 s, dash, 15 to 20 up close | walks; flees from 35 % of hits; picks things up |
+  | Gravegnaw (`crypt/skullrat`) | 330 | 15 to 20, dash | flies; three or four together; only the player and bosses are its enemies |
+
+  **Different in ours:** Noita's stone does nothing by itself; where it lands it gets up as a small living rock that
+  flings itself at you. Ours just hits, for 30. The living rock is still to do.
+- [x] **Deeper means tougher** (2026-12-29, `data/entities/animals/<biome>/*.xml`; from the files, not built). Many
+  enemies have a version per biome with more health: Longshot 45, 90 in the jungle, 155 in the vault; Rattler and Lobber
+  25 and 50 in the jungle; Cinder Adept 125 and 375 in the vault; Storm Adept 125, 375 in the vault, 425 in the crypt;
+  Caustic Bloat 25, 100, 150. Ours have one health each, wherever they are.
+- [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
+  sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
 - [x] **Perk rules** (2026-12-27, `data/scripts/perks/perk.lua`, `perk_list.lua` and `play_action` in `gun.lua`;
   confirmed from the scripts). All 106 perks, how altars, rerolls and stacking work, how perks change a shot, and what

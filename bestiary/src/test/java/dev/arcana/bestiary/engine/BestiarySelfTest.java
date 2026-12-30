@@ -193,10 +193,10 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 25, "stats: twenty-five enemies");
+        check(EnemyType.values().length == 30, "stats: thirty enemies");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
-            check(t.rooted() || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
+            check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
             check(s.speed() > 0 && s.speed() < 1, "stats: " + t + " is slower than a player");
             check(near(s.fullHealth().hit(DamageType.FALL, 99, s.resistances()).dealt(), 0), "stats: " + t + " no fall damage");
             check(s.fleeChance() >= 0 && s.fleeChance() <= 1 && !(t.rooted() && s.fleeChance() > 0), "stats: " + t + " can flee, if it can move");
@@ -206,7 +206,8 @@ public final class BestiarySelfTest {
             }
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
-        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 13, 42, 34, 31};
+        int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
+                34, 6, 75, 34, 47};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -546,6 +547,9 @@ public final class BestiarySelfTest {
         }
 
         check(EnemyShot.ICE_SHARD.chillTicks() > 0 && EnemyShot.SLUG.chillTicks() == 0, "shots: only ice chills");
+        check(java.util.Arrays.stream(EnemyShot.values()).allMatch(s -> (s.heals() > 0) == (s == EnemyShot.HEAL)
+                && (s.heals() == 0 || s.hit().damage() == 0 && s.blast() == null)), "shots: only a Mender's heals, and it hurts nobody");
+        check(attack(EnemyType.TORCHFRAME, Attack.Kind.SHOOT).maxRange() < 5, "shots: a flamethrower reaches only a few blocks");
         check(EnemyShot.GRENADE.blastDamage(0, 1) == 0 && !EnemyShot.GRENADE.rolls(), "shots: a grenade hurts by hitting, and can be stopped");
         check(EnemyShot.GRENADE.bounces(new EnemyShot.Velocity(0, -1, 0), 1, 4)
                 && !EnemyShot.GRENADE.bounces(new EnemyShot.Velocity(0, -1, 0), 1, 0), "shots: it skips four times and no more");
@@ -625,10 +629,12 @@ public final class BestiarySelfTest {
             check(GoldRules.worth(t.stats().maxHealth()) == switch (t) {
                 case CINDER_ADEPT, GLOAMWING -> 30;
                 case BROOD_BLOAT -> 20;
-                case STORM_ADEPT, THORNBELL -> 50;
+                case MIREFLY -> 30;
+                case STORM_ADEPT, FROST_ADEPT -> 50;
+                case WARCALLER, TREADHULK, TORCHFRAME -> 40;
                 case CRAGBACK -> 60;
-                case PYREBEARER -> 40;
-                case GRAVEGNAW -> 30;
+                case THORNBELL, PYREBEARER -> 100;
+                case GRAVEGNAW -> 130;
                 default -> 10;
             }, "gold: what a " + t + " is worth");
         }
@@ -690,6 +696,27 @@ public final class BestiarySelfTest {
                 "herds: friends of the players are everyone's enemy, however much love there is");
         check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)
                 && !EnemyType.SHAMBLER.takesStaffs() && !EnemyType.SQUIB.takesStaffs(), "staffs: only those with a trade take them");
+
+        // Who a Mender looks after, and who would touch one.
+        check(EnemyType.MENDER.mends(Herd.RAIDERS) && EnemyType.MENDER.mends(Herd.MENDERS) && !EnemyType.MENDER.mends(Herd.DEAD)
+                && !EnemyType.LOBBER.mends(Herd.RAIDERS), "herds: Menders patch up raiders and each other");
+        check(java.util.Arrays.stream(Herd.values()).noneMatch(h -> h.attacks(Herd.MENDERS)) && !EnemyType.MENDER.takesStaffs(),
+                "herds: nobody hunts a healer, and it carries no staff");
+        check(Herd.MACHINES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.MACHINES) && !Herd.MACHINES.attacks(Herd.RAIDERS),
+                "herds: machines and ice are at war");
+
+        // A Warcaller's calls: one at the first scratch, then one per fifth, and never a crowd.
+        check(Brood.calls(EnemyType.WARCALLER, 100, 99, 0) == 1 && Brood.calls(EnemyType.WARCALLER, 99, 81, 0) == 0
+                && Brood.calls(EnemyType.WARCALLER, 81, 79, 0) == 1, "calls: the first scratch, then every fifth");
+        check(Brood.calls(EnemyType.WARCALLER, 100, 0, 0) == Brood.CALLS, "calls: all five if one hit kills it");
+        int called = 0;
+        for (int h = 100; h > 0; h -= 3) {
+            called += Brood.calls(EnemyType.WARCALLER, h, Math.max(0, h - 3), 0);
+        }
+        check(called == Brood.CALLS, "calls: five in a life however it dies, got " + called);
+        check(Brood.calls(EnemyType.WARCALLER, 100, 0, Brood.MOST_LOBBERS - 1) == 1
+                && Brood.calls(EnemyType.WARCALLER, 100, 0, Brood.MOST_LOBBERS + 2) == 0, "calls: only so many Lobbers");
+        check(Brood.calls(EnemyType.LOBBER, 25, 0, 0) == 0, "calls: nobody else calls");
 
         // Broods.
         double full = EnemyType.BROOD_BLOAT.stats().maxHealth();

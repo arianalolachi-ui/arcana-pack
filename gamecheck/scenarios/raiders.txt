@@ -1,0 +1,132 @@
+# The raiders' leader, medic and tank, the flamethrower and the caster of cold: looks, then each one at work.
+cmd time set noon
+cmd gamerule minecraft:advance_time false
+cmd summon arcana_bestiary:treadhulk ~-4 ~ ~6 {NoAI:1b,Rotation:[160f,0f]}
+cmd summon arcana_bestiary:warcaller ~-1.7 ~ ~5 {NoAI:1b,Rotation:[172f,0f]}
+cmd summon arcana_bestiary:mender ~0.1 ~ ~4.5 {NoAI:1b,Rotation:[180f,0f]}
+cmd summon arcana_bestiary:torchframe ~1.8 ~ ~4.6 {NoAI:1b,Rotation:[190f,0f]}
+cmd summon arcana_bestiary:frost_adept ~3.8 ~ ~5 {NoAI:1b,Rotation:[205f,0f]}
+look 0 8
+wait 30
+shot 01_lineup
+cmd time set midnight
+wait 20
+shot 02_night
+cmd bestiary clear
+cmd time set noon
+wait 5
+cmd summon arcana_bestiary:treadhulk ~-3 ~ ~4.5 {NoAI:1b,Rotation:[-20f,0f]}
+cmd summon arcana_bestiary:warcaller ~-0.5 ~ ~4.5 {NoAI:1b,Rotation:[-10f,0f]}
+cmd summon arcana_bestiary:mender ~1.2 ~ ~4.5 {NoAI:1b,Rotation:[0f,0f]}
+cmd summon arcana_bestiary:torchframe ~2.9 ~ ~4.5 {NoAI:1b,Rotation:[10f,0f]}
+wait 20
+shot 03_backs
+cmd bestiary clear
+
+cmd gamemode survival
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:warcaller ~ ~ ~9
+wait 20
+shot 10_warcaller0
+wait 6
+shot 10_warcaller1
+wait 6
+shot 10_warcaller2
+wait 6
+shot 10_warcaller3
+wait 6
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:warcaller ~ ~ ~8 {NoAI:1b,Rotation:[180f,0f]}
+wait 5
+cmd damage @e[type=arcana_bestiary:warcaller,limit=1,sort=nearest] 9 minecraft:player_attack by @s
+wait 3
+shot 20_calls0
+wait 8
+shot 20_calls1
+wait 8
+shot 20_calls2
+wait 8
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:warcaller ~-1.5 ~ ~6 {NoAI:1b,Rotation:[200f,0f],Health:60f}
+cmd summon arcana_bestiary:mender ~2 ~ ~7
+wait 14
+shot 30_mender0
+wait 6
+shot 30_mender1
+wait 6
+shot 30_mender2
+wait 6
+shot 30_mender3
+wait 6
+shot 30_mender4
+wait 6
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:treadhulk ~ ~ ~9
+wait 22
+shot 40_treadhulk0
+wait 6
+shot 40_treadhulk1
+wait 6
+shot 40_treadhulk2
+wait 6
+shot 40_treadhulk3
+wait 6
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 4
+wait 10
+cmd summon arcana_bestiary:torchframe ~ ~ ~6
+wait 20
+shot 50_torchframe0
+wait 8
+shot 50_torchframe1
+wait 8
+shot 50_torchframe2
+wait 8
+shot 50_torchframe3
+wait 8
+shot 50_torchframe4
+wait 8
+cmd bestiary clear
+
+cmd bestiary health 100
+cmd tp @s ~40 ~ ~
+look 0 8
+wait 10
+cmd fill ~-3 ~-1 ~5 ~3 ~-1 ~9 minecraft:water
+cmd summon arcana_bestiary:frost_adept ~ ~ ~11
+wait 14
+shot 60_frost0
+wait 7
+shot 60_frost1
+wait 7
+shot 60_frost2
+wait 7
+shot 60_frost3
+wait 7
+shot 60_frost4
+wait 7
+shot 60_frost5
+wait 7
+cmd bestiary clear
