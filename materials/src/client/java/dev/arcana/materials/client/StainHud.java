@@ -1,8 +1,10 @@
 package dev.arcana.materials.client;
 
 import dev.arcana.materials.ArcanaMaterials;
+import dev.arcana.materials.flask.Drinking;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.sim.Stains;
+import dev.arcana.materials.sim.Stomach;
 import dev.arcana.materials.world.StainEffects;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
@@ -44,7 +46,21 @@ final class StainHud {
             g.blitSprite(GuiPipeline.TEXTURED, ArcanaMaterials.id("stain/" + s.id()), x, y, ICON, ICON);
             Component text = Component.translatable("stain.arcana_materials." + s.id(),
                     Math.round(stains.cover(s) * 100));
-            g.text(mc.font, text, x - 4 - mc.font.width(text), y + 1, s == Stain.BLIGHTED || s == Stain.ENVENOMED ? HARMFUL : TEXT, true);
+            g.text(mc.font, text, x - 4 - mc.font.width(text), y + 1, s.isHarmful() ? HARMFUL : TEXT, true);
+            y += ROW;
+        }
+        // And what was drunk and still works.
+        Stomach stomach = Drinking.of(mc.player);
+        for (Stomach.Effect e : Stomach.Effect.values()) {
+            double left = stomach.left(e);
+            if (e.power() == null || left <= 0) {
+                continue;
+            }
+            Stain like = Stain.of(e.power());
+            g.blitSprite(GuiPipeline.TEXTURED, ArcanaMaterials.id("stain/" + like.id()), x, y, ICON, ICON);
+            Component text = Component.translatable("arcana_materials.drunk",
+                    Component.translatable("power.arcana_materials." + like.id()), (int) Math.ceil(left));
+            g.text(mc.font, text, x - 4 - mc.font.width(text), y + 1, like.isHarmful() ? HARMFUL : TEXT, true);
             y += ROW;
         }
     }

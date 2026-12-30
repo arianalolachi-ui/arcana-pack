@@ -10,7 +10,8 @@
       "dev.arcana.materials.gametest.StainGameTests",
       "dev.arcana.materials.gametest.MatterGameTests",
       "dev.arcana.materials.gametest.FlaskGameTests",
-      "dev.arcana.materials.gametest.SpellMatterGameTests"
+      "dev.arcana.materials.gametest.SpellMatterGameTests",
+      "dev.arcana.materials.gametest.MagicGameTests"
     ]
   },
   "depends": {

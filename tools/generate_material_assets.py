@@ -42,11 +42,28 @@ MATERIALS = {
     "venom": ("Venom", (196, 62, 150), 14, 222, 0.0),
     "loose_coal": ("Loose Coal", (34, 33, 36), 16, 255, 0.0),
     "loose_snow": ("Loose Snow", (236, 242, 248), 7, 255, 0.0),
+    # Magic liquids. No two alike, also next to the plain ones.
+    "skipwater": ("Skipwater", (64, 96, 236), 16, 210, 0.0),
+    "wrathbrew": ("Wrathbrew", (224, 58, 40), 16, 210, 0.0),
+    "kindred_dew": ("Kindred Dew", (250, 140, 190), 16, 210, 0.0),
+    "veilwater": ("Veilwater", (196, 214, 226), 16, 130, 0.0),
+    "muddlebrew": ("Muddlebrew", (150, 84, 226), 16, 210, 0.0),
+    "quickwater": ("Quickwater", (250, 222, 64), 16, 210, 0.0),
+    "featherwater": ("Featherwater", (128, 214, 250), 16, 210, 0.0),
+    "galewater": ("Galewater", (120, 240, 170), 16, 210, 0.0),
+    "wardglaze": ("Wardglaze", (244, 176, 60), 16, 210, 0.0),
+    "glimmerwater": ("Glimmerwater", (56, 226, 222), 16, 210, 0.0),
+    "mending_balm": ("Mending Balm", (88, 230, 96), 16, 210, 0.0),
+    "wanebrew": ("Wanebrew", (126, 110, 84), 16, 210, 0.0),
+    "copper_dust": ("Copper Dust", (206, 118, 72), 26, 255, 0.0),
+    "cleansing_salt": ("Cleansing Salt", (240, 226, 244), 14, 255, 0.0),
 }
 
 # Shown as high as their cell is full.
 LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze",
-           "spirits", "venom"}
+           "spirits", "venom", "skipwater", "wrathbrew", "kindred_dew", "veilwater",
+           "muddlebrew", "quickwater", "featherwater", "galewater", "wardglaze",
+           "glimmerwater", "mending_balm", "wanebrew"}
 
 # What dying of each damage type says.
 DEATHS = {
@@ -67,6 +84,18 @@ STAINS = {
     "blighted": ("Blighted", (108, 200, 58)),
     "tipsy": ("Tipsy", (226, 172, 84)),
     "envenomed": ("Envenomed", (212, 76, 164)),
+    "flickering": ("Flickering", (64, 96, 236)),
+    "enraged": ("Enraged", (224, 58, 40)),
+    "charmed": ("Charmed", (250, 140, 190)),
+    "veiled": ("Veiled", (196, 214, 226)),
+    "muddled": ("Muddled", (150, 84, 226)),
+    "quickened": ("Quickened", (250, 222, 64)),
+    "featherlight": ("Featherlight", (128, 214, 250)),
+    "galeborne": ("Galeborne", (120, 240, 170)),
+    "warded": ("Warded", (244, 176, 60)),
+    "glimmering": ("Glimmering", (56, 226, 222)),
+    "mending": ("Mending", (88, 230, 96)),
+    "waning": ("Waning", (126, 110, 84)),
 }
 DROP = ("....#....", "....#....", "...###...", "...###...", "..#####..", ".#######.", ".#######.", ".#######.", "..#####..")
 
@@ -249,12 +278,14 @@ def main():
     for name, (title, base) in STAINS.items():
         stain_icon(base).save(os.path.join(sprites, name + ".png"))
         lang[f"stain.{MOD}.{name}"] = title + " %s%%"
+        lang[f"power.{MOD}.{name}"] = title
     write_flask()
     lang[f"item.{MOD}.flask"] = "Flask"
     lang[f"item.{MOD}.flask.empty"] = "Empty Flask"
     lang[f"item.{MOD}.flask.of"] = "Flask of %s"
     lang[f"item.{MOD}.flask.how"] = "Attack: spray. Use: throw. Sneak and use: drink."
     lang[f"entity.{MOD}.thrown_flask"] = "Thrown Flask"
+    lang[f"{MOD}.drunk"] = "%s (drunk) %ss"
     lang[f"{MOD}.stomach"] = "Stomach %s%% full"
     lang[f"attribute.name.{MOD}.stain_drying"] = "Stain Drying"
     for name, text in DEATHS.items():

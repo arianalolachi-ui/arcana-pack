@@ -1,0 +1,6 @@
+{
+  "parent": "arcana_materials:block/fill_4",
+  "textures": {
+    "all": "arcana_materials:block/kindred_dew"
+  }
+}

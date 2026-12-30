@@ -45,7 +45,30 @@ public enum Material {
     /** Catches slowly, so fire creeps through a heap of it. */
     COAL(Kind.POWDER, 38, 1, 0, 14),
     /** Lies on water. Heat melts it, and it puts out the flame that does. */
-    SNOW(Kind.POWDER, 5, 2, 0, 0);
+    SNOW(Kind.POWDER, 5, 2, 0, 0),
+
+    // Magic liquids: each does to whoever wears or drinks it what its Power says. Acid leaves them alone.
+    /** Throws people about. The only one that burns. */
+    BLINK(Kind.LIQUID, 27, 2, 11, 30),
+    RAGE(Kind.LIQUID, 24, 2, 11, 0),
+    CHARM(Kind.LIQUID, 25, 2, 9, 0),
+    /** Thins out to plain water in water. */
+    VEIL(Kind.LIQUID, 28, 2, 11, 0),
+    MUDDLE(Kind.LIQUID, 23, 2, 11, 0),
+    HASTE(Kind.LIQUID, 22, 2, 13, 0),
+    LIFT(Kind.LIQUID, 23, 2, 13, 0),
+    /** What the two before make together. Lighter than both, so it floats off and they meet again. */
+    GALE(Kind.LIQUID, 21, 2, 13, 0),
+    WARD(Kind.LIQUID, 28, 2, 9, 0),
+    /** Turns water into more of itself. */
+    MANA(Kind.LIQUID, 27, 2, 11, 0),
+    MEND(Kind.LIQUID, 29, 2, 9, 0),
+    /** Spoils most of the others. */
+    WEAK(Kind.LIQUID, 23, 2, 11, 0),
+    /** Metal in crumbs. */
+    COPPER(Kind.POWDER, 46, 1, 0, 0),
+    /** Turns every liquid that isn't clean into water. */
+    PURE(Kind.POWDER, 39, 1, 0, 0);
 
     public enum Kind { EMPTY, SOLID, POWDER, LIQUID, GAS, FIRE }
 
@@ -94,6 +117,11 @@ public enum Material {
     /** True for materials that move; false for air and everything solid. */
     public boolean moves() {
         return kind != Kind.EMPTY && kind != Kind.SOLID;
+    }
+
+    /** True for the liquids with a {@link Power}. */
+    public boolean isMagic() {
+        return ordinal() >= BLINK.ordinal() && ordinal() <= WEAK.ordinal();
     }
 
     private static final Material[] BY_ID = values();

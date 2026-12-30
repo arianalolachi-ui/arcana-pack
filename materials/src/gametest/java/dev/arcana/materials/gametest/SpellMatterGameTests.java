@@ -105,7 +105,7 @@ public final class SpellMatterGameTests {
     private static void onStained(GameTestHelper t, Stain stain, Mods mods, float least) {
         ServerPlayer player = join(t);
         t.setBlock(3, 1, 4, Blocks.STONE);
-        LivingEntity husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
+        LivingEntity husk = Creatures.still(t, EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
         StainEffects.splash(husk, stain, 1.0);
         CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 1.5)), AHEAD, Spells.SPARK_BOLT, mods);
         t.runAfterDelay(8, () -> {
@@ -129,7 +129,7 @@ public final class SpellMatterGameTests {
     public void anOilTrailCoversWhatItHits(GameTestHelper t) {
         ServerPlayer player = join(t);
         t.setBlock(3, 1, 4, Blocks.STONE);
-        LivingEntity husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
+        LivingEntity husk = Creatures.still(t, EntityTypes.HUSK, new Vec3(3.5, 2.0, 4.5));
         CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 1.5)), AHEAD, Spells.SPARK_BOLT,
                 Mods.NONE.addExtra(Extra.TRAIL_OIL));
         t.runAfterDelay(8, () -> {

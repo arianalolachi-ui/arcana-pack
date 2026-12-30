@@ -21,7 +21,11 @@
     ]
   },
   "mixins": [
-    "arcana_materials.mixins.json"
+    "arcana_materials.mixins.json",
+    {
+      "config": "arcana_materials.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.20.1",

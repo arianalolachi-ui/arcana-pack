@@ -15,7 +15,6 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +47,7 @@ public final class FlaskGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(2, 1, 2, 5, 1, 5)) {
             helper.setBlock(pos, ModBlocks.all().get("oil"));
         }
-        LivingEntity body = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 1, 3));
+        LivingEntity body = Creatures.pig(helper, new BlockPos(3, 1, 3));
         ItemStack stack = new ItemStack(Flasks.FLASK);
         Flasks.suck(level, body.getBoundingBox(), stack, 12);
         helper.assertTrue(FlaskItem.contents(stack).equals(Flask.of(Material.OIL, 12)) && amount(helper, Material.OIL) == 14.5,
@@ -72,8 +71,8 @@ public final class FlaskGameTests {
     public void flasksBreak(GameTestHelper helper) {
         room(helper);
         ServerLevel level = helper.getLevel();
-        LivingEntity pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(5, 1, 3));
-        LivingEntity thrower = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 3));
+        LivingEntity pig = Creatures.pig(helper, new BlockPos(5, 1, 3));
+        LivingEntity thrower = Creatures.pig(helper, new BlockPos(1, 1, 3));
         Flask mix = Flask.of(Material.BLOOD, 60).with(Material.OIL, 20);
         // Checked at once: a moment later it also matters what the pig ends up standing in.
         Flasks.shatter(level, pig.position().add(-0.7, 0.5, 0), mix);
