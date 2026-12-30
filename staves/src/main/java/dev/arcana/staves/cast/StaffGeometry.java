@@ -20,10 +20,12 @@ public final class StaffGeometry {
     private static final double FP_FORWARD = 0.54;
 
     /** Third person, relative to the body (blocks): right of centre, height above the feet, in front. */
-    private static final double TP_RIGHT = 0.38;
-    private static final double TP_UP = 1.45;
-    private static final double TP_FORWARD = 0.45;
-    private static final double CROUCH_DROP = 0.30;
+    private static final double TP_RIGHT = 0.35;
+    private static final double TP_UP = 0.92;
+    private static final double TP_FORWARD = 0.88;
+    /** Crouching tips the staff's head down: how much lower it is then, and how much closer. */
+    private static final double CROUCH_DROP = 0.62;
+    private static final double CROUCH_BACK = 0.21;
 
     /** How far the aim ray looks for what the crosshair is on. */
     private static final double AIM_RANGE = 64.0;
@@ -51,8 +53,9 @@ public final class StaffGeometry {
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = forward.cross(new Vec3(0, 1, 0)).normalize();
         double height = TP_UP - (player.isCrouching() ? CROUCH_DROP : 0.0);
+        double ahead = TP_FORWARD - (player.isCrouching() ? CROUCH_BACK : 0.0);
         return player.position().add(right.scale(TP_RIGHT * side(player))).add(0, height, 0)
-                .add(forward.scale(TP_FORWARD));
+                .add(forward.scale(ahead));
     }
 
     /**

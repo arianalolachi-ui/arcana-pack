@@ -1511,6 +1511,23 @@ def shot_well(img):
         put(img, [(x1, y1)], rgb(0xFFFFFF))
 
 
+def staff_specks():
+    """What falls off a staff's crystal (client/StaffStarParticle), white because the game tints it: a soft round speck
+    with a bright heart, and a four-pointed star with a faint glow around it."""
+    speck, star = Image.new("RGBA", (16, 16)), Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            dx, dy = abs(x - 7.5) / 8, abs(y - 7.5) / 8
+            d = (dx * dx + dy * dy) ** 0.5
+            soft = max(0.0, 1 - d)
+            a = min(1.0, 0.75 * soft ** 2 + 1.1 * max(0.0, 1 - d / 0.42))
+            speck.putpixel((x, y), (255, 255, 255, round(255 * a)))
+            rays = max(0.0, 1 - (dx ** 0.5 + dy ** 0.5) / 1.18) * 2.6
+            a = min(1.0, 0.28 * soft ** 2 + rays)
+            star.putpixel((x, y), (255, 255, 255, round(255 * a)))
+    return speck, star
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
@@ -2883,6 +2900,8 @@ def write_items():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     glow_particle().save(PARTICLES / "glow.png")
+    for name, img in zip(("staff_speck", "staff_star"), staff_specks()):
+        img.save(PARTICLES / f"{name}.png")
     custom = {p.stem: p for p in CUSTOM.glob("*.png")} if CUSTOM.is_dir() else {}
     for name, fn in ICONS.items():
         if name in custom:

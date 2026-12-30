@@ -59,11 +59,13 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 ### Staff screen and cast swing
 
 Hold a staff and press **I** for the staff screen. Its stats (slots, mana, mana charge, cast delay, recharge,
-spread) are on the left, its row of spell slots on the right, and every spell below. Click a spell and then a slot,
-or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
-it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot. The list
-has a tab for each kind, a search box and a scroll bar (mouse wheel or drag). For now it is unlimited; later phases
-limit it to spells you have found.
+spread) are on the left, its row of spell slots on the right, and spells to put on it below. Click a spell and then a
+slot, or drag it on. Click a slot to pick its spell up (drop it on another slot to move or swap it, anywhere else to take
+it off), and right-click a slot to empty it. Changes save at once and send the staff back to its first slot.
+
+On a run in the descent the spells below are the ones you own, 16 at most: bought, or taken off a staff. They keep the
+uses they have left. In Creative, and outside the descent, every spell is there for free, with a tab for each kind, a
+search box and a scroll bar (mouse wheel or drag).
 
 Each cast swings the staff, cycling through three swings: top right to bottom left, left to right, then bottom
 left to top right. A smooth white line follows the staff's crystal. Other players see the same swing and line.
@@ -239,6 +241,16 @@ spells in the screen and the HUD, the purple name of rare ones, one shot of each
 inventory. `staff_screen.txt` showed the spell list with 148 spells: tabs by kind, search, the scroll bar dragged and
 the list at its end, tooltips that hide no spell, at GUI scales 1 to 3 and in the smallest window (320 x 240).
 The engine self-test has 371 checks, `:staves:runLoadCheck` 51 in-world tests (a husk firing a staff at a player among them).
+
+On 2026-12-29 the celestial staff's rings were looked at up close in the game, from the front and the side and in the
+hand: no spikes beside the small crystals, no odd bright pixels, and the dotted dark line along the edge mostly gone (two
+thirds fewer stray pixels along the rings' edges, measured on the drawn model). Hidden back faces were not the cause:
+drawn or not, the pictures are the same. Also in the game (`staff_stars.txt`): what falls off a staff's crystal, tiny
+specks with now and then a star, twinkling, day and night, in first and third person.
+The same day, in the descent (`own_spells.txt`, together with the `world` mod's part): the staff screen with only one's own
+spells, a spell bought in a rest room, dragged onto the staff, one swapped for another that kept its one use left, one
+taken off, all of it the same after closing and opening the screen, and the changed staff fired.
+The engine self-test has 450 checks, `:staves:runLoadCheck` 86 in-world tests.
 
 On 2026-12-13 the user checked in game: the staff mouse controls (`client/StaffControls`, `CastPayload`): right click
 casts, holding left click shows the predicted path (`client/AimPreview`) and letting go casts, and the `[swap]` label
