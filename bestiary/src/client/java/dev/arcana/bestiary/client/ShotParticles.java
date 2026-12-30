@@ -95,7 +95,7 @@ public final class ShotParticles {
                 case SEED -> 0.13f;
                 case SHELL -> 0.17f;
                 case HEAL -> 0.16f;
-                case FLAME -> 0.22f;
+                case FLAME -> 0.1f;
                 case FROST_BALL -> 0.3f;
                 case FLARE -> 0.26f;
                 case BROOD -> 0.3f;
@@ -160,7 +160,7 @@ public final class ShotParticles {
                 }
                 case HEAL -> along(from, target, 0.4, HEAL_TRAIL);
                 case FLAME -> {
-                    quadSize += 0.05f;
+                    quadSize += 0.015f;
                     along(from, target, 0.25, ParticleTypes.FLAME);
                 }
                 case FROST_BALL -> {
