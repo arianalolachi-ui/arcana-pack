@@ -20,6 +20,9 @@ public record RestRoom(int layer) {
 
     public static final int MID_Z = 32;
     public static final int ARRIVE_X = 45;
+    /** The stone that brings the dead back, to the right of whoever arrives. */
+    public static final int WAKE_X = 50;
+    public static final int WAKE_Z = MID_Z + 3;
     public static final int HEART_X = 55;
     public static final int REFRESH_X = 59;
     public static final int SHOP_X0 = 66;
@@ -73,6 +76,9 @@ public record RestRoom(int layer) {
             boolean pillar = x % 8 == 0 && (z == Z0 + 1 || z == Z1 - 2);
             if (pillar) {
                 return y == floor + 3 ? Mat.REST_LAMP : Mat.BRICK;
+            }
+            if (x == WAKE_X && z == WAKE_Z && y == floor) {
+                return Mat.WAKING_STONE;
             }
             return y == floor + HALL_HEIGHT - 1 && x % 8 == 4 && (z == MID_Z - 5 || z == MID_Z + 4) ? Mat.REST_LAMP : Mat.AIR;
         }

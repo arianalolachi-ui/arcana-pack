@@ -2,6 +2,7 @@ package dev.arcana.world.registry;
 
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Mat;
+import dev.arcana.world.rest.WakingStoneBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -71,6 +72,8 @@ public final class WorldBlocks {
         plain(Mat.BRICK, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.TILE, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.REST_LAMP, 30.0F, 1200.0F, 15, BlockSoundSets.GLASS);
+        register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(30.0F, 1200.0F)
+                .lightLevel(state -> 12).sound(BlockSoundSets.DEEPSLATE).noOcclusion());
         register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
                 .lightLevel(state -> 13).noCollision());
     }

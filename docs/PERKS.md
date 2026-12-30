@@ -28,7 +28,7 @@ have yet:
 `world` mod saves for a run. The enemy shots are in the game (`bestiary`, `combat/Shots`), so the perks that push, slow, eat or return them
 can start as soon as Noita Enemies offers a hook for it. Rerolls stay free until gold is in.
 
-**Open questions:** what happens to perks when a player dies (kept for now).
+**Death:** you keep your perks while you are dead and when you are woken; the next run starts without (`docs/DESIGN.md` section 7).
 
 ## How a run hands out perks (scripts)
 

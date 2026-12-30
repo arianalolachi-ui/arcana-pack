@@ -1,0 +1,42 @@
+# Dying in the descent with a friend: being watched, being woken, and the end of a run.
+dying allowed
+cmd gamemode survival
+friend Ben
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+# Ben dies, and the player wakes him with the use key.
+cmd descent rest 1
+wait 60
+shot 01_rest_room
+cmd execute as Ben at @s run damage @s 1000
+wait 40
+cmd tp @s ~3 ~ ~-1 -45 25
+wait 30
+shot 02_stone_while_ben_is_dead
+key use
+wait 20
+shot 03_ben_is_awake
+# Now the player dies and watches Ben, who then uses the stone.
+cmd execute as Ben at @s run tp @s ~6 ~ ~-3 -90 5
+wait 10
+cmd damage @s 1000
+wait 60
+shot 04_watching_ben
+key sneak 10
+wait 3
+shot 05_still_watching
+cmd execute as Ben at @s run descent wake
+wait 15
+shot 06_awake_again
+# Both dead: the end, and a new run.
+cmd execute as Ben at @s run damage @s 1000
+cmd damage @s 1000
+wait 90
+shot 07_run_over
+gui 2
+shot 07b_run_over_small
+gui 0
+button New run
+wait 60
+shot 08_new_run

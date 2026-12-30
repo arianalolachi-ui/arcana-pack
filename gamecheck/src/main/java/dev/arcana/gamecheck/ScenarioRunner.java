@@ -37,6 +37,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
             System.out.println("[gamecheck] scenario " + name);
             int line = 0;
             String step = "";
+            boolean dyingIsFine = false;
             try (TestSingleplayerContext world = context.worldBuilder().create()) {
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
@@ -45,8 +46,11 @@ public final class ScenarioRunner implements FabricClientGameTest {
                     line = next.line();
                     step = next.text();
                     play(context, world, shots, step);
-                    // The rest would only show the death screen.
-                    if (context.computeOnClient(mc -> mc.player != null && mc.player.isDeadOrDying())) {
+                    world.getServer().runOnServer(Friend::arrive);
+                    dyingIsFine |= step.equals("dying allowed");
+                    // The rest would only show the death screen. In the descent the dead are spectators.
+                    if (!dyingIsFine && context.computeOnClient(mc -> mc.player != null
+                            && (mc.player.isDeadOrDying() || mc.player.isSpectator()))) {
                         throw new AssertionError("the player died");
                     }
                 }
@@ -126,7 +130,11 @@ public final class ScenarioRunner implements FabricClientGameTest {
             // Typed by the player, as in chat: needs the player's own rights and shows its answer in the chat.
             case "chat" -> context.runOnClient(mc -> mc.player.connection.sendCommand(rest));
             // Run by the server for the player, at the player: always allowed.
-            case "cmd" -> world.getServer().runCommand("execute as @p at @s run " + rest);
+            case "cmd" -> world.getServer().runCommand("execute as "
+                    + context.computeOnClient(mc -> mc.player.getGameProfile().name()) + " at @s run " + rest);
+            case "dying" -> { // "dying allowed": this scenario is about it
+            }
+            case "friend" -> world.getServer().runOnServer(server -> Friend.join(server, args[0]));
             case "wait" -> context.waitTicks(Integer.parseInt(args[0]));
             case "key" -> {
                 KeyMapping key = key(context, args[0]);

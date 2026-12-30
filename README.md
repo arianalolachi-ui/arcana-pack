@@ -179,11 +179,15 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 /descent new            start a run with everyone who is online; takes everything they carry
 /descent join           back to the current run, at the last rest room anyone reached
 /descent info           its seed and progress
+/descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
 /descent layer 1       for testing: to the top of a layer (1 to 7); also staff, heart, enemy, portal (its way down), rest
 ```
 Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
 Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
 (`/bestiary gold 500` for testing). Only a staff's spells are tied to rest rooms: staffs can be dropped and swapped anywhere.
+
+Whoever dies stays dead and watches a living player until somebody uses the Waking Stone of a rest room. When nobody is
+alive the run is over: the screen then offers a new run or the way back to the menu.
 
 `./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
 top to bottom in a headless world.
@@ -248,6 +252,14 @@ purpose in nine ways, and a test failed each time): 100 health on joining and af
 staff's own blast included; three staff hits in one tick all count, on a player and on an enemy, without touching the
 protection against fire and cactus; no fall damage; no healing on a full stomach, an empty one or Peaceful; potions;
 `/kill`; and the game rule that switches it all off and on.
+
+The **descent** (`world`) has a layout self-test over many seeds (`:world:worldSelfTest`) and one long in-world test with
+two players (`:world:runLoadCheck`): a run from the start through a rest room, buying and rerolling with gold, hearts,
+enemies by the table and none in a rest room, the way closing; and since 2026-12-29 death: Second Wind first, watching and
+not getting away from it, being woken again and again, leaving and coming back dead, both dead, a new run, and the last
+living player leaving. **Seen in the running game on 2026-12-29** (scenario `world`): the gully, all seven layers with
+their enemies and staffs, a heart in the caves, the rest room with shop, altar and way out. Not seen yet: buying
+something, and anything of death (scenario `death` is written for it). Never tried: two real clients in one run.
 
 The **perks mod** (41 perks on 2026-12-28, `docs/PERKS.md`) has 77 self-test checks (`:perks:perkSelfTest`) and 29
 in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,

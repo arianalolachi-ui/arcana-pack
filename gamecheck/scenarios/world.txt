@@ -17,7 +17,10 @@ look 90 10
 shot 03_first_layer_other_way
 cmd descent staff 1
 wait 40
+# What appeared may have pushed the player already: take it away and go there again.
 cmd bestiary clear
+cmd descent staff 1
+wait 5
 look -90 2
 wait 5
 shot 03b_staff_on_pedestal
@@ -29,8 +32,9 @@ wait 5
 shot 03d_no_editing_here
 cmd descent portal 1
 wait 40
-# Everything near has appeared by now, and it would follow the player to the pool.
 cmd bestiary clear
+cmd descent portal 1
+wait 5
 look -90 35
 shot 04_way_down
 hold forward
@@ -53,7 +57,7 @@ wait 20
 cmd tp @s ~30 ~ ~2 180 5
 wait 10
 shot 05d_shop
-cmd tp @s ~-8 ~ ~-6 180 -8
+cmd tp @s ~-8 ~ ~-6 180 2
 wait 10
 shot 05e_aim_at_goods
 key use
@@ -107,8 +111,10 @@ look 90 5
 shot 07_second_layer_low
 # Enemies at their spots; Creative, so that they stand still for the picture, then a second of fighting.
 cmd gamemode creative
+cmd descent new
+wait 40
 cmd descent enemy 1
-wait 15
+wait 40
 look -90 5
 wait 5
 shot 08_enemy

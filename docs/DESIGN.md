@@ -453,12 +453,12 @@ liquid fill levels, coal that burns, corpses, and spells that put materials down
   | Layer | In Noita | Height | Look and shape | Who is there |
   |---|---|---|---|---|
   | The Old Diggings | mines | 80 | brown earth, timber props | shamblers, some of everything |
-  | The Cinder Pits | coal pits | 80 | dark beds of rock, coal, embers | packs of vermin, more gunners and adepts |
-  | The Rime Caverns | snowy depths | 120 | snow and lit ice, tall caves, wide falls | vermin packs, gunners, few empty places |
+  | The Cinder Pits | coal pits | 80 | dark beds of rock, coal, embers | vermin, bats, fire insects; more gunners and adepts |
+  | The Rime Caverns | snowy depths | 120 | snow and lit ice, tall caves, wide falls | rodents in packs, gunners, few empty places |
   | The Raiders' Hold | the base | 80 | plated square rooms close together | raiders in groups, nearly everywhere |
-  | The Rootwild | jungle | 120 | moss, trunks, glowing flowers; the most open | a third is empty, then swarms |
-  | The Brass Works | vault | 120 | brass rooms with glowing vats | big groups of shamblers, adepts, raiders |
-  | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | adepts and their vermin, no raiders |
+  | The Rootwild | jungle | 120 | moss, trunks, glowing flowers; the most open | a third is empty, then insects and bloats |
+  | The Brass Works | vault | 120 | brass rooms with glowing vats | groups of shamblers, acid bloats, adepts, raiders |
+  | The Silent Halls | temple | 160 | long dark halls, gilded; rock too hard for Digging Bolt | adepts, bats, rodents, burning skulls; no raiders |
 
 - **Where you are** is shown when you enter another area (`engine/Area`); all rest rooms count as one, as in Noita.
 - **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
@@ -482,9 +482,27 @@ liquid fill levels, coal that burns, corpses, and spells that put materials down
 - **Stand-in:** bought spells are items, but the staff screen can't take them yet and still offers every spell for free.
 - **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
   the caves, what lies below the seventh rest room, enemies dropping staffs, and enemies of their own for layers 3 to 7
-  (they use the five kinds there are, by role).
-- **Open question:** what death means in co-op. For now you come back at the last rest room anyone reached, with what
-  you had as far as Minecraft's rules keep it. In Noita the run is over.
+  (they use the fifteen kinds there are, by role).
+
+### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
+
+- **One dies:** they stay dead, keep staffs, perks and gold, and see through the eyes of a living player. They can't do
+  anything or leave that view. Second Wind and Last Thread are asked first.
+- **Waking Stone:** one in every rest room, just past where you arrive. The use key on it brings back every dead player
+  who is online, for nothing and as often as needed. They stand beside it with half of their maximum health
+  (`Fallen.WOKEN_HEALTH`). It burns high while somebody is dead.
+- **Nobody alive:** a second later the run is over for everyone, also when the last living player leaves the game, and
+  at once when you play alone. A screen says "Every player has perished" and shows how deep you got, the time, enemies
+  killed and gold, as Noita's does (`engine/Tally`, `client/RunOverScreen`).
+  - **New run:** either player can press it; it starts for everyone online.
+  - **Quit to menu:** Minecraft's own way out. The host takes the world with them, so both are disconnected; when the
+    other player quits, the host stays.
+- **Coming back:** the dead are still dead after leaving and joining again. A world opened with only dead players in it
+  waits two minutes for someone alive before the run ends. Who joins when the run is over sees the screen as well; who
+  joins after a new run has begun starts it too.
+- **To Minecraft** the dead are spectators, so there is no death screen, no respawn and nothing on the ground. Outside the
+  descent, where we only test, death is still Minecraft's.
+- **Is this in Noita?** The end is. Being woken isn't, because Noita has one player.
 
 ## 8. Shaders
 
@@ -916,6 +934,7 @@ in-world tests (`src/gametest` in each mod, run by `./gradlew :staves:runLoadChe
 | Only jumping, and falling to your death | Hold jump to levitate (section 3c); no fall damage (section 3b) | `rules/Levitation`, `rules/Flight`, `client/FlightHud` |
 | Crafting, smelting, brewing, enchanting, repairing | Minecraft's recipes match nothing, and right-clicking a workbench, furnace, anvil, enchanting table, brewing stand or beacon does nothing, so the staff in your hand casts instead. Recipes and blocks of our own mods work | `rules/MinecraftFeatures`, block tag `arcana_staves:minecraft_only`, `mixin/MinecraftRecipesMixin`, `mixin/MinecraftBlocksMixin` |
 | Sleeping, and beds and respawn anchors as the place you come back to | They do nothing. You come back at the world's start | the same tag |
+| Coming back after death, with your items on the ground | Not in the descent: you stay dead until a friend wakes you, and with nobody alive the run is over (section 7) | `world`: `run/Fallen` |
 | Experience | No orbs, no bar or level above the hotbar | `rules/MinecraftFeatures`, client `NoExperienceBarMixin` |
 | Advancements, recipe unlocks, the hints to find and punch a tree | Not earned, not shown. Advancements of our own would work. The hints for moving and looking stay | `mixin/MinecraftAdvancementsMixin`, `client/NoTreeHints` |
 | Placing blocks, lighting fires, tilling, bone meal | In survival Minecraft's items do nothing to a block. Creative builds as before; blocks and items of our own mods, and what our mods place, are not touched | `rules/MinecraftFeatures`, `mixin/MinecraftItemUseMixin`, `mixin/MinecraftBlockPlaceMixin` |
@@ -934,7 +953,6 @@ from you or belongs to a mod that isn't built yet; the second is in Noita as wel
 
 | Still in survival | Is this in Noita? | Suggestion |
 |---|---|---|
-| Coming back after death, with your items on the ground | No. Death ends the run; only the Extra Life perk brings you back | Your call, for two players: the run ends for both, or a friend can bring you back |
 | 36 inventory slots, 9 in the hotbar, the off-hand | Different: 4 wands, 4 items, and a row of 16 for spells | Needs a design; belongs with the staff screen |
 | The crafting grid and recipe book button in the inventory | No | Both are still drawn but do nothing. Goes with the inventory design |
 | Sprinting and sneaking | Partly: one running speed in the player's file; the engine also knows a run button, not checked what it does | Always run at one speed. Try it in Noita first |

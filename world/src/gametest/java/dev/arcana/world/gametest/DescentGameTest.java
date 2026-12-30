@@ -34,6 +34,8 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
@@ -41,19 +43,24 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,15 +70,36 @@ import java.util.UUID;
  */
 public class DescentGameTest {
 
+    /** How a player was saved when they left, and where. A real server has files for that, the test server hasn't. */
+    private record Left(CompoundTag saved, ServerLevel level) {
+    }
+
+    private static final Map<UUID, Left> LEFT = new HashMap<>();
+
+    /** Leaves the game. With the same profile {@link #player} brings them back as they were. */
+    static void leave(ServerPlayer p) {
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, p.registryAccess());
+        p.saveWithoutId(out);
+        LEFT.put(p.getUUID(), new Left(out.buildResult(), p.level()));
+        p.level().getServer().getPlayerList().remove(p);
+    }
+
     /** Like Minecraft's own test player, except that one always says it is in Creative. */
-    static ServerPlayer player(GameTestHelper t, String name) {
+    static ServerPlayer player(GameTestHelper t, GameProfile profile) {
         MinecraftServer server = t.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
-        ServerPlayer p = new ServerPlayer(server, t.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        Left left = LEFT.remove(profile.id());
+        ServerPlayer p = new ServerPlayer(server, left == null ? t.getLevel() : left.level(), cookie.gameProfile(),
+                cookie.clientInformation());
+        if (left != null) {
+            p.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), left.saved()));
+        }
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, p, cookie);
-        p.setGameMode(GameType.SURVIVAL);
+        if (!p.isSpectator()) {
+            p.setGameMode(GameType.SURVIVAL);
+        }
         p.getAbilities().invulnerable = false;
         p.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         return p;
@@ -89,7 +117,8 @@ public class DescentGameTest {
     @GameTest(maxTicks = 6000)
     public void aRunFromTopToBottom(GameTestHelper t) {
         MinecraftServer server = t.getLevel().getServer();
-        List<ServerPlayer> players = new ArrayList<>(List.of(player(t, "Ann"), player(t, "Ben")));
+        List<ServerPlayer> players = new ArrayList<>(List.of(
+                player(t, new GameProfile(UUID.randomUUID(), "Ann")), player(t, new GameProfile(UUID.randomUUID(), "Ben"))));
         ServerPlayer ann = players.get(0);
         ServerPlayer ben = players.get(1);
         Runs.start(server);
@@ -100,7 +129,7 @@ public class DescentGameTest {
         Set<Integer> met = new HashSet<>();
         List<ArcanaEnemy> intruders = new ArrayList<>();
         Spot find = plan.layer(0).spots().stream().filter(s -> s.kind() == Spot.Kind.STAFF).findFirst().orElseThrow();
-        t.startSequence()
+        GameTestSequence sequence = t.startSequence()
                 .thenExecute(() -> {
                     t.assertValueEqual(plan.seed(), Descent.runSeed(level.getSeed(), state.slot()), "the run's seed");
                     for (ServerPlayer p : players) {
@@ -232,9 +261,8 @@ public class DescentGameTest {
                     t.assertTrue(Runs.plan(server).seed() != plan.seed(), "with another seed");
                     t.assertValueEqual(ann.getMaxHealth(), 100.0F, "without the last run's hearts");
                     t.assertTrue(Descent.slotAt(ann.blockPosition().getX()) == state.slot(), "and everyone is in it");
-                    players.forEach(server.getPlayerList()::remove);
-                })
-                .thenSucceed();
+                });
+        new DeathChecks(t, ann, ben).play(sequence).thenSucceed();
     }
 
     private static void empty(ServerPlayer p) {
@@ -255,7 +283,7 @@ public class DescentGameTest {
         }
     }
 
-    private static ArcanaEnemy enemy(ServerLevel level, EnemyType kind, Vec3 at) {
+    static ArcanaEnemy enemy(ServerLevel level, EnemyType kind, Vec3 at) {
         ArcanaEnemy enemy = BestiaryEntities.of(kind).create(level, EntitySpawnReason.STRUCTURE);
         enemy.snapTo(at.x, at.y, at.z, 0, 0);
         level.addFreshEntity(enemy);

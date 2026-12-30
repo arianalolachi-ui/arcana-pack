@@ -29,6 +29,7 @@ NAMES = {
     "hall_stone": "Hall Stone", "hall_brick": "Hall Brick", "hall_gilt": "Gilded Band", "hall_lamp": "Hall Lamp",
     "beam": "Timber Prop", "lamp": "Digger's Lamp", "pedestal": "Staff Pedestal",
     "brick": "Rest Room Brick", "tile": "Rest Room Tile", "rest_lamp": "Rest Room Lamp", "portal": "Way Down",
+    "waking_stone": "Waking Stone",
 }
 
 
@@ -136,6 +137,18 @@ def rest_lamp(x, y):
     if x in (0, 15) or y in (0, 15):
         return ramp(["#8a6a2f", "#d3ab58"], rnd(x, y, 61))
     return ramp(["#ffffff", "#c9fff2", "#6fd9c8", "#2f7f86"], d / 15 + 0.08 * rnd(x, y, 62))
+
+
+def waking_side(x, y):
+    """Dark stone with a pale line running up to the flame."""
+    if abs(x - 7.5) < 1 and y % 5 != 4:
+        return ramp(["#3fb6d6", "#c4f6ff"], 1 - y / 15)
+    return ramp(["#262c3d", "#3a4358", "#525d76"], 0.75 * rnd(x // 2, y // 2, 81) + 0.25 * rnd(x, y, 82))
+
+
+def waking_flame(x, y):
+    d = math.hypot(x - 7.5, (y - 9) * 0.8)
+    return ramp(["#ffffff", "#b9f4ff", "#4ec3e8", "#1f6fa8"], min(1, d / 9 + 0.15 * rnd(x, y, 83)))
 
 
 def pedestal_side(x, y):
@@ -271,6 +284,7 @@ def textures():
         "tile": paint(tile),
         "rest_lamp": paint(rest_lamp),
         "portal": portal_frames(),
+        "waking_stone": paint(waking_side), "waking_flame": paint(waking_flame),
     }
 
 
@@ -355,6 +369,15 @@ def main():
             model = {"parent": "minecraft:block/block", "textures": {"all": t + "portal", "particle": t + "portal"},
                      "elements": [{"from": [0, 0, 0], "to": [16, 12, 16], "shade": False,
                                    "faces": {d: dict(face) for d in ("up", "down", "north", "south", "east", "west")}}]}
+        elif name == "waking_stone":
+            def box(low, high, tex, **more):
+                return {"from": low, "to": high, **more,
+                        "faces": {d: {"texture": tex} for d in ("up", "down", "north", "south", "east", "west")}}
+            model = {"parent": "minecraft:block/block",
+                     "textures": {"stone": t + name, "flame": t + "waking_flame", "particle": t + name},
+                     "elements": [box([1, 0, 1], [15, 3, 15], "#stone"), box([4, 3, 4], [12, 9, 12], "#stone"),
+                                  box([2, 9, 2], [14, 11, 14], "#stone"),
+                                  box([5, 11, 5], [11, 16, 11], "#flame", shade=False, light_emission=15)]}
         else:
             model = {"parent": "minecraft:block/cube_all", "textures": {"all": t + name}}
         write_json(ASSETS / f"models/block/{name}.json", model)

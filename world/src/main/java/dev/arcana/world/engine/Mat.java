@@ -24,7 +24,7 @@ public enum Mat {
     // Things people left in the layers.
     BEAM, LAMP, PEDESTAL,
     // Rest rooms and portals.
-    BRICK, TILE, REST_LAMP, PORTAL;
+    BRICK, TILE, REST_LAMP, WAKING_STONE, PORTAL;
 
     private static final Mat[] ALL = values();
 

@@ -15,6 +15,9 @@ public final class StaffEditing {
     }
 
     public static boolean allowed(Player player) {
+        if (player.isSpectator()) {
+            return false; // also the dead, who watch someone
+        }
         if (!player.level().dimension().equals(ArcanaWorld.DESCENT)) {
             return true;
         }

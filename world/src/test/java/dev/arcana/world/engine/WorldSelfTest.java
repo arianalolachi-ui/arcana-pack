@@ -115,6 +115,11 @@ public final class WorldSelfTest {
                     && Area.at(new RestRoom(i).floor()).equals(Area.REST_ROOM), "areas of layer " + i);
         }
         check(Area.at(Descent.GROUND).equals(Area.GULLY) && Area.at(0).equals(Area.GULLY), "the start is an area too");
+        Tally tally = Tally.NONE.kill().tick().at(-130).at(-90).withGold(7);
+        check(tally.equals(new Tally(1, 1, -130, 7)) && tally.depth() == Descent.GROUND + 130
+                && tally.area().equals(Area.at(-130)), "what a run comes to: " + tally);
+        check(new Tally(20 * 249, 0, 0, 0).time().equals("4:09") && new Tally(20 * 3849, 0, 0, 0).time().equals("1:04:09"),
+                "how long it took");
         check(HeartRules.found(0) == HeartRules.FOUND && HeartRules.found(1) == 2 * HeartRules.FOUND
                 && HeartRules.found(2) > HeartRules.found(1) && HeartRules.found(9) == 4 * HeartRules.FOUND
                 && HeartRules.found(20) == HeartRules.found(9), "what found hearts give");
@@ -207,6 +212,9 @@ public final class WorldSelfTest {
             // Through the portal.
             seen = grid.reach(RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z);
             check(seen[Grid.id(RestRoom.ALTAR_X, rest.floor(), RestRoom.MID_Z)], "altar can be reached" + in);
+            check(grid.at(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z) == Mat.WAKING_STONE
+                    && seen[Grid.id(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z - 1)]
+                    && grid.fits(RestRoom.WAKE_X - 2, rest.floor(), RestRoom.WAKE_Z - 2), "a stone to wake the dead" + in);
             for (int c = 0; c < Stock.COLUMNS; c++) {
                 check(grid.fits(RestRoom.shopX(c), rest.floor() + 2, RestRoom.shopZ(1))
                         && seen[Grid.id(RestRoom.shopX(c), rest.floor(), RestRoom.shopZ(0))], "room for the shop" + in);

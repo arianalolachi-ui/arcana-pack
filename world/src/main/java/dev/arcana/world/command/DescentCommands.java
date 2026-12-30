@@ -8,6 +8,7 @@ import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
 import dev.arcana.world.engine.Spot;
+import dev.arcana.world.run.Fallen;
 import dev.arcana.world.run.RunState;
 import dev.arcana.world.run.Runs;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -32,6 +33,7 @@ import net.minecraft.server.permissions.Permissions;
  * /descent enemy &lt;n&gt;        four blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
  * /descent heart &lt;n&gt;        beside the first heart lying in a layer
+ * /descent wake             what the Waking Stone does, from anywhere
  * </pre>
  */
 public final class DescentCommands {
@@ -49,6 +51,7 @@ public final class DescentCommands {
                 .then(Commands.literal("new").executes(DescentCommands::startNew))
                 .then(Commands.literal("join").executes(DescentCommands::join))
                 .then(Commands.literal("info").executes(DescentCommands::info))
+                .then(Commands.literal("wake").executes(DescentCommands::wake))
                 .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
                 .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
@@ -122,6 +125,11 @@ public final class DescentCommands {
         }
         Runs.toLastStop(player);
         return 1;
+    }
+
+    private static int wake(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return Fallen.wakeAll(player, player.blockPosition());
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) {

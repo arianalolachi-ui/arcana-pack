@@ -14,7 +14,9 @@ import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.RunPlan;
 import dev.arcana.world.engine.Spot;
+import dev.arcana.world.engine.Tally;
 import dev.arcana.world.gen.DescentGenerator;
+import dev.arcana.world.network.RunOverPayload;
 import dev.arcana.world.registry.WorldBlocks;
 import dev.arcana.world.rest.Hearts;
 import dev.arcana.world.rest.RestRooms;
@@ -63,13 +65,6 @@ public final class Runs {
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Runs::tick);
         ServerPlayerEvents.LEAVE.register(player -> AREAS.remove(player.getUUID()));
-        // Whoever dies in the descent comes back at the last rest room anyone reached. What death should mean in co-op
-        // is still open (docs/DESIGN.md section 7).
-        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
-            if (!alive && before.level().dimension().equals(ArcanaWorld.DESCENT) && active(after.level().getServer())) {
-                toLastStop(after);
-            }
-        });
     }
 
     public static ServerLevel level(MinecraftServer server) {
@@ -110,6 +105,7 @@ public final class Runs {
 
     /** A fresh character at the top of the run. */
     static void begin(ServerPlayer player) {
+        Fallen.standUp(player);
         player.getInventory().clearContent();
         // As in Noita: a plain bolt staff and one with bombs. The numbers are ours.
         player.getInventory().add(staff("spark_bolt", "spark_bolt"));
@@ -120,6 +116,7 @@ public final class Runs {
         Hearts.apply(player);
         player.setHealth(player.getMaxHealth());
         toStart(player);
+        RunOverPayload.send(player, false, Tally.NONE);
     }
 
     private static ItemStack staff(String... spells) {
@@ -177,6 +174,7 @@ public final class Runs {
             return;
         }
         List<ServerPlayer> players = players(server);
+        Fallen.tick(server, players);
         if (players.isEmpty()) {
             return;
         }
@@ -205,6 +203,8 @@ public final class Runs {
     private static void showArea(ServerPlayer player) {
         Area area = Area.at(player.getY());
         RunPerks.enter(player, area);
+        RunState state = state(player.level().getServer());
+        state.count(state.tally().at(player.blockPosition().getY()));
         if (!area.id().equals(AREAS.put(player.getUUID(), area.id()))) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 40, 20));
             player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(area.name())));
