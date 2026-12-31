@@ -161,21 +161,22 @@ world.
 ### Materials prototype
 
 `./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
-Twenty-one blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
-Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble, Spirits, Venom, Loose Coal, Loose Snow. What the newer ones do, and the stains they
+Thirty-five blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
+Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble, Spirits, Venom, Loose Coal, Loose Snow, twelve magic liquids, Copper Dust and Cleansing Salt. What the newer ones do, and the stains they
 leave on you, is in `docs/DESIGN.md` section 7. Sand piles up and
 sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
 steam rains back down. Liquids fill a block by eighths, so pools end flat and a single block becomes a puddle.
 
 **Flasks** (Tools tab): stand in a liquid with one in your hand and it fills. The attack button sprays, the use button
-throws it, sneaking and holding the use button drinks. The tooltip says what is in it.
+throws it, sneaking and holding the use button drinks. The tooltip says what is in it. A **Pouch** does the same with powders: stand on some to fill it, attack to pour, use to
+toss. The magic liquids, what they do and what they make together: `docs/DESIGN.md` section 7.
 
 | Command | What |
 |---|---|
 | `/arcana testbox [size] [layers\|sand\|water\|fire\|lava\|powder\|acid] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
 | `/arcana testbox remove` | Clears the room away |
 | `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
-| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted`, `tipsy`, `envenomed` |
+| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted`, `tipsy`, `envenomed`, and the magic ones: `flickering`, `enraged`, `charmed`, `veiled`, `muddled`, `quickened`, `featherlight`, `galeborne`, `warded`, `glimmering`, `mending`, `waning` |
 | `/arcana pool <liquid> [blocks]` | Pours a liquid into the hollow you look at |
 | `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
 | `/arcana sim stats [reset]` | The same as numbers in chat |
@@ -326,6 +327,12 @@ floor. `:materials:runLoadCheck` has 9 in-world tests for these and the simulati
 **Fill levels and flasks, seen on 2026-12-29** (scenarios `liquids` and `flasks`): pools and troughs level and flat, a single
 block spreading to a thin puddle; a flask filling in a pool, spraying, breaking on a Shambler, and drunk from. The world
 tests, 21 by now, passed ten times in a row that day; the self-test has 373 checks.
+
+**Magic liquids and pouches, seen on 2026-12-30** (scenario `magic`): all twelve and both powders; stains and drinks in the
+readout; walking backwards when muddled; two liquids mixing in a flask; a Shambler in Kindred Dew killing another; sand poured
+from a pouch and taken in again; glimmerwater taking over water; Skipwater throwing the player about. The world tests, 29 by
+now, passed ten times in a row; the self-test has 529 checks. Not looked at in a client: rage, weakness, ward, veil, mana
+and healing, which the world tests or the self-test cover.
 
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and

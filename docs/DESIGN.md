@@ -8,7 +8,8 @@ placeholders and can be renamed with a search-and-replace.
 
 - **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
-  are our own, except that enemies and bosses show Noita's own Finnish names (your decision, 2026-12-30).
+  are our own, except that enemies and bosses show Noita's own Finnish names, and the few pop-ups about angry
+  gods use its exact wording (your decisions, 2026-12-30).
 - **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
   there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
 - Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
@@ -597,8 +598,47 @@ from, way, spread, reach, material, blocks)` throws it along a direction. For sp
 - **For other mods:** `FlaskItem.full(material)`, `FlaskItem.found(random)` (what lies about in the world),
   `Drinking.onDrink(...)` (a perk that heals with blood), `Flasks.shatter`. By command:
   `/give @s arcana_materials:flask[arcana_materials:contents={oil:80}]`.
-- **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock, powder
-  pouches, and Noita's magic liquids, which three out of four of its flasks hold.
+- **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock.
+
+Measured again with 35 materials (2026-12-30, real client, one player, box of layers 24/48/64 wide): server ticks 0.75, 0.96
+and 1.09 ms on average, 3.2 ms at worst. The limits hold.
+
+**Pouches** (2026-12-30, the same item class) are flasks for powders: fifteen blocks, whole blocks only, twice as quick to
+fill and to empty. Stand on or in loose powder with one in the hand and it fills. The use button tosses it; it lands
+whole. Nothing reacts in one and nobody eats from it. `FlaskItem.found` gives a pouch once in fourteen, two thirds full.
+
+**Magic liquids** (2026-12-30, rules in `sim/Power`, `sim/Stain`, `sim/Stomach`, `sim/Reaction`; effects in
+`world/Powers`). A stain works for as long as it covers a fifth of you, a drink for some seconds a gulp. The kinds and
+what they do are Noita's (section 9); names, looks and numbers are ours:
+
+| Liquid | On the skin, or drunk | For an enemy | Runs off |
+|---|---|---|---|
+| Skipwater | lands 6 to 24 blocks away, every 7 s on average | the same | fast |
+| Wrathbrew | deals twice the damage | also, and turns on its friends now and then | normal |
+| Kindred Dew | nothing | fights for the players | only washes off |
+| Veilwater | no enemy goes for you, unless you wear another stain too. Drunk: only sick | the same | normal |
+| Muddlebrew | all directions are swapped | staggers, and changes sides now and then | fast |
+| Quickwater | walks 80% faster | the same | normal |
+| Featherwater | rises 75% faster | nothing | normal |
+| Galewater | both of the two before | the first | slow |
+| Wardglaze | nothing hurts. Drunk: only sick | the same | fast |
+| Glimmerwater | all staffs charge four times as fast | nothing | fast |
+| Mending Balm | 3 points of health a second | the same | fast |
+| Wanebrew | takes half as much damage again | the same | normal |
+
+- **With each other:** muddlebrew + wrathbrew = kindred dew; quickwater + featherwater = galewater; muddlebrew + Copper
+  Dust = featherwater; glimmerwater turns water into itself; veilwater thins out to water; skipwater goes up in flames
+  with glimmerwater or muddlebrew; wanebrew spoils wrathbrew, featherwater, glimmerwater and wardglaze, and feeds on acid
+  fumes; quickwater, featherwater, galewater and wanebrew burn off ooze. Molten rock cools on most and boils the rest away.
+- **Cleansing Salt**, a powder, turns every liquid that isn't clean into water, magic, blood, oil and acid included, and
+  is not used up. On mending balm and molten rock it turns into black powder.
+- **Found flasks** (`Flask.found`): Noita's odds. Three in four are magic, nine kinds all as likely; of those 3 in 1000
+  are wanebrew and 1 in 2000 mending balm. Galewater only comes from mixing. Of the pouches, three in four hold copper
+  dust or cleansing salt, the rest sand, loose earth, snow, coal or black powder.
+- **For other mods:** `Powers.has(creature, Power.VEIL)`, `StainEffects.splash(creature, Stain.WARDED, 1.0)`.
+- **Left out, as we lack what it needs:** both liquids that turn you into another creature (there is nothing to turn
+  into), the one that calls worms, unstable gunpowder, liquid fire, freezing liquid, steady teleportation (it only
+  comes from mixing), and the pouches' silver, gold, brass, bone and fungus.
 
 **Not in yet:** liquids don't slow or carry you, freezing, electricity, corpses, liquid fire, vapour over spirits and
 venom.
@@ -809,6 +849,21 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   such reactions can explode. In the hand it sprays; thrown it breaks when it hits hard enough, and spills all of it. Lava
   hurts one lying in it. One found in the world holds one of twelve magic liquids three times out of four, else a plain
   one. The run starts with one of water; after the first death it can be something else.
+- **Magic liquids** (2026-12-30, `potion.lua`, `status_list.lua`, `effect_*.xml`, `materials.xml`; confirmed from the files,
+  except where noted). Each gives one effect, the same worn as drunk, for a set time after the last drop. Protection and
+  invisibility only work on the skin; drunk they give food poisoning. Invisibility is spoiled by any other stain. Charm
+  never shakes off, the light ones shake off slowly, teleportation, confusion, protection and healing fast. Unstable
+  teleportation throws you to a random place every now and then. Which pairs react is listed in section 7, as far as we
+  have both sides. A purifying powder makes water of nearly every liquid. Of the found flasks three in four are magic,
+  twelve kinds all as likely; healing 1 in 2000 and weakness 1 in 400 of those. Pools of them only stand in the tanks
+  of the first layer. **In the compiled engine, so ours are guesses that need an in-game look:** how much harder berserk
+  hits, how much weakness adds, how fast healing and mana go, how confusion changes the controls, and how it and
+  berserk change whom an enemy goes for.
+- **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
+  One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
+  break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,
+  bone, purifying powder, fungus), the rest sand, soil, snow, salt, coal, gunpowder or fungus soil. **Different in
+  ours:** they can't be shot to pieces.
 - **Drinking** (2026-12-29, `player_base.xml` and the ingestion settings in `materials.xml` and `status_list.lua`). A stomach
   holds 7,500 cells; after ten seconds one goes every five frames; each cell too many hurts a little. Each material names
   the effects it has when swallowed and how strongly: alcohol makes drunk in stages, acid poisons most, then poison, toxic

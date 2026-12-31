@@ -2,7 +2,7 @@ package dev.arcana.world.engine;
 
 /**
  * The rest room below a layer; the same in every run. You arrive by portal at the left end, pass the healing, the shop
- * and the perk altar, and leave at the right end through a corridor and a shaft into the next layer.
+ * and the perk altar, and leave at the right end through a corridor and a shaft into the next layer, or to what lies below the last.
  */
 public record RestRoom(int layer) {
 
@@ -70,7 +70,6 @@ public record RestRoom(int layer) {
     /** What is here, for a y inside the rest room's part of the stack. */
     Mat at(int x, int y, int z) {
         int floor = floor();
-        boolean lastOne = layer == Descent.LAYERS - 1;
         if (inHall(x, y, z) && y >= floor) {
             // Two rows of pillars with lamps, and lamps in the ceiling between them.
             boolean pillar = x % 8 == 0 && (z == Z0 + 1 || z == Z1 - 2);
@@ -82,8 +81,7 @@ public record RestRoom(int layer) {
             }
             return y == floor + HALL_HEIGHT - 1 && x % 8 == 4 && (z == MID_Z - 5 || z == MID_Z + 4) ? Mat.REST_LAMP : Mat.AIR;
         }
-        // Below the last layer that exists there is nowhere to go yet.
-        if (!lastOne && (inWay(x, y, z) || inShaft(x, y, z))) {
+        if (inWay(x, y, z) || inShaft(x, y, z)) {
             return y == floor + WAY_HEIGHT - 1 && x == X1 + 4 && z == MID_Z ? Mat.REST_LAMP : Mat.AIR;
         }
         boolean nearHall = x >= X0 - WALL && x < X1 + WALL && z >= Z0 - WALL && z < Z1 + WALL

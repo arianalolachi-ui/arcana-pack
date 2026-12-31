@@ -107,8 +107,10 @@ public final class WorldSelfTest {
     }
 
     private static void frame() {
-        check(Descent.restBottom(Descent.LAYERS - 1) - Descent.RIM >= Descent.MIN_Y, "the stack fits the dimension");
-        check(Descent.restBottom(Descent.LAYERS - 1) - Descent.MIN_Y < 32, "without much to spare");
+        check(Bottom.BOTTOM - Descent.RIM >= Descent.MIN_Y, "the stack fits the dimension");
+        check(Bottom.BOTTOM - Descent.MIN_Y < 32, "without much to spare");
+        check(Area.at(Bottom.TOP - 1).equals(Area.CAUSEWAY) && Area.at(Bottom.DECK).equals(Area.CAUSEWAY)
+                && Area.at(Bottom.VAULT_FLOOR).equals(Area.VAULT) && Area.at(Bottom.TOP).equals(Area.REST_ROOM), "areas of the bottom");
         check(LayerStyle.ALL.stream().map(LayerStyle::id).distinct().count() == Descent.LAYERS, "every layer has its own id");
         for (int i = 0; i < Descent.LAYERS; i++) {
             check(Area.at(Descent.layerTop(i) - 1).id().equals(LayerStyle.ALL.get(i).id())
@@ -248,6 +250,7 @@ public final class WorldSelfTest {
             check(!seen[Grid.id(layer.portals().getFirst().x(), layer.portals().getFirst().y(),
                     layer.portals().getFirst().z())], "no way back up" + in);
         }
+        bottom(grid, seen, of);
         // Nothing opens to the outside.
         boolean closed = true;
         for (int y = Descent.MIN_Y; y < 0; y++) {
@@ -288,6 +291,43 @@ public final class WorldSelfTest {
             check(java.util.stream.Stream.concat(layer.spots().stream(), layer.portals().stream())
                     .noneMatch(p -> Descent.cursed(p.x() - 0.5) || Descent.cursed(p.x() + 1.5)), "nothing waits where it hurts, layer " + i + of);
         }
+    }
+
+    /** The last room and the chamber under it. {@code seen}: from the last rest room. */
+    private static void bottom(Grid grid, boolean[] seen, String of) {
+        int z = Bottom.MID_Z;
+        check(seen[Grid.id(RestRoom.SHAFT_X0 + 2, Bottom.LOW, z)], "the shaft leads onto the bridge" + of);
+        boolean whole = true;
+        for (int x = Bottom.MID_X + 1; x < RestRoom.SHAFT_X1; x++) {
+            whole &= seen[Grid.id(x, Bottom.deck(x), z)] && grid.at(x, Bottom.deck(x) - 1, z) != Mat.AIR
+                    || Math.abs(x - Bottom.MID_X) <= 4;
+        }
+        check(whole, "which goes all the way to the middle" + of);
+        check(grid.at(Bottom.MID_X, Bottom.DECK, z) == Mat.PEDESTAL && grid.at(Bottom.MID_X, Bottom.DECK + 1, z) == Mat.AIR
+                && grid.fits(Bottom.BACK_X, Bottom.DECK, z), "where it lies" + of);
+        int inTheWay = 0;
+        for (int dx = -7; dx <= 7; dx++) {
+            for (int dz = -7; dz <= 7; dz++) {
+                for (int dy = -6; dy <= 10; dy++) {
+                    inTheWay += grid.at(Bottom.MID_X + dx, Bottom.HOME_Y + dy, z + dz) == Mat.AIR ? 0 : 1;
+                }
+            }
+        }
+        check(inTheWay == 0, inTheWay + " blocks in the boss's way" + of);
+        double far = Math.hypot(RestRoom.SHAFT_X1 - Bottom.MID_X, Bottom.TOP + RestRoom.WAY_HEIGHT - Bottom.HOME_Y);
+        check(far < 81, "nobody on the way in is so far off that it comes after them: " + far);
+        check(Bottom.loose().size() > 60 && Bottom.loose().stream().allMatch(b -> grid.at(b[0], b[1], b[2]) != Mat.AIR
+                && grid.at(b[0], b[1], b[2]) != Mat.LAVA), "what comes loose is there" + of);
+        int lava = 0;
+        for (int x = 40; x < 120; x++) {
+            lava += grid.at(x, Bottom.LAVA_TOP - 1, z) == Mat.LAVA ? 1 : 0;
+        }
+        check(lava > 60, "lava under it all: " + lava + of);
+        check(!seen[Grid.id(Bottom.VAULT_ARRIVE_X, Bottom.VAULT_FLOOR, z)], "no way into the chamber but the portal" + of);
+        boolean[] vault = grid.reach(Bottom.VAULT_ARRIVE_X, Bottom.VAULT_FLOOR, z);
+        check(vault[Grid.id(Bottom.MACHINE_X - 2, Bottom.vaultFloor(Bottom.MACHINE_X - 2, z), z)]
+                && grid.at(Bottom.MACHINE_X, Bottom.MACHINE_Y, z) == Mat.ATHANOR, "and in it the machine can be reached" + of);
+        check(!vault[Grid.id(Bottom.MID_X + 2, Bottom.DECK, z)], "nor out of it" + of);
     }
 
     private static void cost() {

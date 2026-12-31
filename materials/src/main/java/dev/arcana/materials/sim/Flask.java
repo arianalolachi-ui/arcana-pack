@@ -16,6 +16,8 @@ public record Flask(boolean pouch, Map<Material, Integer> contents) {
     /** Ten blocks: Noita's flask holds a thousand of its pixels, and a block is about ten by ten of them. */
     public static final int CAPACITY = 80;
     public static final int POUCH_CAPACITY = 120;
+    /** What is in a pouch one finds. */
+    public static final int POUCH_FOUND = 80;
     public static final Flask EMPTY = new Flask(Map.of());
     public static final Flask EMPTY_POUCH = new Flask(true, Map.of());
     /** Reactions in a flask are rolled this much more often than between blocks: everything touches everything. */
@@ -167,7 +169,12 @@ public record Flask(boolean pouch, Map<Material, Integer> contents) {
                 : MAGIC.get(dice.applyAsInt(MAGIC.size()));
     }
 
-    /** And a pouch: Noita's odds too, but we have only two of its seven rarer powders. */
+    /** Whether what lies there is a pouch instead: five for every sixty-five flasks. */
+    public static boolean foundPouch(IntUnaryOperator dice) {
+        return dice.applyAsInt(70) < 5;
+    }
+
+    /** What is in it: Noita's odds too, but we have only two of its seven rarer powders. */
     public static Material foundPowder(IntUnaryOperator dice) {
         List<Material> of = dice.applyAsInt(100) < MAGIC_PERCENT ? RARE_POWDERS : POWDERS;
         return of.get(dice.applyAsInt(of.size()));

@@ -1,0 +1,10 @@
+# A new world puts you straight into a run. Play it with -Parcana.autostart, which turns off the flat world's rest.
+wait 60
+check execute if dimension arcana_world:descent
+check execute if entity @s[gamemode=survival]
+shot 01_new_world
+# Who joins later starts beside you.
+friend Ben
+wait 20
+check execute if entity @a[name=Ben,distance=..8]
+shot 02_ben_joined

@@ -1,5 +1,6 @@
 package dev.arcana.world.run;
 
+import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.perks.state.Allies;
@@ -35,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -67,6 +69,9 @@ public final class Runs {
     private static final double LANDING = 24;
     private static final double SIGHT = 24;
 
+    /** As in Noita a new game puts you straight into the descent. Off with {@code -Darcana.autostart=false}, for testing. */
+    private static final boolean AUTO_START = !"false".equals(System.getProperty("arcana.autostart"));
+
     /** The area each player was last seen in. Not worth saving. */
     private static final Map<UUID, String> AREAS = new HashMap<>();
 
@@ -75,7 +80,16 @@ public final class Runs {
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Runs::tick);
-        ServerPlayerEvents.LEAVE.register(player -> AREAS.remove(player.getUUID()));
+        ServerPlayerEvents.LEAVE.register(player -> {
+            AREAS.remove(player.getUUID());
+            MinecraftServer server = player.level().getServer();
+            if (active(server) && players(server).stream().anyMatch(p -> p != player)) {
+                Ending.takeFrom(player);
+            }
+        });
+        ServerPlayerEvents.JOIN.register(player ->
+                join(player, AUTO_START && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0));
+        Ending.init();
     }
 
     public static ServerLevel level(MinecraftServer server) {
@@ -140,12 +154,44 @@ public final class Runs {
 
     /** Starts the next run with everyone who is online: other caves, other perks, and nothing carried over. */
     public static void start(MinecraftServer server) {
+        BossFight.clear(level(server));
         state(server).next();
         PerkManager.newRun(server, plan(server).seed());
         List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
     }
 
-    /** A fresh character at the top of the run. */
+    /**
+     * Somebody comes into the game.
+     *
+     * @param fresh they have never been in this Minecraft world: they start the first run, or join the one that is on
+     */
+    public static void join(ServerPlayer player, boolean fresh) {
+        MinecraftServer server = player.level().getServer();
+        if (level(server) == null) {
+            return;
+        }
+        if (!active(server)) {
+            if (fresh) {
+                start(server);
+            }
+        } else if (!Fallen.inRun(player)) {
+            // Someone who comes back after the others have started another run is in the old one's caves.
+            if (fresh || Fallen.inDescent(player)) {
+                begin(player);
+            }
+        } else if (!player.isSpectator() && worldOf(player) == Descent.MAIN_WORLD) {
+            // The others may have gone on and closed the rest room they left the game in.
+            for (int i = 0; i < Descent.LAYERS; i++) {
+                if (state(server).isClosed(Descent.MAIN_WORLD, i) && player.getY() >= plan(server).rest(i).leftBelow()
+                        && player.getY() < Descent.restTop(i)) {
+                    toRest(player, i);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** A fresh character, at the top of the run, or where the others last had a rest. */
     static void begin(ServerPlayer player) {
         Fallen.standUp(player);
         player.getInventory().clearContent();
@@ -157,8 +203,8 @@ public final class Runs {
         Gold.spend(player, Gold.get(player));
         Hearts.apply(player);
         player.setHealth(player.getMaxHealth());
-        toStart(player);
-        RunOverPayload.send(player, false, Tally.NONE);
+        toLastStop(player);
+        RunOverPayload.send(player, false, false, Tally.NONE);
     }
 
     private static ItemStack staff(String... spells) {
@@ -255,6 +301,9 @@ public final class Runs {
             return;
         }
         List<ServerPlayer> players = players(server);
+        if (Ending.tick(server, players) && !state(server).isOver()) {
+            return;
+        }
         Fallen.tick(server, players);
         if (players.isEmpty()) {
             return;
@@ -333,9 +382,13 @@ public final class Runs {
     }
 
     private static void throughPortal(ServerPlayer player, int rest) {
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
+        teleportSound(player);
         toRest(player, rest);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.1F);
+        teleportSound(player);
+    }
+
+    static void teleportSound(ServerPlayer player) {
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     /** Rest rooms are safe: whatever flies up the shaft of an open one is thrown back down before it is in. */

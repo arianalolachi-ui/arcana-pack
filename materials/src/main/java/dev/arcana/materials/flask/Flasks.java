@@ -37,8 +37,10 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** The flask and what it does to the world: filling, spraying, breaking. */
@@ -47,6 +49,13 @@ public final class Flasks {
     static final int SUCKS = 2;
     /** And lets out: a full one lasts four seconds. */
     private static final double SPRAYS = 1.0 / Cells.FULL;
+    /** A pouch takes in a block every so many ticks, twice as quick as a flask, and lets one out every so many. */
+    static final int POUCH_EVERY = 2;
+    private static final int POUCH_SPRAYS_EVERY = 4;
+    /** With a wall closer than this a pouch stays shut: a block of powder would end up in one's own face. */
+    private static final double POUCH_NEEDS = 1.6;
+    private static final double TOSSED = 0.6;
+    private static final int TOSSED_REST = 30;
     private static final double REACH = 6.0;
     private static final double SPREAD = 0.06;
     /** Cover a creature in the stream gets from each tick of it. */
@@ -61,6 +70,14 @@ public final class Flasks {
             Material.SLIME, 0x9A6ABA, Material.SPIRITS, 0xE0A848, Material.VENOM, 0xD04AA0));
 
     static {
+        COLOURS.put(Material.SAND, 0xD6B470);
+        COLOURS.put(Material.LOOSE_EARTH, 0x76563A);
+        COLOURS.put(Material.RUBBLE, 0x8A8886);
+        COLOURS.put(Material.SNOW, 0xF0F6FC);
+        COLOURS.put(Material.COAL, 0x302F33);
+        COLOURS.put(Material.GUNPOWDER, 0x55535A);
+        COLOURS.put(Material.COPPER, 0xCE7648);
+        COLOURS.put(Material.PURE, 0xF0E2F4);
         COLOURS.put(Material.BLINK, 0x4060EC);
         COLOURS.put(Material.RAGE, 0xE03A28);
         COLOURS.put(Material.CHARM, 0xFA8CBE);
@@ -76,13 +93,14 @@ public final class Flasks {
     }
 
     /** By block name, as in {@code arcana_materials:flask[arcana_materials:contents={oil:80}]}. */
-    private static final Codec<Material> LIQUID = Codec.STRING.comapFlatMap(name -> {
+    private static final Codec<Material> CONTENT = Codec.STRING.comapFlatMap(name -> {
         Material m = ModBlocks.material(name);
-        return m == null || m.kind() != Material.Kind.LIQUID ? DataResult.error(() -> "not a liquid: " + name)
+        return m == null || !Flask.EMPTY.takes(m) && !Flask.EMPTY_POUCH.takes(m)
+                ? DataResult.error(() -> "neither a liquid nor a powder: " + name)
                 : DataResult.success(m);
     }, ModBlocks::name);
-    private static final Codec<Flask> CODEC = Codec.unboundedMap(LIQUID, Codec.intRange(1, Flask.CAPACITY))
-            .xmap(Flask::new, Flask::contents);
+    private static final Codec<Flask> CODEC = Codec.unboundedMap(CONTENT, Codec.intRange(1, Flask.POUCH_CAPACITY))
+            .xmap(in -> new Flask(in.keySet().stream().anyMatch(Flask.EMPTY_POUCH::takes), in), Flask::contents);
 
     public static final DataComponentType<Flask> CONTENTS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
             ArcanaMaterials.id("contents"), DataComponentType.<Flask>builder().persistent(CODEC)
@@ -90,7 +108,10 @@ public final class Flasks {
 
     private static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, ArcanaMaterials.id("flask"));
     public static final FlaskItem FLASK = Registry.register(BuiltInRegistries.ITEM, ITEM_KEY,
-            new FlaskItem(new Item.Properties().stacksTo(1).setId(ITEM_KEY)));
+            new FlaskItem(new Item.Properties().stacksTo(1).setId(ITEM_KEY), Flask.EMPTY));
+    private static final ResourceKey<Item> POUCH_KEY = ResourceKey.create(Registries.ITEM, ArcanaMaterials.id("pouch"));
+    public static final FlaskItem POUCH = Registry.register(BuiltInRegistries.ITEM, POUCH_KEY,
+            new FlaskItem(new Item.Properties().stacksTo(1).setId(POUCH_KEY), Flask.EMPTY_POUCH));
 
     private static final ResourceKey<EntityType<?>> THROWN_KEY =
             ResourceKey.create(Registries.ENTITY_TYPE, ArcanaMaterials.id("thrown_flask"));
@@ -111,8 +132,9 @@ public final class Flasks {
         Drinking.init();
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> {
             output.accept(new ItemStack(FLASK));
+            output.accept(new ItemStack(POUCH));
             for (Material m : Material.values()) {
-                if (m.kind() == Material.Kind.LIQUID) {
+                if (Flask.EMPTY.takes(m) || Flask.EMPTY_POUCH.takes(m)) {
                     output.accept(FlaskItem.full(m));
                 }
             }
@@ -125,9 +147,9 @@ public final class Flasks {
     }
 
     /** One tick of the attack button held down with a flask in the hand. */
-    static void spray(Player player) {
+    public static void spray(Player player) {
         ItemStack stack = player.getMainHandItem();
-        if (!(player.level() instanceof ServerLevel level) || !stack.is(FLASK) || player.isSpectator()
+        if (!(player.level() instanceof ServerLevel level) || !(stack.getItem() instanceof FlaskItem item) || player.isSpectator()
                 || !player.isAlive()) {
             return;
         }
@@ -137,19 +159,29 @@ public final class Flasks {
         if (m == null || last != null && last == level.getGameTime()) {
             return; // nothing in it, or a client that asks more than once a tick
         }
-        Vec3 way = player.getLookAngle();
-        Vec3 from = player.getEyePosition().add(way.scale(0.6)).add(0, -0.2, 0);
-        if (Spray.spray(level, from, way, SPREAD, REACH, m, SPRAYS) <= 0) {
+        if (item.isPouch() && level.getGameTime() % POUCH_SPRAYS_EVERY != 0) {
             return;
         }
-        FlaskItem.fill(stack, flask.with(m, -1));
+        Vec3 way = player.getLookAngle();
+        Vec3 from = player.getEyePosition().add(way.scale(0.6)).add(0, -0.2, 0);
+        int out = item.isPouch() ? Cells.FULL : 1;
+        if (item.isPouch() && level.clip(new ClipContext(player.getEyePosition(),
+                player.getEyePosition().add(way.scale(POUCH_NEEDS)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                player)).getType() != HitResult.Type.MISS) {
+            return;
+        }
+        if (Spray.spray(level, from, way, SPREAD, REACH, m, out * SPRAYS) <= 0) {
+            return;
+        }
+        FlaskItem.fill(stack, flask.with(m, -out));
         BlockParticleOption drops = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.state(m.id()));
         for (int i = 1; i <= 4; i++) {
             Vec3 at = from.add(way.scale(i));
             level.sendParticles(drops, at.x, at.y - i * i * 0.02, at.z, 3, 0.08, 0.08, 0.08, 0);
         }
         if (level.getGameTime() % 4 == 0) {
-            level.playSound(null, from.x, from.y, from.z, SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 0.25F, 1.6F);
+            level.playSound(null, from.x, from.y, from.z, item.isPouch() ? SoundEvents.BUNDLE_DROP_CONTENTS : SoundEvents.BUCKET_EMPTY,
+                    SoundSource.PLAYERS, item.isPouch() ? 0.6F : 0.25F, item.isPouch() ? 1.1F : 1.6F);
         }
         Stain stain = Stain.of(m);
         if (stain != null) {
@@ -163,7 +195,18 @@ public final class Flasks {
         }
     }
 
-    /** Fills a flask from the liquid in and right around a box, the nearest to its middle first. */
+    /** A pouch flies a bit, lies there and can be picked up again. */
+    static void toss(ServerLevel level, Player player, ItemStack pouch) {
+        Vec3 way = player.getLookAngle();
+        Vec3 from = player.getEyePosition().add(0, -0.3, 0);
+        ItemEntity lying = new ItemEntity(level, from.x, from.y, from.z, pouch);
+        lying.setDeltaMovement(way.scale(TOSSED).add(0, 0.1, 0));
+        lying.setPickUpDelay(TOSSED_REST);
+        level.addFreshEntity(lying);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.5F, 0.6F);
+    }
+
+    /** Fills a flask from the liquid in and right around a box, from below; a pouch from the powder, by whole blocks. */
     public static void suck(ServerLevel level, AABB from, ItemStack stack, int eighths) {
         Flask flask = FlaskItem.contents(stack);
         int left = Math.min(eighths, flask.room());
@@ -176,10 +219,10 @@ public final class Flasks {
             BlockState state = level.getBlockState(pos);
             byte cell = ModBlocks.cell(state);
             Material m = Cells.material(cell);
-            if (m.kind() != Material.Kind.LIQUID) {
+            int some = Math.min(left, Cells.amount(cell));
+            if (!flask.takes(m) || flask.pouch() && some < Cells.FULL) {
                 continue;
             }
-            int some = Math.min(left, Cells.amount(cell));
             Spray.set(level, pos.immutable(), Cells.of(m, Cells.amount(cell) - some));
             flask = flask.with(m, some);
             left -= some;
@@ -191,14 +234,15 @@ public final class Flasks {
             FlaskItem.fill(stack, flask);
             if (level.getGameTime() % 5 == 0) {
                 Vec3 at = from.getCenter();
-                level.playSound(null, at.x, at.y, at.z, SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.4F, 1.2F);
+                level.playSound(null, at.x, at.y, at.z, flask.pouch() ? SoundEvents.BUNDLE_INSERT : SoundEvents.BOTTLE_FILL,
+                        SoundSource.PLAYERS, 0.4F, 1.2F);
             }
         }
     }
 
     /** A flask on the ground fills up as well, if it lies in something. */
     public static void lying(ServerLevel level, ItemEntity item, int ticks) {
-        if (!item.getItem().is(FLASK) || FlaskItem.contents(item.getItem()).room() == 0) {
+        if (!(item.getItem().getItem() instanceof FlaskItem) || FlaskItem.contents(item.getItem()).room() == 0) {
             return;
         }
         ItemStack stack = item.getItem().copy();

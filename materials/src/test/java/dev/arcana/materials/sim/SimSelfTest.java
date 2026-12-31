@@ -702,6 +702,11 @@ public final class SimSelfTest {
                 "three flasks in four are magic");
         check(found.get(Material.MEND) < 200 && found.get(Material.WEAK) < 900 && !found.containsKey(Material.GALE),
                 "healing almost never, " + found.get(Material.MEND) + " in 200,000");
+        int pouches = 0;
+        for (int i = 0; i < 140_000; i++) {
+            pouches += Flask.foundPouch(dice::nextInt) ? 1 : 0;
+        }
+        check(Math.abs(pouches - 10_000) < 500, "one in fourteen is a pouch, " + pouches);
         Flask pouch = Flask.of(Flask.foundPowder(dice::nextInt), 1000);
         check(pouch.pouch() && pouch.amount() == Flask.POUCH_CAPACITY && pouch.with(WATER, 8).equals(pouch)
                 && !Flask.EMPTY.takes(SAND) && Flask.EMPTY_POUCH.takes(SAND), "a pouch holds fifteen blocks of powder, no liquid");

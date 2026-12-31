@@ -11,6 +11,7 @@ import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
 import dev.arcana.world.engine.Spot;
+import dev.arcana.world.run.Ending;
 import dev.arcana.world.run.Fallen;
 import dev.arcana.world.run.RunState;
 import dev.arcana.world.run.Runs;
@@ -45,6 +46,7 @@ import java.util.Arrays;
  * /descent flask &lt;n&gt;        beside the first flask lying in a layer
  * /descent find &lt;enemy&gt;     a few blocks from where such an enemy waits, in the main world or one to the right
  * /descent heart &lt;n&gt;        beside the first heart lying in a layer
+ * /descent bottom           onto the bridge below the last rest room
  * /descent wake             what the Waking Stone does, from anywhere
  * </pre>
  */
@@ -79,6 +81,10 @@ public final class DescentCommands {
                 .then(Commands.literal("find").then(Commands.argument("enemy", StringArgument.word())
                         .suggests(ENEMIES)
                         .executes(DescentCommands::find)))
+                .then(Commands.literal("bottom").executes(ctx -> {
+                    Ending.toBridge(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("enemy").then(number().executes(ctx -> go(ctx, DescentCommands::toEnemy)))));
     }
 

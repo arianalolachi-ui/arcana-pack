@@ -27,6 +27,7 @@ NAMES = {
     "wild_soil": "Rootwild Soil", "wild_moss": "Thick Moss", "wild_bloom": "Glowbloom", "wild_trunk": "Rootwild Trunk",
     "works_rock": "Works Rock", "works_brass": "Brass Plating", "works_vat": "Vat Glass",
     "hall_stone": "Hall Stone", "hall_brick": "Hall Brick", "hall_gilt": "Gilded Band", "hall_lamp": "Hall Lamp",
+    "kiln_rock": "Ember Rock", "kiln_stone": "Causeway Stone", "athanor": "Athanor", "work_gold": "Gold of the Work",
     "beam": "Timber Prop", "lamp": "Digger's Lamp", "pedestal": "Staff Pedestal",
     "brick": "Rest Room Brick", "tile": "Rest Room Tile", "rest_lamp": "Rest Room Lamp", "portal": "Way Down",
     "waking_stone": "Waking Stone", "cursed": "Cursed Rock",
@@ -225,6 +226,16 @@ def gilt(x, y):
     return ramp(["#231d2c", "#322a3e"], rnd(x, y, 132))
 
 
+def athanor(x, y):
+    """The machine: a gold case around a round window with a fire in it."""
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d < 4.6:
+        return ramp(["#ffffff", "#aef6ff", "#3fb0e8", "#2a4a9a"], d / 5 + 0.15 * rnd(x, y, 141))
+    if d < 6 or x in (0, 15) or y in (0, 15):
+        return ramp(["#8a5f1c", "#e8c264", "#fff0b0"], rnd(x, y, 142))
+    return ramp(["#2a2233", "#453a52"], rnd(x, y, 143))
+
+
 def turf_side(soil):
     def fn(x, y):
         return ramp(["#3f5a2c", "#6d8c3e"], rnd(x, y, 81)) if y < 3 + 2 * rnd(x, 0, 82) else soil(x, y)
@@ -278,6 +289,10 @@ def textures():
         "hall_brick": paint(bricks(23, ["#3a3148", "#4b405c", "#5f5273"], ["#17131f", "#221c2c"], 16, 8)),
         "hall_gilt": paint(gilt),
         "hall_lamp": paint(cage_lamp(["#7a5a22", "#d9ad50"], ["#fff6ff", "#d9b0ff", "#8a5fd0"], 24)),
+        "kiln_rock": paint(seam(25, rock(26, ["#1a1312", "#2b201d", "#3d2e28"], 0.35), ["#3a1c14", "#5e2a18"])),
+        "kiln_stone": paint(bricks(27, ["#4e4a45", "#69635b", "#857d72"], ["#262220", "#332e2a"], 16, 8)),
+        "athanor": paint(athanor),
+        "work_gold": paint(bricks(28, ["#d99a2b", "#f4c44e", "#ffe89a"], ["#a86c18", "#c98a24"], 16, 8)),
         "beam": paint(beam), "beam_end": paint(beam_end),
         "lamp": paint(lamp),
         "pedestal_side": paint(pedestal_side), "pedestal_top": paint(pedestal_top),
@@ -326,6 +341,23 @@ ITEMS = {
 ......kkkk......
 ................""",
 }
+ITEMS["quintessence"] = """
+................
+.......kk.......
+......kwwk......
+......kwck......
+.....kwccBk.....
+.kkkkkwccBkkkkk.
+.kyyYkwccBkyyYk.
+..kyykccbBkyYk..
+...kykcwbBkYk...
+....kkcbbBkk....
+...kyykbBkyYk...
+...kyYykkyYYk...
+..kyYYkkkkyYYk..
+..kYYk....kYYk..
+...kk......kk...
+................"""
 INK = {"k": "#1b1e2b", "r": "#e0483f", "R": "#96283a", "w": "#ffffff", "y": "#ffe07a", "Y": "#c08a34",
        "c": "#8df0ea", "b": "#3fb0c8", "B": "#25668c"}
 
@@ -413,6 +445,7 @@ EXTRA_NAMES = {
     "death.attack.arcana_world.cursed_rock.player": "%1$s was eaten by cursed rock",
     "item.arcana_world.life_heart": "Heart of the Room",
     "item.arcana_world.spell_font": "Spell Font",
+    "item.arcana_world.quintessence": "The Quintessence",
     "entity.arcana_world.pickup": "Find",
     "biome.arcana_world.descent": "The Descent",
 }

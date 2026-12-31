@@ -143,8 +143,8 @@ final class ParallelChecks {
                 })
                 .thenWaitUntil(() -> t.assertTrue(ann.getHealth() <= 90 && enemy.getHealth() < enemy.getMaxHealth(),
                         "the wall hurts her and enemies"))
+                .thenWaitUntil(this::dug)
                 .thenExecute(() -> {
-                    dug();
                     enemy.discard();
                     Runs.move(ann, EAST, Descent.START_X, Descent.GROUND, Descent.START_Z);
                     ann.setHealth(60);

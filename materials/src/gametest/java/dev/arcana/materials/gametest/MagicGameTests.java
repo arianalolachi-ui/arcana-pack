@@ -131,6 +131,37 @@ public final class MagicGameTests {
         }).thenSucceed();
     }
 
+    /** Creatures that die in acid drop gold: the level's list of entities grows while everyone is being looked at. */
+    @GameTest(maxTicks = 100)
+    public void manyDyingAtOnce(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 7, 3, 7)) {
+            boolean edge = pos.getX() % 7 == 0 || pos.getY() == 0 || pos.getZ() % 7 == 0;
+            helper.setBlock(pos, edge ? Blocks.GLASS : Blocks.AIR);
+        }
+        java.util.List<ArcanaEnemy> crowd = new java.util.ArrayList<>();
+        for (int i = 0; i < 150; i++) {
+            ArcanaEnemy enemy = Creatures.still(helper, BestiaryEntities.of(EnemyType.SHAMBLER), new Vec3(1.5 + i % 5, 1, 1.5 + i / 5 % 5));
+            enemy.setHealth(0.5F);
+            crowd.add(enemy);
+        }
+        ServerPlayer killer = helper.makeMockServerPlayerInLevel();
+        for (ArcanaEnemy enemy : crowd) {
+            enemy.setLastHurtByPlayer(killer, 100);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(1, 1, 1, 6, 1, 6)) {
+            helper.setBlock(pos, dev.arcana.materials.registry.ModBlocks.all().get("acid"));
+        }
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(crowd.stream().noneMatch(LivingEntity::isAlive), "all of them died");
+            for (net.minecraft.world.entity.Entity e : helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null,
+                    new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(5))) {
+                e.discard();
+            }
+            killer.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(maxTicks = 100)
     public void whatMagicDrinksDo(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
