@@ -501,7 +501,11 @@ def main():
         else:
             model = {"parent": "minecraft:block/cube_all", "textures": {"all": t + name}}
         write_json(ASSETS / f"models/block/{name}.json", model)
-        write_json(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": t + name}}})
+        variants = {"": {"model": t + name}}
+        if name == "statue":  # The model looks north.
+            variants = {f"facing={side}": {"model": t + name, **({"y": y} if y else {})}
+                        for side, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}
+        write_json(ASSETS / f"blockstates/{name}.json", {"variants": variants})
         write_json(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": t + name}})
     (ASSETS / "textures/item").mkdir(parents=True, exist_ok=True)
     for name, art in ITEMS.items():

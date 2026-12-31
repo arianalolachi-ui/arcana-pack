@@ -8,6 +8,7 @@ import dev.arcana.world.gen.CursedRockBlock;
 import dev.arcana.world.rest.WakingStoneBlock;
 import dev.arcana.world.rest.WormCrystalBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -97,7 +98,10 @@ public final class WorldBlocks {
         plain(Mat.CRYSTAL_STAND, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
         register(Mat.CHAIN, HangingBlock::new, thin(1.0F, BlockSoundSets.CHAIN));
         register(Mat.VINE, HangingBlock::new, thin(0.0F, BlockSoundSets.GRASS));
-        register(Mat.STATUE, Block::new, BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(BlockSoundSets.STONE).noOcclusion());
+        Block statue = register("statue", StatueBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 6.0F)
+                .sound(BlockSoundSets.STONE).noOcclusion());
+        STATES.put(Mat.STATUE_EAST, statue.defaultBlockState().setValue(StatueBlock.FACING, Direction.EAST));
+        STATES.put(Mat.STATUE_WEST, statue.defaultBlockState().setValue(StatueBlock.FACING, Direction.WEST));
         register(Mat.WORM_CRYSTAL, WormCrystalBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 3.0F)
                 .lightLevel(state -> 13).sound(BlockSoundSets.GLASS).noOcclusion());
         register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
@@ -118,14 +122,18 @@ public final class WorldBlocks {
 
     private static void register(Mat mat, Function<BlockBehaviour.Properties, Block> factory,
                                  BlockBehaviour.Properties properties) {
-        String name = mat.name().toLowerCase(Locale.ROOT);
+        STATES.put(mat, register(mat.name().toLowerCase(Locale.ROOT), factory, properties).defaultBlockState());
+    }
+
+    private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory,
+                                  BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ArcanaWorld.id(name));
         Block block = Registry.register(BuiltInRegistries.BLOCK, key,
                 factory.apply(properties.setId(key).noLootTable()));
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, ArcanaWorld.id(name));
         Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)
                 .useBlockDescriptionPrefix()));
-        STATES.put(mat, block.defaultBlockState());
+        return block;
     }
 
     public static BlockState state(Mat mat) {
@@ -134,7 +142,8 @@ public final class WorldBlocks {
 
     public static void init() {
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
-            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA && mat != Mat.WATER) {
+            // One of the statues is enough: they are the same block.
+            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA && mat != Mat.WATER && mat != Mat.STATUE_EAST) {
                 output.accept(state.getBlock());
             }
         }));

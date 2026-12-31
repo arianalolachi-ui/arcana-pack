@@ -278,8 +278,11 @@ public record RestRoom(int layer) {
         if (x == CRYSTAL_X && z == MID_Z && h < CHAMBER_TOP) {
             return h == CHAMBER ? Mat.CRYSTAL_STAND : h == CHAMBER + 1 ? Mat.WORM_CRYSTAL : null;
         }
-        if (x == 35 && z == MID_Z - 4 && h == FLOOR || x == LEDGE_X0 && z == MID_Z && h == LOW) {
-            return Mat.STATUE;
+        if (x == 35 && z == MID_Z - 4 && h == FLOOR) {
+            return Mat.STATUE_EAST;
+        }
+        if (x == LEDGE_X0 && z == MID_Z && h == LOW) {
+            return Mat.STATUE_WEST;
         }
         if (between(x, 34, 36) && z == MID_Z + 5 && h == FLOOR) {
             return Mat.LOOSE_BRICK;

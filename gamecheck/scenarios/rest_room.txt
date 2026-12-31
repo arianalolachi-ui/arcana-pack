@@ -12,6 +12,14 @@ shot 01_arrival
 look 117 5
 wait 5
 shot 02_arrival_ruins
+# The statue at the entrance looks into the room, the one before the exit towards whoever comes.
+cmd tp @s 41 ~2 28.5 90 5
+wait 5
+hold forward
+wait 8
+release forward
+wait 10
+shot 02b_statue_at_the_entrance
 cmd descent rest 1 pools
 wait 5
 look -90 10
@@ -70,6 +78,14 @@ wait 5
 look 150 25
 wait 5
 shot 10_reroll_stone
+cmd descent rest 1 foot
+cmd tp @s ~-5 ~ ~ -90 5
+wait 5
+hold forward
+wait 8
+release forward
+wait 10
+shot 10b_statue_before_the_exit
 # From the foot of the way out up to the ledge, and over it, with the flight everybody has.
 cmd descent rest 1 foot
 wait 25
