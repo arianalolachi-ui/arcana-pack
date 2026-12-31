@@ -783,6 +783,9 @@ public final class BestiarySelfTest {
 
         boss();
         guardians();
+        sharedPurse();
+        toughness();
+        hurtLook();
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
@@ -942,6 +945,62 @@ public final class BestiarySelfTest {
                 "boss: orbs pass walls");
         check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 7,
                 "boss: only its helper and what spells call come from nowhere");
+    }
+
+    private static void hurtLook() {
+        check(HurtLook.hit(0, 0) == 0 && HurtLook.hit(0, -5) == 0, "hurt: healing shows nothing");
+        check(HurtLook.hit(0, 1) == HurtLook.LEAST && HurtLook.hit(0, 500) == 1, "hurt: from faint to full");
+        check(HurtLook.hit(0.8, 2) == 0.8 && HurtLook.hit(0.2, 25) > 0.8, "hurt: the stronger one shows");
+        check(HurtLook.fade(1, HurtLook.FADE_SECONDS) == 0 && HurtLook.fade(1, 0.1) > 0.5 && HurtLook.fade(0.1, 9) == 0, "hurt: gone in a moment");
+        check(HurtLook.low(PlayerRules.LOW_HEALTH + 0.1) == 0 && HurtLook.low(PlayerRules.LOW_HEALTH) == HurtLook.LOW_FROM, "hurt: glows where the bar warns");
+        check(HurtLook.low(10) > HurtLook.low(30) && HurtLook.low(0) == 1 && HurtLook.low(-3) == 1, "hurt: more with less left");
+    }
+
+    private static void toughness() {
+        check(Toughness.times(Toughness.NORMAL) == 1.0 && Toughness.times(Toughness.MOST) == 3.0, "toughness: from 1 to 3");
+        check(Toughness.times(0) == 1.0 && Toughness.times(99) == 3.0, "toughness: never beyond");
+        for (int q = Toughness.NORMAL; q <= Toughness.MOST; q++) {
+            check(Toughness.quarters(q / 4.0) == q, "toughness: every quarter is a step: " + q);
+        }
+        check(Toughness.quarters(1.3) < 0 && Toughness.quarters(0.75) < 0 && Toughness.quarters(3.25) < 0
+                && Toughness.quarters(Double.NaN) < 0, "toughness: and nothing else is");
+        check(Toughness.label(4).equals("1x") && Toughness.label(7).equals("1.75x") && Toughness.label(10).equals("2.5x"), "toughness: labels");
+        check(Toughness.divisor(100, 100, 3) == 3 && Toughness.divisor(50, 60, 1) == 1, "toughness: what a point is divided by");
+        for (EnemyType t : EnemyType.values()) {
+            check(Toughness.Whose.of(t) == (t.boss() ? Toughness.Whose.BOSSES : Toughness.Whose.ENEMIES), "toughness: whose setting for " + t);
+        }
+        for (EnemyType t : new EnemyType[] {EnemyType.WRIGHTLING, EnemyType.KEEPER, EnemyType.WROTH_KEEPER}) {
+            check(Toughness.Whose.of(t) == Toughness.Whose.ENEMIES, "toughness: no boss: " + t);
+        }
+        for (EnemyType t : EnemyType.values()) {
+            for (int layer = 0; layer < Depth.LAYERS; layer++) {
+                double full = Depth.health(t, layer);
+                double holds = Math.min(1024, full);
+                check(near(holds * Toughness.divisor(full, holds, 3), full * 3), "toughness: " + t + " stands three times its health, "
+                        + "though Minecraft holds 1024 at most");
+            }
+        }
+    }
+
+    private static void sharedPurse() {
+        SharedPurse purse = new SharedPurse();
+        purse.adopt(30);
+        purse.adopt(45);
+        check(purse.gold() == 75, "purse: the old ones are added together");
+        purse.add(25);
+        check(!purse.spend(101) && purse.gold() == 100, "purse: all or nothing");
+        check(purse.spend(60) && !purse.spend(60) && purse.gold() == 40, "purse: two can't both spend the same gold");
+        SharedPurse saved = new SharedPurse(purse.gold(), purse.settled());
+        saved.adopt(5);
+        check(saved.gold() == 45, "purse: someone from before may come back later");
+        purse.empty();
+        check(purse.gold() == 0 && purse.settled(), "purse: a new run starts with none");
+        purse.add(10);
+        purse.adopt(500);
+        check(purse.gold() == 10, "purse: gold from before that run stays gone");
+        purse.add(Integer.MAX_VALUE);
+        check(purse.gold() == Integer.MAX_VALUE && purse.spend(Integer.MAX_VALUE) && purse.gold() == 0, "purse: it never runs over");
+        check(new SharedPurse(-5, false).gold() == 0, "purse: never below nothing");
     }
 
     private static void guardians() {

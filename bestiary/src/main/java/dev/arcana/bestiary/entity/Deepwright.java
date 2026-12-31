@@ -13,6 +13,8 @@ import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.engine.PlayerRules;
+import dev.arcana.bestiary.engine.Toughness;
+import dev.arcana.bestiary.health.EnemyHealth;
 import dev.arcana.bestiary.health.HitRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -125,7 +127,7 @@ public class Deepwright extends Monster implements HerdMember {
         setYHeadRot(0.0f);
     }
 
-    /** In our points, of {@link BossRules#health}. */
+    /** In our points, of {@link BossRules#health}. The host's setting doesn't show here: it makes hits count for less. */
     public double health() {
         return getHealth() * pointsEach();
     }
@@ -514,7 +516,8 @@ public class Deepwright extends Monster implements HerdMember {
             return false;
         }
         double points = HitRules.onOurScale(source) ? amount : PlayerRules.fromVanilla(amount);
-        float taken = (float) (points * BossRules.resistances(strength).factor(HitRules.typeOf(source)) / pointsEach());
+        float taken = (float) (points * BossRules.resistances(strength).factor(HitRules.typeOf(source)) / pointsEach()
+                / Toughness.times(EnemyHealth.get(level.getServer(), Toughness.Whose.BOSSES)));
         if (amount > 0.0f && taken <= 0.0f) {
             return false;
         }

@@ -5,6 +5,7 @@ import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.command.BestiaryCommands;
 import dev.arcana.bestiary.compat.StavesHooks;
 import dev.arcana.bestiary.entity.Risen;
+import dev.arcana.bestiary.health.EnemyHealth;
 import dev.arcana.bestiary.health.PlayerHealth;
 import dev.arcana.bestiary.health.PlayerShape;
 import dev.arcana.bestiary.registry.BestiaryEntities;
@@ -31,6 +32,7 @@ public class ArcanaBestiary implements ModInitializer {
         PlayerShape.init();
         Shots.init();
         Gold.init();
+        EnemyHealth.init();
         BestiaryEntities.init();
         Risen.init();
         BestiaryCommands.init();

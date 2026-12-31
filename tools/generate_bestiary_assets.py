@@ -1563,7 +1563,24 @@ def enemies():
     egg("cinder_adept", (52, 40, 46), (190, 70, 26), (255, 196, 84))
 
 
+# ------------------------------------------------------------------------------------------------------------ being hurt
+def edges(most, start, steep):
+    """White that is clear in the middle and covers up to `most` in the corners. The game stretches it over the screen."""
+    size = 128
+    img = Image.new("RGBA", (size, size))
+    for y in range(size):
+        for x in range(size):
+            far = math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) / math.hypot(0.5, 0.5)
+            a = max(0.0, (far - start) / (1.0 - start)) ** steep * most * 255
+            # A little noise in place of the steps between two shades.
+            a = int(a + random.Random(y * size + x).random())
+            img.putpixel((x, y), (255, 255, 255, min(255, a)))
+    return img
+
+
 if __name__ == "__main__":
+    save(edges(0.75, 0.15, 1.3), "misc", "hurt")
+    save(edges(0.7, 0.3, 2.2), "misc", "low_health")
     shots()
     enemies()
     sizes = {"nugget": [(7.5, 11.5, 3.2)], "lump": [(5, 11, 3.6), (10.5, 11.5, 3.2), (8, 8, 3.4)],

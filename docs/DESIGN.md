@@ -214,7 +214,14 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     to it. A hit's loss stays pale for a moment, and the frame blinks red at 33 or less. Hearts and food are hidden.
   - **Off switch for tests:** `/gamerule arcana_bestiary:player_health false` gives Minecraft's health, hunger and
     fall damage back in that world. Players keep the same share of their health when it changes.
-  - Not done: Noita's red screen edges at low health; absorption (golden apples) is not scaled or shown.
+  - *Being hurt* (your question of 2026-12-30: is the tilting camera intended? No, that was Minecraft's). Noita has no tilt. In its
+    `shaders/post_final.frag` (read 2026-12-30) a hit mixes red into the picture, more the farther from the middle, and low health adds an
+    orange-red glow that is nearly all in the corners. How strong and how long is decided in the engine, so `engine/HurtLook` has
+    our own numbers: a hit of 30 points or more shows fully and is gone in half a second; the glow starts at 33 health, where the bar
+    begins to blink, and grows until none is left. Pictures of our own (`tools/generate_bestiary_assets.py`).
+  - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod (a file in
+    `config/arcana_bestiary` remembers that), so whoever wants it can turn it on again. The sway of walking stays.
+  - Not done: absorption (golden apples) is not scaled or shown.
   - A staff's own blast has a damage type of its own that counts as an explosion (`arcana_staves:spell_blast`), so a Bomb
     at its centre takes 17 from the player who threw it.
 - **Stat blocks** (`EnemyType`, `EnemyStats`, `Attack`, `EnemyShot`): health, speed, resistances, head damage, sight,
@@ -371,11 +378,28 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
   for sale don't. `mob_griefing false` stops it. Whatever our enemies cause is the same on every difficulty.
 - **Gold** (`gold/`, rules in `GoldRules`): every kill drops its worth, whoever made it; nuggets lie for 15 s and blink
-  for the last 3; whoever touches one has it. Each player has a purse of their own, as Noita has a wallet per player.
-  Other mods use `api/Gold` (`get`, `add`, `spend`); shops and perk rerolls do. **Ours, for co-op:** the purse outlives
-  death, because Noita has no respawn to copy.
-- **Not in yet:** eating corpses, corpses that stay, double pay for indirect kills, and emptying the
-  purse when a new run starts (it is kept for now).
+  for the last 3; whoever touches one picks it up.
+  **One shared purse** (your decision, 2026-12-30): "One shared purse. All gold goes into one purse that either of you can
+  spend." A nugget counts once, everyone's display changes at that moment, and a price is paid whole or not at all, so two who buy in the
+  same tick can't spend the same gold. It is saved with the world (`gold/PurseData`, rules in `engine/SharedPurse`), so joining, leaving,
+  dying and being woken don't change it. A new run empties it once, and the end screens show what is in it. Players from an older
+  world, where each had their own, bring that along once, when they first join; after a new run has started it is dropped. Perks about
+  gold count once for each nugget or kill, by the run's one list of perks, and not once per player. Other mods use `api/Gold` (`get`, `add`, `spend`, `clear`).
+- **How tough enemies are** (your decision, 2026-12-30): "Normal, host can raise. Starts at normal health; the host can turn it up for
+  a world, bosses included." And then: "make sure the boss and regular enemy health types are separate options". `health/EnemyHealth`, rules in `engine/Toughness`; Noita has no such setting, as it has no second player.
+  - *Two settings:* "Enemy health" and "Boss health", each 1x to 3x in quarters, 1x at first, saved with the world. Neither touches the other. The number of players never changes it.
+  - *Who is a boss:* one flag on the kind, `EnemyType.boss()`; the Deepwright, who isn't in that list, says so itself. His helpers and
+    the two guardians of the rest rooms are ordinary enemies: in Noita's files Kolmisilmä has the tag `boss`, Stevari and Skoude have
+    only `necromancer_shop`, and the helper `boss_centipede_minion` (`entities/animals`, checked 2026-12-30).
+  - *Who may change them:* the owner of an opened world, with cheats on or off, and nobody else there; on a server its operators. The others see it.
+    The pause menu has a button for it, and there are the commands `/enemyhealth` and `/bosshealth`. Everyone is told when one changes.
+  - *How:* nobody's health is raised. Each point of damage, and of healing, counts for that much less. So it holds at once
+    for those already there, who keep their share of health; gold, calls for help, splitting and the boss's last tenth go by the
+    same numbers as ever; and Minecraft's limit of 1,024 health doesn't matter. The same way the Delveworm of the last
+    layer now really stands its 3,000, of which it had only 1,024 before.
+  - *Not for friends:* whoever is on the players' side for good has normal health. Someone charmed for a while keeps what they had.
+  - *Not covered:* a healing liquid from the materials mod gives an enemy the same share as at 1x, so three times the points at 3x.
+- **Not in yet:** eating corpses, and corpses that stay.
 
 ## 3c. Levitation (in the game)
 
@@ -689,7 +713,7 @@ venom.
   down from -1, those to the right up from 1. The main one has the run's own seed, the others one mixed from it and their
   number. See "Parallel worlds" below.
 - **Way down:** two glowing pools near the bottom of a layer take whoever steps in to the rest room.
-- **Rest room:** heart, spell font, shop, perk altar with its reroll stone, exit. The heart and the font work once for
+- **Rest room:** laid out as Noita's, see "Rest rooms" below. The heart and the font work once for
   each player. The room is made when the first player arrives. Once somebody has left and nobody is in it or above it,
   the way out falls shut and what was left is gone.
 - **A staff's spells** can only be changed in rest rooms while in the descent (`rest/StaffEditing`); in other dimensions,
@@ -708,8 +732,63 @@ venom.
 - **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
   gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
-- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
-  the caves.
+- **Not built:** see "What still differs from Noita's world" below.
+
+### Rest rooms (2026-12-30; `engine/RestRoom`, `rest/`, `run/Gods`, `run/WormCrystals`)
+
+One block is ten of Noita's pixels; the room is 100 blocks long and 22 wide. What Noita has is in section 9.
+
+- **From left to right:** the ruined end with a dip, where you arrive; two deep pools with a pedestal between them; on it the
+  heart, the Waking Stone and the spell font; the shop, a step lower, spells in two rows, the second on the wall above the
+  first; a slope down to the domed room with the perk altar; its two ledges, the reroll stone on the right one; the way up,
+  nine blocks, to a ledge on top of the wall; behind it the shaft, 22 blocks down, into the next layer.
+- **The way up** works for everyone: a full flight carries 30 blocks and comes back within half a second on the ground.
+- **The water** is the materials mod's: it puts out fire, washes stains off and fills flasks.
+- **The worm crystal** stands in a closed chamber under the shop, behind loose bricks that a digging spell opens from the second
+  pool. It reaches 58 blocks (`WormCrystals.near`). Broken, it says so if a player is within 24 blocks. Rest room bricks still
+  turn worms away by themselves; that worms eat them once the crystal is gone is up to the bestiary.
+- **What breaks the building:** Light Chisel, Last Dawn and Hallowed Colossus (block tag `hard_rock`), acid, and the Wroth
+  Keeper. The altar, the reroll stone, the Waking Stone, the pedestal and the bottom three layers of blocks hold
+  against everything, so nobody skips a layer or loses what the room is for.
+- **The gods watch** a shell of bricks deep in the walls (`RestRoom.watched`), whoever breaks it, until the room has closed.
+  In 2D Noita needs only lines above, below and at the ends; the front and back walls are ours. As there, the
+  passage up to the ledge isn't watched. Every watched brick is looked at twice a second while someone is near.
+  - The first damage of a run: "You have angered the Gods", a roar, a shaking screen, and a guardian above the altar at once.
+  - From then on one waits above the altar of every rest room. Damaging another room brings the message but no second one.
+  - Once per rest room. After three dead Keepers the harsher message, and the Wroth Keeper comes instead. At the third death and
+    each later one "The Gods are enraged". The Wroth Keeper's own death isn't counted.
+  - With Peace with Gods (perk id `peace_with_gods`, `Gods.PEACE`; not built yet): the mild message, nobody comes, nobody waits,
+    and those that are here change sides.
+  - All of it is saved with the run and gone with the next.
+- **A run saved before this** has the old rooms in its land and can't go on: the first player to join starts a new one
+  (`RunState.isOutdated`).
+- **Not as in Noita:** the Waking Stone (Noita has a place there where its second player comes back), the room closes only when the last player
+  has left, so nobody is hurt by the collapse, and enemies are thrown out of it. Rubble lies in fixed places.
+
+### What still differs from Noita's world (2026-12-30)
+
+Biggest first. Small: one step. Medium: several steps, one chat. Large: a task of its own, usually with other chats.
+
+| # | In Noita | With us | Work |
+|---|---|---|---|
+| 1 | **Areas beside the main way.** Left and right of the seven layers lie more than a dozen others, each with its own look, enemies and loot: a lake of lava, fungus caves, a spiders' lair, frozen and sandy caves, a power plant, a wizards' den, a cave of wands... You can walk past rest rooms through some of them | none: every layer ends in a wall, behind it the parallel world | Large, area by area. Needs wider worlds (2) first |
+| 2 | **Width.** A layer is 5 to 11 map cells wide, 200 to over 400 blocks at our scale | 160 blocks for all, the lower ones a third of what they should be | Medium: sizes and distances are in one place, but memory, time to make chunks and the distance between parallel worlds must be measured again |
+| 3 | **The surface.** A mountain with a hall inside, trees and weather; a lake to the left, snow behind it; a desert with a pyramid to the right; islands in the sky | a gully with a cave mouth | Large. A mountain with the hall alone: medium |
+| 4 | **Orbs, the other endings, New Game+.** Eleven orbs in far corners give spells and health, make the boss stronger and decide how a run can end | one ending, no orbs | Large. **Waits for your decision** which endings we want |
+| 5 | **Hand-made places in the layers:** tanks, laboratories, altars, bunk rooms, puzzles, cave-ins, statues, traps, shops with a few things | rooms of one kind per layer, with props of the layer's blocks | Large in all, but in small pieces: each kind of place is small once the first is in |
+| 6 | **Materials in the caves:** water, oil, sludge, acid, molten rock, gunpowder, coal, snow and gas nearly everywhere; most fights are fought with them | the bottom's lava, the rest rooms' water and flasks | Medium: `Pools.pour` is there; which layer gets what, and what it costs in play, with the Materials chat |
+| 7 | **Chests.** Where a heart can be, a chest is a little likelier than a heart: gold, flasks, spells, staffs, bombs; rarely a great chest, or one that bites | hearts only | Medium; the biting one belongs to the bestiary |
+| 8 | **Bosses to the side,** about ten, most in side areas, with things only they drop | only the one at the bottom | Large each; mostly the bestiary, after 1 |
+| 9 | **Secrets:** rooms closed in rock, essences, an alchemist's laboratory, musical boxes, a tower of ten floors, eyes that open the way to other places | none | Large in all; most depend on 1 and 3 |
+| 10 | **Areas with a twist.** In each run one area in ten (the mines one in five) is different: damp, hot, frozen, overgrown, low gravity, full of holes, haunted, with veins of gold... | always the same | Medium; damp, hot and holes are small once 6 is in |
+| 11 | **Stealing:** goods that get out of the shop's area, by whatever means, cost nothing any more (`stealable` of `ItemCostComponent`) | goods can't be moved without paying | Small to medium: needs something that moves them |
+| 12 | **The pool under a way down** is a liquid; without it the way down stops working | always works | Small, but a run could get stuck; to be decided |
+| 13 | **The rest room when you leave** falls in bit by bit, its lights go out, and whoever stays is hurt | it closes at once behind the last one | Small. Hurting who stays doesn't fit two players |
+| 14 | **Enemies get into rest rooms** if they find the way (to be looked at in the game) | thrown out | Small |
+| 15 | **Fish in the pools,** one for each orb found; the picture of a staff's shot in the workshop | none | Small; the fish wait for 4 |
+| 16 | **The last hall** holds trophies for special feats | empty but for the machine | Small, after 4 |
+
+**A suggestion for the order:** 6 and 7 change every minute of play and need nothing else; then 2, then the first areas of 1.
 
 ### The bottom and the end of a won run (2026-12-30; `engine/Bottom`, `run/Ending`)
 
@@ -742,14 +821,12 @@ What Noita does there is in section 9.
 - **The next run** starts with "New run" on the screen at the end; anyone can press it.
 - `-Darcana.autostart=false` keeps new worlds out of a run; our headless tests and most scenarios use it.
 - **Is this in Noita?** Starting is. Joining isn't, because Noita has one player.
-- **Not built:** noticing damage to a rest room and sending its guardian (the guardians themselves are in the bestiary, section 3b), stealing from shops, side areas, chests, liquids in
-  the caves, and what lies below the seventh rest room.
 
 ### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
 
 - **One dies:** they stay dead, keep staffs, perks and gold, and see through the eyes of a living player. They can't do
   anything or leave that view. Second Wind and Last Thread are asked first.
-- **Waking Stone:** one in every rest room, just past where you arrive. The use key on it brings back every dead player
+- **Waking Stone:** one in every rest room, on the pedestal between the pools. The use key on it brings back every dead player
   who is online, for nothing and as often as needed. They stand beside it with half of their maximum health
   (`Fallen.WOKEN_HEALTH`). It burns high while somebody is dead.
 - **Nobody alive:** a second later the run is over for everyone, also when the last living player leaves the game, and
@@ -1033,6 +1110,29 @@ place. This is what the engine and item now do (section 3).
   the reroll machine, and the exit on the right. Wands can be changed only inside the workshop area, unless you have the
   perk for it; the surface has none. When you leave, the exit collapses and the workshop is gone. Damaging the
   building angers the gods, who send a guardian. Needs an in-game look: how the collapse looks and how far it reaches.
+- [x] **The shape of a rest room, its walls and its crystal** (read 2026-12-30; the three pictures `altar_left`, `altar`,
+  `altar_right` in `data/biome_impl/temple/`, `data/scripts/biomes/temple_altar*.lua`, `workshop_exit.lua`,
+  `workshop_collapse.lua`, `physics_worm_deflector_crystal.xml`, `materials.xml`; from the files).
+  - Three map cells wide. You land in a dip in a half-ruined end with a statue and hanging plants. Then two deep pools of water with a
+    tall pedestal between them; on it the heart, the place where a second player comes back, and the spell refresher. The shop has the
+    highest ceiling, two rows of goods and hanging lamps. A slope leads down to a domed room with the perk altar on a low
+    step, small ledges on both sides, the reroll machine above the right one. At the far right a narrow way up, over the top of a
+    wall, and a long shaft down. It opens into the caves of the next layer; there is no liquid in it.
+  - Loose, weaker bricks fill a way from the second pool to a small closed chamber with the crystal. While whole it turns worms away
+    within a bit more than one map cell. Fire and acid break it too. It bursts harmlessly, and the message comes only if a player is
+    near.
+  - Under some rest rooms hangs a capsule belonging to the layer below; not looked into.
+  - The bricks are as hard as cursed rock: only the strongest digging and the two giant blasts get through. Unlike cursed rock they
+    are also eaten by black holes, matter eaters and worms, and dissolved by acid.
+  - The watched lines lie a little above and below the building, at its left end, and in the wall under the ledge. They
+    ask for brick, so whatever takes a brick away counts. With Peace with Gods each line that breaks says so again; ours says it once.
+  - Going over the ledge sets off the collapse: shaking, falling pieces around the way out, the altar's glow goes dark, and
+    whoever is still in the room is hurt for about twenty seconds. The lines are taken away at that moment.
+  - In the fish pool swim as many fish as orbs were found. Rubble lies at a marked place about once in four times.
+- [x] **What a marked place for a heart holds** (`spawn_heart` in `data/scripts/biome_scripts.lua`, read again 2026-12-30): three times in ten a
+  heart, four in ten a chest, else nothing. Chests: `data/scripts/items/chest_random.lua`.
+- [x] **Areas with a twist** (`data/scripts/biome_modifiers.lua`, read 2026-12-30): each area of a run has a small chance, a bit higher in
+  the first two, for one of about twenty changes, the same for the whole run.
 - [x] **Messages from the gods** (read 2026-12-30). From `temple_check_for_leaks.lua`, `temple_shared.lua`,
   `temple_altar.lua`, `necromancer_shop_*.lua` and the `temple_areacheck_*.xml` entities: lines of brickwork around a
   rest room are watched; when one is broken, by anyone, the message for a damaged rest room comes, once per rest room.

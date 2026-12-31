@@ -120,12 +120,15 @@ The boss of the last hall is the Deepwright (shown as Kolmisilmä). It waits at 
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
-The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Nothing in the descent sends
-them yet: `/bestiary guardian` and `/bestiary guardian enraged` do. Single shots end on their shields; fire many in a row, or get
+**With more health for enemies:** the host opens the pause menu, then "Enemy health...", and picks 1x to 3x for this world,
+for enemies and for bosses separately. `/enemyhealth 1.5` and `/bosshealth 1.5` do the same; without a number they show it to anyone. It works without cheats; guests can only look.
+
+The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Damage a rest room to meet
+them, or use `/bestiary guardian` and `/bestiary guardian enraged`. Single shots end on their shields; fire many in a row, or get
 inside. No wall keeps the second one away.
 
-A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
-rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
+A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. All players share
+one purse: whoever picks gold up, everyone can spend it on shops and perk rerolls. A new run starts with none. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
 
 ### Dev test menu
 
@@ -197,7 +200,8 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 only have to join; no commands and no operator rights are needed. Whoever joins later starts at the last rest room the others
 reached, and whoever leaves comes back where they were. The commands below are for testing and need commands allowed.
 
-Worlds made before 2026-12-30 don't fit any more, because the descent has become deeper: make a new one.
+Worlds made before 2026-12-30 don't fit any more, because the descent has become deeper: make a new one. A run saved before the
+new rest rooms can't go on either: the next player to join starts a new run by themself.
 
 ```
 /descent new            start another run with everyone who is online; takes everything they carry
@@ -208,8 +212,10 @@ Worlds made before 2026-12-30 don't fit any more, because the descent has become
 /descent bottom         for testing: onto the bridge below the seventh layer
 /descent find mender    for testing: to where this enemy waits, in the main world or one to the right
 /descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
+/descent rest 1 shop    for testing: to a part of the first rest room: pools, pedestal, stone, altar, perks, reroll, foot, ledge, shaft, chamber
 ```
-Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
+Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room. Its way out is the
+narrow way up behind the perk altar: fly up to the ledge and drop down the shaft. Breaking its walls angers the gods.
 Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
 (`/bestiary gold 500` for testing). Only a staff's spells are tied to rest rooms: staffs can be dropped and swapped anywhere.
 
@@ -307,6 +313,11 @@ The host's Quit to menu (scenario `quit`)
 asks Minecraft for the menu and closes and saves the world; the menu itself can't be seen in a scripted game. Parallel worlds
 (scenario `parallel`): the wall from above and beside it, being hurt by it, digging in with Light Chisel, layers on both sides,
 a way down to the main rest room and the rest room next door. Taking a flask in the third layer (scenario `world`).
+The **new rest rooms** (scenario `rest_room`, 2026-12-30): the ruined end, the pools and that they put out a fire, getting out of one, the
+pedestal, both rows of the shop, the slope, the domed room, the reroll stone, flying up to the ledge, the drop, and the worm
+crystal whole and broken. **Angry gods** (scenario `angry_gods`): the first message with its shaking screen, the Keeper coming, one waiting in the next
+room, the third death, the Wroth Keeper, the harsher message. The in-world test goes through every trigger and what must not
+be one: things inside the room, its own closing, a closed room, a second brick, damage at peace, and saving.
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
@@ -452,12 +463,26 @@ way through obsidian but not bedrock; the twelve splinters; that their end is to
   with a sheep's health, and both are back after 200 ticks with the health they had. Not seen yet: enemies hunting a player who is
   a sheep, joining again while one, and a sheep's death in a run (fallen and woken as oneself).
 
+**One purse for two, seen 2026-12-30** (scenario `gold_shared`): a second player picks up 200 and the first one's count shows it at once;
+it stays the same in another dimension. In-world tests with two players: a nugget counts once, two who pay in the same tick, joining,
+leaving and dying, old purses added together once, the sum on the end screens, and a new run at 0.
+
+**Being hurt, seen 2026-12-30** (scenario `hurt`): red edges at a small and a big hit, gone after a moment; the glow in the corners at 25 and at 5
+health; the horizon stays level. Minecraft's camera tilt is turned off once; to have it back: Options, Accessibility, Damage Tilt.
+
+**The two health settings, seen 2026-12-30** (scenario `enemy_health`): the button in the pause menu, the screen, 2x for bosses only
+picked with its slider, the message to everyone, and the host changing it by chat without operator rights while a guest can't. In-world tests: neither setting touches the other;
+half the share at 2x for one already there, its healing, friends; a Delveworm, a Wroth Keeper, a Wrightling and the Deepwright at 3x, with the same gold.
+
 Still unverified (needs a game run):
+- The two health settings: what a guest's screen looks like, an operator on a real server, and which value feels right for two.
+- The shared purse on two real computers.
 - The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
   (the second player in our tests and scenarios is a stand-in).
 - "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
   three messages and a long Nowhere were seen in the scenario `gods`).
-- The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair; in a real rest room.
+- The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair.
+- Rest rooms: digging through their walls by hand, acid on them, and the mild message on screen (it passes as an in-world test).
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.

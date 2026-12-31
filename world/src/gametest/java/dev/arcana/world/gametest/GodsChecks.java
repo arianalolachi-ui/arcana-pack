@@ -247,7 +247,7 @@ final class GodsChecks {
     }
 
     private Vec3 above(int room) {
-        return Runs.at(server, RestRoom.ALTAR_X, new RestRoom(room).altarY() + 5, RestRoom.MID_Z);
+        return Runs.at(server, RestRoom.ALTAR_X, new RestRoom(room).altarY() + 4, RestRoom.MID_Z);
     }
 
     /** One guardian of this kind, and it is up there. */

@@ -24,7 +24,9 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.GoldRules;
 import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.engine.PlayerRules;
+import dev.arcana.bestiary.engine.Toughness;
 import dev.arcana.bestiary.gold.GoldNugget;
+import dev.arcana.bestiary.health.EnemyHealth;
 import dev.arcana.bestiary.health.HitRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -226,6 +228,21 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         AttributeInstance full = getAttribute(Attributes.MAX_HEALTH);
         full.setBaseValue(Depth.health(kind, layer));
         setHealth(getMaxHealth());
+    }
+
+    /**
+     * What each point of damage and healing is divided by, see {@link Toughness}. Whoever is on the players' side for good
+     * gets nothing from the host's setting; someone charmed for a while does, or that would be the way to kill them.
+     */
+    public double toughness() {
+        boolean ally = isFriend() && charmedFor == 0;
+        return level() instanceof ServerLevel level ? Toughness.divisor(getAttributeBaseValue(Attributes.MAX_HEALTH), getMaxHealth(),
+                ally ? 1.0 : Toughness.times(EnemyHealth.get(level.getServer(), Toughness.Whose.of(kind)))) : 1.0;
+    }
+
+    @Override
+    public void heal(float amount) {
+        super.heal((float) (amount / toughness()));
     }
 
     /** For a guardian: it isn't there yet, only the light it comes out of. */
@@ -802,6 +819,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         Vec3 at = HitRules.hitPoint(source);
         boolean head = at != null && at.y >= getY() + getBbHeight() * (1.0 - HEAD_PART);
         float taken = (float) kind.stats().damageTaken(HitRules.typeOf(source), points, head);
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            taken /= (float) toughness();
+        }
         if (amount > 0.0f && taken <= 0.0f) {
             return false;
         }

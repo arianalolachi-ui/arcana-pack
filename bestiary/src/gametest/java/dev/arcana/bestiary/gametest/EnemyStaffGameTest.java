@@ -246,6 +246,8 @@ public class EnemyStaffGameTest {
     @GameTest(maxTicks = 200)
     public void aWraithFiresItsStaff(GameTestHelper t) {
         ShotsGameTest.room(t, Blocks.BEDROCK);
+        // A friend stays near a player: without one here it would go to the test next door.
+        ServerPlayer player = TestPlayers.join(t, HERE);
         ArcanaEnemy wraith = put(t, EnemyType.STAFFWRAITH, HERE);
         wraith.setItemSlot(EquipmentSlot.MAINHAND, staff());
         ArcanaEnemy foe = put(t, EnemyType.CRAGBACK, THERE);
@@ -254,6 +256,7 @@ public class EnemyStaffGameTest {
             t.assertTrue(foe.getHealth() < foe.getMaxHealth(), "it has not been hit yet");
             wraith.discard();
             foe.discard();
+            TestPlayers.leave(t, player);
         });
     }
 

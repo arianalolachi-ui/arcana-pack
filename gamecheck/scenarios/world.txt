@@ -38,9 +38,10 @@ wait 5
 look -90 35
 shot 04_way_down
 hold forward
-wait 12
+wait 18
 release forward
 wait 40
+check execute positioned ~ ~-1 ~ if block ~ ~ ~ arcana_world:tile
 look -90 0
 shot 05_rest_room
 cmd bestiary health 40
