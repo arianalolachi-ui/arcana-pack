@@ -245,6 +245,8 @@ public final class PerkEffects {
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
         set(player, Levitation.SPEED, Perks.HASTY_FLIGHT, PerkBody.flightSpeed(taken) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
+        set(player, Levitation.REFILL, Perks.COPYCAT_SPIRIT, AllyRules.flightRefill(taken) - 1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);
         double gravity = PerkBody.gravity(taken);
         set(player, Attributes.GRAVITY, Perks.HASTY_FLIGHT, gravity - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE, false);

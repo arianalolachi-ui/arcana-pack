@@ -1,5 +1,6 @@
 package dev.arcana.perks.gametest;
 
+import dev.arcana.perks.spirit.SmallSpirit;
 import net.minecraft.world.entity.LivingEntity;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.bestiary.engine.EnemyType;
@@ -1179,6 +1180,41 @@ public class PerkGameTest {
             worm.discard();
             leave(t, ann);
             t.succeed();
+        });
+    }
+
+    @GameTest
+    public void threeGhostsBringAFourth(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            players.forEach(p -> p.snapTo(aloft(t, 210), 0, 0));
+            PerkManager.take(ann, Perks.COPYCAT_SPIRIT);
+            PerkManager.take(ann, Perks.FAMISHED_SPIRIT);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(SmallSpirit.of(ann).isEmpty(), "two are not enough");
+            near(t, ann.getAttributeValue(Levitation.REFILL), 1.0, "flight comes back as usual");
+            PerkManager.take(ann, Perks.RESTLESS_DEAD);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(players.stream().allMatch(p -> SmallSpirit.of(p).size() == 1), "a small spirit for each player");
+            t.assertTrue(players.stream().allMatch(p -> Math.abs(p.getAttributeValue(Levitation.REFILL) - 1.15) < 1.0e-6),
+                    "and flight comes back faster in the air");
+            SmallSpirit spirit = SmallSpirit.of(ann).getFirst();
+            int before = CastManager.countOf(ann);
+            t.assertFalse(spirit.shoot(t.getLevel()), "nobody there");
+            Zombie foe = enemy(t, ann.position().add(0, 1, 6));
+            t.assertTrue(spirit.shoot(t.getLevel()) && CastManager.countOf(ann) == before + 1, "one shot at an enemy in sight");
+            ann.setHealth(ann.getMaxHealth() - 60);
+            spirit.shoot(t.getLevel());
+            t.assertValueEqual(CastManager.countOf(ann), before + 2, "a better one when she bleeds, but still one");
+            BlockPos wall = BlockPos.containing(ann.position().add(0, 0, 3));
+            BlockPos.betweenClosed(wall.offset(-5, -4, 0), wall.offset(5, 6, 0)).forEach(p ->
+                    t.getLevel().setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+            t.assertFalse(spirit.shoot(t.getLevel()), "not through a wall");
+            BlockPos.betweenClosed(wall.offset(-5, -4, 0), wall.offset(5, 6, 0)).forEach(p -> t.getLevel().removeBlock(p, false));
+            foe.discard();
+            PerkManager.clear(server);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(SmallSpirit.of(ann).isEmpty(), "gone with the perks");
         });
     }
 

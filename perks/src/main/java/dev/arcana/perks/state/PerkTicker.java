@@ -2,6 +2,7 @@ package dev.arcana.perks.state;
 
 import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.perks.spirit.FamishedSpirit;
+import dev.arcana.perks.spirit.SmallSpirit;
 import dev.arcana.perks.spirit.Weaver;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -50,6 +51,7 @@ public final class PerkTicker {
                 PerkManager.refresh(player);
                 CopycatSpirit.keepCompany(player);
                 FamishedSpirit.keepCompany(player);
+                SmallSpirit.keepCompany(player);
                 Weaver.keepCompany(player);
             }
         }

@@ -495,6 +495,17 @@ public final class PerkSelfTest {
                 && AllyRules.halo(List.of(good.get(0), good.get(1), good.get(2), bad.get(0))) == 0, "o5: three good or three cruel ones");
         check(AllyRules.halo(List.of(good.get(0), good.get(1), Perks.QUIET_HEAVENS.id())) == 1 && Perks.QUIET_HEAVENS.worldwide(),
                 "o5: peace with the gods is a good one, and holds for the run");
+        List<String> ghosts = List.of(Perks.COPYCAT_SPIRIT.id(), Perks.FAMISHED_SPIRIT.id(), Perks.RESTLESS_DEAD.id());
+        String copycat = Perks.COPYCAT_SPIRIT.id();
+        check(AllyRules.haunted(ghosts) && !AllyRules.haunted(List.of(copycat, copycat, copycat))
+                && near(AllyRules.flightRefill(ghosts), 1.15) && AllyRules.flightRefill(List.of()) == 1.0, "o5: three different ghosts");
+        check(AllyRules.smallShot(0) == 0 && AllyRules.smallShot(25) == 1 && AllyRules.smallShot(100) == 3 && AllyRules.smallShots(199) == 1
+                && AllyRules.smallShot(200) == 1 && AllyRules.smallShots(200) == 3 && AllyRules.smallShots(1600) == 6
+                && AllyRules.smallShot(1.0e9) == 3, "o5: the small spirit gets angrier the more health is gone");
+        check(AllyRules.hasTail(List.of(Perks.VENGEFUL_VERMIN.id(), Perks.TEEMING_CARCASSES.id(), Perks.TEEMING_CARCASSES.id()))
+                && !AllyRules.hasTail(List.of(Perks.VENGEFUL_VERMIN.id())), "o5: a tail for three rat perks, copies too");
+        check(AllyRules.hasHat(List.of(Perks.SPROUTING_DEAD.id(), Perks.OOZE_GARDEN.id(), Perks.RESTLESS_SPORES.id()))
+                && !AllyRules.hasHat(ghosts), "o5: a hat for three different sprout perks");
         check(AllyRules.fire(good) == 0.9 && AllyRules.fire(bad) == 0.9 && AllyRules.fire(List.of()) == 1.0, "o5: take a tenth off fire");
         boolean falls = true;
         for (int i = 1; i < 7; i++) {

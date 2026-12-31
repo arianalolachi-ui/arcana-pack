@@ -130,8 +130,12 @@ give 10% speed. "Good" perks (Saving Grace, Extra Life, More Love, Peace with Go
 Corpses, More Blood, Vampirism, More Hatred) -1; at +3 or -3 you get a light or dark halo and 10% less fire and holy
 damage.
 
-Ours has them as far as they change numbers: speed for three rat or spider perks, less explosion damage for three mushroom
-perks, less fire damage for either halo. The looks (tail, hat, halo) and the faster refill of three ghost perks are missing.
+Ours has them all: speed for three rat or spider perks, less explosion damage for three mushroom perks, less fire damage for
+either halo, a faster refill in the air for three ghost perks (`arcana_staves:levitation_refill`), and the looks: tail, hat
+and halo. Perks are shared, so everyone in the run wears them. Three ghost perks also bring the Small Spirit: every 8 ticks it
+shoots at the nearest enemy it sees within 20 blocks, for free. Its shot gets better at 25, 50 and 100 health lost, then starts
+over with three at once (from 200) and six (from 1600). Noita sends a second ghost along that only follows; ours leaves it out,
+as it does nothing.
 
 **World-wide in Noita, not tied to the player** (so ours work once, however many play): gold lifetime, blood money,
 exploding gold, creature relations, peace with the gods, altar size, lottery, shop size, stronger hearts, unlimited

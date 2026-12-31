@@ -9,6 +9,7 @@ them after Noita's perk icons (docs/DESIGN.md section 1).
 """
 import argparse
 import json
+import random
 from pathlib import Path
 
 from PIL import Image
@@ -1495,6 +1496,42 @@ def spirit(rows=SPIRIT, solid="Bk"):
     return img
 
 
+# The Small Spirit: hardly more than a head, in violet.
+SMALL = """
+................
+................
+................
+................
+......pppp......
+....ppwwwwpp....
+...pwwwwwwwwp...
+...pwPPwwPPwp...
+...pwPkwwkPwp...
+...pwwwwwwwwp...
+...pwwwPPwwwp...
+...pwwwwwwwwp...
+...pwpwwwwpwp...
+....p.pppp.p....
+................
+................"""
+
+
+def speckled(size, base, seed, spots=()):
+    """A plain colour with a little life in it, for the boxes that perks add to a player. Spots: colour, how many, how big."""
+    rng = random.Random(seed)
+    img = Image.new("RGBA", (size, size))
+    for y in range(size):
+        for x in range(size):
+            img.putpixel((x, y), mix(rgba(base), rgba("#000000"), rng.random() * 0.14)[:3] + (255,))
+    for colour, count, big in spots:
+        for _ in range(count):
+            left, top = rng.randrange(size - big), rng.randrange(size - big)
+            for y in range(big):
+                for x in range(big):
+                    img.putpixel((left + x, top + y), rgba(colour))
+    return img
+
+
 def rgba(hex_colour, alpha=255):
     h = hex_colour.lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (alpha,)
@@ -1617,6 +1654,11 @@ def main():
     ghost.mkdir(parents=True, exist_ok=True)
     spirit().save(ghost / "copycat_spirit.png")
     spirit(FAMISHED, "Rk").save(ghost / "famished_spirit.png")
+    spirit(SMALL, "Pk").save(ghost / "small_spirit.png")
+    speckled(64, "#9a52dc", 7, (("#fdfdf5", 34, 2), ("#d9b8f5", 30, 1))).save(ghost / "mushroom_hat.png")
+    speckled(16, "#d99a94", 8, (("#b8736f", 14, 1),)).save(ghost / "rat_tail.png")
+    speckled(16, "#ffe27a", 9, (("#fffbe0", 40, 1),)).save(ghost / "halo_light.png")
+    speckled(16, "#c22a30", 10, (("#5a0f1c", 40, 1),)).save(ghost / "halo_dark.png")
     cutout(WEAVER).save(ghost / "weaver.png")
     cutout(SPROUT).save(ghost / "sprout.png")
     leg().save(ghost / "leg.png")
