@@ -119,5 +119,5 @@ tasks.register('runPackCheck', net.fabricmc.loom.task.prod.ClientProductionRunTa
 	packGame(it, 'packrun', 'Host', project.findProperty('scenario') ?: '', false)
 }
 tasks.register('runPackGuest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	packGame(it, 'packguest', 'Guest', 'two_guest', true)
+	packGame(it, 'packguest', 'Guest', project.findProperty('guest') ?: 'two_guest', true)
 }
