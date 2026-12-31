@@ -244,7 +244,9 @@ public class DescentGameTest {
                     t.assertTrue(!state.isClosed(MAIN, 0) && open(server, level, rest), "it stays open for Ben");
                     Runs.toRest(ben, 0);
                 })
-                .thenWaitUntil(() -> t.assertTrue(intruders.stream().allMatch(e -> e.isRemoved() || e.tickCount > 60),
+                .thenWaitUntil(() -> t.assertTrue(intruders.stream().allMatch(e -> e.isRemoved() || e.tickCount > 60
+                        // A worm may dig its way out of the chunks that are awake.
+                        || !level.isPositionEntityTicking(e.blockPosition())),
                         "the enemies have had time to try"))
                 .thenExecute(() -> {
                     t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(
