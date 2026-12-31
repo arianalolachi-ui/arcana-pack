@@ -120,6 +120,9 @@ The boss of the last hall is the Deepwright (shown as Kolmisilmä). Until its ha
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
+**With more health for enemies:** the host opens the pause menu, then "Enemy health...", and picks 1x to 3x for this world, bosses included.
+`/enemyhealth 1.5` does the same, and `/enemyhealth` alone shows it to anyone. It works without cheats; guests can only look.
+
 The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Nothing in the descent sends
 them yet: `/bestiary guardian` and `/bestiary guardian enraged` do. Single shots end on their shields; fire many in a row, or get
 inside. No wall keeps the second one away.
@@ -434,7 +437,12 @@ way through obsidian but not bedrock; the twelve splinters; that their end is to
 it stays the same in another dimension. In-world tests with two players: a nugget counts once, two who pay in the same tick, joining,
 leaving and dying, old purses added together once, the sum on the end screens, and a new run at 0.
 
+**The enemies' health setting, seen 2026-12-30** (scenario `enemy_health`): the button in the pause menu, the screen, 2x picked with the
+slider, the message to everyone, and the host changing it by chat without operator rights while a guest can't. In-world tests: half the share at 2x
+for one already there, its healing, friends; a Delveworm, a Wroth Keeper, a Wrightling and the Deepwright at 3x, with the same gold.
+
 Still unverified (needs a game run):
+- The enemies' health setting: what a guest's screen looks like, an operator on a real server, and which value feels right for two.
 - The shared purse on two real computers.
 - The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair; in a real rest room.
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.

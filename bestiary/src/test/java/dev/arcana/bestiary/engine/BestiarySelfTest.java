@@ -776,6 +776,7 @@ public final class BestiarySelfTest {
         boss();
         guardians();
         sharedPurse();
+        toughness();
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
@@ -935,6 +936,26 @@ public final class BestiarySelfTest {
                 "boss: orbs pass walls");
         check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
                 "boss: only its helper comes from nowhere");
+    }
+
+    private static void toughness() {
+        check(Toughness.times(Toughness.NORMAL) == 1.0 && Toughness.times(Toughness.MOST) == 3.0, "toughness: from 1 to 3");
+        check(Toughness.times(0) == 1.0 && Toughness.times(99) == 3.0, "toughness: never beyond");
+        for (int q = Toughness.NORMAL; q <= Toughness.MOST; q++) {
+            check(Toughness.quarters(q / 4.0) == q, "toughness: every quarter is a step: " + q);
+        }
+        check(Toughness.quarters(1.3) < 0 && Toughness.quarters(0.75) < 0 && Toughness.quarters(3.25) < 0
+                && Toughness.quarters(Double.NaN) < 0, "toughness: and nothing else is");
+        check(Toughness.label(4).equals("1x") && Toughness.label(7).equals("1.75x") && Toughness.label(10).equals("2.5x"), "toughness: labels");
+        check(Toughness.divisor(100, 100, 3) == 3 && Toughness.divisor(50, 60, 1) == 1, "toughness: what a point is divided by");
+        for (EnemyType t : EnemyType.values()) {
+            for (int layer = 0; layer < Depth.LAYERS; layer++) {
+                double full = Depth.health(t, layer);
+                double holds = Math.min(1024, full);
+                check(near(holds * Toughness.divisor(full, holds, 3), full * 3), "toughness: " + t + " stands three times its health, "
+                        + "though Minecraft holds 1024 at most");
+            }
+        }
     }
 
     private static void sharedPurse() {

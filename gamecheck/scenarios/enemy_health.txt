@@ -1,0 +1,32 @@
+# The host's setting for the enemies' health: the button in the pause menu, the slider, and what the others are told.
+cmd time set noon
+friend Ben
+cmd scoreboard objectives add times dummy
+wait 5
+escape
+wait 10
+shot 01_pause_menu
+button Enemy health...
+wait 10
+shot 02_normal
+cursor 800 450
+click
+wait 5
+shot 03_twice
+button Done
+wait 10
+escape
+wait 20
+shot 04_everyone_is_told
+cmd execute store result score @s times run enemyhealth
+check execute if score @s times matches 8
+chat enemyhealth 1.25
+wait 5
+chat enemyhealth
+wait 5
+shot 05_by_command
+cmd execute store result score @s times run enemyhealth
+check execute if score @s times matches 5
+cmd execute as Ben run enemyhealth 3
+cmd execute store result score @s times run enemyhealth
+check execute if score @s times matches 5
