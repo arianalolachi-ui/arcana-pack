@@ -243,6 +243,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 input.releaseKey(key(context, args[0]));
                 HELD.remove(args[0]);
             }
+            case "camera" -> context.runOnClient(mc -> CameraWatch.start()); // says in the log what tilts it
             case "escape" -> input.pressKey(InputConstants.KEY_ESCAPE);
             case "look" -> {
                 float yaw = Float.parseFloat(args[0]);
