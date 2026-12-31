@@ -108,6 +108,8 @@ public final class ScenarioRunner implements FabricClientGameTest {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.mainHand().set(HumanoidArm.RIGHT);
             mc.options.guiScale().set(0);
+            // The test tool puts every option back to Minecraft's own after the start. Ours is no tilt (bestiary, HurtScreen).
+            mc.options.damageTiltStrength().set(0.0);
             // With two games open, one of them is always in the background.
             mc.options.pauseOnLostFocus = false;
         });
