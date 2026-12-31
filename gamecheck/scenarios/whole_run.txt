@@ -13,12 +13,13 @@ hold forward
 wait 14
 release forward
 wait 25
-# Now in the rest room below: on past the altar and down the shaft.
+# Now in the rest room below: on past the altar, over the ledge and down the shaft.
 check execute positioned ~ ~-1 ~ if block ~ ~ ~ arcana_world:tile
-cmd tp @s ~60 ~ ~ -90 0
+cmd descent rest {N} ledge
 wait 5
+look -90 0
 hold forward
-wait 130
+wait 60
 release forward
 wait 10
 check execute unless block ~ ~-1 ~ arcana_world:tile
