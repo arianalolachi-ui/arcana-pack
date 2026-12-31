@@ -42,11 +42,28 @@ MATERIALS = {
     "venom": ("Venom", (196, 62, 150), 14, 222, 0.0),
     "loose_coal": ("Loose Coal", (34, 33, 36), 16, 255, 0.0),
     "loose_snow": ("Loose Snow", (236, 242, 248), 7, 255, 0.0),
+    # Magic liquids. No two alike, also next to the plain ones.
+    "skipwater": ("Skipwater", (64, 96, 236), 16, 210, 0.0),
+    "wrathbrew": ("Wrathbrew", (224, 58, 40), 16, 210, 0.0),
+    "kindred_dew": ("Kindred Dew", (250, 140, 190), 16, 210, 0.0),
+    "veilwater": ("Veilwater", (196, 214, 226), 16, 130, 0.0),
+    "muddlebrew": ("Muddlebrew", (150, 84, 226), 16, 210, 0.0),
+    "quickwater": ("Quickwater", (250, 222, 64), 16, 210, 0.0),
+    "featherwater": ("Featherwater", (128, 214, 250), 16, 210, 0.0),
+    "galewater": ("Galewater", (120, 240, 170), 16, 210, 0.0),
+    "wardglaze": ("Wardglaze", (244, 176, 60), 16, 210, 0.0),
+    "glimmerwater": ("Glimmerwater", (56, 226, 222), 16, 210, 0.0),
+    "mending_balm": ("Mending Balm", (88, 230, 96), 16, 210, 0.0),
+    "wanebrew": ("Wanebrew", (126, 110, 84), 16, 210, 0.0),
+    "copper_dust": ("Copper Dust", (206, 118, 72), 26, 255, 0.0),
+    "cleansing_salt": ("Cleansing Salt", (240, 226, 244), 14, 255, 0.0),
 }
 
 # Shown as high as their cell is full.
 LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze",
-           "spirits", "venom"}
+           "spirits", "venom", "skipwater", "wrathbrew", "kindred_dew", "veilwater",
+           "muddlebrew", "quickwater", "featherwater", "galewater", "wardglaze",
+           "glimmerwater", "mending_balm", "wanebrew"}
 
 # What dying of each damage type says.
 DEATHS = {
@@ -67,6 +84,18 @@ STAINS = {
     "blighted": ("Blighted", (108, 200, 58)),
     "tipsy": ("Tipsy", (226, 172, 84)),
     "envenomed": ("Envenomed", (212, 76, 164)),
+    "flickering": ("Flickering", (64, 96, 236)),
+    "enraged": ("Enraged", (224, 58, 40)),
+    "charmed": ("Charmed", (250, 140, 190)),
+    "veiled": ("Veiled", (196, 214, 226)),
+    "muddled": ("Muddled", (150, 84, 226)),
+    "quickened": ("Quickened", (250, 222, 64)),
+    "featherlight": ("Featherlight", (128, 214, 250)),
+    "galeborne": ("Galeborne", (120, 240, 170)),
+    "warded": ("Warded", (244, 176, 60)),
+    "glimmering": ("Glimmering", (56, 226, 222)),
+    "mending": ("Mending", (88, 230, 96)),
+    "waning": ("Waning", (126, 110, 84)),
 }
 DROP = ("....#....", "....#....", "...###...", "...###...", "..#####..", ".#######.", ".#######.", ".#######.", "..#####..")
 
@@ -189,9 +218,70 @@ def flask_liquid(rows):
     return img
 
 
+# The pouch, open at the top: o leather's edge, l leather, d its folds, s cord, p the powder in it.
+POUCH = (
+    "................",
+    "................",
+    "....oo....oo....",
+    "...olppppppo....",
+    "...olppppppdo...",
+    "....odllldo.....",
+    "....sssssss.....",
+    "....odllldos....",
+    "...oldlllldo....",
+    "..ollldllldlo...",
+    "..olllldlldlo...",
+    ".ollllllllldlo..",
+    ".ollllllllllho..",
+    "..olllllllllo...",
+    "...ooooooooo....",
+    "................",
+)
+
+
+def write_pouch():
+    items = os.path.join(ASSETS, "textures", "item")
+    colours = {"o": (70, 46, 30, 255), "l": (150, 106, 68, 255), "d": (116, 78, 48, 255), "h": (116, 78, 48, 255),
+               "s": (212, 190, 140, 255)}
+    leather = Image.new("RGBA", (16, 16))
+    powder = Image.new("RGBA", (16, 16))
+    rnd = random.Random("pouch")
+    for y, row in enumerate(POUCH):
+        for x, c in enumerate(row):
+            if c == "p":
+                leather.putpixel((x, y), (48, 32, 22, 255))
+                shade = 255 - rnd.randrange(0, 50)
+                powder.putpixel((x, y), (shade, shade, shade, 255))
+            elif c in colours:
+                r, g, b, a = colours[c]
+                if c == "l" and (x < 5 or y == 5):  # light from the upper left
+                    r, g, b = r + 20, g + 18, b + 14
+                leather.putpixel((x, y), (r, g, b, a))
+    leather.save(os.path.join(items, "pouch.png"))
+    powder.save(os.path.join(items, "pouch_powder.png"))
+    pouch = f"{MOD}:item/pouch"
+    write_json(os.path.join(ASSETS, "models", "item", "pouch.json"),
+               {"parent": "minecraft:item/generated", "textures": {"layer0": pouch}})
+    write_json(os.path.join(ASSETS, "models", "item", "pouch_filled.json"),
+               {"parent": "minecraft:item/generated", "textures": {"layer0": f"{pouch}_powder", "layer1": pouch + "_rim"}})
+    rim = leather.copy()
+    for y, row in enumerate(POUCH):
+        for x, c in enumerate(row):
+            if c == "p":
+                rim.putpixel((x, y), (0, 0, 0, 0))
+    rim.save(os.path.join(items, "pouch_rim.png"))
+    write_json(os.path.join(ASSETS, "items", "pouch.json"),
+               {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
+                          "fallback": {"type": "minecraft:model", "model": pouch},
+                          "entries": [{"threshold": 0.001, "model": {
+                              "type": "minecraft:model", "model": f"{pouch}_filled",
+                              "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 0xFFFFFF}]}}]}})
+
+
 def write_flask():
     items = os.path.join(ASSETS, "textures", "item")
     os.makedirs(items, exist_ok=True)
+    write_pouch()
     flask_glass().save(os.path.join(items, "flask.png"))
     glass = f"{MOD}:item/flask"
     write_json(os.path.join(ASSETS, "models", "item", "flask.json"),
@@ -249,12 +339,18 @@ def main():
     for name, (title, base) in STAINS.items():
         stain_icon(base).save(os.path.join(sprites, name + ".png"))
         lang[f"stain.{MOD}.{name}"] = title + " %s%%"
+        lang[f"power.{MOD}.{name}"] = title
     write_flask()
     lang[f"item.{MOD}.flask"] = "Flask"
     lang[f"item.{MOD}.flask.empty"] = "Empty Flask"
     lang[f"item.{MOD}.flask.of"] = "Flask of %s"
     lang[f"item.{MOD}.flask.how"] = "Attack: spray. Use: throw. Sneak and use: drink."
+    lang[f"item.{MOD}.pouch"] = "Pouch"
+    lang[f"item.{MOD}.pouch.empty"] = "Empty Pouch"
+    lang[f"item.{MOD}.pouch.of"] = "Pouch of %s"
+    lang[f"item.{MOD}.pouch.how"] = "Attack: pour out. Use: toss."
     lang[f"entity.{MOD}.thrown_flask"] = "Thrown Flask"
+    lang[f"{MOD}.drunk"] = "%s (drunk) %ss"
     lang[f"{MOD}.stomach"] = "Stomach %s%% full"
     lang[f"attribute.name.{MOD}.stain_drying"] = "Stain Drying"
     for name, text in DEATHS.items():

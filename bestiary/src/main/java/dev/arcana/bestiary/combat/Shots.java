@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * All enemy shots in the air, advanced once a server tick. Each player nearby gets one small packet a tick saying where
@@ -89,6 +90,11 @@ public final class Shots {
     public static List<AirShot> near(ServerLevel level, Vec3 at, double radius) {
         return SHOTS.stream().filter(s -> s.level == level && !s.isStopped() && s.pos().distanceToSqr(at) <= radius * radius)
                 .map(s -> (AirShot) s).toList();
+    }
+
+    /** Takes every shot of these shooters out of the air, with no blast. */
+    public static void stop(ServerLevel level, Predicate<Entity> shooters) {
+        SHOTS.stream().filter(s -> s.level == level && shooters.test(s.shooter())).forEach(FlyingShot::stop);
     }
 
     /** A kick sends every bomb within {@code radius} of {@code foot} flying. Returns true if there was one. */

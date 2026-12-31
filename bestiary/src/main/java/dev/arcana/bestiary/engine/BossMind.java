@@ -129,6 +129,7 @@ public final class BossMind {
     /** Drops what it is doing and does this next, for tests and pictures. */
     public void insist(Phase wanted) {
         this.wanted = wanted;
+        eyeWillBeOpen = eyeOpen;
         steps.clear();
         wait = 0;
     }

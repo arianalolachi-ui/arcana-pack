@@ -8,6 +8,18 @@
     "arcana_materials:acid",
     "arcana_materials:ooze",
     "arcana_materials:spirits",
-    "arcana_materials:venom"
+    "arcana_materials:venom",
+    "arcana_materials:skipwater",
+    "arcana_materials:wrathbrew",
+    "arcana_materials:kindred_dew",
+    "arcana_materials:veilwater",
+    "arcana_materials:muddlebrew",
+    "arcana_materials:quickwater",
+    "arcana_materials:featherwater",
+    "arcana_materials:galewater",
+    "arcana_materials:wardglaze",
+    "arcana_materials:glimmerwater",
+    "arcana_materials:mending_balm",
+    "arcana_materials:wanebrew"
   ]
 }

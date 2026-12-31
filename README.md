@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: thirty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: thirty-five enemies and the boss at the bottom, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -115,6 +115,11 @@ feet can be kicked back. Water kills what burns, and a shot to the head hurts a 
 
 Raiders and adepts pick up a staff that lies in their way and fire it at you. Kill or kick them to get it back.
 
+Enemies and bosses show their Noita names in the game (the table is in `docs/DESIGN.md` 3b); commands use our ids, and so does this page.
+The boss of the last hall is the Deepwright (shown as Kolmisilmä). It waits at the bottom of the descent (`/descent bottom`); to meet it elsewhere, use `/bestiary boss` (it hangs there asleep) and
+`/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
+and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
+
 A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
 rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
 
@@ -156,21 +161,22 @@ world.
 ### Materials prototype
 
 `./gradlew :materials:runClient` starts a client with only the materials mod. Make a **new** Creative world for it.
-Twenty-one blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
-Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble, Spirits, Venom, Loose Coal, Loose Snow. What the newer ones do, and the stains they
+Thirty-five blocks (Natural Blocks tab): Loose Sand, Flowing Water, Oil, Molten Rock, Smoke, Steam, Flame, Blood, Blight
+Sludge, Acid, Black Powder, Ooze, Blight Gas, Acid Fumes, Blighted Rock, Loose Earth, Rubble, Spirits, Venom, Loose Coal, Loose Snow, twelve magic liquids, Copper Dust and Cleansing Salt. What the newer ones do, and the stains they
 leave on you, is in `docs/DESIGN.md` section 7. Sand piles up and
 sinks through liquids, oil floats on water and burns, molten rock turns water to steam and cools to blackstone, and
 steam rains back down. Liquids fill a block by eighths, so pools end flat and a single block becomes a puddle.
 
 **Flasks** (Tools tab): stand in a liquid with one in your hand and it fills. The attack button sprays, the use button
-throws it, sneaking and holding the use button drinks. The tooltip says what is in it.
+throws it, sneaking and holding the use button drinks. The tooltip says what is in it. A **Pouch** does the same with powders: stand on some to fill it, attack to pour, use to
+toss. The magic liquids, what they do and what they make together: `docs/DESIGN.md` section 7.
 
 | Command | What |
 |---|---|
 | `/arcana testbox [size] [layers\|sand\|water\|fire\|lava\|powder\|acid] [depth\|cube]` | Builds a glass room in front of you (default 24, layers, 16 deep), starts it after 2 s and measures it for up to 30 s |
 | `/arcana testbox remove` | Clears the room away |
 | `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
-| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted`, `tipsy`, `envenomed` |
+| `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted`, `tipsy`, `envenomed`, and the magic ones: `flickering`, `enraged`, `charmed`, `veiled`, `muddled`, `quickened`, `featherlight`, `galeborne`, `warded`, `glimmering`, `mending`, `waning` |
 | `/arcana pool <liquid> [blocks]` | Pours a liquid into the hollow you look at |
 | `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
 | `/arcana sim stats [reset]` | The same as numbers in chat |
@@ -206,7 +212,7 @@ Staffs on pedestals and goods in the shop are taken with the use key (right-clic
 Whoever dies stays dead and watches a living player until somebody uses the Waking Stone of a rest room. When nobody is
 alive the run is over: the screen then offers a new run or the way back to the menu.
 
-Below the seventh layer the Deepwright sleeps over the Quintessence. Take it, beat the boss, step into the pool that opens and
+Below the seventh layer the Deepwright (shown as Kolmisilmä) sleeps over the Quintessence. Take it, beat the boss, step into the pool that opens and
 carry the Quintessence to the machine in the last chamber: that wins the run for everyone.
 
 `./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
@@ -328,6 +334,12 @@ floor. `:materials:runLoadCheck` has 9 in-world tests for these and the simulati
 block spreading to a thin puddle; a flask filling in a pool, spraying, breaking on a Shambler, and drunk from. The world
 tests, 21 by now, passed ten times in a row that day; the self-test has 373 checks.
 
+**Magic liquids and pouches, seen on 2026-12-30** (scenario `magic`): all twelve and both powders; stains and drinks in the
+readout; walking backwards when muddled; two liquids mixing in a flask; a Shambler in Kindred Dew killing another; sand poured
+from a pouch and taken in again; glimmerwater taking over water; Skipwater throwing the player about. The world tests, 29 by
+now, passed ten times in a row; the self-test has 529 checks. Not looked at in a client: rage, weakness, ward, veil, mana
+and healing, which the world tests or the self-test cover.
+
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
 wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
@@ -413,9 +425,17 @@ taking the Quintessence, the boss waking, lava pouring through the roof and the 
 and its gold; the hall turning to gold, the golden last screen and "New run". The scenario brings the boss down with a command,
 so the fight itself has not been played. The in-world tests play one run through all seven ways down to the win.
 
+**The Deepwright, seen 2026-12-30** (scenario `boss`, on open ground): at work and awake; its shield, a staff's fire ending on it; rings of
+orbs; the fountain and how its lumps split; its helper; the homing sparks; the red rings of its blow and the blast; its last tenth
+without shutters; its end. Scenario `boss_two`, with a second player who dies: its rings with both there, then it goes for the other one.
+14 in-world tests cover the rest: a whole fight of two from waking it to its end, one falling on the way; that it waits at home when both
+have fallen and goes for whoever is back; asleep nothing hurts it, what blows and shots take, that the shield bursts, or holds and
+sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not through obsidian, that lava goes, that its end is announced once, that a saved fight goes on.
+
 Still unverified (needs a game run):
 - The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
   (the second player in our tests and scenarios is a stand-in).
+- The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.

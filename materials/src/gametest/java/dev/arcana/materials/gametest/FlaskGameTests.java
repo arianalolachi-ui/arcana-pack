@@ -15,7 +15,6 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +47,7 @@ public final class FlaskGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(2, 1, 2, 5, 1, 5)) {
             helper.setBlock(pos, ModBlocks.all().get("oil"));
         }
-        LivingEntity body = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(3, 1, 3));
+        LivingEntity body = Creatures.pig(helper, new BlockPos(3, 1, 3));
         ItemStack stack = new ItemStack(Flasks.FLASK);
         Flasks.suck(level, body.getBoundingBox(), stack, 12);
         helper.assertTrue(FlaskItem.contents(stack).equals(Flask.of(Material.OIL, 12)) && amount(helper, Material.OIL) == 14.5,
@@ -72,8 +71,8 @@ public final class FlaskGameTests {
     public void flasksBreak(GameTestHelper helper) {
         room(helper);
         ServerLevel level = helper.getLevel();
-        LivingEntity pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(5, 1, 3));
-        LivingEntity thrower = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 3));
+        LivingEntity pig = Creatures.pig(helper, new BlockPos(5, 1, 3));
+        LivingEntity thrower = Creatures.pig(helper, new BlockPos(1, 1, 3));
         Flask mix = Flask.of(Material.BLOOD, 60).with(Material.OIL, 20);
         // Checked at once: a moment later it also matters what the pig ends up standing in.
         Flasks.shatter(level, pig.position().add(-0.7, 0.5, 0), mix);
@@ -94,6 +93,49 @@ public final class FlaskGameTests {
                     pig.discard();
                     thrower.discard();
                 }).thenSucceed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void pouchesHoldPowder(GameTestHelper helper) {
+        room(helper);
+        ServerLevel level = helper.getLevel();
+        for (BlockPos pos : BlockPos.betweenClosed(2, 1, 2, 4, 1, 4)) {
+            helper.setBlock(pos, ModBlocks.all().get("loose_sand"));
+        }
+        helper.setBlock(5, 1, 5, ModBlocks.all().get("oil"));
+        LivingEntity body = Creatures.pig(helper, new BlockPos(3, 2, 3));
+        ItemStack pouch = new ItemStack(Flasks.POUCH);
+        Flasks.suck(level, body.getBoundingBox(), pouch, 7);
+        helper.assertTrue(FlaskItem.contents(pouch).isEmpty(), "powder goes in by whole blocks");
+        for (int i = 0; i < 30; i++) {
+            Flasks.suck(level, body.getBoundingBox().inflate(3, 1, 3), pouch, 8);
+        }
+        helper.assertTrue(FlaskItem.contents(pouch).equals(Flask.of(Material.SAND, 72)) && amount(helper, Material.SAND) == 0
+                && amount(helper, Material.OIL) == 1, "all the sand and none of the oil: " + FlaskItem.contents(pouch));
+        body.discard();
+        // Out again, from the hand.
+        net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 3))));
+        player.setYRot(-90);
+        player.setXRot(20);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        player.getInventory().setSelectedSlot(0);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pouch);
+        for (int t = 1; t <= 24; t++) {
+            helper.runAfterDelay(t, () -> Flasks.spray(player));
+        }
+        helper.runAfterDelay(26, () -> {
+            double out = amount(helper, Material.SAND);
+            int left = FlaskItem.contents(player.getMainHandItem()).amount(Material.SAND);
+            helper.assertTrue(out >= 5 && out * 8 + left == 72, "it pours out block by block: " + out + " and " + left);
+            player.getMainHandItem().getItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            java.util.List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(2));
+            helper.assertTrue(player.getMainHandItem().isEmpty() && lying.size() == 1
+                    && FlaskItem.contents(lying.getFirst().getItem()).amount(Material.SAND) == left, "a tossed one stays whole");
+            lying.getFirst().discard();
+            player.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest

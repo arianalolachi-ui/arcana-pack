@@ -1,0 +1,6 @@
+{
+  "parent": "arcana_materials:block/fill_3",
+  "textures": {
+    "all": "arcana_materials:block/featherwater"
+  }
+}

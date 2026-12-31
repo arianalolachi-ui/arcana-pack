@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "fill=1": {
+      "model": "arcana_materials:block/muddlebrew_1"
+    },
+    "fill=2": {
+      "model": "arcana_materials:block/muddlebrew_2"
+    },
+    "fill=3": {
+      "model": "arcana_materials:block/muddlebrew_3"
+    },
+    "fill=4": {
+      "model": "arcana_materials:block/muddlebrew_4"
+    },
+    "fill=5": {
+      "model": "arcana_materials:block/muddlebrew_5"
+    },
+    "fill=6": {
+      "model": "arcana_materials:block/muddlebrew_6"
+    },
+    "fill=7": {
+      "model": "arcana_materials:block/muddlebrew_7"
+    },
+    "fill=8": {
+      "model": "arcana_materials:block/muddlebrew"
+    }
+  }
+}

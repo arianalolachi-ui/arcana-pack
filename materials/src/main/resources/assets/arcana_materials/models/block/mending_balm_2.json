@@ -1,0 +1,6 @@
+{
+  "parent": "arcana_materials:block/fill_2",
+  "textures": {
+    "all": "arcana_materials:block/mending_balm"
+  }
+}

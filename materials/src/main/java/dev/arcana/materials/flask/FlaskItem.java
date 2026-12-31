@@ -2,6 +2,7 @@ package dev.arcana.materials.flask;
 
 import dev.arcana.materials.ArcanaMaterials;
 import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Flask;
 import dev.arcana.materials.sim.Material;
 import java.util.List;
@@ -31,44 +32,54 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 /**
- * A glass flask, used as in Noita: held in a liquid it fills by itself; the attack button sprays what is in it; the
- * use button throws it, and it breaks where it lands; crouching, the use button drinks from it.
+ * A glass flask or a pouch. The flask is used as in Noita: held in a liquid it fills by itself; the attack button sprays what is in it; the
+ * use button throws it, and it breaks where it lands; crouching, the use button drinks from it. The pouch does the same
+ * with powders, but it lands whole, and nobody eats from it.
  */
 public final class FlaskItem extends Item {
-    /** What a flask found lying about may hold, all as likely. Noita's list, as far as we have the materials. */
-    private static final List<Material> FOUND = List.of(Material.LAVA, Material.WATER, Material.BLOOD, Material.SPIRITS,
-            Material.OIL, Material.SLIME, Material.ACID, Material.SLUDGE);
-
     private static final float THROWN = 1.3F;
     /** Ticks between two gulps, and eighths of a block in one. */
     private static final int GULP_EVERY = 8;
     private static final int GULP = 5;
     private static final int REACTS_EVERY = 10;
 
-    public FlaskItem(Properties properties) {
+    private final Flask empty;
+
+    /** @param empty whether it is a flask or a pouch: {@link Flask#EMPTY} or {@link Flask#EMPTY_POUCH} */
+    public FlaskItem(Properties properties, Flask empty) {
         super(properties);
+        this.empty = empty;
+    }
+
+    public boolean isPouch() {
+        return empty.pouch();
     }
 
     // ------------------------------------------------------------------ what is in it
 
     public static Flask contents(ItemStack stack) {
-        return stack.getOrDefault(Flasks.CONTENTS, Flask.EMPTY);
+        Flask empty = stack.getItem() instanceof FlaskItem item ? item.empty : Flask.EMPTY;
+        Flask in = stack.getOrDefault(Flasks.CONTENTS, empty);
+        return in.pouch() == empty.pouch() ? in : empty;
     }
 
     public static ItemStack with(Flask contents) {
-        ItemStack stack = new ItemStack(Flasks.FLASK);
+        ItemStack stack = new ItemStack(contents.pouch() ? Flasks.POUCH : Flasks.FLASK);
         fill(stack, contents);
         return stack;
     }
 
-    /** A flask full of one liquid. */
-    public static ItemStack full(Material liquid) {
-        return with(Flask.of(liquid, Flask.CAPACITY));
+    /** A flask full of one liquid, or a pouch full of a powder. */
+    public static ItemStack full(Material m) {
+        return with(Flask.of(m, Flask.POUCH_CAPACITY));
     }
 
-    /** A flask as one finds them in the world. */
+    /** A flask as one finds them in the world; now and then it is a pouch. */
     public static ItemStack found(RandomSource random) {
-        return full(FOUND.get(random.nextInt(FOUND.size())));
+        if (Flask.foundPouch(random::nextInt)) {
+            return with(Flask.of(Flask.foundPowder(random::nextInt), Flask.POUCH_FOUND));
+        }
+        return full(Flask.found(random::nextInt));
     }
 
     static void fill(ItemStack stack, Flask contents) {
@@ -77,7 +88,7 @@ public final class FlaskItem extends Item {
             stack.remove(DataComponents.CUSTOM_MODEL_DATA);
         } else {
             stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(
-                    List.of(contents.amount() / (float) Flask.CAPACITY), List.of(), List.of(), List.of(colour(contents))));
+                    List.of(contents.amount() / (float) contents.capacity()), List.of(), List.of(), List.of(colour(contents))));
         }
     }
 
@@ -111,20 +122,20 @@ public final class FlaskItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines,
                                 TooltipFlag flag) {
         Flask flask = contents(stack);
-        flask.contents().forEach((m, some) -> lines.accept(Component.literal(some * 100 / Flask.CAPACITY + "% ")
+        flask.contents().forEach((m, some) -> lines.accept(Component.literal(some * 100 / flask.capacity() + "% ")
                 .append(name(m)).withStyle(ChatFormatting.GRAY)));
         lines.accept(Component.translatable(getDescriptionId() + ".how").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        int amount = contents(stack).amount();
-        return amount > 0 && amount < Flask.CAPACITY;
+        Flask flask = contents(stack);
+        return !flask.isEmpty() && flask.room() > 0;
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        return Math.clamp(Math.round(13F * contents(stack).amount() / Flask.CAPACITY), 1, 13);
+        return Math.clamp(Math.round(13F * contents(stack).amount() / contents(stack).capacity()), 1, 13);
     }
 
     @Override
@@ -137,6 +148,13 @@ public final class FlaskItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (isPouch()) {
+            if (level instanceof ServerLevel server) {
+                Flasks.toss(server, player, stack.copyWithCount(1));
+            }
+            stack.consume(1, player);
+            return InteractionResult.SUCCESS;
+        }
         if (player.isShiftKeyDown()) {
             if (contents(stack).isEmpty()) {
                 return InteractionResult.FAIL;
@@ -187,13 +205,18 @@ public final class FlaskItem extends Item {
         }
         if (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND) {
             if (!player.isUsingItem() && !Flasks.justSprayed(player)) {
-                Flasks.suck(level, player.getBoundingBox(), stack, Flasks.SUCKS);
+                if (!isPouch()) {
+                    Flasks.suck(level, player.getBoundingBox(), stack, Flasks.SUCKS);
+                } else if (level.getGameTime() % Flasks.POUCH_EVERY == 0) {
+                    Flasks.suck(level, player.getBoundingBox(), stack, Cells.FULL);
+                }
             }
         }
         if ((level.getGameTime() + owner.getId()) % REACTS_EVERY == 0) {
             Flask flask = contents(stack);
             Flask after = flask.react(level.getRandom()::nextInt);
-            if (after != flask) {
+            // One from a command has no colour yet.
+            if (after != flask || !flask.isEmpty() && !stack.has(DataComponents.CUSTOM_MODEL_DATA)) {
                 fill(stack, after);
             }
         }

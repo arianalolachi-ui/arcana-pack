@@ -38,10 +38,14 @@ public final class ModDamage {
      * off) has 20 health instead of 100, so the hit shrinks to match.
      */
     public static boolean hurt(ServerLevel level, LivingEntity creature, ResourceKey<DamageType> type, double points) {
-        double share = creature instanceof Player
-                ? Math.min(1.0, creature.getAttributeBaseValue(Attributes.MAX_HEALTH) / PACK_HEALTH) : 1.0;
         DamageSource source = new DamageSource(
                 level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type));
-        return creature.hurtServer(level, source, (float) (points * share));
+        return creature.hurtServer(level, source, (float) (points * share(creature)));
+    }
+
+    /** What one of the pack's points is in this creature's health. */
+    public static double share(LivingEntity creature) {
+        return creature instanceof Player
+                ? Math.min(1.0, creature.getAttributeBaseValue(Attributes.MAX_HEALTH) / PACK_HEALTH) : 1.0;
     }
 }

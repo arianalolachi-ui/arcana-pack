@@ -1,0 +1,151 @@
+# Magic liquids and powder pouches: how they look, what they do on the skin and when drunk, what they make together.
+cmd time set noon
+cmd gamerule advance_time false
+cmd gamemode survival
+cmd clear @s
+cmd effect give @s minecraft:resistance infinite 4 true
+cmd fill ~-14 ~-1 ~-14 ~14 ~-1 ~22 smooth_stone
+
+# All twelve side by side, then the two powders.
+cmd fill ~-7 ~ ~4 ~7 ~1 ~10 glass
+cmd fill ~-6 ~ ~5 ~-5 ~ ~6 arcana_materials:skipwater
+cmd fill ~-3 ~ ~5 ~-2 ~ ~6 arcana_materials:wrathbrew
+cmd fill ~0 ~ ~5 ~1 ~ ~6 arcana_materials:kindred_dew
+cmd fill ~3 ~ ~5 ~4 ~ ~6 arcana_materials:veilwater
+cmd fill ~5 ~ ~5 ~6 ~ ~6 arcana_materials:muddlebrew
+cmd fill ~-6 ~ ~8 ~-5 ~ ~9 arcana_materials:quickwater
+cmd fill ~-3 ~ ~8 ~-2 ~ ~9 arcana_materials:featherwater
+cmd fill ~0 ~ ~8 ~1 ~ ~9 arcana_materials:galewater
+cmd fill ~3 ~ ~8 ~4 ~ ~9 arcana_materials:wardglaze
+cmd fill ~5 ~ ~8 ~6 ~ ~9 arcana_materials:glimmerwater
+cmd fill ~-7 ~1 ~4 ~7 ~1 ~10 air
+cmd fill ~-7 ~ ~11 ~7 ~1 ~14 glass
+cmd fill ~-6 ~ ~12 ~-5 ~ ~13 arcana_materials:mending_balm
+cmd fill ~-3 ~ ~12 ~-2 ~ ~13 arcana_materials:wanebrew
+cmd fill ~0 ~ ~12 ~1 ~ ~13 arcana_materials:copper_dust
+cmd fill ~3 ~ ~12 ~4 ~ ~13 arcana_materials:cleansing_salt
+cmd fill ~-7 ~1 ~11 ~7 ~1 ~14 air
+cmd summon marker ~ ~ ~ {Tags:["start"]}
+cmd summon marker ~ ~ ~-5 {Tags:["behind"]}
+cmd setblock ~ ~4 ~1 glass
+cmd tp @s ~ ~5 ~1
+look 0 40
+wait 20
+shot 01_all_of_them
+cmd execute at @e[tag=start] run tp @s ~ ~ ~
+cmd execute at @e[tag=start] run fill ~-7 ~ ~1 ~7 ~5 ~14 air
+wait 10
+
+# In the hotbar.
+cmd give @s arcana_materials:flask[arcana_materials:contents={wrathbrew:80}]
+cmd give @s arcana_materials:flask[arcana_materials:contents={kindred_dew:80}]
+cmd give @s arcana_materials:flask[arcana_materials:contents={quickwater:40,featherwater:40}]
+cmd give @s arcana_materials:flask[arcana_materials:contents={mending_balm:60}]
+cmd give @s arcana_materials:pouch[arcana_materials:contents={loose_sand:120}]
+cmd give @s arcana_materials:pouch
+cmd give @s arcana_materials:pouch[arcana_materials:contents={cleansing_salt:80}]
+cmd give @s arcana_materials:pouch[arcana_materials:contents={copper_dust:40}]
+wait 10
+shot 02_hotbar
+
+# On the skin: the readout, and forward is back.
+cmd arcana stain quickened
+cmd arcana stain warded 60
+cmd arcana stain waning 40
+wait 5
+shot 03_stains
+cmd arcana stain clean
+cmd arcana stain muddled
+wait 5
+look 0 10
+hold forward
+wait 12
+release forward
+wait 5
+check execute at @e[tag=behind] if entity @p[distance=..4.2]
+shot 04_walked_backwards
+cmd arcana stain clean
+cmd execute at @e[tag=start] run tp @s ~ ~ ~
+
+# Two that make a third, in the flask, and drinking it.
+key hotbar.3
+wait 200
+shot 05_mixed_in_the_flask
+hold sneak
+wait 3
+hold use
+wait 40
+shot 06_drinking
+release use
+release sneak
+wait 10
+cmd effect clear @s nausea
+
+# Dew over one of two foes of a kind: now they are enemies.
+cmd summon arcana_bestiary:shambler ~ ~ ~7 {Rotation:[180f,0f]}
+cmd summon arcana_bestiary:shambler ~4 ~ ~13 {Rotation:[180f,0f]}
+key hotbar.2
+wait 3
+look 0 5
+key use
+wait 14
+shot 07_dew
+wait 80
+shot 08_friend_and_foe
+cmd kill @e[type=!player,type=!marker]
+cmd execute at @e[tag=start] run tp @s ~ ~ ~
+cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
+cmd arcana stain clean
+
+# Pour sand, then hold the empty pouch in it.
+key hotbar.5
+wait 3
+look 0 25
+hold attack
+wait 50
+shot 09_pouring
+release attack
+wait 30
+key hotbar.6
+wait 3
+hold forward
+wait 30
+release forward
+wait 20
+shot 10_pouch_fills
+cmd execute at @e[tag=start] run tp @s ~ ~ ~
+cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
+cmd arcana stain clean
+
+# Cleansing salt on a pool of blight sludge.
+cmd fill ~-3 ~ ~3 ~3 ~ ~8 glass
+cmd fill ~-2 ~ ~4 ~2 ~ ~7 arcana_materials:blight_sludge
+key hotbar.7
+wait 3
+look 0 8
+shot 11_sludge
+hold attack
+wait 30
+release attack
+look 0 25
+wait 300
+shot 12_clean_water
+cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
+
+# Glimmerwater takes over water.
+cmd fill ~-4 ~ ~3 ~4 ~ ~8 glass
+cmd fill ~-3 ~ ~4 ~2 ~ ~7 arcana_materials:flowing_water
+cmd fill ~3 ~ ~4 ~3 ~ ~7 arcana_materials:glimmerwater
+wait 5
+shot 13_glimmer_meets_water
+wait 200
+shot 14_takes_over
+cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
+
+# Skipwater: somewhere else within a few seconds. Last, for who knows where that is.
+cmd arcana stain flickering
+wait 100
+shot 15_skipped
+cmd arcana stain flickering
+wait 100
+shot 16_skipped_again

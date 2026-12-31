@@ -1,10 +1,13 @@
 package dev.arcana.materials.sim;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * What happens when two materials touch. The first one is the active side: it looks at its six neighbours at each of
- * its own updates, and {@code chance} (in 1024) is rolled for every neighbour that matches. A pair needs only one entry.
+ * its own updates (so it has to be a liquid), and {@code chance} (in 1024) is rolled for every neighbour that matches. A pair needs only one entry.
  *
  * <p>The structure is Noita's (a list of pairs, each with a chance and what both become). The chances are ours: a cell
  * here is a whole block and not a pixel, so everything is much rarer per update to take a similar time to look at.
@@ -15,7 +18,11 @@ public record Reaction(Material active, Material other, int chance, Material act
     private static final int CERTAIN = 1024;
     private static final int ACID_EATS = 26;
 
-    private static final Reaction[] ALL = {
+    private static final Reaction[] ALL = Stream.of(plain(), magic()).flatMap(Arrays::stream)
+            .toArray(Reaction[]::new);
+
+    private static Reaction[] plain() {
+        return new Reaction[]{
             new Reaction(Material.LAVA, Material.WATER, CERTAIN, Material.ROCK, Material.STEAM),
             new Reaction(Material.LAVA, Material.BLOOD, CERTAIN, Material.ROCK, Material.STEAM),
             new Reaction(Material.LAVA, Material.SLUDGE, CERTAIN, Material.TAINTED_ROCK, Material.TOXIC_GAS),
@@ -29,6 +36,7 @@ public record Reaction(Material active, Material other, int chance, Material act
             eats(Material.LOOSE_EARTH), eats(Material.RUBBLE),
             eats(Material.GUNPOWDER), eats(Material.WATER), eats(Material.BLOOD), eats(Material.SLUDGE),
             eats(Material.SLIME), eats(Material.VENOM), eats(Material.COAL), eats(Material.SNOW),
+            eats(Material.COPPER),
             // About one block of acid lost to the air for every five it eats.
             new Reaction(Material.ACID, Material.AIR, ACID_EATS / 5, Material.FUMES, Material.AIR),
             new Reaction(Material.ACID, Material.FUMES, ACID_EATS / 4, Material.FUMES, Material.AIR),
@@ -37,7 +45,52 @@ public record Reaction(Material active, Material other, int chance, Material act
             new Reaction(Material.SPIRITS, Material.SLIME, 40, Material.SPIRITS, Material.SMOKE),
             new Reaction(Material.VENOM, Material.BLOOD, 20, Material.SMOKE, Material.SLIME),
             new Reaction(Material.SLIME, Material.WATER, 30, Material.AIR, Material.WATER),
-    };
+        };
+    }
+
+    /** What magic liquids do to each other and to the rest: the pairs of Noita's list that we have both sides of. */
+    private static Reaction[] magic() {
+        List<Reaction> all = new ArrayList<>(List.of(
+            new Reaction(Material.MUDDLE, Material.RAGE, 25, Material.CHARM, Material.CHARM),
+            new Reaction(Material.HASTE, Material.LIFT, 15, Material.GALE, Material.GALE),
+            new Reaction(Material.MUDDLE, Material.COPPER, 45, Material.LIFT, Material.LIFT),
+            new Reaction(Material.MANA, Material.WATER, 12, Material.MANA, Material.MANA),
+            new Reaction(Material.MANA, Material.COPPER, 25, Material.MANA, Material.STEAM),
+            new Reaction(Material.VEIL, Material.WATER, 21, Material.WATER, Material.WATER),
+            new Reaction(Material.BLINK, Material.MANA, 10, Material.FLAME, Material.MANA),
+            new Reaction(Material.BLINK, Material.MUDDLE, 100, Material.FLAME, Material.FLAME),
+            // Weakness spoils what it touches, and feeds on the fumes of acid.
+            new Reaction(Material.WEAK, Material.RAGE, 60, Material.WEAK, Material.WATER),
+            new Reaction(Material.WEAK, Material.LIFT, 60, Material.SLUDGE, Material.SLUDGE),
+            new Reaction(Material.WEAK, Material.MANA, 60, Material.STEAM, Material.STEAM),
+            new Reaction(Material.WEAK, Material.WARD, 80, Material.SMOKE, Material.ACID),
+            new Reaction(Material.WEAK, Material.FUMES, 60, Material.WEAK, Material.WEAK),
+            // Clean things stay as they are, except that the powder goes bad on what heals.
+            new Reaction(Material.MEND, Material.PURE, 80, Material.GUNPOWDER, Material.GUNPOWDER),
+            new Reaction(Material.LAVA, Material.PURE, CERTAIN, Material.GUNPOWDER, Material.GUNPOWDER),
+            // Molten rock boils these away; the others cool it, as water does.
+            new Reaction(Material.LAVA, Material.BLINK, 700, Material.LAVA, Material.STEAM),
+            new Reaction(Material.LAVA, Material.WEAK, 700, Material.LAVA, Material.STEAM),
+            new Reaction(Material.LAVA, Material.MEND, 700, Material.LAVA, Material.STEAM)));
+        for (Material m : List.of(Material.HASTE, Material.LIFT, Material.GALE, Material.WEAK)) {
+            all.add(new Reaction(m, Material.SLIME, 50, Material.STEAM, Material.FLAME));
+        }
+        for (Material m : Material.values()) {
+            if (m.isMagic() && m != Material.BLINK && m != Material.WEAK && m != Material.MEND) {
+                all.add(new Reaction(Material.LAVA, m, CERTAIN, Material.ROCK, Material.STEAM));
+            }
+            if (isImpure(m)) {
+                all.add(new Reaction(m, Material.PURE, 80, Material.WATER, Material.PURE));
+            }
+        }
+        return all.toArray(Reaction[]::new);
+    }
+
+    /** Whether the cleansing powder makes water of it. */
+    static boolean isImpure(Material m) {
+        return m.isMagic() && m != Material.MEND || m == Material.OIL || m == Material.SPIRITS || m == Material.BLOOD
+                || m == Material.SLUDGE || m == Material.VENOM || m == Material.ACID;
+    }
 
     private static Reaction eats(Material food) {
         return new Reaction(Material.ACID, food, ACID_EATS, Material.ACID, Material.FUMES);

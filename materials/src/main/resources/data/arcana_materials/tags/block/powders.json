@@ -5,6 +5,8 @@
     "arcana_materials:loose_earth",
     "arcana_materials:rubble",
     "arcana_materials:loose_coal",
-    "arcana_materials:loose_snow"
+    "arcana_materials:loose_snow",
+    "arcana_materials:copper_dust",
+    "arcana_materials:cleansing_salt"
   ]
 }

@@ -1,6 +1,6 @@
 package dev.arcana.materials.client;
 
-import dev.arcana.materials.flask.Flasks;
+import dev.arcana.materials.flask.FlaskItem;
 import dev.arcana.materials.flask.SprayPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -24,6 +24,6 @@ final class FlaskControls {
     }
 
     private static boolean holdsFlask(LocalPlayer player) {
-        return player != null && !player.isSpectator() && !player.isUsingItem() && player.getMainHandItem().is(Flasks.FLASK);
+        return player != null && !player.isSpectator() && !player.isUsingItem() && player.getMainHandItem().getItem() instanceof FlaskItem;
     }
 }

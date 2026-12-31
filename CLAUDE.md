@@ -67,7 +67,11 @@ Use a temp folder outside the repo for `javac` output.
 0. **"Is this in Noita?"** Start every feature and every open question there (the user's rule for the whole project). If
    the answer is no, the user wants it removed: `docs/DESIGN.md` sections 1 and 11.
 1. **Design-faithful, asset-original.** Match Noita's structure and rules; never copy its art, sounds, text, code or
-   data. Our names, numbers, textures and models are our own.
+   data. Our names, numbers, textures and models are our own. Two exceptions (the user's decisions, 2026-12-30):
+   enemies and bosses show Noita's own Finnish names, and the few pop-ups about the gods (a damaged rest room, its
+   guardian, and the rest listed in DESIGN section 9) use Noita's exact wording. Both are typed in by hand; never copy its translation file.
+   For the world (the user's rule, 2026-12-30): "Make the world as 1:1 as noita's world as possible", in layout,
+   structure and how things work.
 2. **Never put Noita files in this repo** (the repo is public, and Noita's Modding Agreement forbids redistributing
    its content). The unpacked game data lives in `%USERPROFILE%\Noita Reference`, outside the repo.
 3. To check how Noita does something, use the **`noita-reference` skill**. Write findings in your own words in

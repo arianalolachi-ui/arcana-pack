@@ -60,6 +60,21 @@ public final class ModBlocks {
         register("venom", Material.VENOM, fluid().mapColor(MapColor.COLOR_MAGENTA).emissiveRendering(state -> true));
         register("loose_coal", Material.COAL, powder().mapColor(MapColor.COLOR_BLACK));
         register("loose_snow", Material.SNOW, powder().mapColor(MapColor.SNOW));
+        // Magic: all of it shines.
+        register("skipwater", Material.BLINK, fluid().mapColor(MapColor.WARPED_NYLIUM).emissiveRendering(state -> true));
+        register("wrathbrew", Material.RAGE, fluid().mapColor(MapColor.NETHER).emissiveRendering(state -> true));
+        register("kindred_dew", Material.CHARM, fluid().mapColor(MapColor.COLOR_PINK).emissiveRendering(state -> true));
+        register("veilwater", Material.VEIL, fluid().mapColor(MapColor.ICE).emissiveRendering(state -> true));
+        register("muddlebrew", Material.MUDDLE, fluid().mapColor(MapColor.COLOR_PURPLE).emissiveRendering(state -> true));
+        register("quickwater", Material.HASTE, fluid().mapColor(MapColor.COLOR_YELLOW).emissiveRendering(state -> true));
+        register("featherwater", Material.LIFT, fluid().mapColor(MapColor.COLOR_LIGHT_BLUE).emissiveRendering(state -> true));
+        register("galewater", Material.GALE, fluid().mapColor(MapColor.EMERALD).emissiveRendering(state -> true));
+        register("wardglaze", Material.WARD, fluid().mapColor(MapColor.GOLD).emissiveRendering(state -> true));
+        register("glimmerwater", Material.MANA, fluid().mapColor(MapColor.DIAMOND).emissiveRendering(state -> true));
+        register("mending_balm", Material.MEND, fluid().mapColor(MapColor.COLOR_LIGHT_GREEN).emissiveRendering(state -> true));
+        register("wanebrew", Material.WEAK, fluid().mapColor(MapColor.COLOR_BROWN).emissiveRendering(state -> true));
+        register("copper_dust", Material.COPPER, powder().mapColor(MapColor.COLOR_ORANGE));
+        register("cleansing_salt", Material.PURE, powder().mapColor(MapColor.QUARTZ).emissiveRendering(state -> true));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }

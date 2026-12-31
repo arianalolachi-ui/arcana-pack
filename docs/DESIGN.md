@@ -8,7 +8,10 @@ placeholders and can be renamed with a search-and-replace.
 
 - **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
-  are our own.
+  are our own, except that enemies and bosses show Noita's own Finnish names, and the few pop-ups about the
+  gods use its exact wording (your decisions, 2026-12-30).
+- **The world** (your rule, 2026-12-30): "Make the world as 1:1 as noita's world as possible": layout, order, proportions, what
+  stands where and how it works. Where 3D or co-op forces a difference, take the closest thing and say why.
 - **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
   there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
 - Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
@@ -241,7 +244,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   of the body.
 - **One entity class for all** (`entity/ArcanaEnemy`): the brain decides, the class walks, hits and shoots. None of
   Minecraft's goals, loot or experience. Water, resistances and head hits (the top quarter of the body) follow the stat
-  block. Nine kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
+  block. Twelve kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
   Spawn eggs and `/bestiary spawn` make them; in the descent its own table does (`world/engine/EnemyTable`).
 - **The second five** come from Noita's first two biomes (section 9). Bloats spit slow blobs: poison that splashes and
   leaves sludge, or acid that leaves acid (blocks of the materials mod, put there by name; without it nothing is left).
@@ -280,6 +283,72 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   bounces, and a cloud then rains on whoever it hit for ten seconds (`combat/RainClouds`): that puts fires out and wets the
   ground with the materials mod's water. A Stoker throws bottles of fire. A Brewer's flask spills one of eleven materials,
   picked when it breaks.
+- **Names (your decision, 2026-12-30).** In the game, enemies and bosses show the name the Noita creature they are modelled
+  on shows there, also on spawn eggs, the boss bar and in death messages. Where a feeble version shows the ordinary name in
+  Noita, so does ours. Everything else (ids, classes, commands, scenarios and the text of this document) uses our internal
+  names. A new enemy needs its name in `EnemyType` and in the lang file.
+
+  | Shown in the game | Our id | Noita file |
+  |---|---|---|
+  | Hurtta | `shambler` | `zombie_weak` |
+  | Hämis | `skitterling` | `longleg` |
+  | Tappurahiisi | `sapper` | `miner_weak` |
+  | Haulikkohiisi | `scattergunner` | `shotgunner_weak` |
+  | Stendari | `cinder_adept` | `firemage_weak` |
+  | Limanuljaska | `blight_bloat` | `slimeshooter_weak` |
+  | Happonuljaska | `caustic_bloat` | `acidshooter_weak` |
+  | Rotta | `gnawer` | `rat` |
+  | Lepakko | `duskwing` | `bat` |
+  | Pikkutulikärpänen | `cinderfly` | `firebug` |
+  | Heikko äitinuljaska | `brood_bloat` | `giantshooter_weak` |
+  | Liekkiö | `scorchskull` | `fireskull` |
+  | Suurlepakko | `gloamwing` | `bigbat` |
+  | Suurtulikärpänen | `kilnwasp` | `bigfirebug` |
+  | Sähikäismenninkäinen | `squib` | `goblin_bomb` |
+  | Jäätiö | `rimeskull` | `iceskull` |
+  | Snipuhiisi | `longshot` | `sniper` |
+  | Rynkkyhiisi | `rattler` | `scavenger_smg` |
+  | Kranuhiisi | `lobber` | `scavenger_grenade` |
+  | Ukko | `storm_adept` | `thundermage` |
+  | Hiidenkivi | `cragback` | `giant` |
+  | Amppari | `mirefly` | `fly` |
+  | Plasmakukka | `thornbell` | `shooterflower` |
+  | Mätänevä ruumis | `pyrebearer` | `bigzombie` |
+  | Kallorotta | `gravegnaw` | `skullrat` |
+  | Toimari | `warcaller` | `scavenger_leader` |
+  | Parantajahiisi | `mender` | `scavenger_heal` |
+  | KK-Tankki | `treadhulk` | `tank` |
+  | Liekkari | `torchframe` | `flamer` |
+  | Pakkasukko | `frost_adept` | `icemage` |
+  | Pikkumato | `gritworm` | `worm_tiny` |
+  | Mato | `delveworm` | `worm` |
+  | Märkiäinen | `hexer` | `shaman` |
+  | Tulihiisi | `stoker` | `miner_fire` |
+  | Puistokemisti | `brewer` | `alchemist` |
+  | Kolmisilmän apuri | `wrightling` | `boss_centipede_minion` |
+  | Kolmisilmä | `deepwright` | `boss_centipede` |
+  | Lukki Minion | `weaver` (perks) | `lukki_minion` |
+  | Sappitatti | `sprout` (perks) | `misc/perks/fungus` |
+  | Copycat Spirit | `copycat_spirit` (perks) | `angry_ghost`: no name of its own in Noita, so ours stays |
+  | Famished Spirit | `famished_spirit` (perks) | `hungry_ghost`: the same |
+
+- **The boss at the bottom: the Deepwright** (`entity/Deepwright`; what it does in `engine/BossMind`, what it stands in
+  `engine/BossRules`; for the hall around it `api/BossFight`). It follows Noita's last boss (section 9). It hangs over the
+  thing everyone came for, works on it and can't be hurt, until that is taken. Then it does one thing after another at random: rings of
+  orbs that no wall stops, a fountain of fire whose lumps split where they land, a helper (the Wrightling, a flying lantern
+  with a torch that reaches three blocks), or it just comes closer. It goes to the middle of its hall for the first two and is behind a
+  shield then. Closer than 4 blocks it leaves a blow behind that goes off after 27 ticks; past 44 blocks it follows; past 81 it
+  digs itself out for good. In its last tenth its shutters break off and it only rushes and sprays. After the last hit it goes home and
+  comes apart for two seconds. 1,210 health; shots do 30%, blasts 20%, fire 10%, blows and kicks double.
+  - *A world with one direction more:* Noita's rings are flat, like everything there. Ours lie in the plane that holds the
+    boss, you, and the horizon beside you, so a jump or a step down helps as well as a gap.
+  - *Strength:* a number for what Noita's orbs add (health, resistances, more orbs, homing sparks from 2). Nothing gives
+    any yet, so every fight is the plain one, with a shield that bursts after 12 shots. From 1 on the shield holds and
+    sends an orb back for every shot.
+  - *Minecraft's limit:* no entity can have more than 1,024 health. So it has 1,000 shares of its real health, and
+    every hit is counted in shares (`Deepwright.health`).
+  - *Left out:* turning players into something else (Noita: from 11 orbs), sparks that can be shot down, music of its own,
+    the shaking screen.
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -531,8 +600,47 @@ from, way, spread, reach, material, blocks)` throws it along a direction. For sp
 - **For other mods:** `FlaskItem.full(material)`, `FlaskItem.found(random)` (what lies about in the world),
   `Drinking.onDrink(...)` (a perk that heals with blood), `Flasks.shatter`. By command:
   `/give @s arcana_materials:flask[arcana_materials:contents={oil:80}]`.
-- **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock, powder
-  pouches, and Noita's magic liquids, which three out of four of its flasks hold.
+- **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock.
+
+Measured again with 35 materials (2026-12-30, real client, one player, box of layers 24/48/64 wide): server ticks 0.75, 0.96
+and 1.09 ms on average, 3.2 ms at worst. The limits hold.
+
+**Pouches** (2026-12-30, the same item class) are flasks for powders: fifteen blocks, whole blocks only, twice as quick to
+fill and to empty. Stand on or in loose powder with one in the hand and it fills. The use button tosses it; it lands
+whole. Nothing reacts in one and nobody eats from it. `FlaskItem.found` gives a pouch once in fourteen, two thirds full.
+
+**Magic liquids** (2026-12-30, rules in `sim/Power`, `sim/Stain`, `sim/Stomach`, `sim/Reaction`; effects in
+`world/Powers`). A stain works for as long as it covers a fifth of you, a drink for some seconds a gulp. The kinds and
+what they do are Noita's (section 9); names, looks and numbers are ours:
+
+| Liquid | On the skin, or drunk | For an enemy | Runs off |
+|---|---|---|---|
+| Skipwater | lands 6 to 24 blocks away, every 7 s on average | the same | fast |
+| Wrathbrew | deals twice the damage | also, and turns on its friends now and then | normal |
+| Kindred Dew | nothing | fights for the players | only washes off |
+| Veilwater | no enemy goes for you, unless you wear another stain too. Drunk: only sick | the same | normal |
+| Muddlebrew | all directions are swapped | staggers, and changes sides now and then | fast |
+| Quickwater | walks 80% faster | the same | normal |
+| Featherwater | rises 75% faster | nothing | normal |
+| Galewater | both of the two before | the first | slow |
+| Wardglaze | nothing hurts. Drunk: only sick | the same | fast |
+| Glimmerwater | all staffs charge four times as fast | nothing | fast |
+| Mending Balm | 3 points of health a second | the same | fast |
+| Wanebrew | takes half as much damage again | the same | normal |
+
+- **With each other:** muddlebrew + wrathbrew = kindred dew; quickwater + featherwater = galewater; muddlebrew + Copper
+  Dust = featherwater; glimmerwater turns water into itself; veilwater thins out to water; skipwater goes up in flames
+  with glimmerwater or muddlebrew; wanebrew spoils wrathbrew, featherwater, glimmerwater and wardglaze, and feeds on acid
+  fumes; quickwater, featherwater, galewater and wanebrew burn off ooze. Molten rock cools on most and boils the rest away.
+- **Cleansing Salt**, a powder, turns every liquid that isn't clean into water, magic, blood, oil and acid included, and
+  is not used up. On mending balm and molten rock it turns into black powder.
+- **Found flasks** (`Flask.found`): Noita's odds. Three in four are magic, nine kinds all as likely; of those 3 in 1000
+  are wanebrew and 1 in 2000 mending balm. Galewater only comes from mixing. Of the pouches, three in four hold copper
+  dust or cleansing salt, the rest sand, loose earth, snow, coal or black powder.
+- **For other mods:** `Powers.has(creature, Power.VEIL)`, `StainEffects.splash(creature, Stain.WARDED, 1.0)`.
+- **Left out, as we lack what it needs:** both liquids that turn you into another creature (there is nothing to turn
+  into), the one that calls worms, unstable gunpowder, liquid fire, freezing liquid, steady teleportation (it only
+  comes from mixing), and the pouches' silver, gold, brass, bone and fungus.
 
 **Not in yet:** liquids don't slow or carry you, freezing, electricity, corpses, liquid fire, vapour over spirits and
 venom.
@@ -776,6 +884,21 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   such reactions can explode. In the hand it sprays; thrown it breaks when it hits hard enough, and spills all of it. Lava
   hurts one lying in it. One found in the world holds one of twelve magic liquids three times out of four, else a plain
   one. The run starts with one of water; after the first death it can be something else.
+- **Magic liquids** (2026-12-30, `potion.lua`, `status_list.lua`, `effect_*.xml`, `materials.xml`; confirmed from the files,
+  except where noted). Each gives one effect, the same worn as drunk, for a set time after the last drop. Protection and
+  invisibility only work on the skin; drunk they give food poisoning. Invisibility is spoiled by any other stain. Charm
+  never shakes off, the light ones shake off slowly, teleportation, confusion, protection and healing fast. Unstable
+  teleportation throws you to a random place every now and then. Which pairs react is listed in section 7, as far as we
+  have both sides. A purifying powder makes water of nearly every liquid. Of the found flasks three in four are magic,
+  twelve kinds all as likely; healing 1 in 2000 and weakness 1 in 400 of those. Pools of them only stand in the tanks
+  of the first layer. **In the compiled engine, so ours are guesses that need an in-game look:** how much harder berserk
+  hits, how much weakness adds, how fast healing and mana go, how confusion changes the controls, and how it and
+  berserk change whom an enemy goes for.
+- **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
+  One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
+  break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,
+  bone, purifying powder, fungus), the rest sand, soil, snow, salt, coal, gunpowder or fungus soil. **Different in
+  ours:** they can't be shot to pieces.
 - **Drinking** (2026-12-29, `player_base.xml` and the ingestion settings in `materials.xml` and `status_list.lua`). A stomach
   holds 7,500 cells; after ten seconds one goes every five frames; each cell too many hurts a little. Each material names
   the effects it has when swallowed and how strongly: alcohol makes drunk in stages, acid poisons most, then poison, toxic
@@ -894,6 +1017,19 @@ place. This is what the engine and item now do (section 3).
   the reroll machine, and the exit on the right. Wands can be changed only inside the workshop area, unless you have the
   perk for it; the surface has none. When you leave, the exit collapses and the workshop is gone. Damaging the
   building angers the gods, who send a guardian. Needs an in-game look: how the collapse looks and how far it reaches.
+- [x] **Messages from the gods** (read 2026-12-30). From `temple_check_for_leaks.lua`, `temple_shared.lua`,
+  `temple_altar.lua`, `necromancer_shop_*.lua` and the `temple_areacheck_*.xml` entities: lines of brickwork around a
+  rest room are watched; when one is broken, by anyone, the message for a damaged rest room comes, once per rest room.
+  The first time in a run a guardian comes at once, above the perk altar, and from then on one waits in every later rest
+  room too. With three guardians dead a message says so, the stronger guardian comes from then on, and damage gives
+  the harsher message. With Peace with Gods there is a mild message and no guardian. A rest room that has collapsed is no
+  longer watched. The angry and the harsher message also come when all perks are removed from a polymorphed player
+  (`null_room/check.lua`). The other five are shown by the game program itself, so their triggers are from
+  noita.wiki.gg (Messages from the Gods, Cessation, Guide: Infinite Lifetime Spells), not from the files: *impressed*,
+  the first shot whose lifetime was made infinite (spells that last forever by nature don't count); *afraid*, the first
+  hit of more than a million damage, dealt or taken; *curious*, the first time a player's health is below zero while
+  alive (needs an overflow of health); *cannot find you* and later *looking for you*, while a player has ceased to exist
+  through the Cessation spell. Still open: how long until those two, and whose shot counts for *impressed*.
 - [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
   `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
   spell. Which spells they are varies a little.
@@ -1131,6 +1267,22 @@ place. This is what the engine and item now do (section 3).
   instead. There the number of orbs you found decides which other ending you get, and with some orbs a harder new round
   (New Game Plus) starts. **Ours:** only the normal ending; we have no orbs. **Needs an in-game test:** how the
   item is set off at the machine (that is in the engine; ours goes by nearness), and whether parallel worlds have the boss.
+- [x] **The last boss** (read 2026-12-30; `data/entities/animals/boss_centipede/`, mostly `boss_centipede_update.lua`, and
+  `data/scripts/biomes/boss_arena.lua`, `boss_victoryroom.lua`; from the files). *Where:* in an arena under the last Holy
+  Mountain, at its middle, five blocks above the item the run is about. Until someone takes that item it is busy with it and nothing
+  hurts it; being shot doesn't wake it. Taking the item does, and parts of the ceiling and of the bridge come loose.
+  *Health:* grows with the orbs found in the run and with each New Game+, ever faster: on our scale about 1,200 with none,
+  1,700 with one, 2,800 with three. *Resistances:* blows count double, shots about a third, blasts a fifth, fire, ice and
+  lightning a tenth; from 3, 5 and 11 orbs on it gets harder still. *What it does:* one phase after another at random: following,
+  rings of slow orbs that pass walls (one more round after the first), a fan of fireballs that split on landing (two more rounds), a helper with
+  a short, fast gun (three around it at most, one more per orb), homing orbs from 2 orbs on, orbs that transform from 11 on. It returns to the middle for rings and
+  fire and has a shield up: without orbs one that wears down, with any one that swallows shots and makes them its own. Nearer
+  than 4 blocks it charges a blast that kills, seen well before; it follows whoever is past 44 blocks, and past 81 it takes
+  them to have left, and from then on eats its way through the ground. Every sixth phase it clears lava, acid, sludge and poison around it.
+  *The end:* at a tenth of its health its face breaks off and it only rushes, sprays and blasts. At zero it goes to the
+  middle and comes apart for two seconds. A portal then opens under the middle and leads to the room where the item is set down, which
+  completes the run; with enough orbs another place on the surface does, for more. What lies there as a reward depends on how the run was played.
+  **Needs an in-game test:** how fast it really follows, and how much its first shield takes.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
