@@ -29,6 +29,8 @@ public final class Swimming {
     /** What Minecraft's air leaves of the upward speed, gravity included. */
     private static final double AIR = 0.98;
 
+    private static final Vec3 STUCK = new Vec3(Swim.STICKS, Swim.STICKS_UP, Swim.STICKS);
+
     private Swimming() {
     }
 
@@ -36,6 +38,11 @@ public final class Swimming {
     public static void tick(LivingEntity creature) {
         if (creature.isSpectator() || creature.noPhysics || creature.isPassenger()
                 || creature instanceof Player player && player.getAbilities().flying) {
+            return;
+        }
+        if (sticks(creature)) {
+            // Minecraft's own way of being caught in a cobweb: it acts on the next move, and on both sides alike.
+            creature.makeStuckInBlock(ModBlocks.state(Material.GLUE.id()), STUCK);
             return;
         }
         double share = share(creature);
@@ -55,6 +62,22 @@ public final class Swimming {
             }
         }
         creature.setDeltaMovement(speed);
+    }
+
+    /** Whether there is glue on it anywhere, be it a film on the ground. */
+    public static boolean sticks(LivingEntity creature) {
+        Level level = creature.level();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int y0 = Mth.floor(creature.getY());
+        int y1 = Math.min(Mth.floor(creature.getY(1.0)), y0 + MOST_BLOCKS);
+        for (int y = y0; y <= y1; y++) {
+            BlockState state = level.getBlockState(pos.set(creature.getX(), y, creature.getZ()));
+            if (ModBlocks.of(state) == Material.GLUE
+                    && y + Cells.amount(ModBlocks.cell(state)) / (double) Cells.FULL > creature.getY()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static double floats(LivingEntity creature) {

@@ -1,0 +1,40 @@
+# Glue, cement that sets, and gold dust.
+cmd time set noon
+cmd gamerule advance_time false
+cmd gamemode survival
+cmd clear @s
+cmd fill ~-14 ~-3 ~-4 ~14 ~-1 ~24 smooth_stone
+cmd summon marker ~ ~ ~ {Tags:["start"]}
+# A strip of glue on the way, and the same way without.
+cmd fill ~-1 ~ ~2 ~1 ~ ~12 arcana_materials:glue[fill=2]
+wait 10
+look 0 25
+shot 01_glue
+hold forward
+wait 40
+release forward
+wait 5
+check execute at @e[tag=start] positioned ~ ~ ~3.5 if entity @p[distance=..2.5]
+shot 02_stuck
+cmd execute at @e[tag=start] run tp @s ~ ~ ~
+cmd execute at @e[tag=start] run fill ~-6 ~ ~2 ~6 ~ ~14 air
+
+# Cement: poured, set, and stood on.
+cmd execute at @e[tag=start] run fill ~-2 ~5 ~5 ~ ~7 ~7 arcana_materials:wet_cement
+wait 30
+shot 03_poured
+wait 100
+shot 04_setting
+wait 300
+shot 05_set
+
+# Gold: a heap to walk through.
+cmd execute at @e[tag=start] run fill ~-8 ~ ~2 ~8 ~4 ~14 air
+cmd execute at @e[tag=start] run fill ~-1 ~2 ~4 ~1 ~5 ~7 arcana_materials:gold_dust
+wait 20
+shot 06_gold
+hold forward
+wait 60
+release forward
+wait 5
+shot 07_picked_up

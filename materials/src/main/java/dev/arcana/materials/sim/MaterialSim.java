@@ -51,6 +51,9 @@ public final class MaterialSim {
     private static final int LAVA = Material.LAVA.id();
     private static final int VENOM = Material.VENOM.id();
     private static final int COAL = Material.COAL.id();
+    private static final int GLUE = Material.GLUE.id();
+    private static final int CEMENT = Material.CEMENT.id();
+    private static final int TOXIC_GAS = Material.TOXIC_GAS.id();
     private static final int SMOKE = Material.SMOKE.id();
     private static final int STEAM = Material.STEAM.id();
     private static final int FLAME = Material.FLAME.id();
@@ -126,6 +129,8 @@ public final class MaterialSim {
     private static final int FED_FLAME_LASTS = 12;
     /** Next to coal: they stay where they are, and glow for long. */
     private static final int EMBERS_LAST = 40;
+    /** How often, out of 256, glue goes up in foul gas instead of flames. */
+    private static final int GLUE_FUMES = 100;
     /** One in this many steam cells turns back into water; the rest is gone. */
     private static final int STEAM_TO_WATER = 3;
     /** Burning powder cracks one in this many of the earth blocks it touches. */
@@ -542,6 +547,9 @@ public final class MaterialSim {
     private boolean reacts(Section s, int i, int x, int y, int z, int id) {
         boolean stay = false;
         int mat = MAT[id];
+        if (mat == CEMENT && takes(id, look(s, x, y - 1, z))) {
+            return false; // not while it falls
+        }
         for (int n = 0; n < 6; n++) {
             int nx = x + NEXT_X[n];
             int ny = y + NEXT_Y[n];
@@ -598,7 +606,7 @@ public final class MaterialSim {
             return false;
         }
         look(s, x, y, z);
-        become(at, atIndex, x & 15, y & 15, z & 15, FLAME);
+        become(at, atIndex, x & 15, y & 15, z & 15, fuel == GLUE && (next() >>> 8 & 255) < GLUE_FUMES ? TOXIC_GAS : FLAME);
         if (fuel == GUNPOWDER) {
             blast(s, x, y, z);
         }

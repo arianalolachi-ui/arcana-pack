@@ -65,6 +65,10 @@ MATERIALS = {
     "venom_ice": ("Venom Ice", (218, 126, 190), 12, 215, 0.0),
     "ooze_ice": ("Ooze Ice", (180, 148, 206), 10, 215, 0.0),
     "rimeblood": ("Rimeblood", (52, 72, 150), 14, 225, 0.0),
+    "glue": ("Glue", (232, 236, 214), 6, 214, 0.0),
+    "wet_cement": ("Wet Cement", (138, 140, 142), 9, 255, 0.0),
+    "set_cement": ("Set Cement", (170, 170, 166), 7, 255, 0.0),
+    "gold_dust": ("Gold Dust", (236, 190, 58), 30, 255, 0.0),
     "cold_mist": ("Cold Mist", (150, 190, 236), 10, 255, 0.68),
 }
 
@@ -72,7 +76,7 @@ MATERIALS = {
 LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze",
            "spirits", "venom", "skipwater", "wrathbrew", "kindred_dew", "veilwater",
            "muddlebrew", "quickwater", "featherwater", "galewater", "wardglaze",
-           "glimmerwater", "mending_balm", "wanebrew", "rimeblood"}
+           "glimmerwater", "mending_balm", "wanebrew", "rimeblood", "glue", "wet_cement"}
 
 # What dying of each damage type says.
 DEATHS = {

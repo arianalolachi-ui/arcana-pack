@@ -697,6 +697,14 @@ creature stands the liquid stays liquid, as a whole block of ice around someone 
 (in Noita both melting and freezing over happen there, slowly). For other mods: `Cold.around(level, at, radius)`, up to 8
 blocks; it looks at 12,000 blocks and changes 768 a tick at most.
 
+**Glue, cement and gold** (2026-12-30, rules in `sim/Reaction.building`). *Glue* hardly runs, carries no electricity, holds whoever
+has any of it on them (about a third of walking, half a hop; levitating too), and burns fast, much of it to blight gas. *Wet
+cement* is thick, and sets only where it lies: at the air, in water, which it uses up, against what has set already, and at once in fire.
+A heap takes a few seconds, a flat face about fifteen; sealed in it keeps. Of a thin film a block remains as often as it was full, so there is
+never more than was poured. *Gold dust* is the heaviest powder, conducts, and goes into the purse of the player who touches it, 10 a block.
+Acid eats cement and gold, molten rock bakes cement to rock. **Ours alone:** glue and cement don't cling to ceilings, and
+the worth of gold dust. For spells, by block name as always: `glue`, `wet_cement` (a splash each), `gold_dust` (`Matter.How.TURN`).
+
 **Not in yet:** drowning, corpses, liquid fire, vapour over spirits and
 venom.
 
@@ -977,6 +985,17 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   almost no friction. The blood of ice creatures freezes water it touches (90), stays as it is, boils off in air (20) and hurts, as its vapour
   does; so do the ices of sludge and acid. A frozen creature can't move for two seconds. Oil, alcohol and magic liquids name no ice.
   **To test in game:** how fast a frozen pool really thaws.
+- **Glue, cement and the golden touch** (2026-12-30, `materials.xml`, `glue_shot.xml`, `glue.xml` and the four `glue_*.lua`,
+  `material_cement.xml`, `touch_gold.xml`, `gun_actions.lua`, `player_base.xml`; confirmed from the files). Glue the material is a
+  heavy liquid that hardly flows, clings to ceilings, is as sticky as anything can be, doesn't conduct and burns to poisonous gas. The
+  glue *shot* (25 mana, two bounces) does its work without it: where it ends it leaves two anchors, one on the nearest creature
+  within 40 pixels, the other on a second creature if there is one, else on the nearest wall. They pull each other together, and tear when
+  they are 100 pixels apart, a distance that shrinks to 50 with age; all is over after 500 frames, and there are never more than ten
+  close by. Cement is a very thick liquid that sets no sooner than 300 frames old, at air or at set concrete, 600 in water,
+  which it uses up, 50 at fire; with lava it makes rock. Its spell costs no mana and drops one grain a shot, with nearly no
+  wait. The golden touch (300 mana, one use) turns everything within 10 and then 30 pixels to gold, any material at all, for four frames;
+  **creatures with health in it die and turn to gold too**. Gold is a heavy powder, conducts, and the player takes
+  up what lies near them. **To test in game:** what a grain of gold is worth, and whether the touch kills its caster.
 - **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
   One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
   break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,

@@ -34,6 +34,10 @@ public final class Swim {
     private Swim() {
     }
 
+    /** What glue leaves of every move, sideways and up or down: a crawl on foot, and hardly a hop. */
+    public static final double STICKS = 0.35;
+    public static final double STICKS_UP = 0.5;
+
     /** What is left of a body's speed after a tick with this share of it in a liquid. */
     public static double keeps(double share) {
         return share < LEAST ? 1.0 : 1.0 - (1.0 - KEEPS) * Math.min(1.0, share / WADES);

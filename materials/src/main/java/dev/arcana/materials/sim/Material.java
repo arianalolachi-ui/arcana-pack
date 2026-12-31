@@ -82,7 +82,15 @@ public enum Material {
     /** The blood of things made of ice: freezes the water it touches, and boils off in the open. */
     RIME(Kind.LIQUID, 18, 2, 11, 0),
     /** What it boils off to. As cold. */
-    COLD_VAPOUR(Kind.GAS, 0, 4, 0, 0);
+    COLD_VAPOUR(Kind.GAS, 0, 4, 0, 0),
+
+    /** Barely runs, holds whoever steps in it, and burns to foul gas. */
+    GLUE(Kind.LIQUID, 24, 4, 2, 50),
+    /** Sets where it lies: at the air, in water, and against what has set already. */
+    CEMENT(Kind.LIQUID, 25, 4, 2, 0),
+    CONCRETE(Kind.SOLID, 0, 1, 0, 0),
+    /** Worth its weight: players pick it up by touch. */
+    GOLD(Kind.POWDER, 47, 1, 0, 0);
 
     public enum Kind { EMPTY, SOLID, POWDER, LIQUID, GAS, FIRE }
 
@@ -143,7 +151,7 @@ public enum Material {
      * which is oil and glue. The world's own metal blocks are the Minecraft side's business.
      */
     public boolean conducts() {
-        return kind == Kind.LIQUID && this != OIL || this == COPPER;
+        return kind == Kind.LIQUID && this != OIL && this != GLUE || this == COPPER || this == GOLD;
     }
 
     /**

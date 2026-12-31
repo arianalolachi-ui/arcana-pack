@@ -89,6 +89,10 @@ public final class ModBlocks {
         register("ooze_ice", Material.SLIME_ICE, ice().mapColor(MapColor.COLOR_PURPLE));
         register("rimeblood", Material.RIME, fluid().mapColor(MapColor.LAPIS).emissiveRendering(state -> true));
         register("cold_mist", Material.COLD_VAPOUR, fluid().mapColor(MapColor.ICE));
+        register("glue", Material.GLUE, fluid().mapColor(MapColor.QUARTZ));
+        register("wet_cement", Material.CEMENT, fluid().mapColor(MapColor.STONE));
+        register("set_cement", Material.CONCRETE, base().strength(1.8F, 6.0F).sound(BlockSoundSets.STONE).mapColor(MapColor.STONE));
+        register("gold_dust", Material.GOLD, powder().mapColor(MapColor.GOLD));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }

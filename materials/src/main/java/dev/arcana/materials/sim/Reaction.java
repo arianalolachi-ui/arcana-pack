@@ -18,7 +18,7 @@ public record Reaction(Material active, Material other, int chance, Material act
     private static final int CERTAIN = 1024;
     private static final int ACID_EATS = 26;
 
-    private static final Reaction[] ALL = Stream.of(plain(), magic(), cold()).flatMap(Arrays::stream)
+    private static final Reaction[] ALL = Stream.of(plain(), magic(), cold(), building()).flatMap(Arrays::stream)
             .toArray(Reaction[]::new);
 
     private static Reaction[] plain() {
@@ -86,6 +86,20 @@ public record Reaction(Material active, Material other, int chance, Material act
         return all.toArray(Reaction[]::new);
     }
 
+    /** Cement, glue and gold. Cement only sets where it lies still ({@link MaterialSim}). */
+    private static Reaction[] building() {
+        return new Reaction[]{
+            // Some fifteen seconds for a flat face, a few for a heap; then the rest follows from there.
+            new Reaction(Material.CEMENT, Material.AIR, 14, Material.CONCRETE, Material.AIR),
+            new Reaction(Material.CEMENT, Material.CONCRETE, 40, Material.CONCRETE, Material.CONCRETE),
+            new Reaction(Material.CEMENT, Material.WATER, 10, Material.CONCRETE, Material.AIR),
+            new Reaction(Material.CEMENT, Material.FLAME, 300, Material.CONCRETE, Material.AIR),
+            new Reaction(Material.LAVA, Material.CEMENT, CERTAIN, Material.ROCK, Material.ROCK),
+            new Reaction(Material.MANA, Material.GOLD, 25, Material.MANA, Material.STEAM),
+            eats(Material.CEMENT), eats(Material.CONCRETE), eats(Material.GOLD),
+        };
+    }
+
     /** Ice, and the liquid that makes it. Flames melt ice too: that is the flame's business ({@link MaterialSim}). */
     private static Reaction[] cold() {
         List<Reaction> all = new ArrayList<>(List.of(
@@ -106,7 +120,8 @@ public record Reaction(Material active, Material other, int chance, Material act
     /** Whether the cleansing powder makes water of it. */
     static boolean isImpure(Material m) {
         return m.isMagic() && m != Material.MEND || m == Material.OIL || m == Material.SPIRITS || m == Material.BLOOD
-                || m == Material.SLUDGE || m == Material.VENOM || m == Material.ACID || m == Material.RIME;
+                || m == Material.SLUDGE || m == Material.VENOM || m == Material.ACID || m == Material.RIME
+                || m == Material.GLUE || m == Material.CEMENT;
     }
 
     private static Reaction eats(Material food) {

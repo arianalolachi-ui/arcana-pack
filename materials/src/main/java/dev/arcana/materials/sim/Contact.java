@@ -22,6 +22,9 @@ public final class Contact {
     /** Ticks after that in which another shock hurts but doesn't stun, so there is a way out. */
     public static final int STUN_RESTS = 30;
 
+    /** What a player gets for picking up a block of gold dust: as much as for the smallest kill. */
+    public static final int GOLD_IN_A_BLOCK = 10;
+
     private Contact() {
     }
 

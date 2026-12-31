@@ -15,6 +15,9 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -48,6 +51,9 @@ final class Bodies {
     /** Minecraft hurts a burning creature whenever its burning time left can be divided by this. */
     private static final int BURN_BEAT = 20;
     private static final double MOVED = 0.05;
+    /** How near a player has to be to gold dust, and the most blocks they take at one look. */
+    private static final double GOLD_REACH = 0.4;
+    private static final int MOST_GOLD = 8;
     /** How far from its middle a creature full of lightning charges what conducts: about what it touches. */
     private static final double CHARGED_REACH = 1.2;
     private static final boolean BESTIARY = FabricLoader.getInstance().isModLoaded("arcana_bestiary");
@@ -78,12 +84,33 @@ final class Bodies {
             } else if (e instanceof LivingEntity creature && creature.isAlive() && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
                 Powers.tick(level, creature, SECONDS);
+                if (BESTIARY && creature instanceof ServerPlayer player && creature.isAlive()) {
+                    pickUpGold(level, player);
+                }
                 if (BESTIARY && creature.isAlive() && BestiaryHooks.isCharged(creature)) {
                     Shocks.near(level, creature.getBoundingBox().getCenter(), CHARGED_REACH, Shocks.WEAK, creature);
                 } else if (creature.isAlive()) {
                     sim.shocks().look(creature);
                 }
             }
+        }
+    }
+
+    /** Gold dust goes into the purse of whoever touches it. */
+    private static void pickUpGold(ServerLevel level, ServerPlayer player) {
+        int taken = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox().inflate(GOLD_REACH))) {
+            if (ModBlocks.of(level.getBlockState(pos)) == Material.GOLD) {
+                Loose.put(level, pos, Material.AIR);
+                if (++taken == MOST_GOLD) {
+                    break;
+                }
+            }
+        }
+        if (taken > 0) {
+            BestiaryHooks.gold(player, taken * Contact.GOLD_IN_A_BLOCK);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
+                    0.3F, 0.7F + level.getRandom().nextFloat() * 0.3F);
         }
     }
 

@@ -89,6 +89,7 @@ public final class SimSelfTest {
         pools();
         electricity();
         cold();
+        building();
         swimming();
         sleepingAndWaking();
         crossingSections();
@@ -141,6 +142,71 @@ public final class SimSelfTest {
 
         check(Swim.push(8, 7) == 0 && Swim.push(3, 5) == 0 && Swim.push(8, -1) == 0, "resting liquid and walls push nobody");
         check(Swim.push(8, 0) == Swim.CARRIES && Swim.push(8, 4) > 0 && Swim.push(8, 6) < Swim.push(8, 5), "the steeper the harder");
+    }
+
+    private static void building() {
+        // Cement poured from above: it doesn't set in the air, lies in a heap, and all of it sets.
+        FakeWorld w = new FakeWorld(0, 0, 0, 12, 24, 12);
+        w.fill(4, 18, 4, 3, 3, 3, Material.CEMENT); // 27
+        MaterialSim sim = start(w);
+        for (int t = 0; t < 40; t++) {
+            tick(w, sim);
+        }
+        int early = 0;
+        for (int y = 6; y < 24; y++) {
+            for (int x = 0; x < 12; x++) {
+                for (int z = 0; z < 12; z++) {
+                    early += w.get(x, y, z) == Material.CONCRETE.id() ? 1 : 0;
+                }
+            }
+        }
+        check(early == 0, "nothing sets as it falls, " + early);
+        int ticks = settle(w, sim, 6000);
+        int set = w.count(Material.CONCRETE);
+        check(ticks > 100 && ticks < 3000 && w.amount(Material.CEMENT) == 0, "then it sets, after " + ticks);
+        check(set >= 18 && set <= 34, "as much as was poured, give or take the thin edges: " + set + " of 27");
+
+        // Under water, out of the air, it uses the water up.
+        w = new FakeWorld(0, 0, 0, 5, 8, 5);
+        w.fill(0, 0, 0, 5, 1, 5, Material.CEMENT);
+        w.fill(0, 1, 0, 5, 2, 5, WATER);
+        sim = start(w);
+        settle(w, sim, 20000);
+        check(w.count(Material.CONCRETE) == 25 && w.amount(WATER) < 50 && w.amount(WATER) >= 25, "it sets in water: "
+                + w.count(Material.CONCRETE) + ", water " + w.amount(WATER));
+        // Sealed in, it keeps, and rests.
+        w = new FakeWorld(0, 0, 0, 3, 3, 3);
+        w.fill(0, 0, 0, 3, 3, 3, Material.CEMENT);
+        sim = start(w);
+        check(settle(w, sim, 200) >= 0 && w.count(Material.CEMENT) == 27, "sealed cement keeps");
+        check(meltsWith(Material.CEMENT, ROCK), "molten rock bakes it to rock");
+
+        // Glue hardly runs, and burns away, some of it to foul gas.
+        w = new FakeWorld(0, 0, 0, 16, 8, 16);
+        w.fill(7, 0, 7, 2, 3, 2, Material.GLUE);
+        sim = start(w);
+        check(settle(w, sim, 5000) >= 0 && w.amount(Material.GLUE) == 12, "glue stays glue");
+        w.fill(6, 1, 6, 4, 1, 4, FLAME);
+        w.wakeAll(sim);
+        boolean foul = false;
+        for (int t = 0; t < 400; t++) {
+            tick(w, sim);
+            foul |= w.count(Material.TOXIC_GAS) > 0;
+        }
+        check(foul && w.amount(Material.GLUE) < 6, "it burns to foul gas, " + w.amount(Material.GLUE) + " left");
+
+        // Gold is the heaviest powder there is.
+        w = new FakeWorld(0, 0, 0, 4, 10, 4);
+        w.fill(0, 0, 0, 4, 2, 4, WATER);
+        w.fill(0, 6, 0, 4, 1, 4, Material.GOLD);
+        sim = start(w);
+        settle(w, sim, 2000);
+        check(layerIs(w, 0, Material.GOLD) && w.amount(WATER) == 32, "gold sinks");
+        for (Material m : new Material[]{Material.GOLD, Material.CEMENT, Material.CONCRETE}) {
+            check(Reaction.of(ACID.id(), m.id()) != null, "acid eats " + m);
+        }
+        check(Reaction.isImpure(Material.GLUE) && Reaction.isImpure(Material.CEMENT) && !Reaction.isImpure(Material.GOLD), "what is impure");
+        check(Swim.STICKS < Swim.KEEPS, "glue holds more than any other liquid");
     }
 
     private static void cold() {
@@ -207,7 +273,8 @@ public final class SimSelfTest {
 
     private static void electricity() {
         for (Material m : Material.values()) {
-            check(m.conducts() == (m.kind() == Material.Kind.LIQUID && m != OIL || m == Material.COPPER), "who conducts: " + m);
+            check(m.conducts() == (m.kind() == Material.Kind.LIQUID && m != OIL && m != Material.GLUE
+                    || m == Material.COPPER || m == Material.GOLD), "who conducts: " + m);
         }
         // A wire of 30 cells round a corner, and one that isn't joined to it.
         java.util.Set<String> wire = new java.util.HashSet<>();
