@@ -52,7 +52,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 List<Step> steps = unroll(Files.readAllLines(file), 0);
                 boolean guest = steps.getFirst().text().startsWith("guest ");
                 if (guest) {
-                    TwoGames.join(context, Integer.parseInt(steps.removeFirst().text().split("\\s+")[1]));
+                    TwoGames.join(context, TwoGames.port(steps.removeFirst().text().split("\\s+")[1]));
                 } else {
                     world = context.worldBuilder().create();
                 }
@@ -222,7 +222,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
             }
             case "dying" -> { // "dying allowed": this scenario is about it
             }
-            case "host" -> world.getServer().runOnServer(server -> TwoGames.host(server, Integer.parseInt(args[0])));
+            case "host" -> world.getServer().runOnServer(server -> TwoGames.host(server, TwoGames.port(args[0])));
             case "await" -> TwoGames.await(context, () -> world.getServer().computeOnServer(
                     server -> server.getPlayerList().getPlayerByName(args[0]) != null), args[0]);
             case "friend" -> world.getServer().runOnServer(server -> Friend.join(server, args[0]));
