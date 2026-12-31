@@ -21,21 +21,32 @@ shot 03_pools
 cmd setblock ~ ~ ~ minecraft:fire
 wait 35
 check execute if predicate {"type":"minecraft:entity_properties","entity":"this","predicate":{"minecraft:flags":{"is_on_fire":true}}}
-cmd tp @s ~5 ~ ~ -90 20
+cmd tp @s ~5 ~ ~-3 -90 20
 wait 25
 check execute unless predicate {"type":"minecraft:entity_properties","entity":"this","predicate":{"minecraft:flags":{"is_on_fire":true}}}
 shot 04_in_the_pool
+# Out of it on the far side, up on the pedestal (beside the heart, so that it stays for the next picture).
 hold jump
-wait 25
 hold forward
-wait 12
+wait 27
+release jump
+wait 5
+release forward
+wait 15
+check execute if block ~ ~-1 ~ arcana_world:gold_glyph
+shot 05_out_of_the_pool
+# And back to the shore.
+cmd descent rest 1 pools
+cmd tp @s ~5 ~ ~ 90 20
+wait 30
+hold jump
+hold forward
+wait 35
 release jump
 wait 3
 release forward
-wait 12
-# Up on the pedestal, out of the water.
-check execute if block ~ ~-1 ~ arcana_world:gold_glyph
-shot 05_out_of_the_pool
+wait 15
+check execute if block ~ ~-1 ~ arcana_world:tile
 cmd descent rest 1 pedestal
 wait 5
 look -115 15
