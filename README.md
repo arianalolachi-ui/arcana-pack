@@ -453,6 +453,9 @@ way through obsidian but not bedrock; the twelve splinters; that their end is to
 it stays the same in another dimension. In-world tests with two players: a nugget counts once, two who pay in the same tick, joining,
 leaving and dying, old purses added together once, the sum on the end screens, and a new run at 0.
 
+**Being hurt, seen 2026-12-30** (scenario `hurt`): red edges at a small and a big hit, gone after a moment; the glow in the corners at 25 and at 5
+health; the horizon stays level. Minecraft's camera tilt is turned off once; to have it back: Options, Accessibility, Damage Tilt.
+
 **The two health settings, seen 2026-12-30** (scenario `enemy_health`): the button in the pause menu, the screen, 2x for bosses only
 picked with its slider, the message to everyone, and the host changing it by chat without operator rights while a guest can't. In-world tests: neither setting touches the other;
 half the share at 2x for one already there, its healing, friends; a Delveworm, a Wroth Keeper, a Wrightling and the Deepwright at 3x, with the same gold.

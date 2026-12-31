@@ -777,6 +777,7 @@ public final class BestiarySelfTest {
         guardians();
         sharedPurse();
         toughness();
+        hurtLook();
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
@@ -936,6 +937,15 @@ public final class BestiarySelfTest {
                 "boss: orbs pass walls");
         check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
                 "boss: only its helper comes from nowhere");
+    }
+
+    private static void hurtLook() {
+        check(HurtLook.hit(0, 0) == 0 && HurtLook.hit(0, -5) == 0, "hurt: healing shows nothing");
+        check(HurtLook.hit(0, 1) == HurtLook.LEAST && HurtLook.hit(0, 500) == 1, "hurt: from faint to full");
+        check(HurtLook.hit(0.8, 2) == 0.8 && HurtLook.hit(0.2, 25) > 0.8, "hurt: the stronger one shows");
+        check(HurtLook.fade(1, HurtLook.FADE_SECONDS) == 0 && HurtLook.fade(1, 0.1) > 0.5 && HurtLook.fade(0.1, 9) == 0, "hurt: gone in a moment");
+        check(HurtLook.low(PlayerRules.LOW_HEALTH + 0.1) == 0 && HurtLook.low(PlayerRules.LOW_HEALTH) == HurtLook.LOW_FROM, "hurt: glows where the bar warns");
+        check(HurtLook.low(10) > HurtLook.low(30) && HurtLook.low(0) == 1 && HurtLook.low(-3) == 1, "hurt: more with less left");
     }
 
     private static void toughness() {
