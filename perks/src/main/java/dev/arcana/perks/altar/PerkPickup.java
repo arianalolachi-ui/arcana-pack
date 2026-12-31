@@ -1,13 +1,11 @@
 package dev.arcana.perks.altar;
 
 import dev.arcana.perks.engine.Perk;
-import dev.arcana.perks.engine.PerkRun;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.registry.PerkEntities;
 import dev.arcana.perks.state.PerkManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,14 +23,9 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 /**
- * A perk lying at an altar. Right-click takes it. In co-op every player picks for themselves, so it is there or gone
- * per player: whoever took it, or whose choice made it vanish, no longer sees it, and it is removed once that holds
- * for everyone in the run.
+ * A perk lying at an altar. Right-click takes it, for everyone in the run, and it is gone for everyone.
  */
 public final class PerkPickup extends Entity {
 
@@ -43,7 +36,6 @@ public final class PerkPickup extends Entity {
 
     private BlockPos altar = BlockPos.ZERO;
     private long runSeed;
-    private final Set<UUID> goneFor = new HashSet<>();
 
     public PerkPickup(EntityType<? extends PerkPickup> type, Level level) {
         super(type, level);
@@ -73,22 +65,8 @@ public final class PerkPickup extends Entity {
         return altar;
     }
 
-    public boolean isGoneFor(Player player) {
-        return goneFor.contains(player.getUUID());
-    }
-
-    /** Takes it out of a player's world. */
-    void vanishFor(ServerPlayer player) {
-        goneFor.add(player.getUUID());
-        // broadcastToPlayer only counts when Minecraft next looks who can see this; don't wait for that.
-        player.connection.send(new ClientboundRemoveEntitiesPacket(getId()));
-        discardIfDone();
-    }
-
     private void discardIfDone() {
-        PerkRun run = PerkManager.run(((ServerLevel) level()).getServer());
-        boolean goneForAll = !run.members().isEmpty() && goneFor.containsAll(run.members());
-        if (perk() == null || run.seed() != runSeed || goneForAll) {
+        if (perk() == null || PerkManager.run(((ServerLevel) level()).getServer()).seed() != runSeed) {
             discard();
         }
     }
@@ -98,7 +76,7 @@ public final class PerkPickup extends Entity {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
-        if (player instanceof ServerPlayer taker && isAlive() && !isGoneFor(taker)) {
+        if (player instanceof ServerPlayer taker && isAlive()) {
             PerkAltars.take(this, taker);
         }
         return InteractionResult.SUCCESS;
@@ -110,11 +88,6 @@ public final class PerkPickup extends Entity {
         if (!level().isClientSide() && tickCount % CHECK_TICKS == 0) {
             discardIfDone();
         }
-    }
-
-    @Override
-    public boolean broadcastToPlayer(ServerPlayer player) {
-        return !isGoneFor(player);
     }
 
     @Override
@@ -152,8 +125,10 @@ public final class PerkPickup extends Entity {
         entityData.set(PERK, in.getStringOr("perk", ""));
         altar = in.read("altar", BlockPos.CODEC).orElse(BlockPos.ZERO);
         runSeed = in.getLongOr("run_seed", 0L);
-        goneFor.clear();
-        in.read("gone_for", UUIDUtil.CODEC_SET).ifPresent(goneFor::addAll);
+        // Until 2026-12-30 every player picked for themselves. If one of them had, this altar has given its perk.
+        if (in.read("gone_for", UUIDUtil.CODEC_SET).filter(gone -> !gone.isEmpty()).isPresent()) {
+            entityData.set(PERK, "");
+        }
     }
 
     @Override
@@ -161,6 +136,5 @@ public final class PerkPickup extends Entity {
         out.putString("perk", entityData.get(PERK));
         out.store("altar", BlockPos.CODEC, altar);
         out.putLong("run_seed", runSeed);
-        out.store("gone_for", UUIDUtil.CODEC_SET, goneFor);
     }
 }
