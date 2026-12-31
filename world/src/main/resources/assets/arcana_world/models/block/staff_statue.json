@@ -4,6 +4,7 @@
     "stone": "arcana_world:block/statue",
     "shade": "arcana_world:block/statue_shade",
     "smooth": "arcana_world:block/statue_smooth",
+    "globe": "arcana_world:block/statue_globe",
     "particle": "arcana_world:block/statue"
   },
   "elements": [
@@ -202,12 +203,12 @@
     {
       "from": [
         7.0,
-        2.33,
+        2.0,
         6.46
       ],
       "to": [
         7.4,
-        8.33,
+        9.33,
         7.0
       ],
       "faces": {
@@ -234,12 +235,12 @@
     {
       "from": [
         7.8,
-        2.33,
+        2.0,
         6.33
       ],
       "to": [
         8.2,
-        8.0,
+        9.33,
         7.0
       ],
       "faces": {
@@ -266,12 +267,12 @@
     {
       "from": [
         8.6,
-        2.33,
+        2.0,
         6.46
       ],
       "to": [
         9.0,
-        8.33,
+        9.33,
         7.0
       ],
       "faces": {
@@ -329,33 +330,33 @@
     },
     {
       "from": [
-        6.83,
-        8.0,
-        6.8
+        6.4,
+        6.67,
+        6.23
       ],
       "to": [
-        9.16,
-        8.5,
-        7.0
+        9.6,
+        7.17,
+        10.43
       ],
       "faces": {
         "up": {
-          "texture": "#shade"
+          "texture": "#smooth"
         },
         "down": {
-          "texture": "#shade"
+          "texture": "#smooth"
         },
         "north": {
-          "texture": "#shade"
+          "texture": "#smooth"
         },
         "south": {
-          "texture": "#shade"
+          "texture": "#smooth"
         },
         "east": {
-          "texture": "#shade"
+          "texture": "#smooth"
         },
         "west": {
-          "texture": "#shade"
+          "texture": "#smooth"
         }
       }
     },

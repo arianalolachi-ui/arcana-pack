@@ -4,6 +4,7 @@
     "stone": "arcana_world:block/statue",
     "shade": "arcana_world:block/statue_shade",
     "smooth": "arcana_world:block/statue_smooth",
+    "globe": "arcana_world:block/statue_globe",
     "particle": "arcana_world:block/statue"
   },
   "elements": [

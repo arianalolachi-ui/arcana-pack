@@ -180,6 +180,13 @@ def statue_smooth(x, y):
     return ramp(["#8f9a98", "#b7c1bb"], 0.5 * rnd(x // 3, y // 3, 161) + 0.5 * rnd(x, y, 162))
 
 
+def statue_globe(x, y):
+    """Pale and polished, with lands of a world nobody knows."""
+    if rnd(x // 3, y // 2, 163) + 0.5 * rnd(x, y, 164) > 0.85:
+        return ramp(["#4c8f8c", "#86cfc4"], rnd(x, y, 165))
+    return ramp(["#b9c2bb", "#e6ebe0"], rnd(x // 2, y // 2, 166))
+
+
 def rest_lamp(x, y):
     d = abs(x - 7.5) + abs(y - 7.5)
     if x in (0, 15) or y in (0, 15):
@@ -366,6 +373,7 @@ def textures():
             .....Gg.........
             ....GG.g........""", {"g": "#3c6b35", "G": "#62a04a"}),
         "statue": paint(statue_stone), "statue_shade": paint(statue_shade), "statue_smooth": paint(statue_smooth),
+        "statue_globe": paint(statue_globe),
         "silt": paint(rock(159, ["#3a3426", "#51492f", "#665b3b"], 0.4)),
         "crystal_stand": paint(metal), "worm_crystal": paint(crystal),
         "waking_stone": paint(waking_side), "waking_flame": paint(waking_flame),
@@ -455,6 +463,17 @@ def box(low, high, tex, **more):
             "faces": {d: {"texture": tex} for d in ("up", "down", "north", "south", "east", "west")}}
 
 
+def ball(middle, radius, tex):
+    """As round as a stack of boxes gets, each layer a cross of three."""
+    cuts = [(-1, -0.8, 0.55), (-0.8, -0.45, 0.85), (-0.45, 0.45, 1), (0.45, 0.8, 0.85), (0.8, 1, 0.55)]
+    out = []
+    for low, high, wide in cuts:
+        for x, z in ((wide, wide * 0.45), (wide * 0.8, wide * 0.8), (wide * 0.45, wide)):
+            out.append(([round(middle[0] - x * radius, 2), round(middle[1] + low * radius, 2), round(middle[2] - z * radius, 2)],
+                        [round(middle[0] + x * radius, 2), round(middle[1] + high * radius, 2), round(middle[2] + z * radius, 2)], tex))
+    return out
+
+
 def statue(kind):
     """
     Two hooded figures of our own, three blocks high, looking north: one with a forked staff like the players', one who carries
@@ -465,8 +484,8 @@ def statue(kind):
     boxes = [([0, 0, 0], [16, 3, 16], stone), ([1, 3, 1], [15, 4, 15], shade), ([0.5, 4, 0.5], [15.5, 6, 15.5], stone),
              # The robe, wider at its foot, with folds, and the cloak behind it.
              ([3, 6, 4], [13, 10, 15], stone), ([4, 10, 5], [12, 32, 14], stone), ([3.5, 10, 9], [12.5, 30, 15], stone),
-             ([5, 7, 3.4], [6.2, 25, 5], stone), ([7.4, 7, 3], [8.6, 24, 5], stone), ([9.8, 7, 3.4], [11, 25, 5], stone),
-             ([3, 28, 6], [13, 33, 14], stone), ([4.5, 24, 4.4], [11.5, 25.5, 5], shade),
+             ([5, 6, 3.4], [6.2, 28, 5], stone), ([7.4, 6, 3], [8.6, 28, 5], stone), ([9.8, 6, 3.4], [11, 28, 5], stone),
+             ([3, 28, 6], [13, 33, 14], stone), ([3.2, 20, 2.7], [12.8, 21.5, 15.3], smooth),
              # The hood: open in front, and nobody to be seen in it.
              ([4, 33 - low, 9 - low], [12, 44 - low, 14 - low], stone), ([4, 33 - low, 4.5 - low], [5.3, 44 - low, 9 - low], stone),
              ([10.7, 33 - low, 4.5 - low], [12, 44 - low, 9 - low], stone), ([5.3, 33 - low, 6.5 - low], [10.7, 43 - low, 9 - low], shade),
@@ -483,8 +502,7 @@ def statue(kind):
         boxes += [([1.5, 25, 4.5], [4.5, 32, 11], stone), ([11.5, 25, 4.5], [14.5, 32, 11], stone),
                   ([2.4, 22.5, 0.6], [5, 26, 7], stone), ([11, 22.5, 0.6], [13.6, 26, 7], stone),
                   ([4.4, 22.5, 0.4], [11.6, 24, 4.4], stone),
-                  ([4.8, 25, 0.6], [11.2, 29.4, 4.2], smooth), ([5.8, 24, 0.6], [10.2, 30.4, 4.2], smooth),
-                  ([5.8, 25, 0], [10.2, 29.4, 4.8], smooth)]
+                  *ball([8, 28, 1], 4.4, "#globe")]
     return boxes
 
 
@@ -499,6 +517,9 @@ def cut(boxes, bottom):
         y0, y1 = y0 - bottom, y1 - bottom
         uv = {"up": [x0, z0, x1, z1], "down": [x0, 16 - z1, x1, 16 - z0], "north": [16 - x1, 16 - y1, 16 - x0, 16 - y0],
               "south": [x0, 16 - y1, x1, 16 - y0], "west": [z0, 16 - y1, z1, 16 - y0], "east": [16 - z1, 16 - y1, 16 - z0, 16 - y0]}
+        for side, (u0, v0, u1, v1) in uv.items():  # What stands out in front of the block has to stay on its own picture.
+            by_u, by_v = (max(0, -u0) - max(0, u1 - 16)), (max(0, -v0) - max(0, v1 - 16))
+            uv[side] = [u0 + by_u, v0 + by_v, u1 + by_u, v1 + by_v]
         hidden = {"up"} if high[1] > bottom + 16 else set()
         hidden |= {"down"} if low[1] < bottom else set()
         out.append({"from": [x0, y0, z0], "to": [x1, y1, z1],
@@ -547,7 +568,8 @@ def main():
             model = {"parent": "minecraft:block/cross", "textures": {"cross": t + name}}
         elif name in ("staff_statue", "globe_statue"):
             boxes = statue(name.split("_")[0])
-            skins = {"stone": t + "statue", "shade": t + "statue_shade", "smooth": t + "statue_smooth", "particle": t + "statue"}
+            skins = {"stone": t + "statue", "shade": t + "statue_shade", "smooth": t + "statue_smooth",
+                     "globe": t + "statue_globe", "particle": t + "statue"}
             for part in range(3):
                 write_json(ASSETS / f"models/block/{name}_{part}.json",
                            {"parent": "minecraft:block/block", "textures": skins, "elements": cut(boxes, 16 * part)})

@@ -20,10 +20,10 @@ wait 8
 release forward
 wait 10
 shot 02b_statue_at_the_entrance
-cmd tp @s 38.3 ~ 28.5 90 -12
+cmd tp @s 38.4 ~1 28.5 90 -20
 wait 8
 shot 02c_its_front
-cmd tp @s 36.4 ~ 31 152 0
+cmd tp @s 36.6 ~1 31.4 143 0
 wait 8
 shot 02d_from_the_side
 cmd descent rest 1 pools

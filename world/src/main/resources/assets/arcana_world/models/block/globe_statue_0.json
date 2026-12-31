@@ -4,6 +4,7 @@
     "stone": "arcana_world:block/statue",
     "shade": "arcana_world:block/statue_shade",
     "smooth": "arcana_world:block/statue_smooth",
+    "globe": "arcana_world:block/statue_globe",
     "particle": "arcana_world:block/statue"
   },
   "elements": [
@@ -400,7 +401,7 @@
     {
       "from": [
         5,
-        7,
+        6,
         3.4
       ],
       "to": [
@@ -423,7 +424,7 @@
             9.8,
             0,
             11,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -432,7 +433,7 @@
             5,
             0,
             6.2,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -441,7 +442,7 @@
             3.4,
             0,
             5,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -450,7 +451,7 @@
             11,
             0,
             12.6,
-            9
+            10
           ],
           "texture": "#stone"
         }
@@ -459,7 +460,7 @@
     {
       "from": [
         7.4,
-        7,
+        6,
         3
       ],
       "to": [
@@ -482,7 +483,7 @@
             7.4,
             0,
             8.6,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -491,7 +492,7 @@
             7.4,
             0,
             8.6,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -500,7 +501,7 @@
             3,
             0,
             5,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -509,7 +510,7 @@
             11,
             0,
             13,
-            9
+            10
           ],
           "texture": "#stone"
         }
@@ -518,7 +519,7 @@
     {
       "from": [
         9.8,
-        7,
+        6,
         3.4
       ],
       "to": [
@@ -541,7 +542,7 @@
             5,
             0,
             6.2,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -550,7 +551,7 @@
             9.8,
             0,
             11,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -559,7 +560,7 @@
             3.4,
             0,
             5,
-            9
+            10
           ],
           "texture": "#stone"
         },
@@ -568,7 +569,7 @@
             11,
             0,
             12.6,
-            9
+            10
           ],
           "texture": "#stone"
         }
