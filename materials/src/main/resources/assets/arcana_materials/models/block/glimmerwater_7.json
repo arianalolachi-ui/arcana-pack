@@ -1,0 +1,6 @@
+{
+  "parent": "arcana_materials:block/fill_7",
+  "textures": {
+    "all": "arcana_materials:block/glimmerwater"
+  }
+}

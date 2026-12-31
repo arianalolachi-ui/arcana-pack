@@ -3,7 +3,17 @@ package dev.arcana.materials.compat;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.staves.cast.Conditions;
+import dev.arcana.staves.component.StaffData;
+import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Condition;
+import dev.arcana.staves.engine.StaffStats;
+import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.rules.Levitation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /** What the materials and the staves mod do together. Only loaded when that mod is there. */
 public final class StavesHooks {
@@ -25,6 +35,30 @@ public final class StavesHooks {
                 StainEffects.splash(creature, stain, SPLASH);
             }
         });
+    }
+
+    /** Adds to how fast a player rises when they levitate; 0 takes it away. */
+    public static void lift(LivingEntity creature, Identifier id, double share) {
+        StainEffects.set(creature, Levitation.SPEED, id, share);
+    }
+
+    /** Gives all staffs a player carries the mana they gain in this many seconds. */
+    public static void charge(ServerPlayer player, double seconds) {
+        long time = player.level().getGameTime();
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack staff = inventory.getItem(i);
+            if (!(staff.getItem() instanceof StaffItem)) {
+                continue;
+            }
+            StaffStats stats = StaffStack.stats(staff);
+            StaffData data = StaffStack.data(staff);
+            double mana = data.manaNow(stats, time);
+            if (mana < stats.manaMax()) {
+                StaffStack.setData(staff, data.withMana(
+                        Math.min(stats.manaMax(), mana + stats.manaChargePerSec() * seconds), time));
+            }
+        }
     }
 
     private static Stain stain(Condition condition) {

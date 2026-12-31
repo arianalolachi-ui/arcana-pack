@@ -59,6 +59,7 @@ final class Bodies {
             if ((now + e.getId()) % EVERY == 0 && e instanceof LivingEntity creature && creature.isAlive()
                     && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
+                Powers.tick(level, creature, SECONDS);
             } else if ((now + e.getId()) % EVERY == 0 && e instanceof ItemEntity item) {
                 Flasks.lying(level, item, EVERY);
             }
@@ -68,7 +69,7 @@ final class Bodies {
     private static void look(ServerLevel level, LevelSim sim, LivingEntity creature, boolean hits) {
         boolean touches = measure(level, creature);
         Stains stains = StainEffects.of(creature);
-        boolean stained = stains.pack() != 0;
+        boolean stained = !stains.isClean();
         if (!touches && !stained) {
             return;
         }

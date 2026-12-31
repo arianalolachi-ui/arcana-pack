@@ -105,6 +105,16 @@ public final class MaterialSim {
      * pool, which touches little of it, would eat twice as much as a heap.
      */
     private static final int ACID_SPENT = 128;
+    /** Liquids a flame goes out in. */
+    private static final boolean[] QUENCHES = new boolean[KIND.length];
+
+    static {
+        for (Material m : Material.values()) {
+            QUENCHES[m.id()] = m == Material.WATER || m == Material.BLOOD || m == Material.SLUDGE || m == Material.VENOM
+                    || m.isMagic() && m.flammability() == 0;
+        }
+    }
+
     // How many of their own updates (2 steps) flames last on average.
     private static final int FLAME_LASTS = 6;
     private static final int FED_FLAME_LASTS = 12;
@@ -490,8 +500,8 @@ public final class MaterialSim {
         boolean embers = false;
         for (int n = 0; n < 6; n++) {
             int other = MAT[look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n])];
-            if (other == WATER || other == BLOOD || other == SLUDGE || other == VENOM) {
-                become(s, i, x, y, z, (other == WATER || other == BLOOD) && (next() & 3) == 0 ? STEAM : AIR);
+            if (QUENCHES[other]) {
+                become(s, i, x, y, z, other != SLUDGE && other != VENOM && (next() & 3) == 0 ? STEAM : AIR);
                 return;
             }
             if (other == SLIME || other == SNOW) {
