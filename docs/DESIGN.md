@@ -325,6 +325,8 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   | Puistokemisti | `brewer` | `alchemist` |
   | Kolmisilmän apuri | `wrightling` | `boss_centipede_minion` |
   | Kolmisilmä | `deepwright` | `boss_centipede` |
+  | Stevari | `keeper` | `necromancer_shop` |
+  | Skoude | `wroth_keeper` | `necromancer_super` |
   | Lukki Minion | `weaver` (perks) | `lukki_minion` |
   | Sappitatti | `sprout` (perks) | `misc/perks/fungus` |
   | Copycat Spirit | `copycat_spirit` (perks) | `angry_ghost`: no name of its own in Noita, so ours stays |
@@ -347,6 +349,18 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     every hit is counted in shares (`Deepwright.health`).
   - *Left out:* turning players into something else (Noita: from 11 orbs), sparks that can be shot down, music of its own,
     the shaking screen.
+- **The guardians of the rest rooms** (`entity/Guarding`, rules in `engine/Shield` and `engine/Chase`; for World
+  `api/Guardians`: send, pacify, clear, and an event when one dies). Who damages a rest room gets the Keeper, and once three
+  of those have been killed the Wroth Keeper. World decides when, where and which; here is what comes (section 9). Three
+  seconds of whirling light, which nothing hurts, then it is there. Both fly, throw big orbs that bend towards you, and
+  fire quick beads up close (within 4.5 blocks, 8 for the stronger one). Their shields stop shots from outside until they are worn
+  down; blows, blasts and shots from within go through.
+  - *The Wroth Keeper* has two shields and its orbs end in twelve splinters. Once it has seen you within 17 blocks (or you
+    are within 5.5) it comes straight at you through everything, faster the further you are, and eats the blocks within 4.4
+    blocks of it, but no unbreakable ones and none that hold something; `mob_griefing false` stops the eating.
+  - *Numbers:* 600 and 900 health, 240 and 360 gold. A full shield stops 17 points of damage and one shot of any size; an empty
+    one can stop something again after half a second, a quarter for the stronger one. That is our reading of the engine's description, not measured in Noita.
+  - *A friend's shield* lets players' shots through. Pacified ones fight for the players.
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -691,7 +705,7 @@ venom.
 - **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
   gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
-- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
+- **Not built:** noticing damage to a rest room and sending its guardian (the guardians themselves are in the bestiary, section 3b), stealing from shops, side areas, chests, liquids in
   the caves, and what lies below the seventh rest room.
 
 ### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
@@ -1224,6 +1238,19 @@ place. This is what the engine and item now do (section 3).
   middle and comes apart for two seconds. A portal then opens under the middle and leads to the room where the item is set down, which
   completes the run; with enough orbs another place on the surface does, for more. What lies there as a reward depends on how the run was played.
   **Needs an in-game test:** how fast it really follows, and how much its first shield takes.
+- [x] **The guardians of the Holy Mountain** (read 2026-12-30; `data/entities/animals/necromancer_shop.xml`,
+  `necromancer_super.xml`, their projectiles `orb_pink*`, `data/scripts/biomes/temple_altar.lua`,
+  `temple_check_for_leaks.lua`; from the files). Damage to the building brings a whirl of light for three seconds and then
+  one of two creatures, chosen at that moment: the ordinary one until three of those have died in the run, from then on the
+  stronger one, whose own death counts for nothing. Damage done while nobody can be sent there is remembered for the next Holy
+  Mountain. With the perk for peace nobody comes, and those already there change sides. Neither leaves anything but gold.
+  *The ordinary one* flies, has a shield with a radius of 32 px that recovers in 2.5 s, throws a big homing orb with a wide
+  blast every 40 frames, and small ones twice as fast within 40 px. Blasts do a fifth. *The stronger one* has half as much health
+  again, takes 40% from shots, can't be frozen, transformed or pushed, and has two shields that recover in about a second. Its big
+  orbs come in pairs, stray widely and end in twelve splinters; up close it fires almost nine a second. Once a player has been
+  near it in plain sight it flies straight at them through everything, faster the further they are, and dissolves all
+  material within 40 px. The ordinary one also lives in the crypt, but only from the second New Game+ on.
+  **Needs an in-game test:** how much a shield really stops, and how the stronger one's flight feels.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at

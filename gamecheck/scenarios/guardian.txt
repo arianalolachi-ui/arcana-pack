@@ -7,13 +7,18 @@ wait 30
 shot 01_whirl
 wait 34
 shot 02_stevari_there
-wait 30
-shot 03_stevari_shield
 cmd execute as @e[type=arcana_bestiary:keeper] run data merge entity @s {NoAI:1b}
-cmd execute as @e[type=arcana_bestiary:keeper] at @p run tp @s ^ ^0.5 ^3.4 facing entity @p
+cmd execute as @e[type=arcana_bestiary:keeper] at @p run tp @s ~ ~0.3 ~3.2 facing entity @p
 wait 10
-shot 04_stevari_close
+shot 03_stevari_close
 cmd bestiary clear
+wait 10
+cmd time set midnight
+cmd bestiary guardian
+wait 80
+shot 04_stevari_shield_at_night
+cmd bestiary clear
+cmd time set day
 wait 10
 cmd bestiary guardian
 wait 70
@@ -38,21 +43,23 @@ wait 10
 shot 09_skoude_close
 cmd bestiary clear
 wait 10
-cmd fill ~-8 ~-1 ~5 ~8 ~7 ~6 minecraft:bricks
+cmd time set midnight
 cmd bestiary guardian enraged
 wait 62
 cmd gamemode survival
 cmd bestiary health 100
-wait 15
-shot 10_skoude_wall
+wait 14
+shot 10_skoude_night
+cmd execute as @e[type=arcana_bestiary:wroth_keeper] at @p run tp @s ~ ~1 ~14
+cmd time set day
+cmd fill ~-8 ~-1 ~7 ~8 ~7 ~8 minecraft:bricks
 cmd bestiary health 100
-wait 15
-shot 11_skoude_orbs
+wait 12
+shot 11_skoude_behind_the_wall
+wait 12
+shot 12_skoude_comes
 cmd bestiary health 100
-wait 15
-shot 12_skoude_orbs_later
-cmd bestiary health 100
-wait 20
-shot 13_skoude_eats
+wait 14
+shot 13_skoude_is_through
 cmd gamemode creative
 cmd bestiary clear
