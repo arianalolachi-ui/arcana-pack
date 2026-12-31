@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 38, "stats: thirty-five enemies, the Deepwright's helper and two guardians");
+        check(EnemyType.values().length == 41, "stats: thirty-six enemies, two friends, the Deepwright's helper and two guardians");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -207,7 +207,7 @@ public final class BestiarySelfTest {
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
         int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
-                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750};
+                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750, 1167, 1, 13};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -633,6 +633,7 @@ public final class BestiarySelfTest {
                 case STORM_ADEPT, FROST_ADEPT, HEXER -> 50;
                 case GRITWORM, BREWER -> 30;
                 case DELVEWORM -> 200;
+                case GORGEWORM -> 1400;
                 case STOKER -> 20;
                 case WRIGHTLING -> 80;
                 case WARCALLER, TREADHULK, TORCHFRAME -> 40;
@@ -690,7 +691,7 @@ public final class BestiarySelfTest {
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 14, "herds: fourteen of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 16, "herds: sixteen of them fly");
         check(java.util.Arrays.stream(EnemyType.values()).noneMatch(t -> t.flies() && t.jets()), "herds: whoever has wings needs no jetpack");
         check(Herd.FROST.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.BLOATS)
                 && !Herd.BLOATS.attacks(Herd.FROST) && !Herd.FROST.attacks(Herd.RAIDERS), "herds: ice and fire are at war");
@@ -771,7 +772,8 @@ public final class BestiarySelfTest {
             EnemyShot.Velocity behind = b.next(new EnemyShot.Velocity(b.hunt(), 0, 0), -5, 0, 0, true, true);
             check(behind.x() > 0 && Math.abs(behind.z()) + Math.abs(behind.y()) > 0, "worms: it can turn round for what is right behind it");
         }
-        check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1, "worms: only the big one digs");
+        check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1
+                && EnemyType.GORGEWORM.burrow().eats() > EnemyType.DELVEWORM.burrow().eats(), "worms: the bigger, the wider the tunnel");
 
         boss();
         guardians();
@@ -932,8 +934,8 @@ public final class BestiarySelfTest {
         check(!BossRules.entersShield(1, 0, 0, -1, 0, 0), "shield: whoever is inside can shoot");
         check(EnemyShot.ORB.ghostly() && !EnemyShot.PELLET.ghostly() && !EnemyShot.SLAM.touches() && EnemyShot.ORB.touches(),
                 "boss: orbs pass walls");
-        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
-                "boss: only its helper comes from nowhere");
+        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 3,
+                "boss: only its helper and what spells call come from nowhere");
     }
 
     private static void guardians() {

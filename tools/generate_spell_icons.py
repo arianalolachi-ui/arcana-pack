@@ -963,6 +963,14 @@ def flake(img):
         line(img, x0, y0, x1, y1, rgb(0xE8FBFF))
 
 
+def fury(img):
+    for x, y in ((5, 5), (6, 6), (10, 5), (9, 6)):
+        put(img, [(x, y)], rgb(0xFFF0C0))
+    put(img, [(5, 7), (10, 7)], rgb(0xFFFFFF))
+    line(img, 5, 10, 10, 10, rgb(0xFFF0C0))
+    put(img, [(5, 11), (10, 11), (7, 9), (8, 9)], rgb(0xFFF0C0))
+
+
 def small_strike(img):
     strike(img, [(9, 3), (6, 7), (9, 8), (6, 12)], 0x5A8AFF)
 
@@ -982,6 +990,7 @@ def stray(img):
 field("rime_field", 0x7AC8F0, 0x3A7AA8, flake)
 field("mending_field", 0x5AE07A, 0x2E8A46, lambda img: (plus(img, 7, 7, 3, 3, 0x46D868), plus(img, 7, 7, 2, 1, 0xE8FFE8)))
 field("storm_field", 0x8CB8FF, 0x3A5AC8, small_strike)
+field("fury_field", 0xFF5A4A, 0x8A1E1E, fury)
 field("lifting_field", 0xD8F0FF, 0x8AA8C0, rising)
 field("stray_field", 0x9B5CFF, 0x5A2AB8, stray)
 
@@ -1570,6 +1579,37 @@ def strange_egg(img):
     disc(img, 7.5, 6, 3.6, rgb(0xE8E0C8))
     put(img, [(6, 4), (5, 5)], rgb(0xFFFFFF))
     put(img, [(9, 6), (6, 9), (10, 10), (8, 12), (5, 11)], rgb(0x9A6AC8))
+
+
+@icon
+def stone_friend(img):
+    disc(img, 7.5, 8.5, 5.2, rgb(0x5A5864))
+    disc(img, 7.0, 8.0, 4.4, rgb(0x8A8894))
+    put(img, [(5, 3), (6, 3), (7, 3), (8, 3), (9, 4), (4, 4)], rgb(0x6A9A50))
+    put(img, [(5, 7), (9, 7)], rgb(0xFFE28C))
+    put(img, [(6, 10), (7, 11), (8, 10)], rgb(0x3A3844))
+
+
+@icon
+def armed_wraith(img):
+    disc(img, 6, 5.5, 3.6, rgb(0xB0BAD6))
+    disc(img, 6, 6, 2.2, rgb(0x16142A))
+    put(img, [(5, 6), (7, 6)], rgb(0x96F0FF))
+    for x, y in ((3, 13), (5, 12), (7, 13), (9, 11)):
+        line(img, x, 8, x, y, rgb(0xB0BAD6))
+    line(img, 12, 14, 12, 4, rgb(0x8A5A30))
+    disc(img, 12, 3, 1.5, rgb(0xFFD060))
+
+
+@icon
+def wormfall(img):
+    for x, y0, y1 in ((3, 1, 6), (8, 1, 11), (12, 1, 8)):
+        for w in (0, 1):
+            line(img, x + w, y0, x + w, y1, rgb(0x6A5A92 if w else 0x4E4268))
+        put(img, [(x, y1 - 2), (x + 1, y1 - 2), (x, y1 - 5), (x + 1, y1 - 5)], rgb(0x967E96))
+        put(img, [(x, y1 + 1), (x + 1, y1 + 1)], rgb(0xFF3C5A))
+    line(img, 1, 14, 5, 14, rgb(0x8A6A48))
+    line(img, 11, 14, 14, 14, rgb(0x8A6A48))
 
 
 def glow_particle():

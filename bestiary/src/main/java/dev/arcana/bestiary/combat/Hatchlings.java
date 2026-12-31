@@ -1,9 +1,11 @@
 package dev.arcana.bestiary.combat;
 
 import dev.arcana.bestiary.engine.Brood;
+import dev.arcana.bestiary.engine.Burrow;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.registry.BestiaryEntities;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -26,6 +28,9 @@ public final class Hatchlings {
     private static final List<EnemyType> EGGS =
             List.of(EnemyType.GNAWER, EnemyType.BLIGHT_BLOAT, EnemyType.DUSKWING, EnemyType.CINDERFLY);
     private static final int MOST_FRIENDS = 12;
+    /** What one rain brings; a second one at the same time adds little. */
+    private static final int MOST_WORMS = 12;
+    private static final double WORMS_AROUND = 64.0;
 
     private Hatchlings() {
     }
@@ -41,12 +46,30 @@ public final class Hatchlings {
 
     /** Out of an egg that a player threw, and on the players' side for good, unless there are plenty already. */
     public static void friend(ServerLevel level, Vec3 at) {
+        friend(level, EGGS.get(level.getRandom().nextInt(EGGS.size())), at);
+    }
+
+    /** One of this kind, on the players' side for good, unless there are plenty already. */
+    public static void friend(ServerLevel level, EnemyType kind, Vec3 at) {
         int around = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(at, at).inflate(AROUND),
                 e -> e.isFriend() && e.isAlive()).size();
         if (around < MOST_FRIENDS) {
-            ArcanaEnemy young = hatch(level, EGGS.get(level.getRandom().nextInt(EGGS.size())), 0, at, Vec3.ZERO);
+            ArcanaEnemy young = hatch(level, kind, 0, at, Vec3.ZERO);
             if (young != null) {
                 young.befriend(0);
+            }
+        }
+    }
+
+    /** One of the largest worms, coming down, unless there are plenty already or it would be stuck in something it can't eat. */
+    public static void greatWorm(ServerLevel level, Vec3 at) {
+        BlockPos middle = BlockPos.containing(at);
+        int around = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(at, at).inflate(WORMS_AROUND),
+                e -> e.kind() == EnemyType.GORGEWORM && e.isAlive()).size();
+        if (around < MOST_WORMS && !Burrow.stoppedBy(level.getBlockState(middle).getDestroySpeed(level, middle))) {
+            ArcanaEnemy worm = hatch(level, EnemyType.GORGEWORM, 0, at, new Vec3(0.0, -0.4, 0.0));
+            if (worm != null) {
+                worm.playSound(SoundEvents.WARDEN_ROAR, 3.0f, 0.5f);
             }
         }
     }

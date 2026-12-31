@@ -12,6 +12,7 @@ import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.rules.Kick;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.item.StaffItem;
@@ -135,6 +136,39 @@ public class EnemyStaffGameTest {
             t.assertTrue(hatched.size() == 1 && hatched.getFirst().isFriend(), "one friend, not " + hatched);
             hatched.forEach(ArcanaEnemy::discard);
         }));
+    }
+
+    /** A pebble and a ghost, both a player's; the ghost has its own staff, keeps it through a kick, and leaves it when it dies. */
+    @GameTest(maxTicks = 100)
+    public void spellsCallFriends(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 3.5)), new Vec3(0.0, -1.0, 0.0), Spells.STONE_FRIEND);
+        CastManager.fireFrom(player, t.absoluteVec(new Vec3(5.5, 3.0, 5.5)), new Vec3(0.0, -1.0, 0.0), Spells.ARMED_WRAITH);
+        t.runAfterDelay(20, () -> ShotsGameTest.end(t, player, () -> {
+            List<ArcanaEnemy> friends = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds());
+            t.assertTrue(friends.size() == 2 && friends.stream().allMatch(ArcanaEnemy::isFriend), "two friends, not " + friends);
+            ArcanaEnemy wraith = friends.stream().filter(e -> e.kind() == EnemyType.STAFFWRAITH).findAny().orElseThrow();
+            t.assertTrue(hasStaff(wraith) && Kick.holdsTight.test(wraith), "it holds on to a staff of its own");
+            wraith.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
+            t.assertTrue(lying(t) == 1, "which stays behind: " + lying(t));
+            friends.forEach(ArcanaEnemy::discard);
+        }));
+    }
+
+    /** Its staff is what a ghost fights with. */
+    @GameTest(maxTicks = 200)
+    public void aWraithFiresItsStaff(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy wraith = put(t, EnemyType.STAFFWRAITH, HERE);
+        wraith.setItemSlot(EquipmentSlot.MAINHAND, staff());
+        ArcanaEnemy foe = put(t, EnemyType.CRAGBACK, THERE);
+        foe.setNoAi(true);
+        t.succeedWhen(() -> {
+            t.assertTrue(foe.getHealth() < foe.getMaxHealth(), "it has not been hit yet");
+            wraith.discard();
+            foe.discard();
+        });
     }
 
     /** The staves' shields know an enemy's shots. */

@@ -9,6 +9,7 @@ import dev.arcana.bestiary.engine.PlayerRules;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.gold.GoldNugget;
+import dev.arcana.bestiary.mixin.RangedAttributeAccessor;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -71,11 +72,15 @@ public final class BestiaryEntities {
         return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key)));
     }
 
+    /** Far more than any enemy has. */
+    private static final double MOST_HEALTH = 100_000.0;
+
     public static EntityType<ArcanaEnemy> of(EnemyType kind) {
         return TYPES.get(kind);
     }
 
     public static void init() {
+        ((RangedAttributeAccessor) Attributes.MAX_HEALTH.value()).arcana$setMaxValue(MOST_HEALTH);
         for (EnemyType kind : EnemyType.values()) {
             EntityType<ArcanaEnemy> type = register(kind);
             TYPES.put(kind, type);
@@ -129,6 +134,9 @@ public final class BestiaryEntities {
             case FROST_ADEPT -> builder.sized(0.75f, 2.25f).eyeHeight(1.95f);
             case GRITWORM -> builder.sized(0.5f, 0.5f).eyeHeight(0.25f);
             case DELVEWORM -> builder.sized(1.1f, 1.1f).eyeHeight(0.55f);
+            case GORGEWORM -> builder.sized(1.9f, 1.9f).eyeHeight(0.95f);
+            case COBBLING -> builder.sized(0.4f, 0.4f).eyeHeight(0.2f);
+            case STAFFWRAITH -> builder.sized(0.5f, 1.0f).eyeHeight(0.6f);
             case HEXER -> builder.sized(0.7f, 1.95f).eyeHeight(1.7f);
             case STOKER -> builder.sized(0.6f, 1.75f).eyeHeight(1.5f);
             case WRIGHTLING -> builder.sized(0.8f, 0.8f).eyeHeight(0.4f);

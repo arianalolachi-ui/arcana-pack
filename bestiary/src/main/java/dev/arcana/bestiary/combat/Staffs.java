@@ -15,6 +15,9 @@ public interface Staffs {
     /** Fires if the staff is ready. True if it did. */
     boolean fire(ArcanaEnemy caster, ItemStack staff, Vec3 from, Vec3 at);
 
+    /** A staff as it lies in this layer, 1 for the first; nothing without the staves mod. */
+    ItemStack found(long seed, int level);
+
     Staffs NONE = new Staffs() {
         @Override
         public boolean isStaff(ItemStack stack) {
@@ -29,6 +32,11 @@ public interface Staffs {
         @Override
         public boolean fire(ArcanaEnemy caster, ItemStack staff, Vec3 from, Vec3 at) {
             return false;
+        }
+
+        @Override
+        public ItemStack found(long seed, int level) {
+            return ItemStack.EMPTY;
         }
     };
 

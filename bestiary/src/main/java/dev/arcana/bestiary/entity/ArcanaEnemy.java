@@ -159,6 +159,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private int lungeLeft;
     /** Ticks left of the attack it fires a staff in: the staff itself knows how often it can. */
     private int staffTicks;
+    /** The layer the staff of one that brings its own is from. */
+    private static final int OWN_STAFF = 3;
     private boolean hadStaff;
     private int noStaffFor;
     private int nextRing;
@@ -188,6 +190,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (kind.stats().wetDamagePerSec() > 0.0) {
             setPathfindingMalus(PathType.WATER, -1.0f);
             setPathfindingMalus(PathType.WATER_BORDER, 16.0f);
+        }
+        if (kind.herd() == Herd.FRIENDS) {
+            befriend(0);
         }
         if (type.fireImmune()) {
             setPathfindingMalus(PathType.FIRE, 0.0f);
@@ -604,6 +609,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                     staffTicks = attack.holdTicks() - attack.windupTicks();
                     return;
                 }
+                if (kind.bringsStaff()) {
+                    return; // it has nothing else
+                }
                 Vec3 from = muzzle(level);
                 Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0))
                         : attack.shot().rolls() ? beforeFeet(prey) : aim != null ? aim : middle(prey);
@@ -654,8 +662,17 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Picks up a staff it walks over, and keeps firing the one it holds while it is at it. */
     private void handleStaff(ServerLevel level) {
-        if (!kind.takesStaffs() || isFriend()) {
+        if (!kind.bringsStaff() && (!kind.takesStaffs() || isFriend())) {
             return;
+        }
+        if (kind.bringsStaff() && !Staffs.get().isStaff(getMainHandItem())) {
+            ItemStack own = hadStaff ? ItemStack.EMPTY : Staffs.get().found(random.nextLong(), OWN_STAFF);
+            if (own.isEmpty()) {
+                level.sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 8, 0.2, 0.2, 0.2, 0.02);
+                discard();
+                return;
+            }
+            setItemSlot(EquipmentSlot.MAINHAND, own);
         }
         boolean has = Staffs.get().isStaff(getMainHandItem());
         if (hadStaff && !has) {
@@ -950,13 +967,20 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every kill pays, whoever made it. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+        if (kind.bringsStaff()) {
+            dropStaff(level);
+        }
         if (isFriend() && charmedFor == 0 || kind.summoned()) {
             return;
         }
         boolean trick = GoldHooks.isTrick(source);
         GoldNugget.drop(level, middle(this), GoldRules.worth(getAttributeBaseValue(Attributes.MAX_HEALTH))
                 * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));
-        // Its staff is anyone's again.
+        dropStaff(level);
+    }
+
+    /** Its staff is anyone's again. */
+    private void dropStaff(ServerLevel level) {
         ItemStack held = getMainHandItem();
         if (!held.isEmpty()) {
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);

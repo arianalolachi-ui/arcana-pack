@@ -681,6 +681,36 @@ def scorchskull():
     s.save()
 
 
+def cobbling():
+    """A pebble, moss on top, with two bright specks for eyes on every side: it rolls."""
+    s = Skin("cobbling", 32, 341)
+    stone, moss, light = (122, 120, 128), (92, 128, 74), (255, 226, 140)
+    core, side, top = (0, 0, 6, 6, 6), (24, 0, 1, 4, 4), (0, 12, 4, 1, 4)
+    s.box(core, stone, 14, 0.2)
+    s.box(side, mix(stone, (0, 0, 0), 0.15), 12)
+    s.box(top, moss, 14)
+    for face in ("front", "back"):
+        for x in (1, 4):
+            s.dot(core, face, x, 2, light, True)
+    s.save()
+
+
+def staffwraith():
+    """A pale hood with nothing under it but two lights, and rags."""
+    s = Skin("staffwraith", 32, 342)
+    cloth, dark, light = (176, 186, 214), (22, 20, 40), (150, 240, 255)
+    hood, rag = (0, 0, 6, 6, 6), (24, 0, 5, 7, 0)
+    s.box(hood, cloth, 10, 0.2)
+    for y in range(1, 6):
+        for x in range(1, 5):
+            s.dot(hood, "front", x, y, dark)
+    for x in (1, 4):
+        s.dot(hood, "front", x, 3, light, True)
+    s.box(rag, cloth, 12, 0.35)
+    s.tear(rag, 3, 7)
+    s.save()
+
+
 def wrightling():
     """A lantern that got up and went to work: brass lid, a blue flame behind glass, four thin arms."""
     s = Skin("wrightling", 32, 321)
@@ -1431,6 +1461,9 @@ def enemies():
     frost_adept()
     worm("gritworm", 311, (196, 142, 110), (226, 190, 156), (214, 90, 90))
     worm("delveworm", 312, (142, 74, 66), (196, 142, 110), (255, 92, 60))
+    worm("gorgeworm", 313, (78, 66, 104), (150, 126, 150), (255, 60, 90))
+    cobbling()
+    staffwraith()
     wrightling()
     deepwright()
     hexer()
@@ -1442,6 +1475,9 @@ def enemies():
     egg("wroth_keeper", (48, 20, 40), (126, 44, 58), (255, 70, 150))
     egg("gritworm", (196, 142, 110), (226, 190, 156), (90, 30, 30))
     egg("delveworm", (142, 74, 66), (84, 40, 40), (238, 226, 196))
+    egg("gorgeworm", (78, 66, 104), (44, 34, 64), (255, 60, 90))
+    egg("cobbling", (122, 120, 128), (92, 128, 74), (255, 226, 140))
+    egg("staffwraith", (176, 186, 214), (96, 104, 140), (150, 240, 255))
     egg("wrightling", (158, 116, 54), (62, 46, 36), (74, 168, 255))
     egg("hexer", (74, 92, 58), (214, 202, 172), (110, 255, 120))
     egg("stoker", (112, 74, 48), (170, 84, 36), (255, 150, 40))

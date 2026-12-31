@@ -61,6 +61,7 @@ final class Areas {
                     e.resetFallDistance();
                 }
             }
+            case RAGE -> inside(level, at, area.radius()).forEach(e -> Conditions.enrage(e, (int) area.power()));
             case WARP -> inside(level, at, area.radius()).forEach(e -> stray(level, e, area.power()));
             default -> {
                 // waits, or is the bolt's own business

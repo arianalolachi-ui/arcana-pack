@@ -1223,6 +1223,7 @@ place. This is what the engine and item now do (section 3).
   |---|---|---|---|
   | Gritworm (`worm_tiny`) | 75 | bite, 7.5 | through the ground at 3 px a frame when it hunts; only stains it; up to three together in the snowy depths |
   | Delveworm (`worm`) | 500, 3000 in the temple | bite, 25 | 4 px a frame, eats a tunnel of 6 px radius; rare in the mines and the snowy depths |
+  | Gorgeworm (`worm_big`, built 2026-12-30) | 3500 | bite, 25 | 5 px a frame, turns even more slowly, eats 10 px; one place in twenty of the larger ones in the snowy depths |
   | Hexer (`shaman`) | 125 | two cursed orbs every 2.5 s, 15 each, speeding up, two bounces | the hit gets a rain cloud for 10 s; flees at 35 %; herd of the mages |
   | Stoker (`miner_fire`) | 50 | a bottle of fire every 2 s, blast 62 | takes 0.4 of explosions and 0.2 of fire; no melee |
   | Brewer (`alchemist`) | 75 | a flask every 1.3 s with one of 14 liquids, good or bad | hardly ever flees; no melee |
@@ -1231,8 +1232,23 @@ place. This is what the engine and item now do (section 3).
   a bite. Drills do 0.4 of their damage to them; holy mountains have a crystal that turns them away. Nearly every herd is
   at war with them except slimes, robots, spiders and bats.
   **Different in ours:** worms are about half as fast; no drill resistance (we have no such kind of damage); bottles and
-  flasks don't stop being thrown when 15 lie around. The big worm of the snowy depths (3500 health) isn't built. **Needs an
-  in-game test:** whether a worm's body can be hit, or only its head (the engine decides; ours: the head).
+  flasks don't stop being thrown when 15 lie around. Minecraft lets nothing have more than 1024 health; the bestiary lifts
+  that, and before 2026-12-30 the temple's Delveworm had only those 1024. **Needs an in-game test:** whether a worm's body
+  can be hit, or only its head (the engine decides; ours: the head).
+- [x] **Worm rain, berserk field and the two friends that spells call** (2026-12-30, `gun_actions.lua`, `worm_rain.xml`,
+  `worm_rain.lua`, `remove_ground.xml`, `berserk_field.xml`, `effect_berserk.xml`, `pebble_player*.xml`,
+  `wand_ghost_player.xml`, `base_wand_ghost.xml`, `wand_ghost.lua`; from the files).
+  - *Worm rain* works for 400 frames. All ground within 256 px goes at once, and every 40 frames one of the biggest worms
+    comes from 160 to 300 px above, up to 200 px to the side: ten in all, and they are nobody's friends.
+  - *Berserk field* (28 px) gives the same effect as the liquid, for 720 frames after leaving it.
+  - *Pebble:* the shot becomes a flying stone of the player's herd with 2.5 health, which throws itself at foes. Blows and
+    fire do nothing to it.
+  - *Wand ghost:* of the player's herd, 37.5 health, with a wand of the third level. It can't be kicked out of its hold,
+    is dropped when the ghost dies, and fires at whoever is within 50 px. A ghost without a wand dies at once.
+
+  **Different in ours:** the pit is 14 blocks wide each way, not 28, and there are never more than 12 of these worms near
+  each other; the stone does 4 damage a hit (in Noita its weight does it, by the physics); the ghost takes shocks in full,
+  not a tenth, as we have no such kind of damage. **Needs an in-game test:** whether the worms leave again (ours stay).
 - [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
   sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).

@@ -89,6 +89,13 @@
         }
       },
       {
+        "when": "armed_wraith",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/armed_wraith"
+        }
+      },
+      {
         "when": "beam_lantern",
         "model": {
           "type": "minecraft:model",
@@ -926,6 +933,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/front_ward"
+        }
+      },
+      {
+        "when": "fury_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/fury_field"
         }
       },
       {
@@ -2343,6 +2357,13 @@
         }
       },
       {
+        "when": "stone_friend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/stone_friend"
+        }
+      },
+      {
         "when": "storm_ball",
         "model": {
           "type": "minecraft:model",
@@ -2816,6 +2837,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/wisp"
+        }
+      },
+      {
+        "when": "wormfall",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/wormfall"
         }
       }
     ],

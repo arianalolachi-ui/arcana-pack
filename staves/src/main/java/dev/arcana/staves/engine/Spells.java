@@ -657,6 +657,19 @@ public final class Spells {
     public static final SpellDef STRANGE_EGG = reg(SpellDef.bolt("strange_egg", "Strange Egg", 100,
             new BoltParams(0.6, 60, 0.0, 0.04, 0, "egg").effect(BoltParams.Effect.HATCH, 0.0).flight(f -> f.size(0.1)))
             .uses(2).desc("Whatever is in it will like you"));
+    public static final SpellDef STONE_FRIEND = reg(SpellDef.bolt("stone_friend", "Stone Friend", 120,
+            new BoltParams(1.28, 20, 0.0, 0.0, 0, "rock").effect(BoltParams.Effect.COBBLING, 0.0).flight(f -> f.size(0.15)))
+            .as(SpellKind.SUMMON).delays(27, 0).uses(10).desc("A pebble with a mind of its own, and it likes you"));
+    public static final SpellDef ARMED_WRAITH = reg(SpellDef.bolt("armed_wraith", "Armed Wraith", 300,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "passing").effect(BoltParams.Effect.WRAITH, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.UTILITY).uses(1).alwaysLimited().desc("A ghost that brings its own staff, and fights for you"));
+    public static final SpellDef FURY_FIELD = reg(SpellDef.bolt("fury_field", "Fury Field", 30,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "grave").area(Area.Kind.RAGE, 3.2, 5, 240.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Everyone inside hits twice as hard, foes too"));
+    public static final SpellDef WORMFALL = reg(SpellDef.bolt("wormfall", "Wormfall", 225,
+            new BoltParams(0.0, 133, 0.0, 0.0, 0, "earth").area(Area.Kind.WORMS, 22.0, 13, 33.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(33, 20).uses(2).alwaysLimited()
+            .desc("The ground is gone, and they are coming down. Run"));
 
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,

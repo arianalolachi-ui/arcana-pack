@@ -130,7 +130,7 @@ public class Deepwright extends Monster implements HerdMember {
         return getHealth() * pointsEach();
     }
 
-    /** Minecraft lets nothing have more than 1024 health, so what the entity has is only a share of it. */
+    /** What the entity has is only a share of its health: Minecraft by itself lets nothing have more than 1024. */
     private double pointsEach() {
         return BossRules.health(strength) / getMaxHealth();
     }

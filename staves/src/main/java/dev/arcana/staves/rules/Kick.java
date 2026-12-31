@@ -196,6 +196,9 @@ public final class Kick {
                 || e instanceof VehicleEntity;
     }
 
+    /** Who keeps its staff when it is kicked. Another mod may set it. */
+    public static Predicate<Mob> holdsTight = mob -> false;
+
     private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push, float damage) {
         if (e instanceof LivingEntity living) {
             living.hurtServer(level, level.damageSources().playerAttack(player),
@@ -203,7 +206,7 @@ public final class Kick {
             double grip = 1.0 - Math.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             living.push(push.scale(CREATURE_PUSH * grip));
             living.syncVelocity = true;
-            if (living instanceof Mob mob && mob.getMainHandItem().getItem() instanceof StaffItem) {
+            if (living instanceof Mob mob && !holdsTight.test(mob) && mob.getMainHandItem().getItem() instanceof StaffItem) {
                 ItemStack staff = mob.getMainHandItem().copy();
                 mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                 mob.spawnAtLocation(level, staff);

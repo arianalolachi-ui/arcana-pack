@@ -45,6 +45,9 @@ final class EnemySounds {
             case FROST_ADEPT -> SoundEvents.EVOKER_AMBIENT;
             case GRITWORM -> SoundEvents.SILVERFISH_AMBIENT;
             case DELVEWORM -> SoundEvents.SNIFFER_DIGGING;
+            case GORGEWORM -> SoundEvents.SNIFFER_DIGGING;
+            case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
+            case STAFFWRAITH -> SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM;
             case HEXER -> SoundEvents.WITCH_AMBIENT;
             case STOKER -> SoundEvents.PILLAGER_AMBIENT;
             case BREWER -> SoundEvents.WITCH_AMBIENT;
@@ -89,6 +92,9 @@ final class EnemySounds {
             case FROST_ADEPT -> SoundEvents.EVOKER_PREPARE_WOLOLO;
             case GRITWORM -> SoundEvents.SILVERFISH_STEP;
             case DELVEWORM -> SoundEvents.WARDEN_ROAR;
+            case GORGEWORM -> SoundEvents.WARDEN_ROAR;
+            case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
+            case STAFFWRAITH -> SoundEvents.VEX_CHARGE;
             case HEXER -> SoundEvents.EVOKER_PREPARE_SUMMON;
             case STOKER -> SoundEvents.PILLAGER_CELEBRATE;
             case BREWER -> SoundEvents.WITCH_CELEBRATE;
@@ -132,6 +138,9 @@ final class EnemySounds {
             case FROST_ADEPT -> SoundEvents.EVOKER_HURT;
             case GRITWORM -> SoundEvents.SILVERFISH_HURT;
             case DELVEWORM -> SoundEvents.RAVAGER_HURT;
+            case GORGEWORM -> SoundEvents.RAVAGER_HURT;
+            case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
+            case STAFFWRAITH -> SoundEvents.VEX_HURT;
             case HEXER -> SoundEvents.WITCH_HURT;
             case STOKER -> SoundEvents.PILLAGER_HURT;
             case BREWER -> SoundEvents.WITCH_HURT;
@@ -175,6 +184,9 @@ final class EnemySounds {
             case FROST_ADEPT -> SoundEvents.EVOKER_DEATH;
             case GRITWORM -> SoundEvents.SILVERFISH_DEATH;
             case DELVEWORM -> SoundEvents.RAVAGER_DEATH;
+            case GORGEWORM -> SoundEvents.RAVAGER_DEATH;
+            case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
+            case STAFFWRAITH -> SoundEvents.VEX_DEATH;
             case HEXER -> SoundEvents.WITCH_DEATH;
             case STOKER -> SoundEvents.PILLAGER_DEATH;
             case BREWER -> SoundEvents.WITCH_DEATH;
@@ -191,7 +203,7 @@ final class EnemySounds {
             case GNAWER -> SoundEvents.FOX_BITE;
             case DUSKWING, GLOAMWING, SCORCHSKULL, RIMESKULL, GRAVEGNAW -> SoundEvents.PHANTOM_BITE;
             case CINDERFLY, KILNWASP, MIREFLY -> SoundEvents.BEE_STING;
-            case GRITWORM, DELVEWORM -> SoundEvents.FOX_BITE;
+            case GRITWORM, DELVEWORM, GORGEWORM -> SoundEvents.FOX_BITE;
             default -> SoundEvents.PLAYER_ATTACK_SWEEP;
         };
     }
@@ -227,6 +239,9 @@ final class EnemySounds {
             case TORCHFRAME, FROST_ADEPT -> 1.2f;
             case GRITWORM -> 0.7f;
             case DELVEWORM -> 0.6f;
+            case GORGEWORM -> 0.35f;
+            case COBBLING -> 1.4f;
+            case STAFFWRAITH -> 0.9f;
             case HEXER -> 0.65f;
             case STOKER -> 0.8f;
             case BREWER -> 1.2f;
@@ -305,10 +320,12 @@ final class EnemySounds {
             case WARCALLER, MENDER -> 0xA01822;
             case TREADHULK, TORCHFRAME -> 0x2A2422;
             case FROST_ADEPT -> 0xB8E8FF;
-            case GRITWORM, DELVEWORM -> 0xD8B030;
+            case GRITWORM, DELVEWORM, GORGEWORM -> 0xD8B030;
             case HEXER -> 0x4A6A3A;
             case STOKER, BREWER -> 0xA01822;
             case WRIGHTLING -> 0x7FD8FF;
+            case COBBLING -> 0x8A8894;
+            case STAFFWRAITH -> 0xB0BAD6;
             case KEEPER, WROTH_KEEPER -> 0xE8E0D0;
         };
     }

@@ -4,6 +4,7 @@ import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.Incoming;
 import dev.arcana.bestiary.combat.Shots;
@@ -56,10 +57,16 @@ public final class StavesHooks {
             public boolean fire(ArcanaEnemy caster, ItemStack staff, Vec3 from, Vec3 at) {
                 return CastManager.tryFire(caster, staff, from, at);
             }
+
+            @Override
+            public ItemStack found(long seed, int level) {
+                return StaffStack.found(seed, level, false);
+            }
         });
         EnemyHooks.setAway(Absence::isAway);
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
+        Kick.holdsTight = mob -> mob instanceof ArcanaEnemy enemy && enemy.kind().bringsStaff();
         // Enemies fire staffs, and bolts pass their caster's own side: a herd's, or the players' friends. Player against player is up to staves.
         CasterRules.sparing((caster, target) -> !(caster instanceof Player && target instanceof Player)
                 && Shots.sameSide(caster, target));
@@ -85,8 +92,13 @@ public final class StavesHooks {
             }
 
             @Override
-            public void hatch(ServerLevel level, Vec3 at) {
-                Hatchlings.friend(level, at);
+            public void call(ServerLevel level, Vec3 at, Thralls.Who who) {
+                switch (who) {
+                    case HATCHLING -> Hatchlings.friend(level, at);
+                    case COBBLING -> Hatchlings.friend(level, EnemyType.COBBLING, at);
+                    case WRAITH -> Hatchlings.friend(level, EnemyType.STAFFWRAITH, at);
+                    case GREAT_WORM -> Hatchlings.greatWorm(level, at);
+                }
             }
         });
         // Some spells turn gold into damage.

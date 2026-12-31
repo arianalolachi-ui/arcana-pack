@@ -56,6 +56,10 @@ public record Area(Kind kind, double radius, int every, double power, double eat
         LASH,
         /** Turns every shot in it into its {@link Shards}, sent outward. */
         STRIKE,
+        /** Whoever is in it hits harder for {@code power} ticks. */
+        RAGE,
+        /** Opens a pit around itself, and great worms come down from up to {@code power} blocks above it. */
+        WORMS,
         /** Draws shots alone toward its middle, by up to {@code power} blocks a tick each turn. */
         BEND
     }

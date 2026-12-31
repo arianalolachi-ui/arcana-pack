@@ -7,6 +7,18 @@ import net.minecraft.world.phys.Vec3;
 /** The hook through which another mod (the bestiary) lets spells bring enemies to the players' side. */
 public final class Thralls {
 
+    /** Who a spell can call. */
+    public enum Who {
+        /** Something small out of an egg, on the players' side. */
+        HATCHLING,
+        /** A small flying rock, on the players' side. */
+        COBBLING,
+        /** A ghost with a staff of its own, on the players' side. */
+        WRAITH,
+        /** The largest of the worms. It is on nobody's side. */
+        GREAT_WORM
+    }
+
     public interface Source {
         /** For this many ticks it fights for the players. */
         void charm(LivingEntity who, int ticks);
@@ -14,8 +26,8 @@ public final class Thralls {
         /** If it dies within this many ticks, or just has, it rises again on the players' side. */
         void haunt(LivingEntity who, int ticks);
 
-        /** Something small comes out of an egg, on the players' side. */
-        void hatch(ServerLevel level, Vec3 at);
+        /** Brings one of them into the world, unless there are plenty already. */
+        void call(ServerLevel level, Vec3 at, Who who);
     }
 
     private static Source source;
@@ -34,9 +46,9 @@ public final class Thralls {
         }
     }
 
-    static void hatch(ServerLevel level, Vec3 at) {
+    static void call(ServerLevel level, Vec3 at, Who who) {
         if (source != null) {
-            source.hatch(level, at);
+            source.call(level, at, who);
         }
     }
 

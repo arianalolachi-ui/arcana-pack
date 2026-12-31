@@ -6,6 +6,7 @@ import dev.arcana.bestiary.engine.Burrow;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.arcana.bestiary.ArcanaBestiary;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -30,6 +31,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
 /**
  * Draws the enemies: a model, its texture, and a second texture of the parts that glow in the dark (eyes, embers), so
@@ -52,7 +54,8 @@ public final class EnemyRenderers {
                     context -> switch (shape(kind)) {
                         case SPIDER -> new Renderer<>(context, kind, new SpiderModel(context.bakeLayer(EnemyModel.layer(kind))));
                         case HUMAN -> new HumanRenderer(context, kind);
-                        case CRITTER -> new Renderer<>(context, kind, new CritterModel(context.bakeLayer(EnemyModel.layer(kind))));
+                        case CRITTER -> kind.bringsStaff() ? new WraithRenderer(context, kind)
+                                : new Renderer<>(context, kind, new CritterModel(context.bakeLayer(EnemyModel.layer(kind))));
                     });
         }
     }
@@ -70,7 +73,8 @@ public final class EnemyRenderers {
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
                  BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
-                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK, GRITWORM, DELVEWORM, WRIGHTLING -> Shape.CRITTER;
+                 MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK, GRITWORM, DELVEWORM, WRIGHTLING,
+                 GORGEWORM, COBBLING, STAFFWRAITH -> Shape.CRITTER;
         };
     }
 
@@ -95,6 +99,8 @@ public final class EnemyRenderers {
             case STOKER, BREWER -> 0.88f;
             case GRITWORM -> 0.5f;
             case DELVEWORM -> 1.25f;
+            case GORGEWORM -> 2.2f;
+            case COBBLING, STAFFWRAITH -> 1.0f;
             case MENDER -> 0.86f;
             case TREADHULK -> 1.25f;
             case CINDER_ADEPT, STORM_ADEPT, FROST_ADEPT -> 1.12f;
@@ -218,6 +224,30 @@ public final class EnemyRenderers {
         private HumanRenderer(EntityRendererProvider.Context context, EnemyType kind) {
             super(context, kind, new EnemyModel(context.bakeLayer(EnemyModel.layer(kind))));
             addLayer(new ItemInHandLayer<>(this));
+        }
+
+        @Override
+        public void extractRenderState(ArcanaEnemy enemy, EnemyRenderState state, float partialTicks) {
+            super.extractRenderState(enemy, state, partialTicks);
+            ArmedEntityRenderState.extractArmedEntityRenderState(enemy, state, itemModelResolver, partialTicks);
+        }
+    }
+
+    /** No hands: its staff hangs in the air beside it. */
+    private static final class WraithRenderer extends Renderer<CritterModel> {
+        private WraithRenderer(EntityRendererProvider.Context context, EnemyType kind) {
+            super(context, kind, new CritterModel(context.bakeLayer(EnemyModel.layer(kind))));
+            addLayer(new RenderLayer<>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector nodes, int light, EnemyRenderState state, float yRot, float xRot) {
+                    pose.pushPose();
+                    // The model's space has y down, one block to 16 of its units.
+                    pose.translate(-0.45f, 0.9f + 0.05f * Mth.sin(state.ageInTicks * 0.12f + 1.0f), -0.35f);
+                    pose.rotateDegrees(Axis.XP, state.attack == null ? 180.0f : 235.0f);
+                    state.rightHandItemState.submit(pose, nodes, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                    pose.popPose();
+                }
+            });
         }
 
         @Override
