@@ -1,5 +1,6 @@
 package dev.arcana.world.run;
 
+import dev.arcana.bestiary.api.WormHooks;
 import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.api.Guardians;
@@ -94,6 +95,7 @@ public final class Runs {
                 join(player, AUTO_START && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0));
         Ending.init();
         Gods.init();
+        WormHooks.addHaven(WormCrystals::near);
     }
 
     public static ServerLevel level(MinecraftServer server) {

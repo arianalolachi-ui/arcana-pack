@@ -217,6 +217,10 @@ public final class Perks {
             "Fumes and poisonous gas near you catch fire."));
     public static final Perk HARVEST = reg(Perk.single("harvest", "Harvest",
             "When an enemy dies near you, your staves refill much faster for a while."));
+    public static final Perk WORMSONG = reg(Perk.rare("wormsong", "Wormsong",
+            "Worms hear you from much farther away, and come."));
+    public static final Perk WORMSBANE = reg(Perk.single("wormsbane", "Wormsbane",
+            "Worms flee from you, and none of them digs tunnels any more."));
 
     // ---- The descent: these work in the world mod, which looks for them ----
     public static final Perk POCKET_WORKSHOP = reg(Perk.single("pocket_workshop", "Pocket Workshop",

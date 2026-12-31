@@ -1,6 +1,7 @@
 package dev.arcana.perks;
 
 import dev.arcana.bestiary.api.EnemyHooks;
+import dev.arcana.bestiary.api.WormHooks;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.materials.flask.Drinking;
 import dev.arcana.materials.world.Bleeding;
@@ -82,6 +83,8 @@ public class ArcanaPerks implements ModInitializer {
         });
         Kick.EXTRAS.add(SkyBeam::kick);
         Gold.setHooks(new GoldPerks());
+        WormHooks.setAppeal(FoePerks::wormAppeal);
+        WormHooks.setDig(FoePerks::wormsDig);
         EnemyHooks.setMood(FoePerks::mood);
         EnemyHooks.setTame(Allies::isTame);
         Bleeding.setAmount(MatterPerks::bleeds);

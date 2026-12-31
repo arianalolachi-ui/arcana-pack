@@ -10,7 +10,7 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-30):** 101 of the 106 are in the `perks` mod (table A). The other 5 need something the pack
+**Where it stands (2026-12-30):** 103 of the 106 are in the `perks` mod (table A). The other 3 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
@@ -82,7 +82,7 @@ per altar.
 - **A world saved with separate perks** gets every perk that anyone had, with the most copies one player had. Nobody
   gets a one-off change again that they have already had.
 
-**Once for each player** (76): what a perk does to a body, a shot, a staff or the space around someone. Charges are
+**Once for each player** (77): what a perk does to a body, a shot, a staff or the space around someone. Charges are
 counted for each player too: everyone has their own Second Wind.
 
 Keen Strikes, Seeking Spells, Returning Spells, Forceful Spells, Steady Focus, Ricochet, Swift Spells, Echoing Spells,
@@ -93,7 +93,8 @@ Blastproof, Insulated, Pocket Bombs, Iron Hide, Unseen, Foe Sense, Bold Strikes,
 Grudge, Return to Sender, Arcane Bubble, Warding Aura, Warding Gaze, Guarded Back, Thick Air, Slipstream, Famished
 Spirit, Sidestep, Braced Stance, First Impressions, Vengeful Vermin, Restless Spores, Weaver's Company, Many Legs,
 Long Legs, Gold Lure, Shedding Cloak, Spotless Guard, Blightproof, Ooze Veins, Oil Veins, Fume Veins, Blood Drinker,
-Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Pocket Workshop, New Horizons.
+Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Wormsong, Pocket Workshop, New
+Horizons.
 
 **Once for the run** (21): what a perk puts into the world or changes about it.
 
@@ -104,8 +105,9 @@ Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Pocket Workshop, New 
 - each rest room: Little Helpers.
 - what drops when you take it: Skyfall Stone.
 
-**Both** (4): Full Belly, Queasy Vermin and Ooze Garden work for each player, but their flask drops once, where the
-perk was taken. Sealed Staves seals everyone's staves, and a kill leaves its red gold once.
+**Both** (5): Full Belly, Queasy Vermin and Ooze Garden work for each player, but their flask drops once, where the
+perk was taken. Sealed Staves seals everyone's staves, and a kill leaves its red gold once. With Wormsbane worms flee from
+each player, but none of them digs anywhere.
 
 Less clear, so chosen to be closest to playing alone:
 
@@ -176,6 +178,9 @@ Enemies and their shots:
 - **A trick kill** is one where no player struck the last blow. Sly Profit counts once for
   each kill.
 
+- **Wormsong and Wormsbane:** how far they reach is ours, Noita's compiled part decides it. With both, worms flee. Noita also
+  stops its spiders from digging; ours don't dig.
+
 Materials:
 
 - **Blood Drinker:** crouch in blood, or drink it from a flask. A gulp is a block at most and heals by how full the blocks
@@ -208,7 +213,7 @@ Friends and a changed body:
 
 ## All 106 perks
 
-### A. In the `perks` mod (101)
+### A. In the `perks` mod (103)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -313,13 +318,13 @@ Friends and a changed body:
 | **Many Legs** | Lukki Mutation (`ATTACK_FOOT`) | 25% faster, holds on to walls, legs strike the nearest enemy for 8 per copy twice a second | yes, max 3, rare |
 | **Long Legs** | Leggy Mutation (`LEGGY_FEET`) | the same; only when an altar has nothing else left. Noita's rare walking chest doesn't exist here | yes, rare, never offered |
 | **Quiet Heavens** | Peace with Gods (`PEACE_WITH_GODS`) | breaking a rest room brings no guardian and none waits in later ones; those already there change sides; counts as a "good" perk | no, everyone |
+| **Wormsong** | Worm Attractor (`WORM_ATTRACTOR`) | worms feel you from 32 blocks instead of 16, with more copies from 48 | yes, rare |
+| **Wormsbane** | Feared by Worms (`WORM_SMALLER_HOLES`) | worms within 16 blocks flee from you and never bite; none eats tunnels any more | no |
 
-### B. Not in the game, and why (5)
+### B. Not in the game, and why (3)
 
 | Noita perk | What it does | What is missing |
 |---|---|---|
 | Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
-| Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | not built yet: there are worms since 2026-12-29, so it can be |
-| Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | not built yet: the same |
 | Moon Radar (`MOON_RADAR`) | points to the moon | never at an altar: one special room holds it, which we don't have |
 | Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we don't have that one |
