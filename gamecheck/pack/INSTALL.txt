@@ -3,6 +3,8 @@ ARCANA TEST BUILD: how to install and play
 Everyone who plays needs all of this, with the same files. With different versions the game won't let you join,
 so when there is a new test build, both of you replace all six .jar files.
 
+If you have Claude on your PC, it can do this for you: see SETUP-WITH-CLAUDE.md.
+
 What you need
   - A Minecraft: Java Edition account and the Minecraft Launcher (minecraft.net/download).
   - Fabric for Minecraft 26.4 (fabricmc.net/use/installer).
