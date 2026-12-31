@@ -550,6 +550,9 @@ from, way, spread, reach, material, blocks)` throws it along a direction. For sp
   `/give @s arcana_materials:flask[arcana_materials:contents={oil:80}]`.
 - **Left out for now:** explosions of what reacts inside, leaking when shot, flasks breaking in molten rock.
 
+Measured again with 35 materials (2026-12-30, real client, one player, box of layers 24/48/64 wide): server ticks 0.75, 0.96
+and 1.09 ms on average, 3.2 ms at worst. The limits hold.
+
 **Pouches** (2026-12-30, the same item class) are flasks for powders: fifteen blocks, whole blocks only, twice as quick to
 fill and to empty. Stand on or in loose powder with one in the hand and it fills. The use button tosses it; it lands
 whole. Nothing reacts in one and nobody eats from it. `FlaskItem.found` gives a pouch once in fourteen, two thirds full.

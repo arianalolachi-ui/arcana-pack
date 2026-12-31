@@ -23,7 +23,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * What materials do to creatures that touch them: stains, burns, fire. Every creature gets a look four times a second,
@@ -55,13 +57,22 @@ final class Bodies {
 
     static void tick(ServerLevel level, LevelSim sim) {
         long now = level.getGameTime();
+        // All of them first: who dies leaves gold behind, and the level's own list can't take that while it is being read.
+        List<Entity> turn = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
-            if ((now + e.getId()) % EVERY == 0 && e instanceof LivingEntity creature && creature.isAlive()
-                    && !creature.isSpectator()) {
+            if ((now + e.getId()) % EVERY == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) {
+                turn.add(e);
+            }
+        }
+        for (Entity e : turn) {
+            if (e.isRemoved() || e.level() != level) {
+                continue; // because of one before it
+            }
+            if (e instanceof ItemEntity item) {
+                Flasks.lying(level, item, EVERY);
+            } else if (e instanceof LivingEntity creature && creature.isAlive() && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
                 Powers.tick(level, creature, SECONDS);
-            } else if ((now + e.getId()) % EVERY == 0 && e instanceof ItemEntity item) {
-                Flasks.lying(level, item, EVERY);
             }
         }
     }

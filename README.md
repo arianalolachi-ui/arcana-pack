@@ -327,6 +327,12 @@ floor. `:materials:runLoadCheck` has 9 in-world tests for these and the simulati
 block spreading to a thin puddle; a flask filling in a pool, spraying, breaking on a Shambler, and drunk from. The world
 tests, 21 by now, passed ten times in a row that day; the self-test has 373 checks.
 
+**Magic liquids and pouches, seen on 2026-12-30** (scenario `magic`): all twelve and both powders; stains and drinks in the
+readout; walking backwards when muddled; two liquids mixing in a flask; a Shambler in Kindred Dew killing another; sand poured
+from a pouch and taken in again; glimmerwater taking over water; Skipwater throwing the player about. The world tests, 29 by
+now, passed ten times in a row; the self-test has 529 checks. Not looked at in a client: rage, weakness, ward, veil, mana
+and healing, which the world tests or the self-test cover.
+
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
 wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,
