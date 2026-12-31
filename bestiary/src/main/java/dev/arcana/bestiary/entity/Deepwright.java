@@ -517,7 +517,7 @@ public class Deepwright extends Monster implements HerdMember {
         }
         double points = HitRules.onOurScale(source) ? amount : PlayerRules.fromVanilla(amount);
         float taken = (float) (points * BossRules.resistances(strength).factor(HitRules.typeOf(source)) / pointsEach()
-                / Toughness.times(EnemyHealth.get(level.getServer())));
+                / Toughness.times(EnemyHealth.get(level.getServer(), Toughness.Whose.BOSSES)));
         if (amount > 0.0f && taken <= 0.0f) {
             return false;
         }

@@ -949,6 +949,12 @@ public final class BestiarySelfTest {
         check(Toughness.label(4).equals("1x") && Toughness.label(7).equals("1.75x") && Toughness.label(10).equals("2.5x"), "toughness: labels");
         check(Toughness.divisor(100, 100, 3) == 3 && Toughness.divisor(50, 60, 1) == 1, "toughness: what a point is divided by");
         for (EnemyType t : EnemyType.values()) {
+            check(Toughness.Whose.of(t) == (t.boss() ? Toughness.Whose.BOSSES : Toughness.Whose.ENEMIES), "toughness: whose setting for " + t);
+        }
+        for (EnemyType t : new EnemyType[] {EnemyType.WRIGHTLING, EnemyType.KEEPER, EnemyType.WROTH_KEEPER}) {
+            check(Toughness.Whose.of(t) == Toughness.Whose.ENEMIES, "toughness: no boss: " + t);
+        }
+        for (EnemyType t : EnemyType.values()) {
             for (int layer = 0; layer < Depth.LAYERS; layer++) {
                 double full = Depth.health(t, layer);
                 double holds = Math.min(1024, full);

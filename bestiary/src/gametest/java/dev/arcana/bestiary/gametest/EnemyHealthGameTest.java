@@ -5,6 +5,7 @@ import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.engine.BossRules;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.Toughness;
+import dev.arcana.bestiary.engine.Toughness.Whose;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.gold.GoldNugget;
@@ -35,7 +36,7 @@ public class EnemyHealthGameTest {
             float once = full - enemy.getHealth();
             t.assertTrue(once > 1, "it is hurt: " + once);
             float share = enemy.getHealth();
-            EnemyHealth.set(server, 8);
+            EnemyHealth.set(server, Whose.ENEMIES, 8);
             t.assertTrue(enemy.getHealth() == share && enemy.getMaxHealth() == full, "it keeps its share");
             hit(t, enemy, 20);
             ShotsGameTest.near(t, share - enemy.getHealth(), once / 2, "at 2x half as much");
@@ -57,7 +58,7 @@ public class EnemyHealthGameTest {
             for (EnemyType kind : new EnemyType[] {EnemyType.DELVEWORM, EnemyType.WROTH_KEEPER, EnemyType.WRIGHTLING}) {
                 int[] gold = new int[2];
                 for (int i = 0; i < 2; i++) {
-                    EnemyHealth.set(server, i == 0 ? Toughness.NORMAL : Toughness.MOST);
+                    EnemyHealth.set(server, Whose.ENEMIES, i == 0 ? Toughness.NORMAL : Toughness.MOST);
                     double times = i == 0 ? 1 : 3;
                     ArcanaEnemy enemy = enemy(t, kind);
                     enemy.fromLayer(6);
@@ -81,7 +82,9 @@ public class EnemyHealthGameTest {
             }
             Deepwright boss = BossFight.place(t.getLevel(), t.absoluteVec(new Vec3(3.5, 12, 3.5)), 0);
             boss.wake();
-            EnemyHealth.set(server, Toughness.MOST);
+            // Bosses only: the enemies stay at normal.
+            EnemyHealth.set(server, Whose.ENEMIES, Toughness.NORMAL);
+            EnemyHealth.set(server, Whose.BOSSES, Toughness.MOST);
             ServerLevel level = t.getLevel();
             double full = BossRules.health(0);
             // Blows count double against it.
@@ -92,6 +95,56 @@ public class EnemyHealthGameTest {
         });
     }
 
+    /** The two settings leave each other alone, also for the boss's helper and a guardian, who are enemies like any other. */
+    @GameTest(environment = "arcana_bestiary_gametest:tough_4")
+    public void enemiesAndBossesApart(GameTestHelper t) {
+        with(t, server -> {
+            EnemyType[] kinds = {EnemyType.WARCALLER, EnemyType.WRIGHTLING, EnemyType.KEEPER, EnemyType.WROTH_KEEPER};
+            double[] normal = new double[kinds.length];
+            for (int i = 0; i < kinds.length; i++) {
+                normal[i] = hurt(t, kinds[i]);
+                t.assertTrue(normal[i] > 0, kinds[i] + " is hurt");
+            }
+            double boss = hurtBoss(t);
+            EnemyHealth.set(server, Whose.BOSSES, 8);
+            t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 4, "the enemies' setting");
+            for (int i = 0; i < kinds.length; i++) {
+                ShotsGameTest.near(t, hurt(t, kinds[i]), normal[i], kinds[i] + " with bosses at 2x");
+            }
+            ShotsGameTest.near(t, hurtBoss(t), boss / 2, "the boss at 2x");
+            EnemyHealth.set(server, Whose.ENEMIES, 12);
+            t.assertValueEqual(EnemyHealth.get(server, Whose.BOSSES), 8, "the bosses' setting");
+            ShotsGameTest.near(t, hurtBoss(t), boss / 2, "the boss is still at 2x with enemies at 3x");
+            EnemyHealth.set(server, Whose.BOSSES, 4);
+            t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 12, "the enemies' setting again");
+            for (int i = 0; i < kinds.length; i++) {
+                ShotsGameTest.near(t, hurt(t, kinds[i]), normal[i] / 3, kinds[i] + " at 3x");
+            }
+            ShotsGameTest.near(t, hurtBoss(t), boss, "the boss at normal with enemies at 3x");
+        });
+    }
+
+    /** What the same blow takes from a fresh one. */
+    private static double hurt(GameTestHelper t, EnemyType kind) {
+        ArcanaEnemy enemy = enemy(t, kind);
+        float full = enemy.getHealth();
+        hit(t, enemy, 12);
+        double lost = full - enemy.getHealth();
+        enemy.discard();
+        return lost;
+    }
+
+    private static double hurtBoss(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        Deepwright boss = BossFight.place(level, t.absoluteVec(new Vec3(3.5, 12, 3.5)), 0);
+        boss.wake();
+        double full = boss.health();
+        boss.hurtServer(level, level.damageSources().mobAttack(boss), 60);
+        double lost = full - boss.health();
+        BossFight.clear(level);
+        return lost;
+    }
+
     /** Only the owner of the world may change it. It is saved, and stays within its steps. */
     @GameTest(environment = "arcana_bestiary_gametest:tough_3")
     public void onlyTheHostChangesIt(GameTestHelper t) {
@@ -99,22 +152,30 @@ public class EnemyHealthGameTest {
             ServerPlayer guest = TestPlayers.join(t, HERE);
             try {
                 t.assertTrue(!EnemyHealth.mayChange(guest), "a guest");
-                EnemyHealth.wants(guest, 12);
-                t.assertValueEqual(EnemyHealth.get(server), 4, "a guest's client can't change it");
+                EnemyHealth.wants(guest, Whose.ENEMIES, 12);
+                t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 4, "a guest's client can't change it");
                 server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "enemyhealth 2");
-                t.assertValueEqual(EnemyHealth.get(server), 4, "nor their command");
+                t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 4, "nor their command");
+                EnemyHealth.wants(guest, Whose.BOSSES, 12);
+                server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "bosshealth 2");
+                t.assertValueEqual(EnemyHealth.get(server, Whose.BOSSES), 4, "and not the bosses'");
                 server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "enemyhealth 1.75");
-                t.assertValueEqual(EnemyHealth.get(server), 7, "the server's own can");
+                t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 7, "the server's own can");
                 server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "enemyhealth 1.8");
-                t.assertValueEqual(EnemyHealth.get(server), 7, "not between the steps");
+                t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 7, "not between the steps");
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "bosshealth 2.5");
+                t.assertTrue(EnemyHealth.get(server, Whose.BOSSES) == 10 && EnemyHealth.get(server, Whose.ENEMIES) == 7, "each by its own command");
             } finally {
                 TestPlayers.leave(t, guest);
             }
             EnemyHealth copy = EnemyHealth.CODEC.parse(JsonOps.INSTANCE, JsonOps.INSTANCE.createMap(java.util.Map.of(
-                    JsonOps.INSTANCE.createString("quarters"), JsonOps.INSTANCE.createInt(7)))).getOrThrow();
-            t.assertTrue(copy.quarters() == 7 && EnemyHealth.CODEC.encodeStart(JsonOps.INSTANCE, copy).getOrThrow().toString().contains("7"), "saved");
-            EnemyHealth.set(server, 100);
-            t.assertValueEqual(EnemyHealth.get(server), 12, "3x at most");
+                    JsonOps.INSTANCE.createString("enemies"), JsonOps.INSTANCE.createInt(7),
+                    JsonOps.INSTANCE.createString("bosses"), JsonOps.INSTANCE.createInt(10)))).getOrThrow();
+            t.assertTrue(copy.quarters(Whose.ENEMIES) == 7 && copy.quarters(Whose.BOSSES) == 10, "read");
+            EnemyHealth again = EnemyHealth.CODEC.parse(JsonOps.INSTANCE, EnemyHealth.CODEC.encodeStart(JsonOps.INSTANCE, copy).getOrThrow()).getOrThrow();
+            t.assertTrue(again.quarters(Whose.ENEMIES) == 7 && again.quarters(Whose.BOSSES) == 10, "and saved");
+            EnemyHealth.set(server, Whose.ENEMIES, 100);
+            t.assertValueEqual(EnemyHealth.get(server, Whose.ENEMIES), 12, "3x at most");
         });
     }
 
@@ -142,11 +203,13 @@ public class EnemyHealthGameTest {
     /** From normal, and back to normal whatever happens. */
     private static void with(GameTestHelper t, Body body) {
         MinecraftServer server = t.getLevel().getServer();
-        EnemyHealth.set(server, Toughness.NORMAL);
+        EnemyHealth.set(server, Whose.ENEMIES, Toughness.NORMAL);
+        EnemyHealth.set(server, Whose.BOSSES, Toughness.NORMAL);
         try {
             body.run(server);
         } finally {
-            EnemyHealth.set(server, Toughness.NORMAL);
+            EnemyHealth.set(server, Whose.ENEMIES, Toughness.NORMAL);
+            EnemyHealth.set(server, Whose.BOSSES, Toughness.NORMAL);
         }
         t.succeed();
     }
