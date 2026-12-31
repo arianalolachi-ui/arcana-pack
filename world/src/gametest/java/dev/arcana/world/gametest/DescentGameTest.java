@@ -234,6 +234,9 @@ public class DescentGameTest {
                     // And one that made it into the corridor.
                     intruders.add(enemy(level, EnemyType.DUSKWING, Runs.at(server, RestRoom.LEDGE_X0 + 1, rest.ledgeY(), RestRoom.MID_Z)));
                     for (EnemyType kind : EnemyType.values()) {
+                        if (kind.guards()) {
+                            continue; // the gods' own: see GodsChecks
+                        }
                         intruders.add(enemy(level, kind, Runs.at(server, pool.x(), pool.y() - 1, pool.z())));
                         intruders.add(enemy(level, kind, Runs.at(server, RestRoom.SHAFT_X0 + 2, rest.leftBelow() - 4, RestRoom.MID_Z)));
                     }
@@ -271,7 +274,7 @@ public class DescentGameTest {
                     t.assertTrue(Descent.slotAt(ann.blockPosition().getZ()) == state.slot()
                             && Descent.worldAt(ann.blockPosition().getX()) == Descent.MAIN_WORLD, "and everyone is in it");
                 });
-        new EndingChecks(t).play(new DeathChecks(t, ann, ben).play(new ParallelChecks(t, ann, ben).play(sequence))).thenSucceed();
+        new EndingChecks(t).play(new GodsChecks(t).play(new DeathChecks(t, ann, ben).play(new ParallelChecks(t, ann, ben).play(sequence)))).thenSucceed();
     }
 
     private static void empty(ServerPlayer p) {

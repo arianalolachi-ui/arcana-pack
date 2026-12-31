@@ -84,14 +84,15 @@ public final class WorldBlocks {
         plain(Mat.BEAM, 1.5F, 1.5F, 0, BlockSoundSets.WOOD);
         plain(Mat.LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
         plain(Mat.PEDESTAL, 2.0F, 6.0F, 7, BlockSoundSets.STONE);
+        // Only what gets through hard_rock breaks a rest room, and acid, and the stronger guardian: the gods notice.
         plain(Mat.BRICK, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.TILE, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.REST_LAMP, 30.0F, 1200.0F, 15, BlockSoundSets.GLASS);
-        register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(30.0F, 1200.0F)
+        register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
                 .lightLevel(state -> 12).sound(BlockSoundSets.DEEPSLATE).noOcclusion());
         plain(Mat.LOOSE_BRICK, 2.5F, 5.0F, 0, BlockSoundSets.DEEPSLATE);
-        plain(Mat.GOLD_GLYPH, 30.0F, 1200.0F, 9, BlockSoundSets.DEEPSLATE);
-        plain(Mat.GREEN_GLYPH, 30.0F, 1200.0F, 9, BlockSoundSets.DEEPSLATE);
+        plain(Mat.GOLD_GLYPH, UNBREAKABLE, NEVER, 9, BlockSoundSets.DEEPSLATE);
+        plain(Mat.GREEN_GLYPH, UNBREAKABLE, NEVER, 9, BlockSoundSets.DEEPSLATE);
         plain(Mat.SILT, 0.5F, 0.5F, 0, BlockSoundSets.GRAVEL);
         plain(Mat.CRYSTAL_STAND, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
         register(Mat.CHAIN, HangingBlock::new, thin(1.0F, BlockSoundSets.CHAIN));

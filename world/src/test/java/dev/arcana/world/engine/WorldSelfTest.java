@@ -5,6 +5,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -238,6 +239,7 @@ public final class WorldSelfTest {
             // Through the portal.
             seen = grid.reach(RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z);
             restRoom(grid, seen, rest, in);
+            watched(grid, rest, in);
             check(seen[Grid.id(RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z)], "altar can be reached" + in);
             check(grid.at(RestRoom.WAKE_X, rest.pedestalY(), RestRoom.WAKE_Z) == Mat.WAKING_STONE
                     && seen[Grid.id(RestRoom.WAKE_X, rest.pedestalY(), RestRoom.WAKE_Z - 1)]
@@ -340,6 +342,40 @@ public final class WorldSelfTest {
             }
         }
         check(whole, "closed above and below" + in);
+    }
+
+    /** The bricks the gods watch: whole in every run, and whoever digs out anywhere but by the way out breaks one. */
+    private static void watched(Grid grid, RestRoom rest, String in) {
+        java.util.Set<Integer> shell = new java.util.HashSet<>();
+        boolean brick = true;
+        for (int[] w : rest.watched()) {
+            brick &= grid.at(w[0], w[1], w[2]) == Mat.BRICK;
+            shell.add(Grid.id(w[0], w[1], w[2]));
+        }
+        check(brick, "only bricks are watched" + in);
+        int bottom = Descent.restBottom(rest.layer());
+        ArrayDeque<int[]> queue = new ArrayDeque<>(List.of(new int[]{RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z}));
+        java.util.Set<Integer> seen = new java.util.HashSet<>(Set.of(Grid.id(RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z)));
+        boolean out = false;
+        while (!queue.isEmpty()) {
+            int[] p = queue.poll();
+            for (int[] s : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                int x = p[0] + s[0];
+                int y = p[1] + s[1];
+                int z = p[2] + s[2];
+                // The passage up to the ledge is not watched, as in Noita.
+                boolean passage = x >= RestRoom.WAY_X0 && y >= rest.ledgeY() - 1 && z >= RestRoom.WAY_Z0 - 2 && z < RestRoom.WAY_Z1 + 2;
+                if (passage || shell.contains(Grid.id(x, y, z)) || !seen.add(Grid.id(x, y, z))) {
+                    continue;
+                }
+                if (y <= bottom || y >= bottom + Descent.REST_HEIGHT - 1 || x < RestRoom.X0 - 4 || x >= RestRoom.SHAFT_X0) {
+                    out = true;
+                    continue;
+                }
+                queue.add(new int[]{x, y, z});
+            }
+        }
+        check(!out && seen.contains(Grid.id(RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z)), "nobody digs out unseen" + in);
     }
 
     /** The last room and the chamber under it. {@code seen}: from the last rest room. */

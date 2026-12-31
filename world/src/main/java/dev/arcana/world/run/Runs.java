@@ -2,6 +2,7 @@ package dev.arcana.world.run;
 
 import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.perks.state.Allies;
 import dev.arcana.perks.state.PerkManager;
@@ -50,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import java.util.UUID;
 
 /**
@@ -91,6 +93,7 @@ public final class Runs {
         ServerPlayerEvents.JOIN.register(player ->
                 join(player, AUTO_START && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0));
         Ending.init();
+        Gods.init();
     }
 
     public static ServerLevel level(MinecraftServer server) {
@@ -157,6 +160,7 @@ public final class Runs {
     public static void start(MinecraftServer server) {
         BossFight.clear(level(server));
         state(server).next();
+        Guardians.clear(level(server));
         PerkManager.newRun(server, plan(server).seed());
         GodMessages.newRun();
         List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
@@ -242,9 +246,10 @@ public final class Runs {
         move(player, RestRoom.ARRIVE_X, room.arriveY(), RestRoom.MID_Z);
     }
 
-    private static void prepare(MinecraftServer server, int world, RestRoom room) {
+    static void prepare(MinecraftServer server, int world, RestRoom room) {
         if (state(server).prepare(world, room.layer())) {
             RestRooms.furnish(server, level(server), world, room);
+            Gods.prepared(server, world, room);
         }
     }
 
@@ -321,6 +326,8 @@ public final class Runs {
             }
         }
         Curse.tick(server, players);
+        WormCrystals.tick(server, players);
+        Gods.tick(server, players);
         if (server.getTickCount() % GUARD_TICKS == 0) {
             keepOut(server, players);
         }
@@ -399,20 +406,21 @@ public final class Runs {
     /** Rest rooms are safe: whatever flies up the shaft of an open one is thrown back down before it is in. */
     private static void keepOut(MinecraftServer server, List<ServerPlayer> players) {
         for (int world : worlds(players, 0)) {
-            for (int i = 0; i < Descent.LAYERS; i++) {
-                RestRoom room = plan(server, world).rest(i);
-                if (!state(server).isClosed(world, i) && players.stream().anyMatch(p -> worldOf(p) == world
-                        && Math.abs(p.getY() - room.floor()) < GUARD_REACH)) {
-                    keepOut(server, world, room);
-                }
-            }
+            openNear(server, world, players).forEach(room -> keepOut(server, world, room));
         }
+    }
+
+    /** The rest rooms of a world that somebody is in or near, and that have not closed. */
+    static List<RestRoom> openNear(MinecraftServer server, int world, List<ServerPlayer> players) {
+        return IntStream.range(0, Descent.LAYERS).filter(i -> !state(server).isClosed(world, i))
+                .mapToObj(plan(server, world)::rest).filter(room -> players.stream().anyMatch(p -> worldOf(p) == world
+                        && Math.abs(p.getY() - room.floor()) < GUARD_REACH)).toList();
     }
 
     private static void keepOut(MinecraftServer server, int world, RestRoom room) {
         AABB inside = new AABB(at(server, world, RestRoom.X0, room.leftBelow() - 1, RestRoom.Z0),
                 at(server, world, RestRoom.SHAFT_X1, room.highest(), RestRoom.Z1));
-        for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside)) {
+        for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside, e -> !e.kind().guards())) {
             Vec3 below = at(server, world, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 6, RestRoom.MID_Z);
             enemy.snapTo(below.x, below.y, below.z, enemy.getYRot(), enemy.getXRot());
             enemy.setDeltaMovement(0, -0.6, 0);
