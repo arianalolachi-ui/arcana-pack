@@ -22,6 +22,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -126,6 +128,11 @@ public final class Ending {
         ServerLevel level = Runs.level(server);
         BossFight.place(level, home(server), 0);
         put(level, Runs.at(server, Bottom.MID_X, Bottom.DECK + 1, Bottom.MID_Z));
+    }
+
+    /** As in Noita something waits for the winners. Gold on the ground doesn't last, so it comes with the first of them. */
+    private static void reward(MinecraftServer server) {
+        ServerLevel level = Runs.level(server);
         for (int i = 0; i < REWARD_PILES; i++) {
             GoldNugget.drop(level, Runs.at(server, Bottom.REWARD_X + i % 4, Bottom.VAULT_FLOOR + 1, Bottom.MID_Z - 6 - i / 4), REWARD_EACH);
         }
@@ -153,6 +160,11 @@ public final class Ending {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, was), pos.getX() + 0.5, pos.getY() + 0.5,
                         pos.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.05);
             }
+        }
+        // Lava is slow by itself: this is how it looks once it has come all the way down.
+        BlockState falling = Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
+        for (int[] b : Bottom.falls()) {
+            level.setBlockAndUpdate(Runs.block(server, b[0], b[1], b[2]), falling);
         }
         level.playSound(null, BlockPos.containing(home(server)), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 5.0F, 0.5F);
     }
@@ -220,6 +232,9 @@ public final class Ending {
             if (Math.abs(dx) < 1.5 && Math.abs(dz) < 1.5 && Math.abs(player.getY() - middle.getY()) < 1.2) {
                 Runs.teleportSound(player);
                 Runs.move(player, Bottom.VAULT_ARRIVE_X, Bottom.VAULT_FLOOR, Bottom.MID_Z);
+                if (Runs.state(server).prepare(Descent.MAIN_WORLD, Descent.LAYERS)) {
+                    reward(server);
+                }
                 Runs.teleportSound(player);
             }
         }

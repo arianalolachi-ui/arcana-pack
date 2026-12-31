@@ -79,15 +79,7 @@ public final class Bottom {
      */
     public static List<int[]> loose() {
         List<int[]> out = new ArrayList<>();
-        for (int side : new int[]{-1, 1}) {
-            for (int dx = 14; dx <= 15; dx++) {
-                for (int dz = 8; dz <= 9; dz++) {
-                    for (int y = roof(dx); y <= roof(dx) + 1; y++) {
-                        out.add(new int[]{MID_X + side * dx, y, MID_Z - side * dz});
-                    }
-                }
-            }
-        }
+        holes(out, 0, 2);
         for (int x = BRIDGE_X0 + 4; x < BRIDGE_X0 + 8; x++) {
             for (int dz = -BRIDGE_HALF; dz <= BRIDGE_HALF; dz++) {
                 for (int y = deck(x) - 8; y <= deck(x) + 1; y++) {
@@ -99,6 +91,26 @@ public final class Bottom {
             }
         }
         return out;
+    }
+
+    /** Where the lava comes down through the holes. */
+    public static List<int[]> falls() {
+        List<int[]> out = new ArrayList<>();
+        holes(out, DECK - roof(14), 2);
+        return out;
+    }
+
+    /** The blocks of both holes, from and to counted from the roof's lower side. */
+    private static void holes(List<int[]> out, int from, int to) {
+        for (int side : new int[]{-1, 1}) {
+            for (int dx = 14; dx <= 15; dx++) {
+                for (int dz = 8; dz <= 9; dz++) {
+                    for (int y = roof(dx) + from; y < roof(dx) + to; y++) {
+                        out.add(new int[]{MID_X + side * dx, y, MID_Z - side * dz});
+                    }
+                }
+            }
+        }
     }
 
     /** The rock of one column of the arena: open from {@code floor} up to below {@code ceiling}. */
@@ -201,9 +213,12 @@ public final class Bottom {
             if (dx == 4 && dz == 4 && y < MACHINE_Y + 4) {
                 return y == MACHINE_Y + 3 ? Mat.HALL_LAMP : Mat.HALL_GILT;
             }
+            if (y == ceiling - 1 && dz == 7 && dx % 12 == 6) {
+                return Mat.HALL_LAMP;
+            }
             // Ribs along both walls, with a lamp between each two.
             if (dz == VAULT_HALF_Z) {
-                return dx % 12 == 0 ? Mat.HALL_GILT : dx % 12 == 6 && y == VAULT_FLOOR + 4 ? Mat.HALL_LAMP : Mat.AIR;
+                return dx % 12 == 0 ? Mat.HALL_GILT : dx % 6 == 3 && y == VAULT_FLOOR + 4 ? Mat.HALL_LAMP : Mat.AIR;
             }
             return Mat.AIR;
         }
