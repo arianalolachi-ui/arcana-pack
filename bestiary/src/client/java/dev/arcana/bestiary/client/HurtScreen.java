@@ -47,8 +47,10 @@ final class HurtScreen {
         if (Files.exists(done)) {
             return;
         }
-        mc.options.damageTiltStrength().set(0.0);
-        mc.options.save();
+        if (mc.options.damageTiltStrength().get() == 1.0) { // Minecraft's own value; any other is the player's choice
+            mc.options.damageTiltStrength().set(0.0);
+            mc.options.save();
+        }
         try {
             Files.createDirectories(done.getParent());
             Files.writeString(done, "The camera tilt of being hurt has been turned off once. Delete this file to have that done again.\n");
