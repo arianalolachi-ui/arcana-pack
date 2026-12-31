@@ -19,7 +19,7 @@ wait 5
 shot 03_pools
 # Alight, into the first pool: its water puts that out.
 cmd setblock ~ ~ ~ minecraft:fire
-wait 15
+wait 35
 check execute if predicate {"condition":"minecraft:entity_properties","entity":"this","predicate":{"flags":{"is_on_fire":true}}}
 cmd tp @s ~5 ~ ~ -90 20
 wait 25
