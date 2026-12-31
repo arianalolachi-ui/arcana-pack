@@ -17,6 +17,10 @@ wait 25
 key use 1
 wait 40
 shot 01_nowhere
+view first
+wait 5
+shot 01b_first_person
+view third
 wait 75
 shot 02_cannot_find
 wait 100
@@ -24,6 +28,18 @@ shot 03_looking
 wait 200
 shot 04_back
 view first
-cmd damage @s 2000000 minecraft:generic
+cmd damage @e[type=arcana_bestiary:shambler,limit=1] 2000000 minecraft:player_attack by @s
 wait 20
 shot 05_afraid
+wait 90
+cmd staff clear
+cmd staff set 1 short_life
+cmd staff set 2 spark_bolt
+cmd staff stat recharge 1
+cmd staff stat cast_delay 1
+look 0 -50
+wait 25
+key use 160
+shot 06_impressed
+wait 60
+shot 07_endless_sparks

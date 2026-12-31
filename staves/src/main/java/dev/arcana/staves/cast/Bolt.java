@@ -1377,7 +1377,7 @@ final class Bolt implements AirBolt {
 
     private void trail(Vec3 from, Vec3 to) {
         Tint tint = mods.tint();
-        if (tint == Tint.INVISIBLE) {
+        if (tint == Tint.INVISIBLE || params.effect() == BoltParams.Effect.VANISH) {
             return;
         }
         if (tint == null && McUtil.lightning(params.particle())) {

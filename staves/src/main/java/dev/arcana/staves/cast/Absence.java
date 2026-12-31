@@ -76,6 +76,12 @@ public final class Absence {
         return AWAY.containsKey(who);
     }
 
+    /** The same, on the client too: the game sends it this modifier. */
+    public static boolean isGone(LivingEntity who) {
+        AttributeInstance speed = who.getAttribute(Attributes.MOVEMENT_SPEED);
+        return speed != null && speed.hasModifier(STILL);
+    }
+
     /** Returns false once they are given up: nothing keeps them away any more. */
     static boolean keep(ServerLevel level, LivingEntity who, boolean forGood) {
         Away away = AWAY.get(who);
