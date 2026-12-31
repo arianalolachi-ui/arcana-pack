@@ -286,8 +286,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   (`entity/Burrowing`, rules in `engine/Burrow`): they feel anyone within 16 blocks through any wall, swim through the
   ground with a turn they can't tighten, and fly like a thrown stone where there is none. A Gritworm leaves no trace, a
   Delveworm a tunnel you can walk through. Blocks harder than 6 turn them away, so rest rooms (30) and the wall between
-  worlds are safe; without `mob_griefing` nothing is eaten. A whole worm crystal (the descent's, through `EnemyHooks.setWormWard`)
-  turns them away: within its reach they forget their prey and make straight off, as fast as they hunt. Only the head can be hit. A Hexer's curse starts slowly and
+  worlds are safe; without `mob_griefing` nothing is eaten. Only the head can be hit. A Hexer's curse starts slowly and
   bounces, and a cloud then rains on whoever it hit for ten seconds (`combat/RainClouds`): that puts fires out and wets the
   ground with the materials mod's water. A Stoker throws bottles of fire. A Brewer's flask spills one of eleven materials,
   picked when it breaks.
@@ -1329,8 +1328,7 @@ place. This is what the engine and item now do (section 3).
   | Brewer (`alchemist`) | 75 | a flask every 1.3 s with one of 14 liquids, good or bad | hardly ever flees; no melee |
 
   Worms look for someone in a box of 256 px every two seconds, walls or not, and give up after four seconds near them without
-  a bite. Drills do 0.4 of their damage to them; holy mountains have a crystal that turns them away (`WormAttractorComponent` with direction -1; how a worm
-  turns is in the engine). Nearly every herd is
+  a bite. Drills do 0.4 of their damage to them; holy mountains have a crystal that turns them away. Nearly every herd is
   at war with them except slimes, robots, spiders and bats.
   **Different in ours:** worms are about half as fast; no drill resistance (we have no such kind of damage); bottles and
   flasks don't stop being thrown when 15 lie around. The big worm of the snowy depths (3500 health) isn't built. **Needs an

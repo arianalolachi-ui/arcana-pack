@@ -1,6 +1,5 @@
 package dev.arcana.bestiary.entity;
 
-import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.Burrow;
@@ -61,15 +60,10 @@ final class Burrowing {
 
     void tick(ServerLevel level) {
         Vec3 at = worm.getBoundingBox().getCenter();
-        Vec3 ward = EnemyHooks.wormWard(level, at);
-        if (ward != null) {
-            flee(at, ward);
-        } else {
-            look(level, at);
-        }
+        look(level, at);
         Vec3 to = (prey != null ? prey.getBoundingBox().getCenter() : goal).subtract(at);
         Vec3 v = worm.getDeltaMovement();
-        Velocity next = rules.next(new Velocity(v.x, v.y, v.z), to.x, to.y, to.z, inGround(level, at), prey != null || ward != null);
+        Velocity next = rules.next(new Velocity(v.x, v.y, v.z), to.x, to.y, to.z, inGround(level, at), prey != null);
         v = turnedAway(level, at, new Vec3(next.x(), next.y(), next.z()));
         worm.setDeltaMovement(v);
         worm.needsSync = true;
@@ -103,16 +97,6 @@ final class Burrowing {
             prey = nearest != null ? nearest : prey;
         }
         worm.setTarget(prey);
-    }
-
-    /** Straight away from what it can't stand, as fast as it hunts, and whoever it was after is forgotten. */
-    private void flee(Vec3 at, Vec3 ward) {
-        prey = null;
-        closeFor = 0;
-        lookIn = 0;
-        worm.setTarget(null);
-        Vec3 away = at.subtract(ward);
-        goal = at.add(away.lengthSqr() < 1.0e-6 ? new Vec3(0.0, -WANDERS, 0.0) : away.normalize().scale(WANDERS));
     }
 
     private Vec3 somewhere(Vec3 at) {

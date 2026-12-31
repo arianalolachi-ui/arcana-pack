@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,23 +65,6 @@ public final class EnemyHooks {
             }
         }
         return ItemStack.EMPTY;
-    }
-
-    /** Something worms keep away from, such as the crystals under Noita's Holy Mountains. */
-    public interface WormWard {
-        /** The middle of the nearest one that reaches this place, or null. Every worm asks every tick. */
-        Vec3 near(ServerLevel level, Vec3 at);
-    }
-
-    private static WormWard wormWard = (level, at) -> null;
-
-    /** For one mod, while the game starts. */
-    public static void setWormWard(WormWard ward) {
-        wormWard = ward;
-    }
-
-    public static Vec3 wormWard(ServerLevel level, Vec3 at) {
-        return wormWard.near(level, at);
     }
 
     /** How the herds feel about each other here: 0 as usual, less = more hatred ({@code engine/Herd}). */
