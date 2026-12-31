@@ -91,12 +91,30 @@ tasks.register('packFolder', Sync) {
 	into layout.buildDirectory.dir('pack/mods')
 }
 
+// So that both players can tell that they have the same files.
+tasks.register('packChecksums') {
+	def jars = files(packFiles)
+	def list = layout.buildDirectory.file('pack/CHECKSUMS.txt')
+	inputs.files(jars)
+	outputs.file(list)
+	doLast {
+		list.get().asFile.text = jars.files.sort { it.name }.collect {
+			java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance('SHA-256').digest(it.bytes)) + '  ' + it.name
+		}.join('\r\n') + '\r\n'
+	}
+}
+
 tasks.register('pack', Zip) {
 	dependsOn 'packFolder'
 	from(packFiles) {
 		into 'mods'
 	}
 	from 'pack/INSTALL.txt'
+	from('pack/SETUP-WITH-CLAUDE.md') { // for a player who has Claude set it up
+		filter(org.apache.tools.ant.filters.ReplaceTokens, tokens: [MINECRAFT: project.minecraft_version,
+				LOADER: project.loader_version, FABRIC_API: project.fabric_api_version])
+	}
+	from tasks.named('packChecksums')
 	destinationDirectory = layout.buildDirectory.dir('pack')
 	archiveFileName = "Arcana-test-build-${project.minecraft_version}.zip"
 }

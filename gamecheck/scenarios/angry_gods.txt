@@ -1,0 +1,37 @@
+# Breaking a rest room: the gods' messages, and the guardians they send.
+cmd gamemode survival
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+cmd descent rest 1 altar
+wait 20
+look -90 -10
+# A hole through the wall beside the altar, as something strong would make it. From the middle of the room outward.
+cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
+wait 20
+shot 01_angered
+wait 45
+shot 02_guardian
+wait 40
+shot 03_guardian_fights
+cmd gamemode creative
+cmd descent rest 2 altar
+wait 75
+look -90 -10
+wait 5
+shot 04_one_waits_in_the_next
+# Three killed.
+cmd bestiary guardian
+cmd bestiary guardian
+wait 70
+cmd kill @e[type=arcana_bestiary:keeper]
+wait 20
+shot 05_enraged
+cmd descent rest 3 altar
+wait 75
+look -90 -10
+wait 5
+shot 06_the_stronger_one
+cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
+wait 20
+shot 07_very_angry

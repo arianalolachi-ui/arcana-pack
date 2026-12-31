@@ -1,37 +1,45 @@
-# Breaking a rest room: the gods' messages, and the guardians they send.
-cmd gamemode survival
-cmd descent new
-wait 60
-cmd gamerule sendCommandFeedback false
-cmd descent rest 1 altar
-wait 20
-look -90 -10
-# A hole through the wall beside the altar, as something strong would make it. From the middle of the room outward.
-cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
-wait 20
-shot 01_angered
-wait 45
-shot 02_guardian
-wait 40
-shot 03_guardian_fights
+# The messages from the gods and what leads to them, seen from behind by day.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
 cmd gamemode creative
-cmd descent rest 2 altar
-wait 75
-look -90 -10
+look 0 0
+view third
+cmd summon arcana_bestiary:shambler ~ ~ ~9
+cmd staff clear
+cmd staff set 1 short_life
+cmd staff set 2 nowhere
+wait 25
+key use 1
+wait 40
+shot 01_nowhere
+view first
 wait 5
-shot 04_one_waits_in_the_next
-# Three killed.
-cmd bestiary guardian
-cmd bestiary guardian
-wait 70
-cmd kill @e[type=arcana_bestiary:keeper]
-wait 20
-shot 05_enraged
-cmd descent rest 3 altar
+shot 01b_first_person
+view third
 wait 75
-look -90 -10
-wait 5
-shot 06_the_stronger_one
-cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
+shot 02_cannot_find
+wait 100
+shot 03_looking
+wait 200
+shot 04_back
+view first
+cmd damage @e[type=arcana_bestiary:shambler,limit=1] 2000000 minecraft:player_attack by @s
 wait 20
-shot 07_very_angry
+shot 05_afraid
+wait 90
+cmd staff clear
+cmd staff set 1 short_life
+cmd staff set 2 spark_bolt
+cmd staff stat recharge 1
+cmd staff stat cast_delay 1
+look 0 -50
+wait 25
+key use 160
+shot 06_impressed
+wait 60
+shot 07_endless_sparks

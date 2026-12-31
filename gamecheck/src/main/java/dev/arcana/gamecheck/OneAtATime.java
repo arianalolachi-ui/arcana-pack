@@ -5,6 +5,7 @@ import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
@@ -19,8 +20,12 @@ public final class OneAtATime implements PreLaunchEntrypoint {
 
     @Override
     public void onPreLaunch() {
-        // A guest plays together with the game that hosts, which holds the lock.
-        if (System.getProperty("arcana.scenarioDir") == null || Boolean.getBoolean("arcana.guest")) {
+        if (System.getProperty("arcana.scenarioDir") == null) {
+            return;
+        }
+        // A guest plays together with the game that hosts, which holds the lock. It waits for that one's world.
+        if (Boolean.getBoolean("arcana.guest")) {
+            waitForHost();
             return;
         }
         Path file = Path.of(System.getProperty("java.io.tmpdir"), "arcana-client-check.lock");
@@ -32,6 +37,22 @@ public final class OneAtATime implements PreLaunchEntrypoint {
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Can't lock " + file, e);
+        }
+    }
+
+    private static void waitForHost() {
+        Path scenario = Path.of(System.getProperty("arcana.scenarioDir"), System.getProperty("arcana.scenarios") + ".txt");
+        try {
+            String port = Files.readAllLines(scenario).stream().filter(l -> l.startsWith("guest ")).findFirst().orElseThrow()
+                    .split("\\s+")[1];
+            // As long as other checks can take that are in front of the host; then it tries, and says what is wrong.
+            for (int i = 0; i < 40 * 60 && !Ports.listens(Ports.ofThisCheckout(port)); i++) {
+                Thread.sleep(1000);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Can't read " + scenario, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }

@@ -1,6 +1,9 @@
 ARCANA TEST BUILD: how to install and play
 
-Everyone who plays needs all of this, with the same files.
+Everyone who plays needs all of this, with the same files. With different versions the game won't let you join,
+so when there is a new test build, both of you replace all six .jar files.
+
+If you have Claude on your PC, it can do this for you: see SETUP-WITH-CLAUDE.md.
 
 What you need
   - A Minecraft: Java Edition account and the Minecraft Launcher (minecraft.net/download).
@@ -25,6 +28,11 @@ Play together over the internet
      It also works the other way round: ask to join, and the host accepts.
   On the same home network, "Local" instead of "Online" is enough: the world then shows up under Multiplayer.
   If the host leaves, everybody leaves.
+
+When two of you play
+  Gold is one purse for both. A perk that one of you takes, both have: there is one pick at each altar.
+  If one of you dies, the other can bring them back at the Waking Stone in a rest room.
+  Too easy? The host presses Esc and opens "Enemy health...": one setting for enemies, one for bosses.
 
 Controls
   Right mouse button: cast the staff in your hand, pick up, buy, take a perk.
