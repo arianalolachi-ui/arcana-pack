@@ -16,6 +16,7 @@ import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.monster.spider.SpiderModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
@@ -65,7 +66,7 @@ public final class EnemyRenderers {
             case SHAMBLER, SAPPER, SCATTERGUNNER, CINDER_ADEPT, SQUIB,
                  LONGSHOT, RATTLER, LOBBER, STORM_ADEPT, CRAGBACK, PYREBEARER,
                  WARCALLER, MENDER, TORCHFRAME, FROST_ADEPT,
-                 HEXER, STOKER, BREWER -> Shape.HUMAN;
+                 HEXER, STOKER, BREWER, KEEPER, WROTH_KEEPER -> Shape.HUMAN;
             case SKITTERLING -> Shape.SPIDER;
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
                  BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
@@ -110,6 +111,8 @@ public final class EnemyRenderers {
             case KILNWASP -> 1.75f;
             case SQUIB -> 0.6f;
             case WRIGHTLING -> 1.2f;
+            case KEEPER -> 1.1f;
+            case WROTH_KEEPER -> 1.6f;
         };
     }
 
@@ -137,6 +140,7 @@ public final class EnemyRenderers {
             state.roused = enemy.isAggressive();
             state.attack = enemy.attack();
             state.attackAge = enemy.attackAge(partialTicks);
+            state.shields = enemy.shieldsUp();
             if (kind.burrow() != null) {
                 Vec3 feet = enemy.getPosition(partialTicks);
                 Vec3 middle = new Vec3(0.0, enemy.getBbHeight() / 2, 0.0);
@@ -171,10 +175,24 @@ public final class EnemyRenderers {
             return light;
         }
 
-        /** A worm is longer than the head that counts as its body. */
+        @Override
+        public void submit(EnemyRenderState state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
+            super.submit(state, pose, nodes, camera);
+            for (int i = 0; i < kind.shells().size() && !state.isInvisible; i++) {
+                if ((state.shields & 1 << i) != 0) {
+                    ShieldBall.submit(pose, nodes, state.boundingBoxHeight / 2, kind.shells().get(i).radius(), state.ageInTicks + i * 50,
+                            1.0f, 0.42f, 0.85f, 0.45f);
+                }
+            }
+        }
+
+        /** A worm is longer than the head that counts as its body, and a shield wider. */
         @Override
         protected AABB getBoundingBoxForCulling(ArcanaEnemy enemy, float partialTicks) {
             AABB box = super.getBoundingBoxForCulling(enemy, partialTicks);
+            if (kind.guards()) {
+                return box.inflate(kind.shells().getFirst().radius());
+            }
             return kind.burrow() == null ? box : box.inflate(Burrow.PARTS * kind.burrow().spacing());
         }
 
@@ -225,7 +243,7 @@ public final class EnemyRenderers {
         @Override
         public void submit(PoseStack pose, SubmitNodeCollector nodes, int light,
                            EnemyRenderState state, float yRot, float xRot) {
-            if (state.deathTime <= 0.0f) {
+            if (state.deathTime <= 0.0f && !state.isInvisible) {
                 nodes.order(1).submitModel(getParentModel(), state, pose, type, light,
                         OverlayTexture.NO_OVERLAY, state.outlineColor);
             }

@@ -270,6 +270,13 @@ final class FlyingShot implements AirShot {
                 Shots.launch(shooter, EnemyShot.SPARKLET, pos, new Vec3(Math.cos(way), 0.3, Math.sin(way)).scale(EnemyShot.SPARKLET.flight().speed()));
             }
         }
+        if (kind == EnemyShot.WRATH) {
+            for (int i = 0; i < 12; i++) {
+                double way = i * Math.PI / 6;
+                Vec3 out = new Vec3(Math.cos(way), 0.0, Math.sin(way));
+                Shots.launch(shooter, EnemyShot.WROTH_SPLINTER, pos.add(out.scale(0.3)), out.scale(EnemyShot.WROTH_SPLINTER.flight().speed()));
+            }
+        }
         if (kind == EnemyShot.SLAM) {
             level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 3.0f, 0.9f);
         }

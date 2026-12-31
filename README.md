@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: thirty-five enemies and the boss at the bottom, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: thirty-five enemies, two guardians of the rest rooms and the boss at the bottom, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -119,6 +119,10 @@ Enemies and bosses show their Noita names in the game (the table is in `docs/DES
 The boss of the last hall is the Deepwright (shown as Kolmisilmä). It waits at the bottom of the descent (`/descent bottom`); to meet it elsewhere, use `/bestiary boss` (it hangs there asleep) and
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
+
+The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Nothing in the descent sends
+them yet: `/bestiary guardian` and `/bestiary guardian enraged` do. Single shots end on their shields; fire many in a row, or get
+inside. No wall keeps the second one away.
 
 A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
 rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
@@ -432,9 +436,17 @@ without shutters; its end. Scenario `boss_two`, with a second player who dies: i
 have fallen and goes for whoever is back; asleep nothing hurts it, what blows and shots take, that the shield bursts, or holds and
 sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not through obsidian, that lava goes, that its end is announced once, that a saved fight goes on.
 
+**The guardians of the rest rooms, seen 2026-12-30** (scenario `guardian`, on open ground): the whirl they come out of, how both look,
+their shields by day and at night, the Keeper's orbs and their blasts, and the Wroth Keeper breaking through a brick wall. Five
+in-world tests cover the rest: nothing hurts them while they arrive; a shield stops one shot, but not many or one from inside; the
+way through obsidian but not bedrock; the twelve splinters; that their end is told once and pays; saving, and pacifying.
+
 Still unverified (needs a game run):
 - The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
   (the second player in our tests and scenarios is a stand-in).
+- "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
+  three messages and a long Nowhere were seen in the scenario `gods`).
+- The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair; in a real rest room.
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.

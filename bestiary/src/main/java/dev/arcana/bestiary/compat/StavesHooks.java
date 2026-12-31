@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.compat;
 
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyShot;
@@ -11,6 +12,7 @@ import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
+import dev.arcana.staves.cast.Absence;
 import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
@@ -55,6 +57,7 @@ public final class StavesHooks {
                 return CastManager.tryFire(caster, staff, from, at);
             }
         });
+        EnemyHooks.setAway(Absence::isAway);
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
         // Enemies fire staffs, and bolts pass their caster's own side: a herd's, or the players' friends. Player against player is up to staves.
@@ -62,9 +65,9 @@ public final class StavesHooks {
                 && Shots.sameSide(caster, target));
         // Spells that stop or bend shots do so to an enemy's as well.
         OtherShots.set((level, at, radius) -> Shots.near(level, at, radius).stream().map(StavesHooks::seen).toList());
-        // The Deepwright's shield stops bolts.
+        // The shields of the Deepwright and the guardians stop bolts.
         Incoming.set((level, at, radius) -> level.players().stream().flatMap(player -> CastManager.near(player, at, radius).stream()
-                .map(bolt -> new Incoming.Bolt(player, bolt.pos(), bolt.velocity(), bolt::stop))).toList());
+                .map(bolt -> new Incoming.Bolt(player, bolt.pos(), bolt.velocity(), bolt.damage(), bolt::stop))).toList());
         // Spells that win enemies over.
         Thralls.set(new Thralls.Source() {
             @Override

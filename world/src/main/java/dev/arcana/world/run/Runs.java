@@ -9,6 +9,7 @@ import dev.arcana.staves.component.StaffData;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.registry.ModComponents;
 import dev.arcana.staves.registry.ModItems;
+import dev.arcana.staves.rules.GodMessages;
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Descent;
@@ -157,6 +158,7 @@ public final class Runs {
         BossFight.clear(level(server));
         state(server).next();
         PerkManager.newRun(server, plan(server).seed());
+        GodMessages.newRun();
         List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
     }
 

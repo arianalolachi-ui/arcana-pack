@@ -53,6 +53,9 @@ import java.util.UUID;
 public final class CastManager {
     /** Hard cap on live bolts across the whole server. Extra bolts are simply not created. */
     public static final int MAX_BOLTS = 300;
+    /** How many of them may be endless ({@code engine/Lifetime}), and how far from every player those may get. */
+    static final int MAX_ENDLESS = 60;
+    private static final double ENDLESS_RANGE = 160.0;
     /** Players' bolts never hurt other players unless this is switched on (co-op default). */
     public static final boolean FRIENDLY_FIRE = false;
 
@@ -119,6 +122,9 @@ public final class CastManager {
      * was skipped for lack of mana, which still moves the staff along its row).
      */
     public static boolean tryFire(ServerPlayer player, ItemStack stack) {
+        if (Absence.isAway(player)) {
+            return false;
+        }
         ServerLevel level = player.level();
         long now = level.getGameTime();
         StaffStack.shuffleOnce(stack);
@@ -376,6 +382,16 @@ public final class CastManager {
     }
 
 
+    /** The oldest endless bolts make room for new ones, so that everybody can still cast. */
+    private static void limitEndless() {
+        List<Bolt> endless = BOLTS.stream().filter(Bolt::isEndless).toList();
+        for (int i = 0; i < endless.size(); i++) {
+            if (i < endless.size() - MAX_ENDLESS || endless.get(i).isForgotten(ENDLESS_RANGE)) {
+                endless.get(i).drop();
+            }
+        }
+    }
+
     private static void tick(MinecraftServer server) {
         HugeBlasts.tick();
         List<Bolt> spawned = new ArrayList<>();
@@ -386,6 +402,7 @@ public final class CastManager {
             }
         }
         BOLTS.addAll(spawned);
+        limitEndless();
         Curses.tick();
         Absence.tick();
         Passives.tick(server);

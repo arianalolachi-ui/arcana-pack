@@ -19,7 +19,8 @@ public final class OneAtATime implements PreLaunchEntrypoint {
 
     @Override
     public void onPreLaunch() {
-        if (System.getProperty("arcana.scenarioDir") == null) {
+        // A guest plays together with the game that hosts, which holds the lock.
+        if (System.getProperty("arcana.scenarioDir") == null || Boolean.getBoolean("arcana.guest")) {
             return;
         }
         Path file = Path.of(System.getProperty("java.io.tmpdir"), "arcana-client-check.lock");

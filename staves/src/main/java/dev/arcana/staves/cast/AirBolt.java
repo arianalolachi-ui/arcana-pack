@@ -10,6 +10,9 @@ public interface AirBolt {
     /** In blocks per tick. */
     Vec3 velocity();
 
+    /** What it does to whoever it hits, without its blast. */
+    double damage();
+
     void redirect(Vec3 pos, Vec3 velocity);
 
     /** Takes it out of the air: no blast, no payload. */

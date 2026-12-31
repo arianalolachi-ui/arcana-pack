@@ -327,6 +327,8 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   | Puistokemisti | `brewer` | `alchemist` |
   | Kolmisilmän apuri | `wrightling` | `boss_centipede_minion` |
   | Kolmisilmä | `deepwright` | `boss_centipede` |
+  | Stevari | `keeper` | `necromancer_shop` |
+  | Skoude | `wroth_keeper` | `necromancer_super` |
   | Lukki Minion | `weaver` (perks) | `lukki_minion` |
   | Sappitatti | `sprout` (perks) | `misc/perks/fungus` |
   | Copycat Spirit | `copycat_spirit` (perks) | `angry_ghost`: no name of its own in Noita, so ours stays |
@@ -349,6 +351,18 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     every hit is counted in shares (`Deepwright.health`).
   - *Left out:* turning players into something else (Noita: from 11 orbs), sparks that can be shot down, music of its own,
     the shaking screen.
+- **The guardians of the rest rooms** (`entity/Guarding`, rules in `engine/Shield` and `engine/Chase`; for World
+  `api/Guardians`: send, pacify, clear, and an event when one dies). Who damages a rest room gets the Keeper, and once three
+  of those have been killed the Wroth Keeper. World decides when, where and which; here is what comes (section 9). Three
+  seconds of whirling light, which nothing hurts, then it is there. Both fly, throw big orbs that bend towards you, and
+  fire quick beads up close (within 4.5 blocks, 8 for the stronger one). Their shields stop shots from outside until they are worn
+  down; blows, blasts and shots from within go through.
+  - *The Wroth Keeper* has two shields and its orbs end in twelve splinters. Once it has seen you within 17 blocks (or you
+    are within 5.5) it comes straight at you through everything, faster the further you are, and eats the blocks within 4.4
+    blocks of it, but no unbreakable ones and none that hold something; `mob_griefing false` stops the eating.
+  - *Numbers:* 600 and 900 health, 240 and 360 gold. A full shield stops 17 points of damage and one shot of any size; an empty
+    one can stop something again after half a second, a quarter for the stronger one. That is our reading of the engine's description, not measured in Noita.
+  - *A friend's shield* lets players' shots through. Pacified ones fight for the players.
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -728,6 +742,8 @@ What Noita does there is in section 9.
 - **The next run** starts with "New run" on the screen at the end; anyone can press it.
 - `-Darcana.autostart=false` keeps new worlds out of a run; our headless tests and most scenarios use it.
 - **Is this in Noita?** Starting is. Joining isn't, because Noita has one player.
+- **Not built:** noticing damage to a rest room and sending its guardian (the guardians themselves are in the bestiary, section 3b), stealing from shops, side areas, chests, liquids in
+  the caves, and what lies below the seventh rest room.
 
 ### Death in the descent (2026-12-29, decided by you; `run/Fallen`)
 
@@ -1028,8 +1044,22 @@ place. This is what the engine and item now do (section 3).
   noita.wiki.gg (Messages from the Gods, Cessation, Guide: Infinite Lifetime Spells), not from the files: *impressed*,
   the first shot whose lifetime was made infinite (spells that last forever by nature don't count); *afraid*, the first
   hit of more than a million damage, dealt or taken; *curious*, the first time a player's health is below zero while
-  alive (needs an overflow of health); *cannot find you* and later *looking for you*, while a player has ceased to exist
-  through the Cessation spell. Still open: how long until those two, and whose shot counts for *impressed*.
+  alive (needs an overflow of health); *cannot find you* and after a longer time *looking for you*, while a player has
+  ceased to exist through the Cessation spell (the wiki states this order in words). Any creature's endless shot counts
+  for *impressed*, says the page about the messages. Ours: `rules/GodMessages`, with `rules/BigMessage` for the line on
+  everybody's screen; *impressed* and *afraid* come once per run, a guess, since the wiki only says "the first time".
+  - **Endless shots** (`engine/Lifetime`): a lifetime of exactly -1 never runs out, anything else below 1 is over at
+    once. Most flying shots last 7 frames more or less than their number, so one Reduce Lifetime on a 40-frame bolt hits
+    -1 about once in 15 casts; ours rolls the same way, but only for bolts cut short, since it shows nowhere else. Ours
+    alone: 60 endless bolts at most, the oldest goes first, and one 160 blocks from every player ends.
+  - **Cessation** is our Nowhere (20 frames, 7 ticks). The player is an empty creature meanwhile (`nibbana.xml`): no
+    body, controls or health, so ours can't move, cast or kick, and enemies forget them. Lifetime modifiers change how
+    long; below 1 there is no way back in Noita and only a new run helps. Ours gives such a player up after 20 seconds:
+    in a run they fall as if they had died, outside one they come back.
+  - **Not found out:** how long until the two Cessation messages. No file or wiki page says; ours are 5 and 10 seconds
+    (`cast/Absence`), our own numbers. Needs a stopwatch in Noita.
+  - ***Curious* is left out:** Minecraft keeps health between 0 and the maximum and never lets it overflow, so nobody
+    can be alive below zero.
 - [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
   `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
   spell. Which spells they are varies a little.
@@ -1283,6 +1313,19 @@ place. This is what the engine and item now do (section 3).
   middle and comes apart for two seconds. A portal then opens under the middle and leads to the room where the item is set down, which
   completes the run; with enough orbs another place on the surface does, for more. What lies there as a reward depends on how the run was played.
   **Needs an in-game test:** how fast it really follows, and how much its first shield takes.
+- [x] **The guardians of the Holy Mountain** (read 2026-12-30; `data/entities/animals/necromancer_shop.xml`,
+  `necromancer_super.xml`, their projectiles `orb_pink*`, `data/scripts/biomes/temple_altar.lua`,
+  `temple_check_for_leaks.lua`; from the files). Damage to the building brings a whirl of light for three seconds and then
+  one of two creatures, chosen at that moment: the ordinary one until three of those have died in the run, from then on the
+  stronger one, whose own death counts for nothing. Damage done while nobody can be sent there is remembered for the next Holy
+  Mountain. With the perk for peace nobody comes, and those already there change sides. Neither leaves anything but gold.
+  *The ordinary one* flies, has a shield with a radius of 32 px that recovers in 2.5 s, throws a big homing orb with a wide
+  blast every 40 frames, and small ones twice as fast within 40 px. Blasts do a fifth. *The stronger one* has half as much health
+  again, takes 40% from shots, can't be frozen, transformed or pushed, and has two shields that recover in about a second. Its big
+  orbs come in pairs, stray widely and end in twelve splinters; up close it fires almost nine a second. Once a player has been
+  near it in plain sight it flies straight at them through everything, faster the further they are, and dissolves all
+  material within 40 px. The ordinary one also lives in the crypt, but only from the second New Game+ on.
+  **Needs an in-game test:** how much a shield really stops, and how the stronger one's flight feels.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at
