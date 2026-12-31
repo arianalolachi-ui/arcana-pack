@@ -13,6 +13,7 @@ import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.Brain;
 import dev.arcana.bestiary.engine.Brood;
 import dev.arcana.bestiary.engine.DamageType;
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -406,12 +407,50 @@ public class EnemiesGameTest {
         worm(t, EnemyType.GRITWORM, false);
     }
 
-    private static void worm(GameTestHelper t, EnemyType kind, boolean eats) {
+    /** Beside its prey, but by something it can't stand: it lets go and gets away. When that is broken it comes back. */
+    @GameTest(maxTicks = 500)
+    public void aWardTurnsWormsAway(GameTestHelper t) {
+        rock(t);
+        ServerPlayer player = TestPlayers.join(t, new Vec3(6.5, 2, 6.5));
+        AABB box = new AABB(t.absoluteVec(new Vec3(0, 1, 0)), t.absoluteVec(new Vec3(8, 8, 8)));
+        Vec3 crystal = t.absoluteVec(new Vec3(6.5, 2.5, 6.5));
+        boolean[] whole = {true};
+        EnemyHooks.setWormWard((level, at) -> whole[0] && box.contains(at) ? crystal : null); // other tests have worms too
+        ArcanaEnemy worm = put(t, EnemyType.GRITWORM, new Vec3(4.5, 3, 4.5));
+        worm.hurtServer(t.getLevel(), t.getLevel().damageSources().playerAttack(player), 1); // and it knows who did that
+        double[] far = {0};
+        int[] ticks = {0};
+        t.onEachTick(() -> {
+            int now = ++ticks[0];
+            if (whole[0]) {
+                t.assertTrue(player.getHealth() == 100, "nobody is bitten beside a whole crystal");
+                if (now > 5) {
+                    t.assertTrue(worm.getTarget() == null, "it lets go of whoever hurt it");
+                }
+                if (now > 40) {
+                    far[0] += worm.getBoundingBox().getCenter().distanceTo(crystal) / 80;
+                }
+                if (now == 120) {
+                    t.assertTrue(far[0] > 4.5, "it keeps away: " + far[0]);
+                    whole[0] = false;
+                }
+            } else if (player.getHealth() < 100) {
+                EnemyHooks.setWormWard((level, at) -> null);
+                ShotsGameTest.end(t, player, () -> { });
+            }
+        });
+    }
+
+    private static void rock(GameTestHelper t) {
         for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 7, 7, 7)) {
             boolean shell = p.getX() % 7 == 0 || p.getZ() % 7 == 0 || p.getY() == 1 || p.getY() == 7;
             boolean cave = p.getX() == 6 && p.getZ() == 6 && (p.getY() == 2 || p.getY() == 3);
             t.setBlock(p, shell ? Blocks.OBSIDIAN : cave ? Blocks.AIR : Blocks.STONE);
         }
+    }
+
+    private static void worm(GameTestHelper t, EnemyType kind, boolean eats) {
+        rock(t);
         ServerPlayer player = TestPlayers.join(t, new Vec3(6.5, 2, 6.5));
         ArcanaEnemy worm = put(t, kind, new Vec3(2.0, 4, 2.0));
         AABB inside = new AABB(t.absoluteVec(new Vec3(0.5, 1.5, 0.5)), t.absoluteVec(new Vec3(7.5, 7.5, 7.5)));
