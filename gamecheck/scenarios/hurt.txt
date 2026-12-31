@@ -1,0 +1,26 @@
+# Being hurt and having little health left: red at the edges, a glow in the corners, and no tilt of the camera (the log says
+# "camera" at every hit, tilted or not: look at the horizon). In a fresh build/run folder the first start still tilts: the test
+# API puts back the options from before the mods had started.
+cmd gamemode survival
+cmd time set noon
+cmd difficulty normal
+wait 5
+camera
+shot 01_unhurt
+cmd damage @s 1 minecraft:magic
+wait 1
+shot 02_a_small_hit
+wait 30
+shot 03_gone
+cmd damage @s 8 minecraft:mob_attack
+wait 2
+shot 04_a_big_hit
+cmd bestiary health 25
+wait 30
+shot 05_low_health
+cmd bestiary health 5
+wait 30
+shot 06_almost_dead
+cmd bestiary health 100
+wait 5
+shot 07_healed

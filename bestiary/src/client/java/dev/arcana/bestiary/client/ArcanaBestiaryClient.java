@@ -6,6 +6,7 @@ public class ArcanaBestiaryClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         HealthHud.init();
+        HurtScreen.init();
         ShotParticles.init();
         EnemyRenderers.init();
         DeepwrightRenderer.init();

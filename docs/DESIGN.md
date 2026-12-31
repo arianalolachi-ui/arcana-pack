@@ -214,7 +214,14 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     to it. A hit's loss stays pale for a moment, and the frame blinks red at 33 or less. Hearts and food are hidden.
   - **Off switch for tests:** `/gamerule arcana_bestiary:player_health false` gives Minecraft's health, hunger and
     fall damage back in that world. Players keep the same share of their health when it changes.
-  - Not done: Noita's red screen edges at low health; absorption (golden apples) is not scaled or shown.
+  - *Being hurt* (your question of 2026-12-30: is the tilting camera intended? No, that was Minecraft's). Noita has no tilt. In its
+    `shaders/post_final.frag` (read 2026-12-30) a hit mixes red into the picture, more the farther from the middle, and low health adds an
+    orange-red glow that is nearly all in the corners. How strong and how long is decided in the engine, so `engine/HurtLook` has
+    our own numbers: a hit of 30 points or more shows fully and is gone in half a second; the glow starts at 33 health, where the bar
+    begins to blink, and grows until none is left. Pictures of our own (`tools/generate_bestiary_assets.py`).
+  - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod (a file in
+    `config/arcana_bestiary` remembers that), so whoever wants it can turn it on again. The sway of walking stays.
+  - Not done: absorption (golden apples) is not scaled or shown.
   - A staff's own blast has a damage type of its own that counts as an explosion (`arcana_staves:spell_blast`), so a Bomb
     at its centre takes 17 from the player who threw it.
 - **Stat blocks** (`EnemyType`, `EnemyStats`, `Attack`, `EnemyShot`): health, speed, resistances, head damage, sight,
