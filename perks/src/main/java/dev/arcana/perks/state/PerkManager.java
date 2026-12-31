@@ -1,5 +1,7 @@
 package dev.arcana.perks.state;
 
+import java.util.stream.Collectors;
+import net.minecraft.network.chat.Component;
 import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkRun;
@@ -16,16 +18,16 @@ import net.minecraft.world.entity.player.Player;
 import java.util.List;
 
 /**
- * Who has which perks. The run ({@link RunData}) is what counts and what is saved; every player carries a copy of
- * their own list, which their client gets too (icons, aim preview, sightline).
+ * Which perks the run has. They belong to everyone in it, whoever took them. The run ({@link RunData}) is what counts and
+ * what is saved; every player carries a copy of the list, which their client gets too (icons, aim preview, sightline).
  */
 public final class PerkManager {
 
     private static final AttachmentType<List<String>> TAKEN = AttachmentRegistry.create(ArcanaPerks.id("taken"),
             b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
 
-    /** World-wide perks somebody in the run has, whoever it is. */
-    private static final AttachmentType<List<String>> SHARED = AttachmentRegistry.create(ArcanaPerks.id("shared"),
+    /** Who took each entry of {@link #TAKEN}. */
+    private static final AttachmentType<List<String>> TAKEN_BY = AttachmentRegistry.create(ArcanaPerks.id("taken_by"),
             b -> b.syncWith(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly()));
 
     /** What the next reroll costs. */
@@ -61,9 +63,9 @@ public final class PerkManager {
         return taken(player).contains(perk.id());
     }
 
-    /** Whether anyone in this player's run has a world-wide perk. Works on both sides. */
-    public static boolean inRun(Player player, Perk perk) {
-        return player.getAttachedOrElse(SHARED, List.of()).contains(perk.id());
+    /** The names of those who took each of the {@link #taken} perks, empty where nobody knows. Works on both sides. */
+    public static List<String> takenBy(Player player) {
+        return player.getAttachedOrElse(TAKEN_BY, List.of());
     }
 
     /** What the next reroll costs, in gold. Works on both sides. */
@@ -75,20 +77,30 @@ public final class PerkManager {
         return RunData.of(server).run();
     }
 
-    /** Gives a player a perk. Returns all they got from it, or nothing if they can't take it. */
+    /** A player takes a perk, for everyone in the run. Returns all that came of it, or nothing if it can't be taken. */
     public static List<Perk> take(ServerPlayer player, Perk perk) {
         MinecraftServer server = player.level().getServer();
-        List<Perk> got = run(server).take(player.getUUID(), perk);
+        List<Perk> got = run(server).take(player.getName().getString(), perk);
+        if (got.isEmpty()) {
+            return got;
+        }
+        RunData.of(server).setDirty();
+        // What it does to them comes before what it lays at their feet; then the others.
+        sync(player);
+        settle(player, got);
+        got.forEach(p -> PerkEffects.gift(player, p));
         changed(server);
-        got.forEach(p -> PerkEffects.onTaken(player, p));
+        if (server.getPlayerList().getPlayerCount() > 1) {
+            server.getPlayerList().broadcastSystemMessage(Component.literal(player.getName().getString() + " took "
+                    + got.stream().map(Perk::name).collect(Collectors.joining(", ")) + "."), false);
+        }
         return got;
     }
 
     /** Raises a player's maximum health for good, by a share of what everyone starts with. */
     static void gainHealth(ServerPlayer player, double share) {
-        MinecraftServer server = player.level().getServer();
-        run(server).gainHealth(player.getUUID(), share);
-        changed(server);
+        run(player.level().getServer()).gainHealth(player.getUUID(), share);
+        sync(player);
     }
 
     /** Uses up one of the player's Second Winds. False if there is none left. */
@@ -101,16 +113,16 @@ public final class PerkManager {
         return used;
     }
 
-    public static int remove(ServerPlayer player, Perk perk) {
-        MinecraftServer server = player.level().getServer();
-        int copies = run(server).remove(player.getUUID(), perk);
+    /** Takes all copies of a perk away from everyone. Returns how many there were. */
+    public static int remove(MinecraftServer server, Perk perk) {
+        int copies = run(server).remove(perk);
         changed(server);
         return copies;
     }
 
-    public static void clear(ServerPlayer player) {
-        MinecraftServer server = player.level().getServer();
-        run(server).clear(player.getUUID());
+    /** Takes all perks away from everyone. */
+    public static void clear(MinecraftServer server) {
+        run(server).clear();
         changed(server);
     }
 
@@ -132,21 +144,49 @@ public final class PerkManager {
 
     /** Brings what a player carries in line with the run. Changes nothing if it already is. */
     static void refresh(ServerPlayer player) {
+        sync(player);
+        settle(player, List.of());
+    }
+
+    private static void sync(ServerPlayer player) {
         PerkRun run = run(player.level().getServer());
         List<String> now = run.perksOf(player.getUUID());
+        List<String> by = run.picks().stream().map(PerkRun.Pick::by).toList();
+        if (!by.equals(takenBy(player))) {
+            player.setAttached(TAKEN_BY, by); // first, so that a client that sees a new perk knows who took it
+        }
         if (!now.equals(taken(player))) {
             player.setAttached(TAKEN, now);
-        }
-        List<String> shared = run.shared();
-        if (!shared.equals(player.getAttachedOrElse(SHARED, List.of()))) {
-            player.setAttached(SHARED, shared);
         }
         if (run.rerollPrice() != rerollPrice(player)) {
             player.setAttached(REROLL_PRICE, run.rerollPrice());
         }
-        if (inRun(player, Perks.ORDERLY_STAVES)) {
+        if (has(player, Perks.ORDERLY_STAVES)) {
             StaffUpgrades.keepOrder(player);
         }
         PerkEffects.applyAttributes(player, now, run.healthGained(player.getUUID()));
+    }
+
+    /**
+     * Gives a player the one-off changes they are still owed. The dead get theirs when they are back, and a change to a staff
+     * waits until there is one.
+     *
+     * @param picked perks they have just taken themselves: those don't wait, and are wasted without a staff (as in Noita)
+     */
+    private static void settle(ServerPlayer player, List<Perk> picked) {
+        if (!player.isAlive() || player.isSpectator()) {
+            return;
+        }
+        MinecraftServer server = player.level().getServer();
+        PerkRun run = run(server);
+        for (Perk perk : run.owed(player.getUUID())) {
+            if (!picked.contains(perk) && StaffUpgrades.waits(player, perk)) {
+                continue;
+            }
+            List<String> before = run.before(player.getUUID(), perk);
+            run.settle(player.getUUID(), perk);
+            RunData.of(server).setDirty();
+            PerkEffects.change(player, perk, before);
+        }
     }
 }

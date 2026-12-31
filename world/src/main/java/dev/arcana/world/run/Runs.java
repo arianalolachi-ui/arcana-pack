@@ -437,7 +437,7 @@ public final class Runs {
     private static void close(MinecraftServer server, int world, RestRoom room, List<ServerPlayer> players) {
         ServerLevel level = level(server);
         state(server).close(world, room.layer());
-        players.forEach(Allies::leftRestRoom); // a perk may send them someone
+        Allies.leftRestRoom(players); // a perk may send them someone
         int floor = room.floor();
         RestRooms.clear(server, level, world, room);
         for (BlockPos pos : BlockPos.betweenClosed(block(server, world, RestRoom.X1, floor, RestRoom.WAY_Z0),

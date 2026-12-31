@@ -66,7 +66,7 @@ public final class MatterPerks {
             return 1.0;
         }
         boolean changed = creature instanceof Player player && MatterRules.veins(PerkManager.taken(player)) != null;
-        return MatterRules.bleeds(changed, PerkManager.run(level.getServer()).countAll(Perks.RED_TIDE));
+        return MatterRules.bleeds(changed, PerkManager.run(level.getServer()).count(Perks.RED_TIDE));
     }
 
     /** Makes a player bleed what their perks say. Cheap to repeat. */

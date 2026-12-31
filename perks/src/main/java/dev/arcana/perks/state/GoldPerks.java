@@ -22,17 +22,14 @@ public final class GoldPerks implements GoldHooks {
     private static final double TOUCH = 0.3;
     private static final double SEALED_CHANCE = 0.2;
 
-    /** Nobody can tell who earned a trick kill, so the best copy count in this world counts. */
     @Override
     public int killFactor(ServerLevel level, boolean trick) {
         int plain = GoldHooks.super.killFactor(level, trick);
-        return trick ? GoldTuning.trickFactor(plain, level.players().stream()
-                .mapToInt(p -> copies(p, Perks.SLY_PROFIT)).max().orElse(0)) : plain;
+        return trick ? GoldTuning.trickFactor(plain, inRun(level, Perks.SLY_PROFIT)) : plain;
     }
 
     @Override
     public boolean bloodMoney(ServerLevel level, boolean trick) {
-        // As in Noita one Sealed Staves is enough for everyone's kills.
         return trick && inRun(level, Perks.BLOOD_PRICE) > 0
                 || inRun(level, Perks.SEALED_STAVES) > 0 && level.getRandom().nextDouble() < SEALED_CHANCE;
     }
@@ -94,6 +91,6 @@ public final class GoldPerks implements GoldHooks {
     }
 
     private static int inRun(ServerLevel level, Perk perk) {
-        return PerkManager.run(level.getServer()).countAll(perk);
+        return PerkManager.run(level.getServer()).count(perk);
     }
 }
