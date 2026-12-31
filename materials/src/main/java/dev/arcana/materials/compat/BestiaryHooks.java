@@ -1,6 +1,7 @@
 package dev.arcana.materials.compat;
 
 import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -13,6 +14,11 @@ public final class BestiaryHooks {
     /** Lightning is in its body: it charges the water and the metal it touches, and electricity does nothing to it. */
     public static boolean isCharged(LivingEntity creature) {
         return creature instanceof ArcanaEnemy enemy && enemy.kind() == EnemyType.STORM_ADEPT;
+    }
+
+    /** Mages neither rise nor sink in a liquid. */
+    public static boolean isMage(LivingEntity creature) {
+        return creature instanceof ArcanaEnemy enemy && enemy.kind().herd() == Herd.CASTERS;
     }
 
     /** An enemy fights on the players' side for this many ticks from now. */

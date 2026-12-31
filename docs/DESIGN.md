@@ -673,7 +673,16 @@ seconds, so there is a way out. It spares nobody: not its caster, not their frie
 - **Bounded:** at most 24 discharges at a time in a dimension, 480 blocks a tick between them (800 with new ones), and none
   starts where one is running.
 
-**Not in yet:** liquids don't slow or carry you, freezing, corpses, liquid fire, vapour over spirits and
+**Swimming** (2026-12-30, rules in `sim/Swim`, `world/Swimming`). As in Noita every liquid slows alike, thick or thin: from
+two fifths of the body under, wading is 85% as fast as walking and swimming 40% as fast as flying; a puddle slows
+nobody. Whoever does nothing rises and floats with their head out, whoever sneaks dives. Mages hover, other enemies sink and walk
+along the bottom, so that they can still find their way. A liquid that runs off carries whoever is in it, the steeper the
+faster, up to about two and a half blocks a second when afloat; a level pool carries nobody. It also breaks a fall.
+Levitation works in it, only slower. **Ours alone:** against an edge you get out without jumping, as in Minecraft's water.
+A player's own game works it out for them, from the blocks alone. For other mods: `Swimming.share(creature)`, how much of
+someone is under, on both sides.
+
+**Not in yet:** drowning, freezing, corpses, liquid fire, vapour over spirits and
 venom.
 
 ### The descent as built (2026-12-28, `world/`)
@@ -938,6 +947,13 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   conductors within 24, 4 and 24 px about twice a second. The perk protects its owner from electricity, and takes the
   place of the plain protection perk. **To test in game:** the damage of a shock, whether one can be held
   without end (there is a trace of a pause in the engine), and whether it sets fire to what touches the water.
+- **Bodies in liquids** (2026-12-30, `component_documentation.txt`: `CharacterPlatformingComponent` and
+  `CharacterDataComponent`; `player_base.xml` and the animals; numbers from the files, how they come together is in the
+  engine). In a liquid the speed is multiplied by 0.95 each frame, sideways by another 0.9, whichever liquid it is; a
+  material's thickness is only about how it flows. A liquid carries 1.2 times the player's weight when they do nothing, 0.7
+  when they press down, 0.9 when up. For mages it is 1, for machines, soldiers and the like 0.8. How strongly a
+  running liquid takes a body along is one number, 9, the same for all. There is air in the lungs for some seconds, and
+  not breathing hurts. **To test in game:** how fast one really wades and swims, and how far a stream carries.
 - **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
   One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
   break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,

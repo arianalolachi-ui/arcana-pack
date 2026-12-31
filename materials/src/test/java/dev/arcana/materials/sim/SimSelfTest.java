@@ -88,6 +88,7 @@ public final class SimSelfTest {
         flasks();
         pools();
         electricity();
+        swimming();
         sleepingAndWaking();
         crossingSections();
         budgets();
@@ -97,6 +98,48 @@ public final class SimSelfTest {
         if (failures > 0) {
             System.exit(1);
         }
+    }
+
+    private static void swimming() {
+        check(Swim.keeps(0.0) == 1.0 && Swim.keeps(0.05) == 1.0, "a puddle slows nobody");
+        check(Swim.keeps(0.2) > Swim.keeps(0.4) && Swim.keeps(0.4) == Swim.keeps(1.0), "the deeper the slower, up to a point");
+        // On the ground 0.546 of the speed is left each tick, in the air 0.91, in Minecraft.
+        double wades = (1 - 0.546) / (1 - 0.546 * Swim.keeps(1.0));
+        double swims = (1 - 0.91) / (1 - 0.91 * Swim.keeps(1.0));
+        check(wades > 0.8 && wades < 0.9, "wading is a little slower than walking: " + wades);
+        check(swims > 0.35 && swims < 0.5, "swimming about half as fast as flying: " + swims);
+
+        // A player let go deep under water, and one dropped into it: both end floating with the head out.
+        for (double from : new double[]{-6.0, 4.0}) {
+            double y = from;
+            double v = 0;
+            double least = 0;
+            for (int t = 0; t < 400; t++) {
+                y += v;
+                least = Math.min(least, y);
+                double share = Math.clamp(-y / 1.8, 0.0, 1.0); // the water's surface is at 0
+                v = (v - 0.08) * 0.98;
+                if (share >= Swim.LEAST) {
+                    v = (v + Swim.lift(share, 0.0784, Swim.FLOATS)) * Swim.keeps(share);
+                }
+            }
+            check(y < -1.0 && y > -1.6 && Math.abs(v) < 0.02, "a player floats, from " + from + ": feet at " + y + ", speed " + v);
+            check(least > -7, "and is not pulled down, " + least);
+        }
+        double down = 0;
+        double mage = 0;
+        double up = 0;
+        for (int t = 0; t < 100; t++) {
+            down = ((down - 0.08) * 0.98 + Swim.lift(1, 0.0784, Swim.DIVES)) * Swim.keeps(1);
+            mage = ((mage - 0.08) * 0.98 + Swim.lift(1, 0.0784, Swim.HOVERS)) * Swim.keeps(1);
+            up = ((up - 0.08) * 0.98 + Swim.lift(1, 0.0784, Swim.FLOATS)) * Swim.keeps(1);
+        }
+        check(down < -0.05 && down > -0.3, "who sneaks sinks: " + down);
+        check(up > 0.05 && up < 0.3, "who doesn't rises: " + up);
+        check(Math.abs(mage) < 1.0e-9, "mages hover: " + mage);
+
+        check(Swim.push(8, 7) == 0 && Swim.push(3, 5) == 0 && Swim.push(8, -1) == 0, "resting liquid and walls push nobody");
+        check(Swim.push(8, 0) == Swim.CARRIES && Swim.push(8, 4) > 0 && Swim.push(8, 6) < Swim.push(8, 5), "the steeper the harder");
     }
 
     private static void electricity() {
