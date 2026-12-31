@@ -777,6 +777,9 @@ public final class Spells {
     public static final SpellDef HOMING_CLOSE = reg(SpellDef.modifier("homing_close", "Bloodhound", 30,
             m -> m.addPath(Path.SEEK_CLOSE))
             .desc("Projectiles turn sharply toward foes close by"));
+    public static final SpellDef HOMING_PULL = reg(SpellDef.modifier("homing_pull", "Lodestone", 60,
+            m -> m.addPath(Path.PULLED))
+            .desc("Foes draw projectiles in, even from behind; slow ones speed up"));
     public static final SpellDef HOMING_HARDER = reg(SpellDef.modifier("homing_harder", "Growing Hunger", 45,
             m -> m.addPath(Path.SEEK_HARDER))
             .desc("Projectiles seek foes, slowly at first, then ever faster"));
@@ -996,6 +999,12 @@ public final class Spells {
     public static final SpellDef OOZE_BLAST_GREAT = reg(SpellDef.modifier("ooze_blast_great", "Bursting Ooze", 200,
             m -> m.addExtra(Extra.OOZE_BLAST_GREAT)).uses(20)
             .desc("Creatures covered in ooze explode when hit, and how"));
+    public static final SpellDef SPIRIT_BLAST = reg(SpellDef.modifier("spirit_blast", "Strong Drink", 20,
+            m -> m.addExtra(Extra.SPIRIT_BLAST))
+            .desc("Creatures covered in spirits explode when hit"));
+    public static final SpellDef SPIRIT_BLAST_GREAT = reg(SpellDef.modifier("spirit_blast_great", "Last Round", 200,
+            m -> m.addExtra(Extra.SPIRIT_BLAST_GREAT)).uses(20)
+            .desc("Creatures covered in spirits explode when hit, and how"));
     public static final SpellDef TURN_ACID = reg(turn("turn_acid", "All to Acid", 200, ACID_BALL).delays(33, 33)
             .desc("Every projectile in the air becomes an Acid Ball"));
 

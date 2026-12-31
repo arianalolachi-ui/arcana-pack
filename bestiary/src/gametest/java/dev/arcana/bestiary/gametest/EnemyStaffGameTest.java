@@ -153,6 +153,24 @@ public class EnemyStaffGameTest {
         }));
     }
 
+    /** Far above the other tests, whose shots would turn too. It stays the enemy's: it hurts the player who turned it. */
+    @GameTest(maxTicks = 60)
+    public void anEnemysShotTurnsIntoASaw(GameTestHelper t) {
+        ServerPlayer player = TestPlayers.join(t, new Vec3(9.5, 160.0, 3.5));
+        player.setNoGravity(true);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, HERE);
+        sapper.setNoAi(true);
+        Vec3 middle = player.getBoundingBox().getCenter();
+        Shots.fire(sapper, EnemyShot.PELLET, middle.add(-8.0, 0.0, 0.0), middle);
+        CastManager.fireFrom(player, middle.add(0.0, 5.0, 0.0), new Vec3(0.0, 1.0, 0.0), Spells.TURN_SAWS);
+        t.runAfterDelay(3, () -> t.assertTrue(Shots.near(t.getLevel(), middle, 12).isEmpty(), "the shot is gone"));
+        t.runAfterDelay(20, () -> ShotsGameTest.end(t, player, () -> {
+            float taken = 100 - player.getHealth();
+            t.assertTrue(taken > 7.5f, "a saw's damage, not a pellet's 7: " + taken);
+            sapper.discard();
+        }));
+    }
+
     @GameTest(maxTicks = 60)
     public void theDeadWantNoStaff(GameTestHelper t) {
         ShotsGameTest.room(t, Blocks.BEDROCK);

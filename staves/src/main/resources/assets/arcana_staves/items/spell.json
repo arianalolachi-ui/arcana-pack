@@ -1251,6 +1251,13 @@
         }
       },
       {
+        "when": "homing_pull",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/homing_pull"
+        }
+      },
+      {
         "when": "homing_staff",
         "model": {
           "type": "minecraft:model",
@@ -2263,6 +2270,20 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/speed_up"
+        }
+      },
+      {
+        "when": "spirit_blast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/spirit_blast"
+        }
+      },
+      {
+        "when": "spirit_blast_great",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/spirit_blast_great"
         }
       },
       {

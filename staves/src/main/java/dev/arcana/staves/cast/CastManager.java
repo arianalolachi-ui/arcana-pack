@@ -87,11 +87,16 @@ public final class CastManager {
         return BOLTS.stream().mapToDouble(b -> b.devouredBy(self, range)).sum();
     }
 
-    /** Turns every other bolt near this one into another kind. */
+    /** Turns every other bolt and enemies' shot near this one into another kind. */
     static void turn(Bolt self, BoltParams into, double range, List<Bolt> out) {
         int most = into.explosion() > 4.0 || into.area().eats() > 0 ? BECOME_LARGE : BECOME_SMALL;
         for (Bolt b : BOLTS) {
             if (most > 0 && b.become(into, self, range, out)) {
+                most--;
+            }
+        }
+        for (OtherShots.Shot shot : OtherShots.near(self.level(), self.pos(), range)) {
+            if (most > 0 && self.replace(shot, into, out)) {
                 most--;
             }
         }

@@ -132,6 +132,11 @@ public final class StavesHooks {
             }
 
             @Override
+            public Entity shooter() {
+                return shot.shooter();
+            }
+
+            @Override
             public boolean isFriendOf(Entity who) {
                 Entity from = shot.shooter();
                 return from != null && (from == who || from instanceof Player && who instanceof Player

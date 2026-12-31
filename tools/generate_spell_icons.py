@@ -1889,6 +1889,17 @@ def homing_close(img):
 
 
 @icon
+def homing_pull(img):
+    for x in (3, 4, 11, 12):  # a magnet, its ends towards what it draws in
+        for y in range(6, 13):
+            put(img, [(x, y)], rgb(0xE8E8F0 if y > 10 else 0xD04848))
+    for x in range(4, 12):
+        for y in (4, 5):
+            put(img, [(x, y)], rgb(0xD04848))
+    disc(img, 7, 12, 1.4, rgb(0x8AD8FF))
+
+
+@icon
 def homing_harder(img):
     foe(img, 12, 4)
     for x, y, r in ((2, 13, 0.6), (5, 11, 1.0), (8, 8, 1.6)):
@@ -2662,9 +2673,9 @@ def crumble(img):
         put(img, [(x, y)], rgb(0xC09A6A))
 
 
-def pops(img, r):
+def pops(img, r, col=0x9A5AD0):
     burst(img, 9, 6, r)
-    foe(img, 5, 10, 0x9A5AD0)
+    foe(img, 5, 10, col)
 
 
 @icon
@@ -2675,6 +2686,16 @@ def ooze_blast(img):
 @icon
 def ooze_blast_great(img):
     pops(img, 5)
+
+
+@icon
+def spirit_blast(img):
+    pops(img, 3, 0xD8903A)
+
+
+@icon
+def spirit_blast_great(img):
+    pops(img, 5, 0xD8903A)
 
 
 @icon

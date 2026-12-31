@@ -1452,6 +1452,11 @@ place. This is what the engine and item now do (section 3).
   - *Batches 6 to 13 seen in the client 2026-12-29* (scenarios `modifier_clings`, `_matter`, `_light`, `_passives`,
     `_finale`, `_thralls`), each as described above. A creature knocked out of Minecraft's own water is dry at once; only the
     pack's water stains.
+  - *Compared id by id 2026-12-30* (`docs/MODIFIERS.md`), which turned up three gaps, now closed. Noita has two plain
+    homings (`homing.xml`, `homing_rotate.xml`): one only turns the projectile (our Homing), the other brakes it and pulls
+    it to the foe, so slow ones speed up and it also comes back to a foe behind it (Lodestone). Creatures covered in
+    spirits explode too (Strong Drink, Last Round), as those in ooze do. And "All to ..." turns enemies' own shots as well
+    (`all_nukes.lua` takes everything tagged as a projectile); what comes out stays its shooter's and can hurt you.
   - *Left out:* X-ray (Noita's lifts its fog of war, which we don't have), and Noita's portal spell, which belongs to a secret place we don't have.
   - *Batch 13, done:* the two that need enemies on the player's side (hook `cast/Thralls`). Charm: a blighted enemy
     fights for you for a minute (`effect_charm_short.xml`: 3600 frames), then it is an enemy again, and it is worth its gold

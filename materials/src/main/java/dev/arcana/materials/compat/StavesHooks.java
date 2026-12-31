@@ -68,6 +68,7 @@ public final class StavesHooks {
             case BLOODY -> Stain.BLOODIED;
             case OOZY -> Stain.OOZY;
             case BLIGHTED -> Stain.BLIGHTED;
+            case TIPSY -> Stain.TIPSY;
             case BURNING -> null; // the staves mod sees fire itself
         };
     }
