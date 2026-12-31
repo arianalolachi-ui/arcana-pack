@@ -688,6 +688,11 @@ final class Bolt implements AirBolt {
     }
 
     @Override
+    public double damage() {
+        return damage;
+    }
+
+    @Override
     public void redirect(Vec3 to, Vec3 velocity) {
         pos = to;
         vel = velocity;

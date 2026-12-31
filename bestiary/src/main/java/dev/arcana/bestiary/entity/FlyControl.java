@@ -25,7 +25,7 @@ final class FlyControl extends MoveControl<ArcanaEnemy> {
     public void tick() {
         boolean go = operation == Operation.MOVE_TO;
         operation = Operation.WAIT;
-        if (mob.isLunging()) {
+        if (mob.isLunging() || mob.isRushing()) {
             return;
         }
         Vec3 v = mob.getDeltaMovement();

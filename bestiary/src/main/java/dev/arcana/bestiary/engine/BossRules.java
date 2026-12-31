@@ -55,15 +55,7 @@ public final class BossRules {
      * What is inside already goes on.
      */
     public static boolean entersShield(double x, double y, double z, double vx, double vy, double vz) {
-        if (x * x + y * y + z * z <= SHIELD * SHIELD) {
-            return false;
-        }
-        double speed2 = vx * vx + vy * vy + vz * vz;
-        double t = speed2 < 1.0e-9 ? 0.0 : Math.clamp(-(x * vx + y * vy + z * vz) / speed2, 0.0, 1.0);
-        double nx = x + vx * t;
-        double ny = y + vy * t;
-        double nz = z + vz * t;
-        return nx * nx + ny * ny + nz * nz <= SHIELD * SHIELD;
+        return Shield.enters(SHIELD, x, y, z, vx, vy, vz);
     }
 
     /** The most helpers it has around it. */

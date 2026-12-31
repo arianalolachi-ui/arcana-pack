@@ -259,6 +259,10 @@ def warning():
 
 def shots():
     save(ring_orb(), "particle", "shot_orb")
+    save(ball((255, 244, 255), (255, 110, 214), 8, 69), "particle", "shot_bead")
+    save(ball((255, 236, 250), (226, 60, 190), 14, 70), "particle", "shot_grudge")
+    save(ball((255, 226, 236), (255, 50, 130), 8, 71), "particle", "shot_wroth_bead")
+    save(ball((255, 210, 230), (190, 20, 100), 16, 72), "particle", "shot_wrath")
     save(warning(), "particle", "shot_slam")
     save(ball((255, 255, 255), (96, 200, 255), 8, 67), "particle", "shot_weld")
     save(ball((255, 255, 236), (120, 240, 210), 10, 68), "particle", "shot_seeker")
@@ -1298,6 +1302,48 @@ def brewer():
     s.save()
 
 
+def guardian(name, seed, robe, trim, mask, light, wroth=False):
+    """Who watches over the rest rooms: a floating robe, a mask with one slit, and a fan of blades behind it."""
+    s = Skin(name, 64, seed)
+    skirt, mantle, plate, blade, orb_ = (0, 32, 10, 13, 7), (0, 53, 17, 4, 6), (46, 32, 8, 11, 1), (36, 32, 2, 8, 1), (36, 44, 3, 3, 3)
+    dark = mix(robe, (0, 0, 0), 0.5)
+    s.box(HEAD, dark, 5, 0.1)
+    s.box(BODY, robe, 8, 0.2)
+    s.box(ARM, robe, 8, 0.15)
+    s.box(LEG, dark, 5)
+    for y in range(1, 11, 3):
+        s.dot(BODY, "front", 3, y, trim, w=2)
+        s.dot(BODY, "front", 2, y + 1, light, True)
+        s.dot(BODY, "front", 5, y + 1, light, True)
+    s.rows(ARM, 7, 8, trim, 8)
+    s.rows(ARM, 9, 12, mask, 10)
+    s.box(skirt, robe, 9, 0.6)
+    for face in ("front", "back", "left", "right"):
+        for x in range(1, 10, 4):
+            s.dot(skirt, face, x, 0, trim, h=9)
+    s.tear(skirt, 7, seed + 1)
+    s.box(mantle, dark, 7, 0.1)
+    s.rows(mantle, 3, 4, trim, 8)
+    s.box(plate, mask, 7, 0.3)
+    for y in (0, 10):
+        for x in (0, 1, 6, 7):
+            s.dot(plate, "front", x, y, None)
+            s.dot(plate, "back", x, y, None)
+    s.dot(plate, "front", 3, 2, (30, 14, 34), w=2, h=7)
+    s.dot(plate, "front", 3, 3, light, True, w=2, h=5)
+    if wroth:
+        for i, (x, y) in enumerate(((1, 3), (2, 4), (6, 3), (5, 4), (1, 7), (6, 7), (0, 8), (7, 8))):
+            s.dot(plate, "front", x, y, light, True)
+    s.box(blade, trim, 10, 0.3)
+    s.rows(blade, 0, 2, light, 6, glow=True)
+    if wroth:
+        for face, (_, _, fw, fh) in s.faces(*orb_).items():
+            for y in range(fh):
+                for x in range(fw):
+                    s.dot(orb_, face, x, y, mix(light, (255, 255, 255), s.rnd.random() * 0.6), True)
+    s.save()
+
+
 def egg(name, shell, spots, mark):
     """A spawn egg in the enemy's colours."""
     rnd = random.Random(name)
@@ -1390,6 +1436,10 @@ def enemies():
     hexer()
     stoker()
     brewer()
+    guardian("keeper", 321, (36, 84, 92), (198, 164, 92), (224, 214, 190), (255, 120, 220))
+    guardian("wroth_keeper", 331, (48, 20, 40), (126, 44, 58), (70, 58, 66), (255, 70, 150), True)
+    egg("keeper", (36, 84, 92), (198, 164, 92), (255, 120, 220))
+    egg("wroth_keeper", (48, 20, 40), (126, 44, 58), (255, 70, 150))
     egg("gritworm", (196, 142, 110), (226, 190, 156), (90, 30, 30))
     egg("delveworm", (142, 74, 66), (84, 40, 40), (238, 226, 196))
     egg("wrightling", (158, 116, 54), (62, 46, 36), (74, 168, 255))

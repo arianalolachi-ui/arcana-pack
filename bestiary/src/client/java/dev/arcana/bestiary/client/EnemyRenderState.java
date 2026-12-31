@@ -14,6 +14,9 @@ public class EnemyRenderState extends HumanoidRenderState {
     public Attack attack;
     public float attackAge;
 
+    /** Which of a guardian's shields are up, one bit each. */
+    public int shields;
+
     /** A worm's body: where the middle of each part is, seen from its feet; the way its head points; how big it is drawn. */
     public Vec3[] parts = {};
     public Vec3 heading = Vec3.ZERO;

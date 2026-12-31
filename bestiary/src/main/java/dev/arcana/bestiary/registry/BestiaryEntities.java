@@ -85,7 +85,7 @@ public final class BestiaryEntities {
                     .add(Attributes.MOVEMENT_SPEED, movementSpeed(stats.speed()))
                     .add(Attributes.FOLLOW_RANGE, stats.sightRange() * 1.25)
                     .add(Attributes.BURNING_TIME, PlayerRules.BURNING_TIME)
-                    .add(Attributes.KNOCKBACK_RESISTANCE, kind.rooted() || kind.burrow() != null ? 1.0 : stats.maxHealth() >= 50 ? 0.5 : 0.0));
+                    .add(Attributes.KNOCKBACK_RESISTANCE, kind.rooted() || kind.burrow() != null || kind == EnemyType.WROTH_KEEPER ? 1.0 : stats.maxHealth() >= 50 ? 0.5 : 0.0));
             EGGS.put(kind, egg(kind, type));
         }
         FabricDefaultAttributeRegistry.register(DEEPWRIGHT, Monster.createMonsterAttributes()
@@ -132,6 +132,8 @@ public final class BestiaryEntities {
             case HEXER -> builder.sized(0.7f, 1.95f).eyeHeight(1.7f);
             case STOKER -> builder.sized(0.6f, 1.75f).eyeHeight(1.5f);
             case WRIGHTLING -> builder.sized(0.8f, 0.8f).eyeHeight(0.4f);
+            case KEEPER -> builder.sized(0.75f, 2.2f).eyeHeight(1.9f);
+            case WROTH_KEEPER -> builder.sized(1.05f, 3.2f).eyeHeight(2.75f);
             case BREWER -> builder.sized(0.6f, 1.8f).eyeHeight(1.5f);
         }
         if (kind.stats().resistances().factor(DamageType.FIRE) == 0.0) {

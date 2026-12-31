@@ -99,6 +99,20 @@ public enum EnemyShot {
     /** The Deepwright's blow. It hangs where it was made and gathers; then get out of there. A ring of {@link #ORB}s follows. */
     SLAM(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(180.0, 4.0, 3.0, false, true),
             new Flight(0.01, 0.0, 27, 0.0, 0, 0.0, 0.0, 0.0)),
+    /** A Keeper's, up close: a small quick light, and the next one right behind it. */
+    BEAD(new Hit(18.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(0.6, 0.0, 9, 0.0, 0, 0.0, 0.0, 0.0)),
+    /** A Keeper's: it bends towards you and goes off wide. */
+    GRUDGE(new Hit(18.0, DamageType.PROJECTILE, 0.3), new Blast(25.0, 3.0, 3.0, false, true),
+            new Flight(0.6, 0.0, 33, 0.0, 0, 0.0, 0.0, 0.0)),
+    /** A Wroth Keeper's, up close. */
+    WROTH_BEAD(new Hit(32.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(1.0, 0.0, 16, 0.0, 0, 0.0, 0.0, 0.0)),
+    /** A Wroth Keeper's, two at a time and off to the sides. Each ends in a ring of {@link #WROTH_SPLINTER}s. */
+    WRATH(new Hit(22.0, DamageType.PROJECTILE, 0.3), new Blast(35.0, 3.0, 3.0, false, true),
+            new Flight(0.5, 0.0, 33, 80.0, 0, 0.0, 0.0, 0.0)),
+    WROTH_SPLINTER(new Hit(15.0, DamageType.PROJECTILE, 0.1), null,
+            new Flight(0.28, 0.0, 33, 0.0, 1, 90.0, 0.8, 1.0)),
     /** Not fired at anyone: how a Brood Bloat ends. */
     ACID_BURST(new Hit(0.0, DamageType.PROJECTILE, 0.0), new Blast(60.0, 3.2, 0.6, false, false),
             new Flight(0.5, 0.0, 2, 2.0, 0, 0.0, 0.0, 0.0), new Splash("acid", 10, 0.0, 0.0));
@@ -204,7 +218,7 @@ public enum EnemyShot {
 
     /** How far it turns towards whoever its shooter is after, in degrees per tick. */
     public double turnDeg() {
-        return this == SEED ? 2.6 : this == SEEKER ? 5.0 : 0.0;
+        return this == SEED ? 2.6 : this == SEEKER || this == GRUDGE || this == WRATH ? 5.0 : 0.0;
     }
 
     /** Whether walls are nothing to it. */
