@@ -6,6 +6,7 @@ import dev.arcana.staves.engine.BoltParams;
 import dev.arcana.staves.engine.Curse;
 import dev.arcana.staves.engine.Emission;
 import dev.arcana.staves.engine.Guard;
+import dev.arcana.staves.engine.Lifetime;
 import dev.arcana.staves.engine.Matter;
 import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
@@ -14,6 +15,7 @@ import dev.arcana.staves.engine.TriggerKind;
 import dev.arcana.staves.network.SparkArcPayload;
 import dev.arcana.staves.registry.ModSounds;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+import dev.arcana.staves.rules.GodMessages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ColorParticleOption;
@@ -141,6 +143,7 @@ final class Bolt implements AirBolt {
     private Vec3 pos;
     private Vec3 vel;
     private int ticksLeft;
+    private boolean endless;
     private int age;
     private int pierceLeft;
     private int bouncesLeft;
@@ -178,6 +181,7 @@ final class Bolt implements AirBolt {
         this.vel = vel;
         this.heading = vel;
         this.ticksLeft = lifetime;
+        this.endless = lifetime == Lifetime.ENDLESS;
         this.damage = damage;
         this.params = params;
         this.look = BoltLook.of(params.particle());
@@ -222,6 +226,9 @@ final class Bolt implements AirBolt {
                     e.payload(), m);
             bolt.heading = d;
             out.add(bolt);
+            if (bolt.isEndless()) {
+                GodMessages.IMPRESSED.sayOnce(level.getServer());
+            }
         }
     }
 
@@ -266,7 +273,9 @@ final class Bolt implements AirBolt {
             return true;
         }
         if (params.effect() == BoltParams.Effect.VANISH) {
-            Absence.keep(level, caster);
+            if (caster instanceof LivingEntity who && !Absence.keep(level, who, endless)) {
+                return true;
+            }
         } else if (params.effect() == BoltParams.Effect.FINALE) {
             Finale.tick(this, level, caster, age, spawned);
         }
@@ -347,14 +356,14 @@ final class Bolt implements AirBolt {
         }
         if (running) {
             run();
-            return --ticksLeft <= 0 && expire(caster, spawned);
+            return timeUp() && expire(caster, spawned);
         }
         if (resting) {
             if (age % REST_CHECK == 0) {
                 resting = supported();
                 lie();
             }
-            return --ticksLeft <= 0 && expire(caster, spawned);
+            return timeUp() && expire(caster, spawned);
         }
         if (homing > 0 && age % 2 == 0) {
             steer(caster);
@@ -423,7 +432,7 @@ final class Bolt implements AirBolt {
                     firePayload(caster, targetPoint, spawned);
                 }
                 if (params.effect() == BoltParams.Effect.LEAP) {
-                    return !leap(caster, target) || --ticksLeft <= 0 && expire(caster, spawned);
+                    return !leap(caster, target) || timeUp() && expire(caster, spawned);
                 }
             } else {
                 land(caster, targetPoint, null, spawned);
@@ -432,12 +441,12 @@ final class Bolt implements AirBolt {
         } else if (hitBlock) {
             if (params.flight().rests()) {
                 tumble(blockHit);
-                return --ticksLeft <= 0 && expire(caster, spawned);
+                return timeUp() && expire(caster, spawned);
             }
             if (bouncesLeft > 0) {
                 bounce(blockHit);
                 extras.bounced(this, spawned);
-                return --ticksLeft <= 0 && expire(caster, spawned);
+                return timeUp() && expire(caster, spawned);
             }
             land(caster, end.subtract(vel.normalize().scale(0.1)), blockHit, spawned);
             return true;
@@ -451,7 +460,26 @@ final class Bolt implements AirBolt {
         if (trigger == TriggerKind.TIMER && age >= TriggerKind.TIMER_TICKS) {
             firePayload(caster, pos, spawned);
         }
-        return --ticksLeft <= 0 && expire(caster, spawned);
+        return timeUp() && expire(caster, spawned);
+    }
+
+    private boolean timeUp() {
+        return !endless && --ticksLeft <= 0;
+    }
+
+    /** A shot that modifiers made last for ever; not somebody's absence, which nobody else has a part in. */
+    boolean isEndless() {
+        return endless && !stopped && params.effect() != BoltParams.Effect.VANISH;
+    }
+
+    /** Ends it without anything happening. */
+    void drop() {
+        stopped = true;
+    }
+
+    /** Whether no player is left within {@code range}: Noita forgets such a shot as well. */
+    boolean isForgotten(double range) {
+        return level.players().stream().noneMatch(p -> p.position().distanceToSqr(pos) <= range * range);
     }
 
     /** End of lifetime: a fuse explodes, a teleport bolt still moves its caster. Always returns true. */
@@ -605,7 +633,8 @@ final class Bolt implements AirBolt {
     private void setOff(int fuse) {
         if (!setOff) {
             setOff = true;
-            ticksLeft = Math.min(ticksLeft, fuse);
+            ticksLeft = endless ? fuse : Math.min(ticksLeft, fuse);
+            endless = false;
         }
     }
 
@@ -656,6 +685,11 @@ final class Bolt implements AirBolt {
     @Override
     public Vec3 velocity() {
         return vel;
+    }
+
+    @Override
+    public double damage() {
+        return damage;
     }
 
     @Override
@@ -1348,7 +1382,7 @@ final class Bolt implements AirBolt {
 
     private void trail(Vec3 from, Vec3 to) {
         Tint tint = mods.tint();
-        if (tint == Tint.INVISIBLE) {
+        if (tint == Tint.INVISIBLE || params.effect() == BoltParams.Effect.VANISH) {
             return;
         }
         if (tint == null && McUtil.lightning(params.particle())) {

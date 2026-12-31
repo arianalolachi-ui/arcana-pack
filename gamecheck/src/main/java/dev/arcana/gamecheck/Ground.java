@@ -17,9 +17,9 @@ final class Ground {
     private final ResourceKey<Level> home;
     private final int height;
 
-    /** The ground is where the player stands when the scenario starts. */
+    /** The ground is where the player stands when the scenario starts, unless that is in the caves (autostart). */
     Ground(ServerPlayer player) {
-        this.home = player.level().dimension();
+        this.home = player.level().dimension() == Level.OVERWORLD ? Level.OVERWORLD : null;
         this.height = player.blockPosition().getY();
     }
 

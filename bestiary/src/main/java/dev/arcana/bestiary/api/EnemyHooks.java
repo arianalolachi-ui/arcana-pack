@@ -2,12 +2,14 @@ package dev.arcana.bestiary.api;
 
 import dev.arcana.bestiary.engine.Herd;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /** What another mod may change about enemies; the perks mod does. */
@@ -26,6 +28,18 @@ public final class EnemyHooks {
     private static final List<StaffPlace> STAFF_PLACES = new ArrayList<>();
 
     private EnemyHooks() {
+    }
+
+    private static Predicate<LivingEntity> away = who -> false;
+
+    /** Whether someone isn't there at all for now: enemies neither see nor remember them. */
+    public static boolean isAway(LivingEntity who) {
+        return away.test(who);
+    }
+
+    /** For one mod, while the game starts. */
+    public static void setAway(Predicate<LivingEntity> who) {
+        away = who;
     }
 
     /** Whether a herd leaves players alone here, as long as they don't hurt it. */

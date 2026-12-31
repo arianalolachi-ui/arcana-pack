@@ -49,6 +49,8 @@ final class EnemySounds {
             case STOKER -> SoundEvents.PILLAGER_AMBIENT;
             case BREWER -> SoundEvents.WITCH_AMBIENT;
             case WRIGHTLING -> SoundEvents.COPPER_BULB_TURN_ON;
+            case KEEPER -> SoundEvents.ILLUSIONER_AMBIENT;
+            case WROTH_KEEPER -> SoundEvents.WITHER_AMBIENT;
         };
     }
 
@@ -91,6 +93,8 @@ final class EnemySounds {
             case STOKER -> SoundEvents.PILLAGER_CELEBRATE;
             case BREWER -> SoundEvents.WITCH_CELEBRATE;
             case WRIGHTLING -> SoundEvents.VEX_CHARGE;
+            case KEEPER -> SoundEvents.ILLUSIONER_PREPARE_MIRROR;
+            case WROTH_KEEPER -> SoundEvents.WITHER_SPAWN;
         };
     }
 
@@ -132,6 +136,8 @@ final class EnemySounds {
             case STOKER -> SoundEvents.PILLAGER_HURT;
             case BREWER -> SoundEvents.WITCH_HURT;
             case WRIGHTLING -> SoundEvents.VEX_HURT;
+            case KEEPER -> SoundEvents.ILLUSIONER_HURT;
+            case WROTH_KEEPER -> SoundEvents.WITHER_HURT;
         };
     }
 
@@ -173,6 +179,8 @@ final class EnemySounds {
             case STOKER -> SoundEvents.PILLAGER_DEATH;
             case BREWER -> SoundEvents.WITCH_DEATH;
             case WRIGHTLING -> SoundEvents.VEX_DEATH;
+            case KEEPER -> SoundEvents.ILLUSIONER_DEATH;
+            case WROTH_KEEPER -> SoundEvents.WITHER_DEATH;
         };
     }
 
@@ -223,6 +231,8 @@ final class EnemySounds {
             case STOKER -> 0.8f;
             case BREWER -> 1.2f;
             case WRIGHTLING -> 0.8f;
+            case KEEPER -> 0.6f;
+            case WROTH_KEEPER -> 1.3f;
         };
     }
 
@@ -241,6 +251,8 @@ final class EnemySounds {
             case STORM_ORB -> SoundEvents.TRIDENT_RIPTIDE_1.value();
             case WELD -> SoundEvents.FIRE_EXTINGUISH;
             case ORB, SLAM -> SoundEvents.EVOKER_CAST_SPELL;
+            case BEAD, WROTH_BEAD, WROTH_SPLINTER -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case GRUDGE, WRATH -> SoundEvents.ILLUSIONER_CAST_SPELL;
             case EMBERFALL, SPOUT -> SoundEvents.BLAZE_SHOOT.value();
             case SEEKER, SPARKLET -> SoundEvents.TRIDENT_RIPTIDE_1.value();
         };
@@ -265,6 +277,9 @@ final class EnemySounds {
             case SEED -> 1.3f;
             case STORM_ORB, SEEKER, SPARKLET -> 1.3f;
             case WELD -> 1.8f;
+            case BEAD, WROTH_BEAD, WROTH_SPLINTER -> 0.7f;
+            case GRUDGE -> 1.5f;
+            case WRATH -> 0.9f;
             case ORB, SLAM, EMBERFALL, SPOUT -> 1.0f;
         } + roll * 0.15f;
     }
@@ -294,6 +309,7 @@ final class EnemySounds {
             case HEXER -> 0x4A6A3A;
             case STOKER, BREWER -> 0xA01822;
             case WRIGHTLING -> 0x7FD8FF;
+            case KEEPER, WROTH_KEEPER -> 0xE8E0D0;
         };
     }
 }

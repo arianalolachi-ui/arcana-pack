@@ -1,7 +1,6 @@
 package dev.arcana.bestiary.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.arcana.bestiary.ArcanaBestiary;
 import dev.arcana.bestiary.engine.BossRules;
 import dev.arcana.bestiary.entity.Deepwright;
@@ -26,8 +25,6 @@ final class DeepwrightRenderer extends MobRenderer<Deepwright, DeepwrightModel.S
 
     private static final Identifier TEXTURE = ArcanaBestiary.id("textures/entity/deepwright.png");
     private static final RenderType GLOW = RenderTypes.eyes(ArcanaBestiary.id("textures/entity/deepwright_glow.png"));
-    private static final int ROUND = 20;
-    private static final int UP = 10;
     /** Its legs reach further than the body that counts. */
     private static final double REACH = 4.0;
 
@@ -74,33 +71,9 @@ final class DeepwrightRenderer extends MobRenderer<Deepwright, DeepwrightModel.S
     @Override
     public void submit(DeepwrightModel.State state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
         super.submit(state, pose, nodes, camera);
-        if (!state.shield) {
-            return;
+        if (state.shield) {
+            ShieldBall.submit(pose, nodes, state.boundingBoxHeight / 2, BossRules.SHIELD, state.ageInTicks, 0.45f, 0.75f, 1.0f, 1.0f);
         }
-        float time = state.ageInTicks;
-        pose.pushPose();
-        pose.translate(0.0f, state.boundingBoxHeight / 2, 0.0f);
-        nodes.submitCustomGeometry(pose, RenderTypes.lightning(), (at, buffer) -> {
-            for (int i = 0; i < UP; i++) {
-                for (int j = 0; j < ROUND; j++) {
-                    // Every facet flickers by itself.
-                    float light = 0.13f + 0.09f * (float) Math.sin(time * 0.25 + i * 2.7 + j * 1.9);
-                    corner(at, buffer, i, j, light);
-                    corner(at, buffer, i + 1, j, light);
-                    corner(at, buffer, i + 1, j + 1, light);
-                    corner(at, buffer, i, j + 1, light);
-                }
-            }
-        });
-        pose.popPose();
-    }
-
-    private static void corner(PoseStack.Pose at, VertexConsumer buffer, int i, int j, float light) {
-        double lat = Math.PI * i / UP;
-        double lon = Math.PI * 2 * j / ROUND;
-        double r = BossRules.SHIELD;
-        buffer.addVertex(at.pose(), (float) (Math.sin(lat) * Math.cos(lon) * r), (float) (Math.cos(lat) * r),
-                (float) (Math.sin(lat) * Math.sin(lon) * r)).setColor(0.45f, 0.75f, 1.0f, light);
     }
 
     private static final class Glow extends RenderLayer<DeepwrightModel.State, DeepwrightModel> {

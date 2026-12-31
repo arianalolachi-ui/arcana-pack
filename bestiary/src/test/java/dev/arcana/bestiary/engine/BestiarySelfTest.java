@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 36, "stats: thirty-five enemies and the Deepwright's helper");
+        check(EnemyType.values().length == 38, "stats: thirty-five enemies, the Deepwright's helper and two guardians");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -207,7 +207,7 @@ public final class BestiarySelfTest {
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
         int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
-                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223};
+                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -639,6 +639,8 @@ public final class BestiarySelfTest {
                 case CRAGBACK -> 60;
                 case THORNBELL, PYREBEARER -> 100;
                 case GRAVEGNAW -> 130;
+                case KEEPER -> 240;
+                case WROTH_KEEPER -> 360;
                 default -> 10;
             }, "gold: what a " + t + " is worth");
         }
@@ -688,7 +690,7 @@ public final class BestiarySelfTest {
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 12, "herds: twelve of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 14, "herds: fourteen of them fly");
         check(java.util.Arrays.stream(EnemyType.values()).noneMatch(t -> t.flies() && t.jets()), "herds: whoever has wings needs no jetpack");
         check(Herd.FROST.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.BLOATS)
                 && !Herd.BLOATS.attacks(Herd.FROST) && !Herd.FROST.attacks(Herd.RAIDERS), "herds: ice and fire are at war");
@@ -772,6 +774,7 @@ public final class BestiarySelfTest {
         check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1, "worms: only the big one digs");
 
         boss();
+        guardians();
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
@@ -931,5 +934,41 @@ public final class BestiarySelfTest {
                 "boss: orbs pass walls");
         check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
                 "boss: only its helper comes from nowhere");
+    }
+
+    private static void guardians() {
+        for (EnemyType t : EnemyType.values()) {
+            check(t.guards() == !t.shells().isEmpty() && t.guards() == (t == EnemyType.KEEPER || t == EnemyType.WROTH_KEEPER),
+                    "guardians: only they have shields, not " + t);
+            check(!t.guards() || !t.summoned() && !t.takesStaffs() && t.flies(), "guardians: they pay, fly and leave staffs alone");
+        }
+        check(EnemyType.WROTH_KEEPER.stats().maxHealth() > EnemyType.KEEPER.stats().maxHealth()
+                && EnemyType.WROTH_KEEPER.shells().size() == 2, "guardians: the second is the tougher one");
+
+        Shield shield = new Shield(EnemyType.KEEPER.shells().getFirst());
+        check(!shield.isUp() && !shield.stops(1), "shield: not there at once");
+        for (int i = 0; i < 60; i++) {
+            shield.tick();
+        }
+        check(shield.stops(500) && !shield.stops(1), "shield: one heavy shot is stopped, and the next gets through");
+        for (int i = 0; i < 11; i++) {
+            shield.tick();
+        }
+        check(shield.isUp(), "shield: up again after half a second");
+        Shield steady = new Shield(new Shield.Shell(3, 0.4));
+        int through = 0;
+        for (int i = 0; i < 400; i++) {
+            steady.tick();
+            through += i % 4 == 0 && !steady.stops(8) ? 1 : 0;
+        }
+        check(through > 40 && through < 90, "shield: of a quick staff's shots most get through, but not all: " + through + " of 100");
+        check(Shield.enters(3, 5, 0, 0, -30, 0, 0) && !Shield.enters(3, 2, 0, 0, -30, 0, 0), "shield: only from outside");
+
+        check(Chase.starts(16, true) && !Chase.starts(16, false) && Chase.starts(5, false) && !Chase.starts(30, true), "chase: when it starts");
+        check(Chase.speed(3) == 0 && Chase.speed(100) == 0, "chase: not close by, and not at the end of the world");
+        check(Chase.speed(10) < Chase.speed(25) && Chase.speed(60) < 0.35 && Chase.speed(5) > 0.15, "chase: faster the further they are");
+        check(Chase.eats(50) && Chase.eats(0) && !Chase.eats(-1), "chase: it eats all but bedrock");
+        check(EnemyShot.GRUDGE.turnDeg() > 0 && EnemyShot.WRATH.turnDeg() > 0 && EnemyShot.WRATH.blast().sparesSource(), "guardians: big orbs find you");
+        check(EnemyShot.BEAD.flight().range() > 4.5 && EnemyShot.WROTH_BEAD.flight().range() >= 8, "guardians: beads reach as far as they are used");
     }
 }

@@ -35,6 +35,7 @@ public final class ShotParticles {
     private static final ParticleOptions HEAL_TRAIL = new DustParticleOptions(0x7CFFB0, 0.5f);
     private static final ParticleOptions CURSE_TRAIL = new DustParticleOptions(0xFF3040, 0.6f);
     private static final ParticleOptions ORB_TRAIL = new DustParticleOptions(0x8A5CFF, 0.7f);
+    private static final ParticleOptions GRUDGE_TRAIL = new DustParticleOptions(0xFF6AD8, 0.7f);
     private static final ParticleOptions PELLET_TRAIL = new DustParticleOptions(0xFFD27A, 0.35f);
 
     private static final Map<EnemyShot, SpriteSet> SPRITES = new EnumMap<>(EnemyShot.class);
@@ -114,6 +115,10 @@ public final class ShotParticles {
                 case SEEKER -> 0.24f;
                 case SPARKLET -> 0.12f;
                 case SLAM -> 0.3f;
+                case BEAD, WROTH_SPLINTER -> 0.14f;
+                case WROTH_BEAD -> 0.18f;
+                case GRUDGE -> 0.32f;
+                case WRATH -> 0.38f;
             };
         }
 
@@ -205,6 +210,12 @@ public final class ShotParticles {
                 case SEEKER, SPARKLET -> {
                     roll += 0.5f;
                     along(from, target, 0.4, ParticleTypes.ELECTRIC_SPARK);
+                }
+                case BEAD, WROTH_BEAD, WROTH_SPLINTER -> along(from, target, 0.35, GRUDGE_TRAIL);
+                case GRUDGE, WRATH -> {
+                    roll += 0.2f;
+                    along(from, target, 0.25, GRUDGE_TRAIL);
+                    puff(ParticleTypes.WITCH, target, 0.05);
                 }
                 // It swells until it goes off.
                 case SLAM -> {

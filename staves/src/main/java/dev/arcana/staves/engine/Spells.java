@@ -700,7 +700,7 @@ public final class Spells {
     public static final SpellDef SHORT_LIFE = reg(SpellDef.modifier("short_life", "Brief Magic", 8,
             m -> m.addLifetime(-14)).delays(-5, 0).desc("Projectiles end 0.7 s sooner; casts faster"));
     public static final SpellDef INSTANT_END = reg(SpellDef.modifier("instant_end", "Blink of Magic", 1,
-            m -> m.scaleLifetime(0.0)).delays(-5, 0).desc("Projectiles end almost at once; casts faster"));
+            m -> m.addLifetime(-67)).delays(-5, 0).desc("Projectiles end 3.3 s sooner; casts faster"));
     public static final SpellDef GRAVITY = reg(SpellDef.modifier("gravity", "Weighted Shot", 1,
             m -> m.addGravity(0.06)).desc("Projectiles fall"));
     public static final SpellDef ANTI_GRAVITY = reg(SpellDef.modifier("anti_gravity", "Rising Shot", 1,
@@ -1079,7 +1079,7 @@ public final class Spells {
     public static final SpellDef NOWHERE = reg(SpellDef.bolt("nowhere", "Nowhere", 0,
             new BoltParams(0.0, 7, 0.0, 0.0, 0, "void").effect(BoltParams.Effect.VANISH, 0.0).flight(Flight::ghostly))
             .as(SpellKind.OTHER).delays(200, 200).uses(25)
-            .desc("For a moment you are not there. The staff needs long to get over it"));
+            .desc("For a moment you are not there. Mind that you come back"));
     public static final SpellDef LAST_PAGE = reg(SpellDef.bolt("last_page", "The Last Page", 600,
             new BoltParams(0.0, 1400, 0.0, 0.0, 0, "overflow").effect(BoltParams.Effect.FINALE, 0.0).flight(Flight::ghostly))
             .as(SpellKind.OTHER).delays(33, 33).uses(1).alwaysLimited().desc("Don't"));

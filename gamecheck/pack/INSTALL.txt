@@ -1,0 +1,38 @@
+ARCANA TEST BUILD: how to install and play
+
+Everyone who plays needs all of this, with the same files.
+
+What you need
+  - A Minecraft: Java Edition account and the Minecraft Launcher (minecraft.net/download).
+  - Fabric for Minecraft 26.4 (fabricmc.net/use/installer).
+  - The "mods" folder in this zip: five Arcana mods and Fabric API.
+
+Install
+  1. Install the Minecraft Launcher, sign in, and start Minecraft 26.4 once. Then close the game.
+  2. Run the Fabric installer. Choose Minecraft version 26.4, leave the rest as it is, and click Install.
+  3. Press Windows+R, type  %appdata%\.minecraft  and press Enter.
+     Make a folder called  mods  there if there is none, and copy the six .jar files from this zip into it.
+     If other mods are in it, move them somewhere else for now.
+  4. In the launcher, choose the "fabric-loader-26.4" installation and click Play.
+
+Play together over the internet
+  Minecraft 26.4 can do this by itself. No port forwarding and no password: only friends you let in can join.
+  1. Both of you: open the Friends List from the title screen. One adds the other by their Minecraft name,
+     the other accepts.
+  2. One of you is the host: Singleplayer, Create New World. A run starts by itself.
+  3. The host presses Esc, opens World Options, and sets Multiplayer to Online.
+  4. The host opens the Friends List (the O key) and chooses Invite. The other accepts the invitation.
+     It also works the other way round: ask to join, and the host accepts.
+  On the same home network, "Local" instead of "Online" is enough: the world then shows up under Multiplayer.
+  If the host leaves, everybody leaves.
+
+Controls
+  Right mouse button: cast the staff in your hand, pick up, buy, take a perk.
+  Space, held in the air: fly while the flight bar lasts.
+  I: look at your staffs and change their spells.   F: kick.
+  Options, Controls lists the rest, and you can change it there.
+  A staff's spells can only be changed in a rest room.
+
+If something goes wrong
+  Write down what you did just before. The file  %appdata%\.minecraft\logs\latest.log  helps a lot,
+  and so does the newest file in  %appdata%\.minecraft\crash-reports  if the game closed by itself.

@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.engine.BossMind;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -47,6 +48,7 @@ import java.util.List;
  * /bestiary boss [strength]           hangs the Deepwright up in front of you, asleep
  * /bestiary boss wake                 wakes it
  * /bestiary boss does &lt;what&gt;       makes it do that next: rings, fountain, helper, seekers, slam, cleanse, chase, follow
+ * /bestiary guardian [enraged]        sends the guardian of the rest rooms, or the stronger one
  * </pre>
  */
 public final class BestiaryCommands {
@@ -83,6 +85,8 @@ public final class BestiaryCommands {
                                 BossFight.wake(ctx.getSource().getLevel(), ctx.getSource().getPosition()) ? 1 : 0))
                         .then(Commands.literal("does").then(Commands.argument("what", StringArgument.word())
                                 .executes(BestiaryCommands::bossDoes))))
+                .then(Commands.literal("guardian").executes(ctx -> guardian(ctx, false))
+                        .then(Commands.literal("enraged").executes(ctx -> guardian(ctx, true))))
                 .then(Commands.literal("health")
                         .then(Commands.argument("points", IntegerArgument.integer(1)).executes(BestiaryCommands::health)))
                 .then(Commands.literal("gold")
@@ -166,6 +170,13 @@ public final class BestiaryCommands {
         double yaw = Math.toRadians(player.getYRot());
         BossFight.place(player.level(), player.position().add(-Math.sin(yaw) * 12.0, 7.0, Math.cos(yaw) * 12.0), strength);
         say(ctx, "It hangs there. /bestiary boss wake");
+        return 1;
+    }
+
+    private static int guardian(CommandContext<CommandSourceStack> ctx, boolean enraged) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        double yaw = Math.toRadians(player.getYRot());
+        Guardians.send(player.level(), player.position().add(-Math.sin(yaw) * AHEAD, 2.5, Math.cos(yaw) * AHEAD), enraged);
         return 1;
     }
 
