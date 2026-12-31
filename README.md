@@ -435,6 +435,8 @@ sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not
 Still unverified (needs a game run):
 - The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
   (the second player in our tests and scenarios is a stand-in).
+- "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
+  three messages and a long Nowhere were seen in the scenario `gods`).
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.

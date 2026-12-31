@@ -77,7 +77,7 @@ public final class AimPreview {
             if (speed < 0.01) {
                 continue; // it stays where it is cast
             }
-            int life = BoltMotion.lifetime(p, m);
+            int life = BoltMotion.expectedLifetime(p, m);
             Vec3 way = Aim.of(aim, shot.emissions(), i);
             String key = speed + "/" + life + "/" + BoltMotion.gravity(p, m) + "/" + m.returning() + "/"
                     + p.flight().accel() * m.accel() + "/" + BoltMotion.bounces(p, m) + "/" + p.flight().rests()

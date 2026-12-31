@@ -2,6 +2,7 @@ package dev.arcana.world.run;
 
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.staves.cast.Absence;
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.network.RunOverPayload;
@@ -18,7 +19,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -56,7 +56,13 @@ public final class Fallen {
     public static void init() {
         ServerLivingEntityEvents.ALLOW_DEATH.addPhaseOrdering(Event.DEFAULT_PHASE, LAST);
         ServerLivingEntityEvents.ALLOW_DEATH.register(LAST, (entity, source, amount) ->
-                !(entity instanceof ServerPlayer player) || !inRun(player) || fall(player, source));
+                !(entity instanceof ServerPlayer player) || !inRun(player) || fall(player, source.getLocalizedDeathMessage(player)));
+        // Someone who can never come back from Nowhere has lost the run; in Noita only a new one helps.
+        Absence.onLost(player -> {
+            if (inRun(player)) {
+                fall(player, Component.literal(player.getName().getString() + " ceased to exist"));
+            }
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ArcanaEnemy && entity.level().dimension().equals(ArcanaWorld.DESCENT)
                     && (source.getEntity() instanceof Player || entity.getKillCredit() instanceof Player)) {
@@ -81,14 +87,14 @@ public final class Fallen {
     }
 
     /** Always returns false: Minecraft is not to do any dying of its own. */
-    private static boolean fall(ServerPlayer player, DamageSource source) {
+    private static boolean fall(ServerPlayer player, Component message) {
         MinecraftServer server = player.level().getServer();
         player.setHealth(1);
         if (Runs.state(server).fall(player.getUUID())) {
             ServerLevel level = player.level();
             level.sendParticles(ParticleTypes.SOUL, player.getX(), player.getY(0.5), player.getZ(), 30, 0.3, 0.6, 0.3, 0.05);
             level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2.0F, 0.7F);
-            server.getPlayerList().broadcastSystemMessage(source.getLocalizedDeathMessage(player), false);
+            server.getPlayerList().broadcastSystemMessage(message, false);
             Ending.takeFrom(player);
             lieDown(player);
         }

@@ -12,6 +12,8 @@ import dev.arcana.staves.engine.Extra;
 import dev.arcana.staves.engine.Mods;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
+import dev.arcana.staves.rules.GodMessages;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
@@ -493,6 +495,57 @@ public class ModifierGameTest {
             t.assertTrue(!player.isInvisible() && player.getHealth() < health, "back, with " + player.getHealth());
             SpellGameTest.leave(t, player);
         });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void aShotThatLastsExactlyMinusOneNeverEnds(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        int all = Spells.VINE_GATE.bolt().lifetimeTicks();
+        cast(t, player, Spells.VINE_GATE, Mods.NONE.addLifetime(-all - 1));
+        t.assertTrue(GodMessages.IMPRESSED.wasSaid(), "the gods are impressed");
+        cast(t, player, Spells.VINE_GATE, Mods.NONE.addLifetime(-all - 2));
+        t.runAfterDelay(1, () -> t.assertTrue(CastManager.countOf(player) >= 1, "it is there"));
+        t.runAfterDelay(50, () -> {
+            t.assertTrue(CastManager.countOf(player) >= 1, "and still is");
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 450)
+    public void whoeverIsNowhereForLongIsMissed(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        SpellGameTest.floor(t);
+        Vec3 at = player.position();
+        cast(t, player, Spells.NOWHERE, Mods.NONE.addLifetime(-14));
+        t.runAfterDelay(90, () -> {
+            t.assertTrue(!GodMessages.CANNOT_FIND.wasSaid(), "not yet");
+            player.setDeltaMovement(0.0, 1.0, 1.0);
+            player.snapTo(at.x, at.y + 3.0, at.z);
+        });
+        t.runAfterDelay(110, () -> {
+            t.assertTrue(GodMessages.CANNOT_FIND.wasSaid() && !GodMessages.LOOKING.wasSaid(), "they cannot find the player");
+            t.assertTrue(player.position().distanceTo(at) < 0.2, "who can't move");
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff("spark_bolt"));
+            t.assertTrue(!CastManager.tryFire(player, player.getMainHandItem()), "or cast");
+        });
+        t.runAfterDelay(210, () -> t.assertTrue(GodMessages.LOOKING.wasSaid(), "they look"));
+        t.runAfterDelay(390, () -> t.assertTrue(player.isInvisible(), "no way back"));
+        t.runAfterDelay(420, () -> {
+            t.assertTrue(!player.isInvisible() && player.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0, "given up");
+            SpellGameTest.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 20)
+    public void aHugeHitFrightensTheGods(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = SpellGameTest.target(t);
+        player.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 0.0f);
+        husk.hurtServer(t.getLevel(), t.getLevel().damageSources().playerAttack(player), 1_000_000.0f);
+        t.assertTrue(!GodMessages.AFRAID.wasSaid(), "a million is not more than a million");
+        SpellGameTest.target(t).hurtServer(t.getLevel(), t.getLevel().damageSources().playerAttack(player), 1_000_001.0f);
+        t.assertTrue(GodMessages.AFRAID.wasSaid(), "the gods are afraid");
+        SpellGameTest.leave(t, player);
     }
 
     @GameTest(maxTicks = 50)
