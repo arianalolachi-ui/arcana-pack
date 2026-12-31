@@ -81,17 +81,15 @@ hold forward
 wait 40
 release forward
 wait 5
-shot 08b_the_reward_is_taken_or_near
+shot 08b_up_the_steps
 # Up the steps to the machine.
 cmd tp @s ~10 ~6 ~ -90 0
 wait 10
-cmd execute positioned ~ ~ ~ run tp @s ~6 ~ ~ -90 10
+cmd tp @s ~7 ~4 ~ -90 10
 wait 5
 shot 08c_the_machine
-hold forward
+cmd tp @s ~5 ~1 ~ 90 10
 wait 25
-release forward
-wait 10
 shot 09_turning_to_gold
 wait 40
 shot 10_more_gold
