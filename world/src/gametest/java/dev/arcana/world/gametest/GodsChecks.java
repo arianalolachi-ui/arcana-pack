@@ -77,6 +77,11 @@ final class GodsChecks {
                     quiet("just being in a rest room");
                     // Everything inside, and the bricks near the surface.
                     RestRoom room = new RestRoom(0);
+                    BlockPos statue = Runs.block(level.getServer(), MAIN, RestRoom.STATUE_X, room.floor(), RestRoom.STATUE_Z);
+                    t.assertTrue(level.getBlockState(statue) == WorldBlocks.state(Mat.STAFF_STATUE_LOW)
+                            && level.getBlockState(statue.above(2)) == WorldBlocks.state(Mat.STAFF_STATUE_TOP), "a statue at the entrance");
+                    level.setBlockAndUpdate(statue.above(), WorldBlocks.state(Mat.AIR));
+                    t.assertTrue(level.getBlockState(statue).isAir() && level.getBlockState(statue.above(2)).isAir(), "it breaks as one");
                     for (int x = RestRoom.X0; x < RestRoom.LEDGE_X0; x += 7) {
                         for (int z : new int[]{RestRoom.Z0 - 1, RestRoom.Z1, RestRoom.MID_Z}) {
                             for (int y = room.lowest(); y < room.highest(); y++) {

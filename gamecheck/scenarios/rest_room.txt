@@ -20,6 +20,12 @@ wait 8
 release forward
 wait 10
 shot 02b_statue_at_the_entrance
+cmd tp @s 38.3 ~ 28.5 90 -12
+wait 8
+shot 02c_its_front
+cmd tp @s 36.4 ~ 31 152 0
+wait 8
+shot 02d_from_the_side
 cmd descent rest 1 pools
 wait 5
 look -90 10
@@ -86,6 +92,12 @@ wait 8
 release forward
 wait 10
 shot 10b_statue_before_the_exit
+cmd tp @s 122.6 ~ 32.5 -90 -2
+wait 8
+shot 10c_its_front
+cmd tp @s 124.4 ~ 34.8 -150 0
+wait 8
+shot 10d_from_the_side
 # From the foot of the way out up to the ledge, and over it, with the flight everybody has.
 cmd descent rest 1 foot
 wait 25
