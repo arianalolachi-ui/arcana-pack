@@ -7,6 +7,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.api.GoldHooks;
+import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.HerdMember;
@@ -31,6 +32,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -76,6 +78,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Whom a Longshot aims at, as an entity id plus one; 0 = nobody. The client draws the line to them. */
     private static final EntityDataAccessor<Integer> AIMED_AT =
+            SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
+
+    /** Which of a guardian's shields are up, one bit each. The client draws them. */
+    private static final EntityDataAccessor<Integer> SHIELDS =
             SynchedEntityData.defineId(ArcanaEnemy.class, EntityDataSerializers.INT);
 
     /** Shots to this top part of the body hit the head. */
@@ -131,6 +137,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Null for all but the worms. */
     private final Burrowing burrowing;
+    /** Null for all but the guardians. */
+    private final Guarding guarding;
     /** Client: the way a worm has come. */
     private final Trail trail = new Trail();
 
@@ -175,6 +183,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             noPhysics = true;
             setNoGravity(true);
         }
+        guarding = kind.guards() ? new Guarding(this, dice) : null;
         getNavigation().setCanFloat(true);
         if (kind.stats().wetDamagePerSec() > 0.0) {
             setPathfindingMalus(PathType.WATER, -1.0f);
@@ -207,6 +216,20 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         AttributeInstance full = getAttribute(Attributes.MAX_HEALTH);
         full.setBaseValue(Depth.health(kind, layer));
         setHealth(getMaxHealth());
+    }
+
+    /** For a guardian: it isn't there yet, only the light it comes out of. */
+    public void arrive() {
+        guarding.arrive();
+    }
+
+    public boolean isArriving() {
+        return guarding != null && guarding.isArriving();
+    }
+
+    /** Which of its shields are up, one bit each, the outer one first. Known on the client too. */
+    public int shieldsUp() {
+        return entityData.get(SHIELDS);
     }
 
     /** The layer of the descent it comes from, 0 for the first. */
@@ -245,12 +268,18 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         output.putInt("friend_for", isFriend() && charmedFor == 0 ? friendFor : -1);
         output.putInt("charmed_for", charmedFor);
         output.putInt("layer", layer);
+        if (guarding != null) {
+            guarding.save(output);
+        }
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         layer = input.getIntOr("layer", 0); // its health is saved with it
+        if (guarding != null) {
+            guarding.load(input);
+        }
         int ticks = input.getIntOr("friend_for", -1);
         if (ticks >= 0) {
             befriend(ticks);
@@ -272,6 +301,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         entityData.define(ATTACK, 0);
         entityData.define(FRIEND, false);
         entityData.define(AIMED_AT, 0);
+        entityData.define(SHIELDS, 0);
     }
 
     // ------------------------------------------------------------------------------------------------------- behaviour
@@ -281,6 +311,13 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (burrowing != null) {
             burrowing.tick(level);
             return;
+        }
+        if (guarding != null) {
+            boolean here = guarding.tick(level);
+            entityData.set(SHIELDS, here ? guarding.shieldsUp() : 0);
+            if (!here) {
+                return;
+            }
         }
         if (isInWater() || isInLava()) {
             getJumpControl().jump();
@@ -401,7 +438,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     private void go(Brain.Move move) {
         repathIn = Math.max(0, repathIn - 1);
-        if (lunge != null || kind.rooted()) {
+        if (lunge != null || kind.rooted() || isRushing()) {
             getNavigation().stop();
             return;
         }
@@ -487,6 +524,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             }
         }
         return null;
+    }
+
+    /** A Wroth Keeper on its straight way to someone. */
+    boolean isRushing() {
+        return guarding != null && guarding.isRushing();
     }
 
     boolean isLunging() {
@@ -707,6 +749,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every hit counts in our points, whoever deals it, and then its own resistances. */
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (isArriving() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         boolean ours = HitRules.onOurScale(source);
         double points = ours ? amount : PlayerRules.fromVanilla(amount);
         Vec3 at = HitRules.hitPoint(source);
@@ -787,6 +832,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     public void die(DamageSource source) {
         boolean first = !dead;
         super.die(source);
+        if (first && guarding != null && level() instanceof ServerLevel level) {
+            Guardians.DEFEATED.invoker().onDefeated(level, this, kind == EnemyType.WROTH_KEEPER, middle(this));
+        }
         if (first && kind == EnemyType.BROOD_BLOAT && level() instanceof ServerLevel level) {
             Shots.burst(level, this, EnemyShot.ACID_BURST, middle(this));
         }

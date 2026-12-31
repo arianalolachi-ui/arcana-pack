@@ -62,9 +62,9 @@ public final class StavesHooks {
                 && Shots.sameSide(caster, target));
         // Spells that stop or bend shots do so to an enemy's as well.
         OtherShots.set((level, at, radius) -> Shots.near(level, at, radius).stream().map(StavesHooks::seen).toList());
-        // The Deepwright's shield stops bolts.
+        // The shields of the Deepwright and the guardians stop bolts.
         Incoming.set((level, at, radius) -> level.players().stream().flatMap(player -> CastManager.near(player, at, radius).stream()
-                .map(bolt -> new Incoming.Bolt(player, bolt.pos(), bolt.velocity(), bolt::stop))).toList());
+                .map(bolt -> new Incoming.Bolt(player, bolt.pos(), bolt.velocity(), bolt.damage(), bolt::stop))).toList());
         // Spells that win enemies over.
         Thralls.set(new Thralls.Source() {
             @Override

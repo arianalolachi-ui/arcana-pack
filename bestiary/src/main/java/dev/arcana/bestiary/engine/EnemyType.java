@@ -228,8 +228,24 @@ public enum EnemyType {
             Resistances.BASE.with(DamageType.MELEE, 0.3).with(DamageType.PROJECTILE, 0.3).with(DamageType.EXPLOSION, 0.8)
                     .with(DamageType.FIRE, 0.0), 1.0, 0.0,
             26, 90, 4, 0.0, List.of(
-            Attack.shoot(EnemyShot.WELD, 1, 1, 0, 4, 4, 6, 8))));
+            Attack.shoot(EnemyShot.WELD, 1, 1, 0, 4, 4, 6, 8)))),
 
+    /** Sent when someone damages a rest room. Floats behind a shield, throws orbs that find you, and beads up close. */
+    KEEPER("keeper", "Stevari", Herd.CASTERS, new EnemyStats(600, 0.6,
+            Resistances.BASE.with(DamageType.EXPLOSION, 0.2).with(DamageType.FIRE, 0.1), 1.0, 0.0,
+            60, 90, 0, 0.0, List.of(
+            Attack.shoot(EnemyShot.BEAD, 1, 1, 0, 4.5, 2, 4, 7),
+            Attack.shoot(EnemyShot.GRUDGE, 1, 1, 4.5, 33, 5, 9, 13)))),
+
+    /** Sent once enough of the others have been killed. Two shields, and no wall is in its way. */
+    WROTH_KEEPER("wroth_keeper", "Skoude", Herd.CASTERS, new EnemyStats(900, 0.9,
+            Resistances.BASE.with(DamageType.PROJECTILE, 0.4).with(DamageType.EXPLOSION, 0.2).with(DamageType.FIRE, 0.1), 1.0, 0.0,
+            67, 90, 0, 0.0, List.of(
+            Attack.shoot(EnemyShot.WROTH_BEAD, 1, 1, 0, 8, 1, 3, 7),
+            Attack.shoot(EnemyShot.WRATH, 2, 2, 1.2, 22, 5, 8, 17))));
+
+    private static final List<Shield.Shell> ONE_SHELL = List.of(new Shield.Shell(3.6, 0.4));
+    private static final List<Shield.Shell> TWO_SHELLS = List.of(new Shield.Shell(5.8, 0.9), new Shield.Shell(4.4, 0.9));
     private static final Burrow SMALL_WORM = new Burrow(0.16, 0.28, 2.0, 7.0, 0.0, 0.4);
     private static final Burrow WORM = new Burrow(0.18, 0.34, 2.0, 8.0, 1.3, 0.85);
 
@@ -259,7 +275,7 @@ public enum EnemyType {
     public boolean flies() {
         return switch (this) {
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, DUSKWING, CINDERFLY, BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP,
-                 RIMESKULL, MIREFLY, GRAVEGNAW, WRIGHTLING -> true;
+                 RIMESKULL, MIREFLY, GRAVEGNAW, WRIGHTLING, KEEPER, WROTH_KEEPER -> true;
             default -> false;
         };
     }
@@ -267,6 +283,16 @@ public enum EnemyType {
     /** Whether only the Deepwright brings it into the world. It lives in no layer and carries no gold. */
     public boolean summoned() {
         return this == WRIGHTLING;
+    }
+
+    /** Whether it is one of those sent when a rest room is damaged ({@code api/Guardians}). It lives in no layer. */
+    public boolean guards() {
+        return this == KEEPER || this == WROTH_KEEPER;
+    }
+
+    /** The shields around it, the outer one first. */
+    public List<Shield.Shell> shells() {
+        return this == KEEPER ? ONE_SHELL : this == WROTH_KEEPER ? TWO_SHELLS : List.of();
     }
 
     /** Whether it grows where it is and never moves. */

@@ -204,6 +204,25 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
                 root.getChild("body").addOrReplaceChild("pack", box(24, 45, -4.0f, 0.5f, 2.0f, 8, 8, 3), PartPose.ZERO);
                 root.getChild("right_arm").addOrReplaceChild("bomb", box(48, 48, -3.0f, 8.5f, -2.0f, 4, 5, 4), PartPose.ZERO);
             }
+            case KEEPER, WROTH_KEEPER -> {
+                boolean wroth = kind == EnemyType.WROTH_KEEPER;
+                root.addOrReplaceChild("robe", box(0, 32, -5.0f, 0.0f, -3.5f, 10, 13, 7), PartPose.offset(0.0f, 10.5f, 0.0f));
+                root.getChild("body").addOrReplaceChild("mantle", box(0, 53, -8.5f, -0.6f, -3.0f, 17, 4, 6), PartPose.ZERO);
+                PartDefinition head = root.getChild("head");
+                head.addOrReplaceChild("mask", box(46, 32, -4.0f, -8.5f, -5.2f, 8, 11, 1), PartPose.ZERO);
+                // Blades in a fan behind the head; the stronger one's go all the way round.
+                int blades = wroth ? 12 : 7;
+                CubeListBuilder blade = box(36, 32, -1.0f, -14.0f, 0.0f, 2, 8, 1);
+                for (int i = 0; i < blades; i++) {
+                    float turn = wroth ? i * Mth.TWO_PI / blades : (i - 3) * 0.45f;
+                    head.addOrReplaceChild("blade" + i, blade, PartPose.offsetAndRotation(0.0f, -4.0f, 4.5f, 0.0f, 0.0f, turn));
+                }
+                if (wroth) {
+                    for (int i = 0; i < 2; i++) {
+                        root.addOrReplaceChild("orb" + i, box(36, 44, -1.5f, -1.5f, -1.5f, 3, 3, 3), PartPose.ZERO);
+                    }
+                }
+            }
             default -> throw new IllegalArgumentException(kind + " does not stand on two legs");
         }
         return LayerDefinition.create(mesh, 64, 64);
@@ -229,6 +248,10 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
             }
             case SCATTERGUNNER, LONGSHOT, RATTLER, MENDER, TORCHFRAME -> aim(s);
             case CINDER_ADEPT, STORM_ADEPT, FROST_ADEPT, HEXER -> cast(s);
+            case KEEPER, WROTH_KEEPER -> {
+                cast(s);
+                rightLeg.visible = leftLeg.visible = false; // nothing under the robe: it floats
+            }
             default -> {
             }
         }
@@ -253,6 +276,9 @@ public final class EnemyModel extends HumanoidModel<EnemyRenderState> {
         }
         if (robe != null) {
             robe.xRot = 0.06f * s.walkAnimationSpeed + Mth.cos(s.walkAnimationPos * 0.6662f) * 0.12f * s.walkAnimationSpeed;
+            if (s.kind.guards()) {
+                robe.xRot = 0.15f + Mth.sin(s.ageInTicks * 0.08f) * 0.08f;
+            }
         }
     }
 

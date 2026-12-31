@@ -9,8 +9,11 @@ import java.util.List;
 /** The players' bolts in the air. Without the staves mod there are none; compat/StavesHooks fills this in. */
 public interface Incoming {
 
-    /** @param stop takes it out of the air */
-    record Bolt(LivingEntity from, Vec3 pos, Vec3 velocity, Runnable stop) {
+    /**
+     * @param damage what it does to whoever it hits, without its blast
+     * @param stop   takes it out of the air
+     */
+    record Bolt(LivingEntity from, Vec3 pos, Vec3 velocity, double damage, Runnable stop) {
     }
 
     List<Bolt> near(ServerLevel level, Vec3 at, double radius);

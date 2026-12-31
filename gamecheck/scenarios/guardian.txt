@@ -1,0 +1,58 @@
+# The guardians of the rest rooms: arriving, from near and far, their shields and orbs, and the stronger one behind a wall.
+cmd time set day
+cmd effect give @s minecraft:resistance 1000 4 true
+look 0 -8
+cmd bestiary guardian
+wait 30
+shot 01_whirl
+wait 34
+shot 02_stevari_there
+wait 30
+shot 03_stevari_shield
+cmd execute as @e[type=arcana_bestiary:keeper] run data merge entity @s {NoAI:1b}
+cmd execute as @e[type=arcana_bestiary:keeper] at @p run tp @s ^ ^0.5 ^3.4 facing entity @p
+wait 10
+shot 04_stevari_close
+cmd bestiary clear
+wait 10
+cmd bestiary guardian
+wait 70
+cmd gamemode survival
+cmd bestiary health 100
+wait 30
+shot 05_stevari_orb
+wait 25
+shot 06_stevari_orb_later
+cmd bestiary health 100
+wait 20
+shot 07_stevari_fight
+cmd gamemode creative
+cmd bestiary clear
+wait 20
+cmd bestiary guardian enraged
+wait 90
+shot 08_skoude_shields
+cmd execute as @e[type=arcana_bestiary:wroth_keeper] run data merge entity @s {NoAI:1b}
+cmd execute as @e[type=arcana_bestiary:wroth_keeper] at @p run tp @s ^ ^0.3 ^4 facing entity @p
+wait 10
+shot 09_skoude_close
+cmd bestiary clear
+wait 10
+cmd fill ~-8 ~-1 ~5 ~8 ~7 ~6 minecraft:bricks
+cmd bestiary guardian enraged
+wait 62
+cmd gamemode survival
+cmd bestiary health 100
+wait 15
+shot 10_skoude_wall
+cmd bestiary health 100
+wait 15
+shot 11_skoude_orbs
+cmd bestiary health 100
+wait 15
+shot 12_skoude_orbs_later
+cmd bestiary health 100
+wait 20
+shot 13_skoude_eats
+cmd gamemode creative
+cmd bestiary clear
