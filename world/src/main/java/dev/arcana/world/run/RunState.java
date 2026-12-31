@@ -43,14 +43,23 @@ public final class RunState extends SavedData {
             UUIDUtil.CODEC_SET.optionalFieldOf("fallen", Set.of()).forGetter(s -> s.fallen),
             TALLY.optionalFieldOf("tally", Tally.NONE).forGetter(s -> s.tally),
             Codec.BOOL.optionalFieldOf("over", false).forGetter(s -> s.over),
-            Codec.INT.optionalFieldOf("stage", 0).forGetter(s -> s.stage.ordinal())
+            Codec.INT.optionalFieldOf("stage", 0).forGetter(s -> s.stage.ordinal()),
+            Codec.INT.optionalFieldOf("layout", 0).forGetter(s -> s.layout),
+            INTS.optionalFieldOf("crystals", Set.of()).forGetter(s -> s.crystals),
+            INTS.optionalFieldOf("damaged", Set.of()).forGetter(s -> s.damaged),
+            Codec.BOOL.optionalFieldOf("angry", false).forGetter(s -> s.angry),
+            Codec.INT.optionalFieldOf("guardians", 0).forGetter(s -> s.guardians)
     ).apply(i, RunState::new));
 
     /** The data fixer type is a formality: this data has no older vanilla format to be updated from. */
     private static final SavedDataType<RunState> TYPE = new SavedDataType<>(ArcanaWorld.id("run"), RunState::new, CODEC,
             DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
+    /** Counts up when the land of a run changes so much that one begun before can't go on. */
+    private static final int LAYOUT = 1;
+
     private int slot = NO_RUN;
+    private int layout = LAYOUT;
     private int deepest = -1;
     private final Set<Integer> closed = new HashSet<>();
     private final Set<Integer> prepared = new HashSet<>();
@@ -66,13 +75,19 @@ public final class RunState extends SavedData {
     /** Everyone was dead at once, or it is won. Only the next run changes that. */
     private boolean over;
     private Ending.Stage stage = Ending.Stage.UNTOUCHED;
+    /** Rest rooms whose worm crystal is broken. */
+    private final Set<Integer> crystals = new HashSet<>();
+    /** Rest rooms whose walls somebody has broken, whether that made the gods angry, and how many guardians have died: {@link Gods}. */
+    private final Set<Integer> damaged = new HashSet<>();
+    private boolean angry;
+    private int guardians;
 
     private RunState() {
     }
 
     private RunState(int slot, int deepest, Set<Integer> closed, Set<Integer> prepared, Map<UUID, Double> extraHealth,
                      Set<Integer> used, Map<UUID, Set<String>> healedIn, Set<UUID> fallen, Tally tally, boolean over,
-                     int stage) {
+                     int stage, int layout, Set<Integer> crystals, Set<Integer> damaged, boolean angry, int guardians) {
         this.slot = slot;
         this.deepest = deepest;
         this.closed.addAll(closed);
@@ -84,6 +99,11 @@ public final class RunState extends SavedData {
         this.tally = tally;
         this.over = over;
         this.stage = Ending.Stage.values()[Math.clamp(stage, 0, Ending.Stage.values().length - 1)];
+        this.layout = layout;
+        this.crystals.addAll(crystals);
+        this.damaged.addAll(damaged);
+        this.angry = angry;
+        this.guardians = guardians;
     }
 
     static RunState of(MinecraftServer server) {
@@ -127,7 +147,57 @@ public final class RunState extends SavedData {
         over = false;
         stage = Ending.Stage.UNTOUCHED;
         Ending.newRun();
+        layout = LAYOUT;
+        crystals.clear();
+        damaged.clear();
+        angry = false;
+        guardians = 0;
         setDirty();
+    }
+
+    /** Whether its land was made by an older version, with other rest rooms than this one expects. */
+    boolean isOutdated() {
+        return slot != NO_RUN && layout != LAYOUT;
+    }
+
+    /** Whether worms are still kept out of this rest room. */
+    public boolean hasCrystal(int world, int rest) {
+        return !crystals.contains(room(world, rest));
+    }
+
+    /** False if it was broken before. */
+    boolean breakCrystal(int world, int rest) {
+        setDirty();
+        return crystals.add(room(world, rest));
+    }
+
+    public boolean isDamaged(int world, int rest) {
+        return damaged.contains(room(world, rest));
+    }
+
+    /** True the first time for a rest room. */
+    boolean damage(int world, int rest) {
+        setDirty();
+        return damaged.add(room(world, rest));
+    }
+
+    public boolean isAngry() {
+        return angry;
+    }
+
+    void anger() {
+        angry = true;
+        setDirty();
+    }
+
+    /** How many guardians have been killed in this run. */
+    public int guardians() {
+        return guardians;
+    }
+
+    int guardianFell() {
+        setDirty();
+        return ++guardians;
     }
 
     void reached(int rest) {

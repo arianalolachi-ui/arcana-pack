@@ -76,13 +76,13 @@ final class EndingChecks {
             Spot pool = Runs.plan(server).layer(layer).portals().get(layer % 2);
             t.assertTrue(cat.getY() > Descent.layerBottom(layer), "still above the way down of layer " + layer);
             Runs.move(cat, pool.x(), pool.y(), pool.z());
-        }).thenWaitUntil(() -> t.assertTrue(near(cat, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z), "in rest room " + layer))
+        }).thenWaitUntil(() -> t.assertTrue(near(cat, RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z), "in rest room " + layer))
                 .thenExecute(() -> {
                     if (layer == 2) {
                         dan = DescentGameTest.player(t, new GameProfile(UUID.randomUUID(), "Dan"));
                         Runs.join(dan, true);
                         dan.getAbilities().invulnerable = true;
-                        t.assertTrue(near(dan, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z), "who joins late starts where the others are");
+                        t.assertTrue(near(dan, RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z), "who joins late starts where the others are");
                         t.assertTrue(dan.getInventory().getItem(1).getItem() == cat.getInventory().getItem(1).getItem(), "with the two staffs");
                     } else if (layer == 3) {
                         Runs.toRest(dan, layer);

@@ -172,7 +172,10 @@ public final class Runs {
         if (level(server) == null) {
             return;
         }
-        if (!active(server)) {
+        if (state(server).isOutdated()) {
+            // Its land has the rest rooms of an older version: nobody could go on in it.
+            start(server);
+        } else if (!active(server)) {
             if (fresh) {
                 start(server);
             }

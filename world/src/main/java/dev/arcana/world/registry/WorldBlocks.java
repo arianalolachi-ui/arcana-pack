@@ -1,5 +1,7 @@
 package dev.arcana.world.registry;
 
+import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Material;
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.gen.CursedRockBlock;
@@ -42,7 +44,8 @@ public final class WorldBlocks {
         STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
         STATES.put(Mat.LID, Blocks.BARRIER.defaultBlockState());
         STATES.put(Mat.LAVA, Blocks.LAVA.defaultBlockState());
-        STATES.put(Mat.WATER, Blocks.WATER.defaultBlockState());
+        // The one that puts out fire, washes stains off and fills flasks.
+        STATES.put(Mat.WATER, ModBlocks.state(Material.WATER.id()));
         plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
         // Harder than anything digs, but for the spells that get through hard_rock. No blast opens it.
         register(Mat.CURSED, CursedRockBlock::new, BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)

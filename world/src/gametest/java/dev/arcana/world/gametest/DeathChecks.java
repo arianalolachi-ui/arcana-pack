@@ -166,7 +166,7 @@ final class DeathChecks {
     }
 
     private BlockPos stone() {
-        return Runs.block(server, RestRoom.WAKE_X, new RestRoom(0).floor(), RestRoom.WAKE_Z);
+        return Runs.block(server, RestRoom.WAKE_X, new RestRoom(0).pedestalY(), RestRoom.WAKE_Z);
     }
 
     private void useStone() {

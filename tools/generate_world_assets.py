@@ -31,6 +31,9 @@ NAMES = {
     "beam": "Timber Prop", "lamp": "Digger's Lamp", "pedestal": "Staff Pedestal",
     "brick": "Rest Room Brick", "tile": "Rest Room Tile", "rest_lamp": "Rest Room Lamp", "portal": "Way Down",
     "waking_stone": "Waking Stone", "cursed": "Cursed Rock",
+    "loose_brick": "Loose Brick", "gold_glyph": "Golden Glyphs", "green_glyph": "Green Glyphs", "chain": "Lamp Chain",
+    "vine": "Hanging Vine", "statue": "Kneeling Statue", "silt": "Pool Silt", "crystal_stand": "Crystal Stand",
+    "worm_crystal": "Worm Crystal",
 }
 
 
@@ -131,6 +134,38 @@ def tile(x, y):
     if diamond == 2:
         return ramp(["#b98d3f", "#e2be6a"], rnd(x, y, 52))
     return ramp(["#3d5a66", "#54798a"], rnd(x, y, 51))
+
+
+# Five signs of our own, 3 wide and 7 high.
+SIGNS = ["#.#.#.###.#..#.#.#.##", ".#.###.#..#.#.##.#.#.", "####.#..#.#..##.#.###", "#..#..##.#.##.#..####", ".#.#.##.#.#..#.###.#."]
+
+
+def glyphs(colours):
+    """A band of glowing signs between two lines."""
+    def fn(x, y):
+        sign = SIGNS[(x // 5 * 2 + 1) % len(SIGNS)]
+        lit = y in (1, 14) or (4 <= y <= 10 and x < 15 and 1 <= x % 5 <= 3 and sign[(y - 4) * 3 + x % 5 - 1] == "#")
+        return ramp(colours, 0.4 + 0.6 * rnd(x, y, 151)) if lit else ramp(["#1f2733", "#334052"], rnd(x, y, 152))
+    return fn
+
+
+def loose_brick(x, y):
+    """The room's bricks, pale and cracked."""
+    if abs((x * 3 + y * 5 + 4 * int(rnd(x // 3, y // 3, 153) * 3)) % 23) < 2:
+        return rgb("#2b2a2c")
+    return bricks(154, ["#6d6a62", "#8f8a7c", "#ada692"], ["#3a3833", "#4a4841"])(x, y)
+
+
+def crystal(x, y):
+    return ramp(["#1d5f9e", "#3fa9f0", "#a8e4ff", "#ffffff"], 0.65 * ((x + 2 * y) % 9) / 8 + 0.35 * rnd(x, y, 155))
+
+
+def metal(x, y):
+    return ramp(["#3b414d", "#5d6675", "#8a94a6"], 0.6 * (1 - y / 15) + 0.4 * rnd(x, y, 156))
+
+
+def statue_stone(x, y):
+    return ramp(["#5b625f", "#7d8580", "#9ea69d"], 0.6 * rnd(x // 2, y // 3, 157) + 0.4 * rnd(x, y, 158))
 
 
 def rest_lamp(x, y):
@@ -300,8 +335,40 @@ def textures():
         "tile": paint(tile),
         "rest_lamp": paint(rest_lamp),
         "portal": portal_frames(),
+        "loose_brick": paint(loose_brick),
+        "gold_glyph": paint(glyphs(["#d99a2b", "#ffe07a"])), "green_glyph": paint(glyphs(["#6fbf4a", "#d2ffa0"])),
+        "chain": hanging("""
+            ......kk........
+            .....k..k.......
+            .....k..k.......
+            ......kk........
+            .......k........
+            ......kk........""", {"k": "#8a94a6"}),
+        "vine": hanging("""
+            .......g........
+            ......gG........
+            ....GGg.........
+            .......g.GG.....
+            ........gG......
+            .......g........
+            .....Gg.........
+            ....GG.g........""", {"g": "#3c6b35", "G": "#62a04a"}),
+        "statue": paint(statue_stone),
+        "silt": paint(rock(159, ["#3a3426", "#51492f", "#665b3b"], 0.4)),
+        "crystal_stand": paint(metal), "worm_crystal": paint(crystal),
         "waking_stone": paint(waking_side), "waking_flame": paint(waking_flame),
     }
+
+
+def hanging(art, ink):
+    """A thin strip, repeated down the tile."""
+    rows = [row.strip() for row in art.strip().split("\n")]
+    img = Image.new("RGBA", (N, N))
+    for y in range(N):
+        for x, ch in enumerate(rows[y % len(rows)]):
+            if ch != ".":
+                img.putpixel((x, y), rgb(ink[ch]) + (255,))
+    return img
 
 
 ITEMS = {
@@ -371,6 +438,11 @@ def drawn(art):
     return img
 
 
+def box(low, high, tex, **more):
+    return {"from": low, "to": high, **more,
+            "faces": {d: {"texture": tex} for d in ("up", "down", "north", "south", "east", "west")}}
+
+
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -403,14 +475,29 @@ def main():
                      "elements": [{"from": [0, 0, 0], "to": [16, 12, 16], "shade": False,
                                    "faces": {d: dict(face) for d in ("up", "down", "north", "south", "east", "west")}}]}
         elif name == "waking_stone":
-            def box(low, high, tex, **more):
-                return {"from": low, "to": high, **more,
-                        "faces": {d: {"texture": tex} for d in ("up", "down", "north", "south", "east", "west")}}
             model = {"parent": "minecraft:block/block",
                      "textures": {"stone": t + name, "flame": t + "waking_flame", "particle": t + name},
                      "elements": [box([1, 0, 1], [15, 3, 15], "#stone"), box([4, 3, 4], [12, 9, 12], "#stone"),
                                   box([2, 9, 2], [14, 11, 14], "#stone"),
                                   box([5, 11, 5], [11, 16, 11], "#flame", shade=False, light_emission=15)]}
+        elif name in ("chain", "vine"):
+            model = {"parent": "minecraft:block/cross", "textures": {"cross": t + name}}
+        elif name == "statue":
+            # Somebody on their knees, head bowed, hands together: two blocks high.
+            model = {"parent": "minecraft:block/block", "textures": {"all": t + name, "particle": t + name},
+                     "elements": [box([1, 0, 1], [15, 4, 15], "#all"), box([3, 4, 3], [13, 9, 14], "#all"),
+                                  box([4, 9, 6], [12, 20, 13], "#all"), box([2, 12, 6], [4, 19, 11], "#all"),
+                                  box([12, 12, 6], [14, 19, 11], "#all"), box([6, 12, 2], [10, 15, 6], "#all"),
+                                  box([5, 20, 4], [11, 26, 10], "#all"), box([4, 24, 3], [12, 28, 11], "#all")]}
+        elif name == "crystal_stand":
+            model = {"parent": "minecraft:block/block", "textures": {"all": t + name, "particle": t + name},
+                     "elements": [box([1, 0, 1], [15, 5, 15], "#all"), box([5, 5, 5], [11, 13, 11], "#all"),
+                                  box([3, 13, 3], [13, 16, 13], "#all")]}
+        elif name == "worm_crystal":
+            model = {"parent": "minecraft:block/block", "textures": {"all": t + name, "particle": t + name},
+                     "elements": [box([6, 0, 6], [10, 3, 10], "#all", shade=False, light_emission=15),
+                                  box([4, 3, 4], [12, 12, 12], "#all", shade=False, light_emission=15),
+                                  box([6, 12, 6], [10, 16, 10], "#all", shade=False, light_emission=15)]}
         else:
             model = {"parent": "minecraft:block/cube_all", "textures": {"all": t + name}}
         write_json(ASSETS / f"models/block/{name}.json", model)
