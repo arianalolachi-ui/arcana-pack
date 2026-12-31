@@ -422,6 +422,8 @@ have fallen and goes for whoever is back; asleep nothing hurts it, what blows an
 sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not through obsidian, that lava goes, that its end is announced once, that a saved fight goes on.
 
 Still unverified (needs a game run):
+- "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
+  three messages and a long Nowhere were seen in the scenario `gods`).
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
