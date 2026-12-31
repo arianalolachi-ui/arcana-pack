@@ -1,6 +1,7 @@
 package dev.arcana.bestiary.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.arguments.DoubleArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -9,9 +10,11 @@ import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.engine.BossMind;
 import dev.arcana.bestiary.engine.EnemyType;
+import dev.arcana.bestiary.engine.Toughness;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.gold.GoldNugget;
+import dev.arcana.bestiary.health.EnemyHealth;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -49,6 +52,8 @@ import java.util.List;
  * /bestiary boss wake                 wakes it
  * /bestiary boss does &lt;what&gt;       makes it do that next: rings, fountain, helper, seekers, slam, cleanse, chase, follow
  * /bestiary guardian [enraged]        sends the guardian of the rest rooms, or the stronger one
+ * /enemyhealth                        how much health enemies have in this world; for everyone
+ * /enemyhealth 1.5                    from 1 to 3 in quarters; only for the host or an operator, also without cheats
  * </pre>
  */
 public final class BestiaryCommands {
@@ -74,6 +79,8 @@ public final class BestiaryCommands {
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("enemyhealth").executes(BestiaryCommands::showEnemyHealth)
+                .then(Commands.argument("times", DoubleArgument.doubleArg(1.0, 3.0)).executes(BestiaryCommands::setEnemyHealth)));
         dispatcher.register(Commands.literal("bestiary")
                 .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_MODERATOR)))
                 .then(Commands.literal("list").executes(BestiaryCommands::list))
@@ -98,6 +105,28 @@ public final class BestiaryCommands {
                                 .executes(ctx -> spawn(ctx, 1))
                                 .then(Commands.argument("count", IntegerArgument.integer(1, MAX_COUNT))
                                         .executes(ctx -> spawn(ctx, IntegerArgument.getInteger(ctx, "count")))))));
+    }
+
+    private static int showEnemyHealth(CommandContext<CommandSourceStack> ctx) {
+        int quarters = EnemyHealth.get(ctx.getSource().getServer());
+        say(ctx, "Enemies have " + Toughness.label(quarters) + " health in this world.");
+        return quarters;
+    }
+
+    /** For the host even without cheats, so this asks who it is and not what they may do with commands. */
+    private static int setEnemyHealth(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player != null && !EnemyHealth.mayChange(player)) {
+            ctx.getSource().sendFailure(Component.literal("Only the host can change how much health enemies have."));
+            return 0;
+        }
+        int quarters = Toughness.quarters(DoubleArgument.getDouble(ctx, "times"));
+        if (quarters < 0) {
+            ctx.getSource().sendFailure(Component.literal("It goes from 1 to 3 in steps of a quarter, such as 1.25."));
+            return 0;
+        }
+        EnemyHealth.set(ctx.getSource().getServer(), quarters);
+        return quarters;
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {
@@ -204,7 +233,7 @@ public final class BestiaryCommands {
     private static int gold(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         Gold.add(player, IntegerArgument.getInteger(ctx, "amount"));
-        say(ctx, "You have " + Gold.get(player) + " gold");
+        say(ctx, "Together you have " + Gold.get(player) + " gold");
         return 1;
     }
 

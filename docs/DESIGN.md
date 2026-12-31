@@ -371,11 +371,25 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
   for sale don't. `mob_griefing false` stops it. Whatever our enemies cause is the same on every difficulty.
 - **Gold** (`gold/`, rules in `GoldRules`): every kill drops its worth, whoever made it; nuggets lie for 15 s and blink
-  for the last 3; whoever touches one has it. Each player has a purse of their own, as Noita has a wallet per player.
-  Other mods use `api/Gold` (`get`, `add`, `spend`); shops and perk rerolls do. **Ours, for co-op:** the purse outlives
-  death, because Noita has no respawn to copy.
-- **Not in yet:** eating corpses, corpses that stay, double pay for indirect kills, and emptying the
-  purse when a new run starts (it is kept for now).
+  for the last 3; whoever touches one picks it up.
+  **One shared purse** (your decision, 2026-12-30): "One shared purse. All gold goes into one purse that either of you can
+  spend." A nugget counts once, everyone's display changes at that moment, and a price is paid whole or not at all, so two who buy in the
+  same tick can't spend the same gold. It is saved with the world (`gold/PurseData`, rules in `engine/SharedPurse`), so joining, leaving,
+  dying and being woken don't change it. A new run empties it once, and the end screens show what is in it. Players from an older
+  world, where each had their own, bring that along once, when they first join; after a new run has started it is dropped. Perks about
+  gold count once for each nugget or kill, by the run's one list of perks, and not once per player. Other mods use `api/Gold` (`get`, `add`, `spend`, `clear`).
+- **How tough enemies are** (your decision, 2026-12-30): "Normal, host can raise. Starts at normal health; the host can turn it up for
+  a world, bosses included." `health/EnemyHealth`, rules in `engine/Toughness`; Noita has no such setting, as it has no second player.
+  - *The setting:* 1x to 3x in quarters, 1x at first, saved with the world. The number of players never changes it.
+  - *Who:* the owner of an opened world, with cheats on or off, and nobody else there; on a server its operators. The others see it.
+    The pause menu has a button for it, and there is the command `/enemyhealth`. Everyone is told when it changes.
+  - *How:* nobody's health is raised. Each point of damage, and of healing, counts for that much less. So it holds at once
+    for those already there, who keep their share of health; gold, calls for help, splitting and the boss's last tenth go by the
+    same numbers as ever; and Minecraft's limit of 1,024 health doesn't matter. The same way the Delveworm of the last
+    layer now really stands its 3,000, of which it had only 1,024 before.
+  - *Not for friends:* whoever is on the players' side for good has normal health. Someone charmed for a while keeps what they had.
+  - *Not covered:* a healing liquid from the materials mod gives an enemy the same share as at 1x, so three times the points at 3x.
+- **Not in yet:** eating corpses, and corpses that stay.
 
 ## 3c. Levitation (in the game)
 

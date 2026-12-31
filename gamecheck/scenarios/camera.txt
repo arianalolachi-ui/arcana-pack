@@ -1,0 +1,17 @@
+# What moves the camera when the player is only put somewhere else: read "camera" in the log.
+camera
+cmd descent new
+wait 40
+for N in 1 2 3 4 5 6 7
+cmd descent layer {N}
+wait 40
+end
+cmd effect give @s minecraft:resistance 600 4 true
+for N in 1 2 3 4 5 6 7
+cmd descent layer {N}
+wait 40
+end
+cmd descent rest 1
+wait 30
+cmd descent rest 2
+wait 30

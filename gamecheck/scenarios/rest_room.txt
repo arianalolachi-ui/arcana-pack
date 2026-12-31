@@ -33,6 +33,8 @@ release jump
 wait 3
 release forward
 wait 12
+# Up on the pedestal, out of the water.
+check execute if block ~ ~-1 ~ arcana_world:gold_glyph
 shot 05_out_of_the_pool
 cmd descent rest 1 pedestal
 wait 5

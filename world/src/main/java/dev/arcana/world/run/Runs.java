@@ -161,12 +161,10 @@ public final class Runs {
         BossFight.clear(level(server));
         state(server).next();
         Guardians.clear(level(server));
+        Gold.clear(server); // one purse for all: emptied here and not for each player
         PerkManager.newRun(server, plan(server).seed());
         GodMessages.newRun();
-        List<ServerPlayer> players = List.copyOf(server.getPlayerList().getPlayers());
-        // Here and not in begin: whoever joins later must not empty the purse that everybody shares.
-        players.forEach(player -> Gold.spend(player, Gold.get(player)));
-        players.forEach(Runs::begin);
+        List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
     }
 
     /**

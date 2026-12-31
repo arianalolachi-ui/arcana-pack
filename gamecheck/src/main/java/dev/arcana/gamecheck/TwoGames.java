@@ -32,6 +32,11 @@ final class TwoGames {
         }
     }
 
+    /** The scenario's port, moved by a number of this checkout's own. */
+    static int port(String inScenario) {
+        return Integer.parseInt(inScenario) + Integer.getInteger("arcana.portOffset", 0);
+    }
+
     static void join(ClientGameTestContext context, int port) {
         for (int i = 0; !listens(port); i++) {
             if (i >= LONGEST_WAIT_SECONDS) {

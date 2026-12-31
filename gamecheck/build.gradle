@@ -111,6 +111,8 @@ def packGame = { task, folder, player, scenario, guest ->
 	task.jvmArgs.addAll('-Xmx3G', '-Dfabric.client.gametest', '-Dfabric.client.gametest.modid=arcana_gamecheck',
 			"-Darcana.autostart=${project.hasProperty('arcana.autostart')}", "-Darcana.guest=${guest}",
 			"-Darcana.scenarios=${scenario}",
+			// Two checkouts may play two games each at the same time, and a guest must find its own host.
+			"-Darcana.portOffset=${Math.floorMod(rootDir.absolutePath.hashCode(), 900)}",
 			"-Darcana.scenarioDir=${file('scenarios').absolutePath}",
 			"-Darcana.shotDir=${file('build/packshots').absolutePath}")
 	task.programArgs.addAll('--username', player, '--width', '1600', '--height', '900')
