@@ -944,8 +944,22 @@ place. This is what the engine and item now do (section 3).
   noita.wiki.gg (Messages from the Gods, Cessation, Guide: Infinite Lifetime Spells), not from the files: *impressed*,
   the first shot whose lifetime was made infinite (spells that last forever by nature don't count); *afraid*, the first
   hit of more than a million damage, dealt or taken; *curious*, the first time a player's health is below zero while
-  alive (needs an overflow of health); *cannot find you* and later *looking for you*, while a player has ceased to exist
-  through the Cessation spell. Still open: how long until those two, and whose shot counts for *impressed*.
+  alive (needs an overflow of health); *cannot find you* and after a longer time *looking for you*, while a player has
+  ceased to exist through the Cessation spell (the wiki states this order in words). Any creature's endless shot counts
+  for *impressed*, says the page about the messages. Ours: `rules/GodMessages`, with `rules/BigMessage` for the line on
+  everybody's screen; *impressed* and *afraid* come once per run, a guess, since the wiki only says "the first time".
+  - **Endless shots** (`engine/Lifetime`): a lifetime of exactly -1 never runs out, anything else below 1 is over at
+    once. Most flying shots last 7 frames more or less than their number, so one Reduce Lifetime on a 40-frame bolt hits
+    -1 about once in 15 casts; ours rolls the same way, but only for bolts cut short, since it shows nowhere else. Ours
+    alone: 60 endless bolts at most, the oldest goes first, and one 160 blocks from every player ends.
+  - **Cessation** is our Nowhere (20 frames, 7 ticks). The player is an empty creature meanwhile (`nibbana.xml`): no
+    body, controls or health, so ours can't move, cast or kick, and enemies forget them. Lifetime modifiers change how
+    long; below 1 there is no way back in Noita and only a new run helps. Ours gives such a player up after 20 seconds:
+    in a run they fall as if they had died, outside one they come back.
+  - **Not found out:** how long until the two Cessation messages. No file or wiki page says; ours are 5 and 10 seconds
+    (`cast/Absence`), our own numbers. Needs a stopwatch in Noita.
+  - ***Curious* is left out:** Minecraft keeps health between 0 and the maximum and never lets it overflow, so nobody
+    can be alive below zero.
 - [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
   `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
   spell. Which spells they are varies a little.

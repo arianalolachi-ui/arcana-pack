@@ -1,8 +1,11 @@
 package dev.arcana.staves.cast;
 
 import dev.arcana.staves.engine.BoltParams;
+import dev.arcana.staves.engine.Lifetime;
 import dev.arcana.staves.engine.Mods;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.concurrent.ThreadLocalRandom;
 
 /** The parts of a bolt's flight that the server (Bolt) and the aim preview on the client must agree on. */
 public final class BoltMotion {
@@ -24,8 +27,15 @@ public final class BoltMotion {
         return Math.min(MAX_SPEED, p.speed() * m.speedMult());
     }
 
-    public static int lifetime(BoltParams p, Mods m) {
-        return Math.max(1, (int) Math.round(p.lifetimeTicks() * m.lifetimeMult()) + m.lifetimeAdd());
+    /** Ticks, or {@link Lifetime#ENDLESS}. */
+    static int lifetime(BoltParams p, Mods m) {
+        return Lifetime.of(p, m, ThreadLocalRandom.current().nextInt(-Lifetime.VARIES, Lifetime.VARIES + 1));
+    }
+
+    /** For the aim preview: without luck, and as far as anyone can see for one that never ends. */
+    public static int expectedLifetime(BoltParams p, Mods m) {
+        int life = Lifetime.of(p, m, 0);
+        return life == Lifetime.ENDLESS ? 200 : life;
     }
 
     /** One tick of ordinary flight: it falls, and slows down or speeds up. */

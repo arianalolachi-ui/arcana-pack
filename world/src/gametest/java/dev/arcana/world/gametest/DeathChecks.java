@@ -6,6 +6,9 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.perks.engine.Perks;
 import dev.arcana.perks.state.PerkManager;
+import dev.arcana.staves.cast.CastManager;
+import dev.arcana.staves.engine.Mods;
+import dev.arcana.staves.engine.Spells;
 import dev.arcana.staves.engine.StaffTier;
 import dev.arcana.staves.registry.ModItems;
 import dev.arcana.world.engine.Descent;
@@ -110,7 +113,15 @@ final class DeathChecks {
                     fresh(ben, 1);
                     Fallen.askForNewRun(ann);
                     t.assertValueEqual(state().slot(), slot + 1, "a second press does nothing");
-                    kill(ann);
+                    // So short a time away that there is no way back.
+                    CastManager.fireFrom(ann, ann.getEyePosition(), ann.getLookAngle(), Spells.NOWHERE,
+                            Mods.NONE.addLifetime(-14));
+                })
+                .thenIdle(300)
+                .thenExecute(() -> t.assertTrue(!dead(ann) && ann.isInvisible(), "nowhere, but not dead yet"))
+                .thenWaitUntil(() -> t.assertTrue(dead(ann) && ann.isSpectator(), "then she is given up"))
+                .thenExecute(() -> {
+                    t.assertTrue(!state().isOver(), "and Ben plays on");
                     // The last one alive leaves the game.
                     DescentGameTest.leave(ben);
                 })

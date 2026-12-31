@@ -389,7 +389,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Whether it may go for someone at all: alive, here, and not in Creative or Spectator. */
     boolean fair(LivingEntity other) {
-        return other.isAlive() && !other.isRemoved() && other.level() == level() && other.canBeSeenAsEnemy()
+        return other.isAlive() && !other.isRemoved() && other.level() == level() && other.canBeSeenAsEnemy() && !EnemyHooks.isAway(other)
                 && !(isFriend() && other instanceof Player);
     }
 

@@ -1,0 +1,29 @@
+# The messages from the gods and what leads to them, seen from behind by day.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd fill ~-6 ~ ~12 ~6 ~6 ~12 minecraft:gray_concrete
+cmd gamemode creative
+look 0 0
+view third
+cmd summon arcana_bestiary:shambler ~ ~ ~9
+cmd staff clear
+cmd staff set 1 short_life
+cmd staff set 2 nowhere
+wait 25
+key use 1
+wait 40
+shot 01_nowhere
+wait 75
+shot 02_cannot_find
+wait 100
+shot 03_looking
+wait 200
+shot 04_back
+view first
+cmd damage @s 2000000 minecraft:generic
+wait 20
+shot 05_afraid
