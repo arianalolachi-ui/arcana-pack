@@ -10,13 +10,13 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-29):** 100 of the 106 are in the `perks` mod (table A). The other 6 need something the pack
+**Where it stands (2026-12-30):** 100 of the 106 are in the `perks` mod (table A). The other 6 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
 Rerolls cost gold: 100, and twice as much after every reroll of the run.
 
-**Not checked yet:** how the numbers feel in play, and two people on one server. New Horizons and Hearty Finds work through
+**Not checked yet:** how the numbers feel in play, alone or with two people. New Horizons and Hearty Finds work through
 the `world` mod (`run/RunPerks`), Little Helpers through one call in its `run/Runs`.
 
 **Death:** you keep your perks while you are dead and when you are woken; the next run starts without (`docs/DESIGN.md` section 7).
@@ -65,9 +65,57 @@ Spells is tossed before the shot, by `CasterRules`, so `Shot.fire` stays a pure 
 
 ## Co-op (ours, Noita has no co-op)
 
-Each player keeps their own perks and picks one from the same altar. Perks that change the run (Wider Choice, Lucky
-Altars, and the world-wide ones below when they come) work for both and share one maximum. A perk is skipped once
-nobody can take it.
+**Decided by the user on 2026-12-30:** "I think perks should be shared for both players as well, otherwise we would
+have to rebalance the game". Until then each player picked their own from the same altar, so two players got two perks
+per altar.
+
+- **One pick per altar, as in Noita.** Whoever takes a perk, everyone in the run has it. The others vanish and the
+  reroll stone switches off for everyone. If two people reach for different ones at the same moment, the first gets
+  theirs. The chat, the notice and `/perk list` say who took what.
+- **One list for the run** (`engine/PerkRun`), and one maximum per perk. For each player it only remembers what they
+  have had from it: health gained, Second Winds used, one-off changes.
+- **One-off changes** (Stout Heart, Brittle Fury, Full Belly, the four staff perks) come to each player exactly once.
+  Whoever joins late, is dead or was away gets theirs when they are there and alive, in the order the perks were
+  taken. Leaving, dying, and saving and loading lose nothing and double nothing.
+- **A perk that takes others away** or resets them does so for everyone. None of ours does yet; `/perk remove` and
+  `clear` do.
+- **A world saved with separate perks** gets every perk that anyone had, with the most copies one player had. Nobody
+  gets a one-off change again that they have already had.
+
+**Once for each player** (76): what a perk does to a body, a shot, a staff or the space around someone. Charges are
+counted for each player too: everyone has their own Second Wind.
+
+Keen Strikes, Seeking Spells, Returning Spells, Forceful Spells, Steady Focus, Ricochet, Swift Spells, Echoing Spells,
+Sightline, Brittle Fury, Desperate Power, Searing Ray, Copycat Spirit, Deep Well, Brisk Staves, Roomy Staves, Constant
+Spell, Stout Heart, Last Thread, Second Wind, Startled Blink, Short Fuse, Deep Breath, Heavy Boots, Far Grasp, Long
+Flight, Hasty Flight, Stinging Wake, Battle Lift, Owl Eyes, Staff Sense, Item Sense, Fleet Feet, Unshaken, Fireproof,
+Blastproof, Insulated, Pocket Bombs, Iron Hide, Unseen, Foe Sense, Bold Strikes, Barbed Aura, Bursting Foes, Lashing
+Grudge, Return to Sender, Arcane Bubble, Warding Aura, Warding Gaze, Guarded Back, Thick Air, Slipstream, Famished
+Spirit, Sidestep, Braced Stance, First Impressions, Vengeful Vermin, Restless Spores, Weaver's Company, Many Legs,
+Long Legs, Gold Lure, Shedding Cloak, Spotless Guard, Blightproof, Ooze Veins, Oil Veins, Fume Veins, Blood Drinker,
+Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Pocket Workshop, New Horizons.
+
+**Once for the run** (20): what a perk puts into the world or changes about it.
+
+- the altars and the run: Wider Choice, Lucky Altars, Blind Bargain, Fuller Shelves, Hearty Finds.
+- the whole world: Orderly Staves, Endless Spells, Sown Discord, Common Cause, Lasting Gold, Blood Price, Volatile
+  Gold, Red Tide.
+- each nugget or kill: Golden Touch, Sly Profit, Restless Dead, Teeming Carcasses, Sprouting Dead.
+- each rest room: Little Helpers.
+- what drops when you take it: Skyfall Stone.
+
+**Both** (4): Full Belly, Queasy Vermin and Ooze Garden work for each player, but their flask drops once, where the
+perk was taken. Sealed Staves seals everyone's staves, and a kill leaves its red gold once.
+
+Less clear, so chosen to be closest to playing alone:
+
+- **Spirits and the spider** (Copycat Spirit, Famished Spirit, Weaver's Company): each player has their own, since
+  they belong to a body.
+- **Little Helpers:** one for the group per rest room, with one limit for all. It joins a player picked by chance.
+- **Staff perks:** who takes Deep Well or Constant Spell with an empty hand wastes it, as in Noita. The others didn't
+  choose the moment, so theirs waits until they hold a staff. Brisk Staves and Roomy Staves wait for whoever carries
+  none.
+- **Restless Dead:** the ghost belongs to the player nearest to the kill.
 
 ## Stacking
 
@@ -83,7 +131,7 @@ damage.
 Ours has them as far as they change numbers: speed for three rat or spider perks, less explosion damage for three mushroom
 perks, less fire damage for either halo. The looks (tail, hat, halo) and the faster refill of three ghost perks are missing.
 
-**World-wide in Noita, not tied to the player** (so in co-op they'd apply to both): gold lifetime, blood money,
+**World-wide in Noita, not tied to the player** (so ours work once, however many play): gold lifetime, blood money,
 exploding gold, creature relations, peace with the gods, altar size, lottery, shop size, stronger hearts, unlimited
 spells, no shuffle.
 
@@ -107,8 +155,8 @@ Where Noita's way doesn't carry over as it is, or its scripts leave something op
 - **Pocket Bombs** covers Bomb, Blast Stick, Glimmer Charge, Hallowed Bomb and Fire Keg: ours of the seven spells whose card
   Noita marks as a thing to throw (the other two are a rock and a knife). One with no uses left stays, to be refilled.
   Endless Spells covers throws too, a guess.
-- **Orderly Staves and Endless Spells** change the whole world in Noita, so they hold for both players and one of each is
-  enough.
+- **Orderly Staves and Endless Spells** change the whole world in Noita, so one of each is enough for
+  every staff.
 - **Hasty Flight** makes you heavier, so your jump is made stronger to match: it still has to clear a block.
 - **Stinging Wake:** more copies make the sparks hurt more. Noita leaves more sparks, which would cost more every tick.
 - **Far Grasp** takes over the kick altogether, so it no longer shoves creatures. It holds items, lit TNT, falling blocks,
@@ -125,8 +173,8 @@ Enemies and their shots:
   mood of the herds one step. Never within a herd, and players are always a target.
 - **Arcane Bubble:** Noita puts a wider shield around the first; ours counts layers. **Restless Dead:** more copies make the
   ghost hurt more.
-- **A trick kill** is one where no player struck the last blow. Nobody can tell who earned it, so the most copies of Sly
-  Profit anyone near has count.
+- **A trick kill** is one where no player struck the last blow. Sly Profit counts once for
+  each kill.
 
 Materials:
 
@@ -151,7 +199,7 @@ Friends and a changed body:
 - **Friends** are the bestiary's own creatures on the players' side. Every other herd attacks them; your spells and their
   shots pass each other; they leave no gold and set nothing off when they die. They follow you, and turn up beside you when
   lost. At most 12 rats and 8 mushrooms at a time. A green sparkle tells them from enemies.
-- **Little Helpers:** one more comes when a rest room closes behind everyone, up to 2 plus one per copy.
+- **Little Helpers:** one more comes when a rest room closes behind everyone, up to 2 plus one per copy, for all together.
 - **Ooze Garden** starts with a full flask of ooze, as in Noita.
 - **First Impressions** heals for the first seven shots a staff ever fired. A staff counts as changed from the first time its
   row is edited.

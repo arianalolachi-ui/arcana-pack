@@ -137,6 +137,22 @@ public class PerkGameTest {
         t.succeed();
     }
 
+    /**
+     * For a test that goes on over several ticks, in an environment of its own: a player in a fresh run. Perks belong to the
+     * run, which is saved in the test world, so without this they would come from another test or even from the last check.
+     */
+    private static ServerPlayer alone(GameTestHelper t) {
+        PerkManager.newRun(t.getLevel().getServer(), 42);
+        return t.makeMockServerPlayerInLevel();
+    }
+
+    /** The end of such a test: the players go, and so do the perks. */
+    private static void leave(GameTestHelper t, ServerPlayer... players) {
+        MinecraftServer server = t.getLevel().getServer();
+        List.of(players).forEach(server.getPlayerList()::remove);
+        PerkManager.newRun(server, 42);
+    }
+
     private static void rightClick(PerkPickup pickup, ServerPlayer player) {
         pickup.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
     }
@@ -401,8 +417,7 @@ public class PerkGameTest {
 
     @GameTest(environment = "arcana_perks_gametest:alone_1")
     public void bombsAreThrownByHand(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
-        MinecraftServer server = t.getLevel().getServer();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 30), 0, 0);
         ItemStack bomb = SpellStack.of(Spells.BOMB.id());
         int full = SpellStack.uses(bomb);
@@ -416,7 +431,7 @@ public class PerkGameTest {
         none.set(ModComponents.SPELL_USES, 0);
         ann.getCooldowns().removeCooldown(ann.getCooldowns().getCooldownGroup(none));
         t.assertTrue(!BombThrows.toss(ann, none) && !none.isEmpty(), "an empty one stays, but does nothing");
-        server.getPlayerList().remove(ann);
+        leave(t, ann);
         t.succeed();
     }
 
@@ -679,7 +694,7 @@ public class PerkGameTest {
      */
     @GameTest(environment = "arcana_perks_gametest:alone_2")
     public void aSpellFiredFromElsewhereHits(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 30));
         Vec3 from = aloft(t, 32);
         Zombie enemy = enemy(t, aloft(t, 31).add(0, 0, 5));
@@ -688,7 +703,7 @@ public class PerkGameTest {
         t.runAfterDelay(8, () -> {
             near(t, enemy.getHealth(), 197, "a Spark Bolt's damage");
             enemy.discard();
-            t.getLevel().getServer().getPlayerList().remove(ann);
+            leave(t, ann);
             t.succeed();
         });
     }
@@ -873,7 +888,7 @@ public class PerkGameTest {
     /** Seeking Spells: shots that pass 2.3 blocks beside an enemy 14 blocks away. */
     @GameTest(environment = "arcana_perks_gametest:alone_3", maxTicks = 140)
     public void seekingSpellsFindTheirWay(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         Vec3 from = aloft(t, 120);
         for (int z = 0; z <= 16; z += 16) {
             BlockPos at = BlockPos.containing(from.add(0, 0, z));
@@ -896,7 +911,7 @@ public class PerkGameTest {
             t.runAfterDelay(80, () -> {
                 List<Boolean> hit = targets.stream().map(e -> e.getHealth() < 200).toList();
                 targets.forEach(Entity::discard);
-                t.getLevel().getServer().getPlayerList().remove(ann);
+                leave(t, ann);
                 t.assertValueEqual(hit, List.of(false, true, false, true, false, true),
                         "orb, spark and arrow, each without the perk and with it");
                 t.succeed();
@@ -1089,7 +1104,7 @@ public class PerkGameTest {
     /** Unseen, once the time since they gave themselves away is over. */
     @GameTest(environment = "arcana_perks_gametest:alone_4", maxTicks = 100)
     public void unseenComesBack(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 60), 0, 0);
         PerkManager.take(ann, Perks.UNSEEN);
         FoePerks.giveAway(ann);
@@ -1097,7 +1112,7 @@ public class PerkGameTest {
             boolean unseen = FoePerks.isUnseen(ann);
             FoePerks.giveAway(ann);
             boolean seen = !FoePerks.isUnseen(ann);
-            t.getLevel().getServer().getPlayerList().remove(ann);
+            leave(t, ann);
             t.assertTrue(unseen, "nobody sees them after three quiet seconds");
             t.assertTrue(seen, "until they act");
             t.succeed();
@@ -1125,8 +1140,7 @@ public class PerkGameTest {
     /** Who picks up what: Golden Touch doubles it, and red gold heals. */
     @GameTest(environment = "arcana_perks_gametest:alone_5", maxTicks = 60)
     public void goldPerksPayAndHeal(GameTestHelper t) {
-        MinecraftServer server = t.getLevel().getServer();
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(t.absoluteVec(new Vec3(3.5, 2, 3.5)), 0, 0);
         PerkManager.take(ann, Perks.GOLDEN_TOUCH);
         PerkManager.take(ann, Perks.GOLDEN_TOUCH);
@@ -1137,7 +1151,7 @@ public class PerkGameTest {
         t.runAfterDelay(30, () -> {
             float health = ann.getHealth();
             int gold = Gold.get(ann);
-            server.getPlayerList().remove(ann);
+            leave(t, ann);
             t.assertValueEqual(gold, 10, "red gold is gold");
             t.assertTrue(health > 51.9F && health < 52.1F, "and heals 2: " + health);
             t.succeed();
@@ -1275,7 +1289,7 @@ public class PerkGameTest {
     @GameTest(environment = "arcana_perks_gametest:alone_6", maxTicks = 100)
     public void whatYouDrinkCounts(GameTestHelper t) {
         ServerLevel level = t.getLevel();
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ServerPlayer bob = t.makeMockServerPlayerInLevel();
         ann.snapTo(aloft(t, 60), 0, 0);
         bob.snapTo(aloft(t, 60).add(4, 0, 0), 0, 0);
@@ -1294,8 +1308,7 @@ public class PerkGameTest {
             t.assertValueEqual(Drinking.of(ann).left(Stomach.Effect.POISONED), 0.0, "venom in a Cast-Iron Gut");
             t.assertValueEqual(Drinking.of(bob).left(Stomach.Effect.POISONED), 0.0, "and in Bob's, who has it too");
             level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(6)).forEach(Entity::discard);
-            level.getServer().getPlayerList().remove(ann);
-            level.getServer().getPlayerList().remove(bob);
+            leave(t, ann, bob);
             t.succeed();
         });
     }
@@ -1546,9 +1559,8 @@ public class PerkGameTest {
 
     @GameTest(maxTicks = 200, environment = "arcana_perks_gametest:alone_7")
     public void theStoneCallsTheSkyDown(GameTestHelper t) {
-        MinecraftServer server = t.getLevel().getServer();
         ServerLevel level = t.getLevel();
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 60), 0, 0);
         PerkManager.take(ann, Perks.SKYFALL_STONE);
         List<ItemEntity> stones = level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(2),
@@ -1568,7 +1580,7 @@ public class PerkGameTest {
             t.assertTrue(foe.getHealth() < 200, "and burned who stood there");
             t.assertTrue(SkyBeam.beams() == 0, "and is over");
             foe.discard();
-            server.getPlayerList().remove(ann);
+            leave(t, ann);
             t.succeed();
         });
     }

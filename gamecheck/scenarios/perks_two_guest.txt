@@ -1,0 +1,9 @@
+# The guest's half of perks_two_host: presses use now and then, and takes a picture every second and a half.
+guest 25599
+wait 60
+shot 00_joined
+for N in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22
+wait 30
+shot g{N}
+key use
+end
