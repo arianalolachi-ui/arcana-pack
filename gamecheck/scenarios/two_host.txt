@@ -1,0 +1,73 @@
+# Two real games in one run, over a connection. Play it with two_guest: see "Two games" in the README.
+# The host's half. Its commands also say where the guest goes; the guest only presses keys and takes pictures.
+host 25599
+await Guest
+wait 60
+cmd gamerule sendCommandFeedback false
+check execute as Guest if dimension arcana_world:descent
+check execute as Guest if entity @s[gamemode=survival]
+check execute as Guest at @s if entity @a[name=Host,distance=..16]
+cmd tp Guest ~3 ~ ~5 180 0
+wait 5
+look 0 5
+wait 10
+shot 01_guest_beside_me
+# Both shoot; each sees the other's bolts.
+key use
+wait 6
+shot 02_my_bolt
+wait 100
+cmd descent layer 1
+cmd execute as Guest at @s run descent layer 1
+wait 40
+cmd execute as Guest at @s run tp @s ~2 ~ ~ 90 0
+look -90 0
+wait 20
+shot 03_first_layer
+# The rest room: gold for both, the guest buys and takes a perk by hand.
+cmd descent rest 1
+cmd execute as Guest at @s run descent rest 1
+cmd execute as Guest at @s run bestiary gold 2000
+wait 40
+cmd execute as Guest at @s run tp @s ~2 ~ ~ 90 0
+look -90 0
+wait 20
+shot 04_rest_room
+cmd execute as Guest at @s anchored eyes facing entity @e[type=arcana_perks:perk,limit=1,sort=nearest] eyes run tp @s ~ ~ ~ ~ ~
+wait 100
+# The guest dies, sees through the host's eyes, and is woken at the stone.
+dying allowed
+cmd damage Guest 100000 minecraft:generic
+wait 60
+check execute as Guest if entity @s[gamemode=spectator]
+shot 05_guest_is_dead
+wait 40
+cmd descent wake
+wait 60
+check execute as Guest if entity @s[gamemode=survival]
+shot 06_guest_is_back
+# The boss.
+cmd descent bottom
+cmd execute as Guest at @s run descent bottom
+wait 40
+cmd tp @s ~-60 ~5 ~ 90 0
+cmd tp Guest @s
+wait 20
+cmd execute at @e[type=arcana_world:pickup,limit=1,sort=nearest] run tp @s ~2 ~ ~ 90 10
+cmd tp Guest ~12 ~ ~4 90 -10
+wait 15
+cmd execute anchored eyes facing entity @e[type=arcana_world:pickup,limit=1,sort=nearest] eyes run tp @s ~ ~ ~ ~ ~
+wait 5
+key use
+wait 10
+check execute if items entity @s container.* arcana_world:quintessence
+cmd effect give @a minecraft:resistance 600 4 true
+wait 200
+look 90 -20
+shot 07_boss
+cmd damage @e[type=arcana_bestiary:deepwright,limit=1] 1000000 minecraft:player_attack by Guest
+wait 140
+check execute unless entity @e[type=arcana_bestiary:deepwright]
+shot 08_beaten
+check execute if entity @a[name=Guest]
+wait 100

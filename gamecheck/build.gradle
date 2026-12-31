@@ -38,7 +38,25 @@ loom {
 	}
 }
 
+// What a player installs: our mods' jars and Fabric API.
+configurations {
+	pack {
+		transitive = false
+	}
+	// Presses the buttons in runPackCheck; players' Fabric API comes without it.
+	packHelper {
+		transitive = false
+	}
+}
+
 dependencies {
+	pack "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	packHelper fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+	pack project(':staves')
+	pack project(':materials')
+	pack project(':bestiary')
+	pack project(':perks')
+	pack project(':world')
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
@@ -62,4 +80,44 @@ java {
 
 tasks.named('test', Test) {
 	failOnNoDiscoveredTests = false
+}
+
+// The build to play with: the five mods and Fabric API, as they go into a player's mods folder.
+//   ./gradlew :gamecheck:pack        gamecheck/build/pack/mods, and the same as a zip beside it
+def packFiles = configurations.pack
+
+tasks.register('packFolder', Sync) {
+	from packFiles
+	into layout.buildDirectory.dir('pack/mods')
+}
+
+tasks.register('pack', Zip) {
+	dependsOn 'packFolder'
+	from(packFiles) {
+		into 'mods'
+	}
+	from 'pack/INSTALL.txt'
+	destinationDirectory = layout.buildDirectory.dir('pack')
+	archiveFileName = "Arcana-test-build-${project.minecraft_version}.zip"
+}
+
+// Plays a scenario with those very jars, outside the development setup, as a normal install would load them:
+//   ./gradlew :gamecheck:runPackCheck -Pscenario=whole_run
+// runPackGuest is a second game beside it, for two real players (see the README).
+def packGame = { task, folder, player, scenario, guest ->
+	task.dependsOn 'packFolder', 'jar'
+	task.mods.setFrom(packFiles, configurations.packHelper, tasks.named('jar'))
+	task.runDir = layout.buildDirectory.dir(folder)
+	task.jvmArgs.addAll('-Xmx3G', '-Dfabric.client.gametest', '-Dfabric.client.gametest.modid=arcana_gamecheck',
+			"-Darcana.autostart=${project.hasProperty('arcana.autostart')}", "-Darcana.guest=${guest}",
+			"-Darcana.scenarios=${scenario}",
+			"-Darcana.scenarioDir=${file('scenarios').absolutePath}",
+			"-Darcana.shotDir=${file('build/packshots').absolutePath}")
+	task.programArgs.addAll('--username', player, '--width', '1600', '--height', '900')
+}
+tasks.register('runPackCheck', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	packGame(it, 'packrun', 'Host', project.findProperty('scenario') ?: '', false)
+}
+tasks.register('runPackGuest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	packGame(it, 'packguest', 'Guest', 'two_guest', true)
 }

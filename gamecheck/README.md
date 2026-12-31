@@ -41,3 +41,13 @@ fresh flat world, in first person, with no key held, the staff in the right hand
 | `shot <name>` | saves a screenshot. Fails if the player's head is inside a block |
 
 New mods go into `gamecheck/build.gradle` as another `runtimeOnly project(...)`. Nothing here is ever part of a mod jar.
+
+## The build to play with, and two games
+
+- `./gradlew :gamecheck:pack` puts our five mods, Fabric API and `pack/INSTALL.txt` into one zip in `build/pack/`.
+- `./gradlew :gamecheck:runPackCheck -Pscenario=whole_run` plays a scenario with those very jars, started as a normal
+  install starts them. Pictures: `build/packshots/`. Add `-Parcana.autostart` for `autostart` and `two_host`.
+- **Two games:** `./gradlew :gamecheck:runPackCheck :gamecheck:runPackGuest --parallel -Pscenario=two_host -Parcana.autostart`.
+  The second game joins the first over a real connection, which only this PC can reach. `host <port>` opens the world,
+  `await <name>` waits for someone, and a scenario that begins with `guest <port>` has no world of its own: it can only
+  press keys and take pictures, and the host's commands move its player.
