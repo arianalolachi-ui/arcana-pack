@@ -88,6 +88,7 @@ public final class SimSelfTest {
         flasks();
         pools();
         electricity();
+        cold();
         swimming();
         sleepingAndWaking();
         crossingSections();
@@ -140,6 +141,68 @@ public final class SimSelfTest {
 
         check(Swim.push(8, 7) == 0 && Swim.push(3, 5) == 0 && Swim.push(8, -1) == 0, "resting liquid and walls push nobody");
         check(Swim.push(8, 0) == Swim.CARRIES && Swim.push(8, 4) > 0 && Swim.push(8, 6) < Swim.push(8, 5), "the steeper the harder");
+    }
+
+    private static void cold() {
+        for (Material m : Material.values()) {
+            Material f = m.frozen();
+            check(!m.isIce() || m.thawed().frozen() == m && !m.moves(), "ice melts into what it was made of: " + m);
+            check(f == null || !f.isIce() || f.thawed() == m || m == Material.RIME, "and what freezes comes back: " + m);
+            check(!m.isMagic() && m != OIL && m != Material.SPIRITS || f == null, "this never freezes: " + m);
+        }
+        check(LAVA.frozen() == ROCK && FLAME.frozen() == Material.AIR && ROCK.thawed() == null, "molten rock sets for good, fire goes out");
+
+        // Ice is still: a block of it hangs where it is, and nothing is awake.
+        FakeWorld w = new FakeWorld(0, 0, 0, 8, 10, 8);
+        w.fill(2, 4, 2, 3, 2, 3, Material.ICE);
+        MaterialSim sim = start(w);
+        check(settle(w, sim, 50) >= 0 && w.count(Material.ICE) == 18, "ice stays");
+        w.fill(0, 0, 0, 8, 2, 8, WATER);
+        w.wakeAll(sim);
+        settle(w, sim, 5000);
+        check(w.count(Material.ICE) == 18 && w.amount(WATER) == 128, "water beside it leaves it alone");
+
+        // Fire melts it, block by block, and loses a flame for each.
+        for (Material ice : Material.values()) {
+            if (!ice.isIce() || ice == Material.ACID_ICE) {
+                continue;
+            }
+            w = new FakeWorld(0, 0, 0, 6, 8, 6);
+            w.fill(0, 0, 0, 6, 1, 6, ice);
+            w.fill(0, 1, 0, 6, 1, 6, FLAME);
+            sim = start(w);
+            settle(w, sim, 5000);
+            check(w.count(FLAME) == 0 && w.count(ice) < 36 && w.count(ice) + w.amount(ice.thawed()) == 36,
+                    "fire melts " + ice + ", " + w.count(ice) + " of 36 left");
+        }
+        w = new FakeWorld(0, 0, 0, 6, 12, 6);
+        w.fill(0, 0, 0, 6, 1, 6, Material.ICE);
+        w.fill(0, 1, 0, 6, 1, 6, LAVA);
+        sim = start(w);
+        settle(w, sim, 20000);
+        check(w.count(Material.ICE) < 6 && w.count(ROCK) > 20, "molten rock melts it and cools, " + w.count(ROCK) + " rock");
+
+        // The freezing liquid: a little of it takes the skin of a pool, and is gone in a while.
+        w = new FakeWorld(0, 0, 0, 10, 12, 10);
+        w.fill(0, 0, 0, 10, 3, 10, WATER);
+        w.fill(4, 3, 4, 2, 1, 2, Material.RIME);
+        sim = start(w);
+        boolean mist = false;
+        for (int t = 0; t < 200; t++) {
+            tick(w, sim);
+            mist |= w.count(Material.COLD_VAPOUR) > 0;
+        }
+        int ice = w.count(Material.ICE);
+        check(ice >= 4 && ice < 200, "it freezes water, " + ice + " of 300");
+        check(settle(w, sim, 20000) >= 0 && w.count(Material.RIME) == 0 && w.count(Material.COLD_VAPOUR) == 0 && mist, "and boils off");
+        check(w.count(Material.ICE) + w.amount(WATER) == 300, "no water is lost, "
+                + (w.count(Material.ICE) + w.amount(WATER)));
+        check(meltsWith(Material.RIME, ROCK), "it cools molten rock");
+        check(Contact.perSecond(Material.RIME) > 0 && Contact.perSecond(Material.COLD_VAPOUR) > 0
+                && Contact.perSecond(Material.ICE) == 0, "touching it hurts, plain ice doesn't");
+        Stomach s = new Stomach();
+        s.swallow(Material.RIME, 4);
+        check(s.left(Stomach.Effect.FREEZING) > 0, "drinking it is a bad idea");
     }
 
     private static void electricity() {

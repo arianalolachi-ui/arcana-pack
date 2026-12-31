@@ -13,7 +13,8 @@
       "dev.arcana.materials.gametest.SpellMatterGameTests",
       "dev.arcana.materials.gametest.MagicGameTests",
       "dev.arcana.materials.gametest.ShockGameTests",
-      "dev.arcana.materials.gametest.SwimGameTests"
+      "dev.arcana.materials.gametest.SwimGameTests",
+      "dev.arcana.materials.gametest.ColdGameTests"
     ]
   },
   "depends": {

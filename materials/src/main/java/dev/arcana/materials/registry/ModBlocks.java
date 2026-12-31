@@ -1,6 +1,7 @@
 package dev.arcana.materials.registry;
 
 import dev.arcana.materials.ArcanaMaterials;
+import dev.arcana.materials.block.IceBlock;
 import dev.arcana.materials.block.LiquidBlock;
 import dev.arcana.materials.block.MaterialBlock;
 import dev.arcana.materials.sim.Cells;
@@ -79,6 +80,15 @@ public final class ModBlocks {
         register("wanebrew", Material.WEAK, fluid().mapColor(MapColor.COLOR_BROWN).emissiveRendering(state -> true));
         register("copper_dust", Material.COPPER, powder().mapColor(MapColor.COLOR_ORANGE));
         register("cleansing_salt", Material.PURE, powder().mapColor(MapColor.QUARTZ).emissiveRendering(state -> true));
+        // Like Minecraft's ice: smooth, brittle and see-through.
+        register("clear_ice", Material.ICE, ice().mapColor(MapColor.ICE).randomTicks());
+        register("blood_ice", Material.BLOOD_ICE, ice().mapColor(MapColor.COLOR_RED));
+        register("blight_ice", Material.SLUDGE_ICE, ice().mapColor(MapColor.PLANT).emissiveRendering(state -> true));
+        register("acid_ice", Material.ACID_ICE, ice().mapColor(MapColor.COLOR_LIGHT_GREEN).emissiveRendering(state -> true));
+        register("venom_ice", Material.VENOM_ICE, ice().mapColor(MapColor.COLOR_MAGENTA));
+        register("ooze_ice", Material.SLIME_ICE, ice().mapColor(MapColor.COLOR_PURPLE));
+        register("rimeblood", Material.RIME, fluid().mapColor(MapColor.LAPIS).emissiveRendering(state -> true));
+        register("cold_mist", Material.COLD_VAPOUR, fluid().mapColor(MapColor.ICE));
         STATES[Material.AIR.id()] = Blocks.AIR.defaultBlockState();
         STATES[Material.ROCK.id()] = Blocks.BLACKSTONE.defaultBlockState();
     }
@@ -99,6 +109,10 @@ public final class ModBlocks {
         return base().strength(0.4F).sound(BlockSoundSets.SAND);
     }
 
+    private static BlockBehaviour.Properties ice() {
+        return base().strength(0.5F).friction(0.98F).sound(BlockSoundSets.GLASS).noOcclusion();
+    }
+
     /** Liquids, gases and flames: nothing to stand on, and other blocks can be put in their place. */
     private static BlockBehaviour.Properties fluid() {
         return base().noCollision().noOcclusion().replaceable().instabreak().noSound();
@@ -108,7 +122,8 @@ public final class ModBlocks {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ArcanaMaterials.id(name));
         boolean liquid = material.kind() == Material.Kind.LIQUID;
         MaterialBlock block = Registry.register(BuiltInRegistries.BLOCK, key, liquid
-                ? new LiquidBlock(properties.setId(key), material) : new MaterialBlock(properties.setId(key), material));
+                ? new LiquidBlock(properties.setId(key), material)
+                : material.isIce() ? new IceBlock(properties.setId(key), material) : new MaterialBlock(properties.setId(key), material));
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, ArcanaMaterials.id(name));
         BlockItem item = Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey)));
@@ -178,6 +193,9 @@ public final class ModBlocks {
         }
         if (state.getBlock() instanceof MaterialBlock block) {
             return block.material().id();
+        }
+        if (state.is(Blocks.ICE)) {
+            return Material.ICE.id(); // melts like ours
         }
         boolean earth = state.isSolidRender() && !state.hasBlockEntity() && state.getBlock().defaultDestroyTime() >= 0;
         return earth ? Material.EARTH.id() : Material.WALL.id();

@@ -671,7 +671,8 @@ seconds, so there is a way out. It spares nobody: not its caster, not their frie
   `Shocks.along(level, from, to, energy, whose)` for something that flew, `Shocks.shock(level, creature, whose)` for one
   creature. Damage type `arcana_materials:shock`: whoever is safe from that isn't held either. To try it: `/arcana spark`.
 - **Bounded:** at most 24 discharges at a time in a dimension, 480 blocks a tick between them (800 with new ones), and none
-  starts where one is running.
+  starts where one is running. Measured on 2026-12-30 with two players in a pool 41 by 40, both giving off discharges all the
+  time: 0.24 ms a tick, 4 ms in the worst one; the whole server 1.7 ms a tick, 2.9 in 95 of 100.
 
 **Swimming** (2026-12-30, rules in `sim/Swim`, `world/Swimming`). As in Noita every liquid slows alike, thick or thin: from
 two fifths of the body under, wading is 85% as fast as walking and swimming 40% as fast as flying; a puddle slows
@@ -682,7 +683,21 @@ Levitation works in it, only slower. **Ours alone:** against an edge you get out
 A player's own game works it out for them, from the blocks alone. For other mods: `Swimming.share(creature)`, how much of
 someone is under, on both sides.
 
-**Not in yet:** drowning, freezing, corpses, liquid fire, vapour over spirits and
+**Cold** (2026-12-30, rules in `sim/Material.frozen`/`thawed` and `sim/Reaction`, `world/Cold`). Water, blood, sludge, acid, venom and ooze
+freeze, each to its own ice, which melts back into what it was; molten rock turns to rock for good and flames go out.
+Oil, strong drink and magic liquids never freeze. Fire melts ice (a flame a block) and molten rock melts it and then cools in the
+water. Clear ice, that of plain water, also melts by itself where air touches it, within a minute or two, on Minecraft's random
+ticks, so it costs the simulation nothing; the others wait for heat. Ice is slippery; frozen sludge and acid still hurt to
+touch. A film of water makes a block of ice only as often as it is full, so freezing makes no water. **Rimeblood**, what the
+Rimeskull bleeds, freezes the water it touches, hurts, and boils off into cold mist. What makes cold: the Rime Field, bolts
+and blasts of frost, frost balls and ice shards of enemies, and what the Frost
+Adept has around it, which still makes Minecraft's ice of everything (`bestiary`, `entity/Frost`); that melts
+like ours. **Ours alone:** where a
+creature stands the liquid stays liquid, as a whole block of ice around someone would wall them in; ice and water leave each other alone
+(in Noita both melting and freezing over happen there, slowly). For other mods: `Cold.around(level, at, radius)`, up to 8
+blocks; it looks at 12,000 blocks and changes 768 a tick at most.
+
+**Not in yet:** drowning, corpses, liquid fire, vapour over spirits and
 venom.
 
 ### The descent as built (2026-12-28, `world/`)
@@ -954,6 +969,14 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   when they press down, 0.9 when up. For mages it is 1, for machines, soldiers and the like 0.8. How strongly a
   running liquid takes a body along is one number, 9, the same for all. There is air in the lungs for some seconds, and
   not breathing hurts. **To test in game:** how fast one really wades and swims, and how far a stream carries.
+- **Freezing and thawing** (2026-12-30, `materials.xml`, `freeze_field.xml`, `material_converter_freeze.xml`, `effect_frozen.xml`,
+  `player_base.xml`; confirmed from the files). Cold turns every kind of water to one ice, and blood, toxic sludge, acid, poison and slime
+  each to their own; lava becomes rock and doesn't turn back; fire goes out. A field of frost does so within 72 pixels, a little every
+  frame. Ice melts slowly in air (chance 1), faster by fire (40, snow 80) and lava (60); the special ices only by fire (90) and
+  lava (80), each to its own liquid. Water makes icy water of ice, and icy water freezes over again next to ice and air. Ice has
+  almost no friction. The blood of ice creatures freezes water it touches (90), stays as it is, boils off in air (20) and hurts, as its vapour
+  does; so do the ices of sludge and acid. A frozen creature can't move for two seconds. Oil, alcohol and magic liquids name no ice.
+  **To test in game:** how fast a frozen pool really thaws.
 - **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
   One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
   break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,

@@ -70,6 +70,7 @@ public final class LevelSim implements MaterialSim.Source {
     int cellsSent;
 
     private final Shocks shocks;
+    private final Cold cold = new Cold();
 
     LevelSim(ServerLevel level) {
         this.level = level;
@@ -83,6 +84,10 @@ public final class LevelSim implements MaterialSim.Source {
 
     public Shocks shocks() {
         return shocks;
+    }
+
+    Cold cold() {
+        return cold;
     }
 
     public ServerLevel level() {

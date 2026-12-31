@@ -149,7 +149,7 @@ final class Bodies {
                         any = true;
                     }
                     byte id = ModBlocks.materialId(state);
-                    if (id == Material.TAINTED_ROCK.id()) {
+                    if (MATERIALS[id].kind() == Material.Kind.SOLID) {
                         SHARE[id] = 1.0; // touching it is enough
                     } else if (volume > 0) {
                         double high = Cells.amount(ModBlocks.cell(state)) / (double) Cells.FULL;
@@ -215,12 +215,17 @@ final class Bodies {
     private static void hurt(ServerLevel level, LivingEntity creature, Stains stains) {
         double seconds = SECONDS * HIT_EVERY;
         Material blood = Bleeding.of(creature); // what is in its veins doesn't hurt it
-        hit(level, creature, ModDamage.ACID, blood == Material.ACID ? 0 : Contact.perSecond(Material.ACID, SHARE[Material.ACID.id()]) * seconds);
+        hit(level, creature, ModDamage.ACID, blood == Material.ACID ? 0 : (Contact.perSecond(Material.ACID, SHARE[Material.ACID.id()])
+                + Contact.perSecond(Material.ACID_ICE, SHARE[Material.ACID_ICE.id()])) * seconds);
         hit(level, creature, ModDamage.MOLTEN_ROCK, blood == Material.LAVA ? 0 : Contact.perSecond(Material.LAVA, SHARE[Material.LAVA.id()]) * seconds);
         double blight = Contact.perSecond(Material.TOXIC_GAS, SHARE[Material.TOXIC_GAS.id()])
                 + Contact.perSecond(Material.TAINTED_ROCK, SHARE[Material.TAINTED_ROCK.id()])
+                + Contact.perSecond(Material.SLUDGE_ICE, SHARE[Material.SLUDGE_ICE.id()])
                 + (stains.has(Stain.BLIGHTED) ? Contact.BLIGHT : 0);
         hit(level, creature, ModDamage.VENOM, blood == Material.VENOM || !stains.has(Stain.ENVENOMED) ? 0 : Contact.VENOM * seconds);
+        double chill = blood == Material.RIME ? 0 : Contact.perSecond(Material.RIME, SHARE[Material.RIME.id()])
+                + Contact.perSecond(Material.COLD_VAPOUR, SHARE[Material.COLD_VAPOUR.id()]);
+        hit(level, creature, ModDamage.COLD, chill * seconds);
         hit(level, creature, ModDamage.BLIGHT, blood == Material.SLUDGE || blood == Material.TOXIC_GAS ? 0 : blight * seconds);
     }
 

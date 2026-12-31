@@ -31,7 +31,8 @@ public final class Contact {
             case ACID -> 30.0;
             case LAVA -> 20.0;
             case TOXIC_GAS -> 6.0;
-            case TAINTED_ROCK -> 5.0;
+            case TAINTED_ROCK, SLUDGE_ICE, ACID_ICE, RIME -> 5.0;
+            case COLD_VAPOUR -> 4.0;
             default -> 0.0;
         };
     }

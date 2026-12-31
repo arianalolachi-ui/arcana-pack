@@ -1,0 +1,6 @@
+{
+  "parent": "arcana_materials:block/fill_1",
+  "textures": {
+    "all": "arcana_materials:block/rimeblood"
+  }
+}

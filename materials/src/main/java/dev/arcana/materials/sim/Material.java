@@ -68,7 +68,21 @@ public enum Material {
     /** Metal in crumbs. */
     COPPER(Kind.POWDER, 46, 1, 0, 0),
     /** Turns every liquid that isn't clean into water. */
-    PURE(Kind.POWDER, 39, 1, 0, 0);
+    PURE(Kind.POWDER, 39, 1, 0, 0),
+
+    // What cold makes of liquids. Heat gives back what each was made of.
+    ICE(Kind.SOLID, 0, 1, 0, 0),
+    BLOOD_ICE(Kind.SOLID, 0, 1, 0, 0),
+    /** Poisonous to touch, like what it was. */
+    SLUDGE_ICE(Kind.SOLID, 0, 1, 0, 0),
+    /** Still bites. */
+    ACID_ICE(Kind.SOLID, 0, 1, 0, 0),
+    VENOM_ICE(Kind.SOLID, 0, 1, 0, 0),
+    SLIME_ICE(Kind.SOLID, 0, 1, 0, 0),
+    /** The blood of things made of ice: freezes the water it touches, and boils off in the open. */
+    RIME(Kind.LIQUID, 18, 2, 11, 0),
+    /** What it boils off to. As cold. */
+    COLD_VAPOUR(Kind.GAS, 0, 4, 0, 0);
 
     public enum Kind { EMPTY, SOLID, POWDER, LIQUID, GAS, FIRE }
 
@@ -130,6 +144,42 @@ public enum Material {
      */
     public boolean conducts() {
         return kind == Kind.LIQUID && this != OIL || this == COPPER;
+    }
+
+    /**
+     * What cold turns this into: AIR for a flame that goes out, or null if cold does nothing to it. Oil, strong drink and
+     * the magic liquids never freeze, in Noita either.
+     */
+    public Material frozen() {
+        return switch (this) {
+            case WATER, RIME -> ICE;
+            case BLOOD -> BLOOD_ICE;
+            case SLUDGE -> SLUDGE_ICE;
+            case ACID -> ACID_ICE;
+            case VENOM -> VENOM_ICE;
+            case SLIME -> SLIME_ICE;
+            case LAVA -> ROCK;
+            case FLAME -> AIR;
+            default -> null;
+        };
+    }
+
+    /** What heat melts this into, or null. */
+    public Material thawed() {
+        return switch (this) {
+            case ICE, SNOW -> WATER;
+            case BLOOD_ICE -> BLOOD;
+            case SLUDGE_ICE -> SLUDGE;
+            case ACID_ICE -> ACID;
+            case VENOM_ICE -> VENOM;
+            case SLIME_ICE -> SLIME;
+            default -> null;
+        };
+    }
+
+    /** True for the ices: solid until something warms them. */
+    public boolean isIce() {
+        return kind == Kind.SOLID && thawed() != null;
     }
 
     private static final Material[] BY_ID = values();

@@ -3,7 +3,10 @@ cmd time set noon
 cmd gamerule advance_time false
 cmd gamemode survival
 cmd clear @s
-cmd fill ~-14 ~-6 ~-6 ~14 ~-1 ~34 smooth_stone
+# On a slab six high: the flat world is only four blocks deep.
+cmd fill ~-14 ~ ~-6 ~14 ~5 ~34 smooth_stone
+cmd tp @s ~ ~6 ~
+wait 10
 cmd summon marker ~ ~ ~ {Tags:["start"]}
 # One block deep on the left, five deep on the right.
 cmd fill ~-8 ~-1 ~1 ~-4 ~-1 ~30 arcana_materials:flowing_water

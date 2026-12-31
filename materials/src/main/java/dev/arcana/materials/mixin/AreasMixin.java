@@ -1,5 +1,6 @@
 package dev.arcana.materials.mixin;
 
+import dev.arcana.materials.world.Cold;
 import dev.arcana.materials.world.Shocks;
 import dev.arcana.staves.engine.Area;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A field of lightning charges the water and metal in it. */
+/** A field of lightning charges the water and metal in it, and one of frost freezes what it can. */
 @Pseudo
 @Mixin(targets = "dev.arcana.staves.cast.Areas", remap = false)
 abstract class AreasMixin {
@@ -22,6 +23,9 @@ abstract class AreasMixin {
             double strength, CallbackInfo info) {
         if (area.kind() == Area.Kind.SHOCK && strength > 0) {
             Shocks.near(level, at, area.radius(), Shocks.STRONG, caster);
+        }
+        if (area.kind() == Area.Kind.FREEZE) {
+            Cold.around(level, at, area.radius());
         }
     }
 }

@@ -130,6 +130,11 @@ public final class Drinking {
         if (stomach.left(Effect.POISONED) > 0) {
             ModDamage.hurt(level, player, ModDamage.VENOM, Contact.VENOM * SECONDS);
         }
+        if (stomach.left(Effect.FREEZING) > 0) {
+            ModDamage.hurt(level, player, ModDamage.COLD, Contact.perSecond(Material.RIME) / 2 * SECONDS);
+            // Shivering, and slow with it, as in deep snow; never so far that Minecraft hurts them as well.
+            player.setTicksFrozen(Math.max(player.getTicksFrozen(), player.getTicksRequiredToFreeze() - 1));
+        }
         if (stomach.left(Effect.BURNING) > 0) {
             ModDamage.hurt(level, player, ModDamage.MOLTEN_ROCK, Contact.perSecond(Material.LAVA) / 2 * SECONDS);
             if (!StainEffects.of(player).stopsFire()) {

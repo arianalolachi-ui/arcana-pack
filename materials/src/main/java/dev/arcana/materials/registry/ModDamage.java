@@ -25,6 +25,9 @@ public final class ModDamage {
     /** Electricity in water or metal: what a perk against lightning should stop. */
     public static final ResourceKey<DamageType> SHOCK = key("shock");
 
+    /** Freezing liquid and its mist, on the skin or in the stomach. */
+    public static final ResourceKey<DamageType> COLD = key("cold");
+
     /** Drinking on a full stomach. */
     public static final ResourceKey<DamageType> OVERFULL = key("overfull");
 
