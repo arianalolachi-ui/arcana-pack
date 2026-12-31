@@ -9,7 +9,7 @@ import net.minecraft.util.Util;
 
 import java.util.Locale;
 
-/** Your gold, left of the health bar. It lights up for a moment when it changes. */
+/** Everybody's gold (one purse), left of the health bar. It lights up for a moment when it changes. */
 public final class GoldHud {
 
     /** From the right edge: past the health bar and its numbers (HealthHud). */

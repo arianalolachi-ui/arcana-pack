@@ -1,0 +1,20 @@
+# One purse for two: what Ben picks up and spends shows at my screen.
+cmd time set noon
+cmd gamemode survival
+friend Ben
+cmd execute as Ben at @s run tp @s ~3 ~ ~5 180 0
+look -25 12
+wait 10
+shot 01_nothing_yet
+cmd execute as Ben at @s run bestiary drop 200
+wait 40
+shot 02_ben_near_gold
+cmd execute as @e[type=arcana_bestiary:gold] at Ben run tp @s ~ ~ ~
+wait 6
+shot 03_ben_took_it
+cmd bestiary gold 1000
+wait 20
+shot 04_and_mine
+cmd execute as @s in minecraft:the_nether run tp @s 0 200 0
+wait 40
+shot 05_same_in_another_dimension

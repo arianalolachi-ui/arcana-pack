@@ -5,6 +5,7 @@ import dev.arcana.bestiary.engine.DamageType;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyShot.Velocity;
 import dev.arcana.bestiary.engine.Herd;
+import dev.arcana.bestiary.entity.ArcanaEnemy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -210,7 +211,8 @@ final class FlyingShot implements AirShot {
 
     /** In our points for everyone, so not through heal(), which counts a player's in half-hearts. */
     private void mend(LivingEntity target) {
-        target.setHealth((float) Math.min(target.getMaxHealth(), target.getHealth() + kind.heals()));
+        double heals = target instanceof ArcanaEnemy enemy ? kind.heals() / enemy.toughness() : kind.heals();
+        target.setHealth((float) Math.min(target.getMaxHealth(), target.getHealth() + heals));
         level.sendParticles(ParticleTypes.HEART, target.getX(), target.getY() + target.getBbHeight() + 0.2, target.getZ(),
                 2, 0.2, 0.1, 0.2, 0.0);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.6f, 1.5f);

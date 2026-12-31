@@ -21,7 +21,7 @@ public interface GoldHooks {
         return false;
     }
 
-    /** What a nugget puts into this player's purse. */
+    /** What a nugget puts into the shared purse when this player takes it. */
     default int value(ServerPlayer player, int amount) {
         return amount;
     }

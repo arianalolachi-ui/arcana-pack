@@ -23,7 +23,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Gold on the ground. Whoever walks over it first has it; if nobody does, it is gone after 15 seconds. */
+/** Gold on the ground. Whoever walks over it first puts it into the purse everyone shares; if nobody does, it is gone after 15 seconds. */
 public final class GoldNugget extends Entity implements ItemSupplier {
 
     private static final EntityDataAccessor<Integer> AMOUNT =

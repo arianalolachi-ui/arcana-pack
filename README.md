@@ -120,12 +120,15 @@ The boss of the last hall is the Deepwright (shown as Kolmisilmä). It waits at 
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
-The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Nothing in the descent sends
-them yet: `/bestiary guardian` and `/bestiary guardian enraged` do. Single shots end on their shields; fire many in a row, or get
+**With more health for enemies:** the host opens the pause menu, then "Enemy health...", and picks 1x to 3x for this world, bosses included.
+`/enemyhealth 1.5` does the same, and `/enemyhealth` alone shows it to anyone. It works without cheats; guests can only look.
+
+The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Damage a rest room to meet
+them, or use `/bestiary guardian` and `/bestiary guardian enraged`. Single shots end on their shields; fire many in a row, or get
 inside. No wall keeps the second one away.
 
-A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
-rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
+A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. All players share
+one purse: whoever picks gold up, everyone can spend it on shops and perk rerolls. A new run starts with none. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
 
 ### Dev test menu
 
@@ -455,7 +458,17 @@ their shields by day and at night, the Keeper's orbs and their blasts, and the W
 in-world tests cover the rest: nothing hurts them while they arrive; a shield stops one shot, but not many or one from inside; the
 way through obsidian but not bedrock; the twelve splinters; that their end is told once and pays; saving, and pacifying.
 
+**One purse for two, seen 2026-12-30** (scenario `gold_shared`): a second player picks up 200 and the first one's count shows it at once;
+it stays the same in another dimension. In-world tests with two players: a nugget counts once, two who pay in the same tick, joining,
+leaving and dying, old purses added together once, the sum on the end screens, and a new run at 0.
+
+**The enemies' health setting, seen 2026-12-30** (scenario `enemy_health`): the button in the pause menu, the screen, 2x picked with the
+slider, the message to everyone, and the host changing it by chat without operator rights while a guest can't. In-world tests: half the share at 2x
+for one already there, its healing, friends; a Delveworm, a Wroth Keeper, a Wrightling and the Deepwright at 3x, with the same gold.
+
 Still unverified (needs a game run):
+- The enemies' health setting: what a guest's screen looks like, an operator on a real server, and which value feels right for two.
+- The shared purse on two real computers.
 - The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
   (the second player in our tests and scenarios is a stand-in).
 - "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
