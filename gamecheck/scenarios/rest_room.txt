@@ -72,9 +72,8 @@ look -90 25
 wait 5
 shot 12_ledge
 hold forward
-wait 14
+wait 24
 release forward
-wait 4
 look -90 60
 shot 13_drop
 wait 60
