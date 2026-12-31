@@ -2,12 +2,12 @@ package dev.arcana.world.run;
 
 import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.perks.state.PerkManager;
+import dev.arcana.staves.network.ShakePayload;
 import dev.arcana.staves.rules.BigMessage;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.registry.WorldBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,14 +40,13 @@ public final class Gods {
 
     /** Every watched brick is looked at once in so many ticks. */
     private static final int ROUND = 10;
-    private static final int SHAKE_EVERY = 5;
-    private static final int LONG_SHAKE = 45;
-    private static final int SHORT_SHAKE = 15;
+    /** On Noita's own scale (temple_check_for_leaks.lua, necromancer_shop_death.lua). */
+    private static final int LONG_SHAKE = 150;
+    private static final int SHORT_SHAKE = 50;
     /** By layer. They are the same in every run. */
     private static final Map<Integer, List<int[]>> WATCHED = new HashMap<>();
 
     private static Predicate<ServerPlayer> peace = player -> PerkManager.taken(player).contains(PEACE);
-    private static int shakeUntil;
     private static String lastSaid = "";
 
     private Gods() {
@@ -76,10 +75,6 @@ public final class Gods {
 
     static void tick(MinecraftServer server, List<ServerPlayer> players) {
         int now = server.getTickCount();
-        if (now < shakeUntil && now % SHAKE_EVERY == 0) {
-            // The game's own jolt of being hit, without the harm.
-            players.forEach(p -> p.connection.send(new ClientboundHurtAnimationPacket(p.getId(), now % 360 * 47.0F)));
-        }
         if (Runs.state(server).isAngry() && atPeace(players)) {
             Runs.state(server).calm();
             Guardians.pacify(Runs.level(server));
@@ -146,8 +141,8 @@ public final class Gods {
 
     private static void say(MinecraftServer server, String line, Vec3 at, int shake) {
         lastSaid = line;
-        shakeUntil = server.getTickCount() + shake;
         BigMessage.show(Runs.players(server), line);
+        Runs.players(server).forEach(player -> ShakePayload.send(player, shake));
         Runs.level(server).playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 6.0F, 0.5F);
     }
 }

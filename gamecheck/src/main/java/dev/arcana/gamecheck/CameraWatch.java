@@ -3,7 +3,12 @@ package dev.arcana.gamecheck;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.Locale;
 
 /** Says in the log whenever Minecraft moves the camera by itself: the tilt of being hurt, and the sway of walking. */
 final class CameraWatch {
@@ -51,8 +56,26 @@ final class CameraWatch {
             say("turned " + (turned > 0 ? "right" : "left") + " by " + Math.abs(turned));
         }
         yaw = mc.player.getYRot();
+        shaken(mc);
         place = mc.player.position();
         health = now;
+    }
+
+    /** How far the picture is from where the player looks. Only right while they stand still. */
+    private static void shaken(Minecraft mc) {
+        Quaternionf off = new Quaternionf().rotationYXZ((float) Math.PI - mc.player.getYRot() * Mth.DEG_TO_RAD,
+                -mc.player.getXRot() * Mth.DEG_TO_RAD, 0.0F).conjugate().mul(mc.gameRenderer.mainCamera().rotation());
+        Vector3f turn = off.getEulerAnglesYXZ(new Vector3f()).mul(Mth.RAD_TO_DEG);
+        if (Math.abs(turned(mc)) < 0.01F && turn.length() > 0.02F && turn.length() < 10.0F) {
+            say(String.format(Locale.ROOT, "picture off by %.2f up, %.2f sideways, leaning %.3f degrees", turn.x, turn.y, turn.z));
+        }
+        before = mc.player.getYRot() + mc.player.getXRot();
+    }
+
+    private static float before;
+
+    private static float turned(Minecraft mc) {
+        return mc.player.getYRot() + mc.player.getXRot() - before;
     }
 
     private static void say(String what) {

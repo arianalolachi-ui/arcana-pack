@@ -35,7 +35,8 @@ fresh flat world, in first person, with no key held, the staff in the right hand
 | `window <width> <height>` | size of the game window. Last step only: on this PC the graphics driver connection is lost when the window grows again (2026-12-28) |
 | `drag <x> <y>` | drags from where the mouse is |
 | `button <text>`, `escape` | presses a button of a screen, closes the screen |
-| `camera` | from here on the log says whenever Minecraft moves the view by itself: the tilt of being hurt, the sway of walking, turns and jumps |
+| `camera` | from here on the log says whenever Minecraft moves the view by itself: the tilt of being hurt, the sway of walking, turns and jumps, and how far a shaking picture is from where you look |
+| `distortion 0.5` | sets the option "Distortion Effects", 0 to 1: how much the picture shakes |
 | `quit <text>` | presses a button that leaves the world, and fails unless Minecraft goes for the title screen and the world is saved and closed. Last step only |
 | `friend <name>` | a second player joins, beside the first. Nobody plays them: `cmd execute as <name> at @s run ...` |
 | `dying allowed` | from here on the scenario goes on when the player dies |
