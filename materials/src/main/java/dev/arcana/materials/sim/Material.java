@@ -124,6 +124,14 @@ public enum Material {
         return ordinal() >= BLINK.ordinal() && ordinal() <= WEAK.ordinal();
     }
 
+    /**
+     * True for what carries electricity. In Noita every metal does, and every liquid whose file doesn't say otherwise,
+     * which is oil and glue. The world's own metal blocks are the Minecraft side's business.
+     */
+    public boolean conducts() {
+        return kind == Kind.LIQUID && this != OIL || this == COPPER;
+    }
+
     private static final Material[] BY_ID = values();
 
     public static Material byId(int id) {

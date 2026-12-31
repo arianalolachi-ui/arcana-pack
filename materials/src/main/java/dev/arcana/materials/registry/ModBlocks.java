@@ -11,6 +11,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -30,6 +32,8 @@ import java.util.Map;
 public final class ModBlocks {
     private static final ResourceKey<CreativeModeTab> NATURAL_TAB =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
+
+    private static final TagKey<Block> CONDUCTS = TagKey.create(Registries.BLOCK, ArcanaMaterials.id("conducts"));
 
     /** Block state per cell ({@link Cells}); null for WALL and EARTH, which the simulation never writes. */
     private static final BlockState[] STATES = new BlockState[256];
@@ -155,6 +159,12 @@ public final class ModBlocks {
 
     public static boolean isMaterial(BlockState state) {
         return state.getBlock() instanceof MaterialBlock;
+    }
+
+    /** True for what carries electricity: metal blocks (tag {@code conducts}), Minecraft's water, and most of our liquids. */
+    public static boolean conducts(BlockState state) {
+        return state.getBlock() instanceof MaterialBlock block ? block.material().conducts()
+                : !state.isAir() && (state.is(CONDUCTS) || state.getFluidState().is(FluidTags.WATER));
     }
 
     /**

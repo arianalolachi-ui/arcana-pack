@@ -13,6 +13,15 @@ public final class Contact {
     /** Points a second for wearing {@link Stain#ENVENOMED}. */
     public static final double VENOM = 5.0;
 
+    /** Points for each shock by electricity. */
+    public static final double SHOCK = 5.0;
+    /** Ticks between two shocks of the same creature, however much electricity there is around it. */
+    public static final int SHOCK_RESTS = 10;
+    /** A shock keeps a creature from moving for this many ticks: two thirds of a second, as in Noita. */
+    public static final int STUN = 13;
+    /** Ticks after that in which another shock hurts but doesn't stun, so there is a way out. */
+    public static final int STUN_RESTS = 30;
+
     private Contact() {
     }
 

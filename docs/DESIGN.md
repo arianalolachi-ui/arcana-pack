@@ -656,7 +656,24 @@ what they do are Noita's (section 9); names, looks and numbers are ours:
   into), the one that calls worms, unstable gunpowder, liquid fire, freezing liquid, steady teleportation (it only
   comes from mixing), and the pouches' silver, gold, brass, bone and fungus.
 
-**Not in yet:** liquids don't slow or carry you, freezing, electricity, corpses, liquid fire, vapour over spirits and
+**Electricity** (2026-12-30, rules in `sim/Current` and `sim/Contact`, `world/Shocks`). A discharge that meets metal or a
+liquid runs on through it from block to block, in threads that branch now and then, until its energy is spent: 240 blocks
+for a stroke of lightning, 60 for something that only carries a charge. So a beam or a wire carries it far, and in a wide
+pool it stays around where it went in. For a third of a second each block it went through is dangerous: 5 points, and
+whoever it is can't move for two thirds of a second. After that they can be hurt again but not held for one and a half
+seconds, so there is a way out. It spares nobody: not its caster, not their friends, only what nothing can hurt.
+- **What conducts:** all our liquids but oil, Copper Dust, Minecraft's water, and the blocks in the tag
+  `arcana_materials:conducts` (Minecraft's metal blocks, and the metal of the descent's layers).
+- **What starts it:** the staffs' lightning (Thunder Strike, Loose Lightning, Thunderhead, Thunder Burst, Storm Field, the
+  zaps some modifiers throw), any bolt with an electric charge, the sparking torch if you stand in water, the Storm
+  Adept's orbs, and the Storm Adept itself in whatever it stands in, which does nothing to it. Plain spark bolts don't.
+- **For other mods:** `Shocks.near(level, at, radius, energy, whose)` for something charged that is here,
+  `Shocks.along(level, from, to, energy, whose)` for something that flew, `Shocks.shock(level, creature, whose)` for one
+  creature. Damage type `arcana_materials:shock`: whoever is safe from that isn't held either. To try it: `/arcana spark`.
+- **Bounded:** at most 24 discharges at a time in a dimension, 480 blocks a tick between them (800 with new ones), and none
+  starts where one is running.
+
+**Not in yet:** liquids don't slow or carry you, freezing, corpses, liquid fire, vapour over spirits and
 venom.
 
 ### The descent as built (2026-12-28, `world/`)
@@ -910,6 +927,17 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   of the first layer. **In the compiled engine, so ours are guesses that need an in-game look:** how much harder berserk
   hits, how much weakness adds, how fast healing and mana go, how confusion changes the controls, and how it and
   berserk change whom an enemy goes for.
+- **Electricity** (2026-12-30, `materials.xml`, `component_documentation.txt`, `electricity*.xml`, `effect_electrocution.xml`,
+  `lightning.xml`, `thundermage.xml` and `.lua`, `perks/electricity.xml`, `gun_actions.lua`; settings confirmed from the
+  files, how they act is in the compiled engine). Electricity is a thing of its own that wanders through cells that
+  conduct, 32 a frame, until its energy is spent: 1000 cells, 250 or 50 by kind; it can split. Every metal conducts, wet
+  wood and the teleporting liquids too; oil, liquid fire and glue are marked as not conducting. Water and the rest have no
+  mark; **we take it that a liquid conducts unless marked**. Whoever is electrocuted can't move for 40 frames. Sources:
+  lightning; the electric charge modifier, which charges what the shot passes through; thunder mages, whose bodies
+  charge what they stand in every tenth frame; the thunder stone, the electric torch and the Electricity perk, which charge
+  conductors within 24, 4 and 24 px about twice a second. The perk protects its owner from electricity, and takes the
+  place of the plain protection perk. **To test in game:** the damage of a shock, whether one can be held
+  without end (there is a trace of a pause in the engine), and whether it sets fire to what touches the water.
 - **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
   One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
   break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,

@@ -87,6 +87,7 @@ public final class SimSelfTest {
         magic();
         flasks();
         pools();
+        electricity();
         sleepingAndWaking();
         crossingSections();
         budgets();
@@ -96,6 +97,70 @@ public final class SimSelfTest {
         if (failures > 0) {
             System.exit(1);
         }
+    }
+
+    private static void electricity() {
+        for (Material m : Material.values()) {
+            check(m.conducts() == (m.kind() == Material.Kind.LIQUID && m != OIL || m == Material.COPPER), "who conducts: " + m);
+        }
+        // A wire of 30 cells round a corner, and one that isn't joined to it.
+        java.util.Set<String> wire = new java.util.HashSet<>();
+        for (int i = 0; i < 20; i++) {
+            wire.add(i + ",0,0");
+            wire.add("19,0," + i % 11);
+            wire.add(i + ",2,0");
+        }
+        java.util.List<String> reached = new java.util.ArrayList<>();
+        boolean[] joined = {true};
+        Current.Wire conducts = (x, y, z) -> wire.contains(x + "," + y + "," + z);
+        Current.Path path = (x, y, z, fx, fy, fz) -> {
+            joined[0] &= reached.isEmpty() ? x == fx && y == fy && z == fz
+                    : Math.abs(x - fx) + Math.abs(y - fy) + Math.abs(z - fz) == 1 && reached.contains(fx + "," + fy + "," + fz);
+            reached.add(x + "," + y + "," + z);
+        };
+        Current c = new Current(0, 0, 0, 100, 1);
+        check(c.run(7, conducts, path) == 7 && reached.size() == 7 && !c.isOver(), "it runs so many cells at a time");
+        check(reached.contains("6,0,0"), "along a wire it goes straight on");
+        c.run(1000, conducts, path);
+        check(c.isOver() && reached.size() == 30 && new java.util.HashSet<>(reached).size() == 30, "all of the wire, each cell once: " + reached.size());
+        check(joined[0], "every cell is next to the one it came from");
+        check(reached.stream().noneMatch(s -> s.contains(",2,")), "not over a gap");
+        check(c.run(10, conducts, path) == 0, "and then it is over");
+
+        // A cut wire carries it no further, even when it is cut while it runs.
+        reached.clear();
+        c = new Current(0, 0, 0, 100, 1);
+        c.run(5, conducts, path);
+        wire.remove("5,0,0");
+        c.run(100, conducts, path);
+        check(c.isOver() && reached.size() == 5, "a cut wire stops it, got " + reached.size());
+        check(new Current(0, 9, 0, 100, 1).run(100, conducts, path) == 0, "nothing starts where nothing conducts");
+
+        // A wide pool: the energy is the bound, however big it is, and it runs in threads that still stay around.
+        for (int seed = 1; seed <= 20; seed++) {
+            int[] looked = {0};
+            int[] far = {0};
+            int[] n = {0};
+            c = new Current(5, 5, 5, 240, seed);
+            while (!c.isOver()) {
+                c.run(40, (x, y, z) -> {
+                    looked[0]++;
+                    return y >= 4 && y <= 5;
+                }, (x, y, z, fx, fy, fz) -> {
+                    n[0]++;
+                    far[0] = Math.max(far[0], Math.max(Math.abs(x - 5), Math.abs(z - 5)));
+                });
+            }
+            check(n[0] == 240, "it uses up its energy: " + n[0]);
+            check(looked[0] < 240 * 7, "a few looks for each cell: " + looked[0]);
+            check(far[0] >= 6 && far[0] <= 120, "it gets about in a pool: " + far[0]);
+        }
+        int[] n = {0};
+        new Current(0, 0, 0, 1_000_000, 3).run(1_000_000, (x, y, z) -> true, (x, y, z, fx, fy, fz) -> n[0]++);
+        check(n[0] == Current.MOST_ENERGY, "nothing has more energy than the most: " + n[0]);
+        n[0] = 0;
+        new Current(-3000, -60, 90000, 5000, 4).run(5000, (x, y, z) -> y == -60 && z == 90000 && x <= -3000, (x, y, z, fx, fy, fz) -> n[0] = x);
+        check(n[0] == -3000 - Current.MOST_ENERGY + 1, "along a straight wire as far as its energy goes: " + n[0]);
     }
 
     private static void powders() {

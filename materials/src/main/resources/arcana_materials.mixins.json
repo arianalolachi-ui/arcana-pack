@@ -4,9 +4,13 @@
   "package": "dev.arcana.materials.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AreasMixin",
+    "BoltMixin",
+    "FlyingShotMixin",
     "LevelChunkMixin",
     "LevelMixin",
     "LivingEntityMixin",
+    "PassivesMixin",
     "ServerExplosionMixin"
   ],
   "injectors": {

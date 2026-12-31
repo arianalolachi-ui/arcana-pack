@@ -1,5 +1,6 @@
 package dev.arcana.materials.compat;
 
+import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -7,6 +8,11 @@ import net.minecraft.world.entity.LivingEntity;
 public final class BestiaryHooks {
 
     private BestiaryHooks() {
+    }
+
+    /** Lightning is in its body: it charges the water and the metal it touches, and electricity does nothing to it. */
+    public static boolean isCharged(LivingEntity creature) {
+        return creature instanceof ArcanaEnemy enemy && enemy.kind() == EnemyType.STORM_ADEPT;
     }
 
     /** An enemy fights on the players' side for this many ticks from now. */

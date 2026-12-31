@@ -73,6 +73,7 @@ DEATHS = {
     "blight": "%1$s withered from blight",
     "venom": "%1$s had too much venom on their skin",
     "overfull": "%1$s drank until they burst",
+    "shock": "%1$s stood in the wrong water",
 }
 
 # Stains: name in the readout, drop colour.

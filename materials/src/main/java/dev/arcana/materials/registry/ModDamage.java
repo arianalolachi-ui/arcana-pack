@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -20,6 +21,9 @@ public final class ModDamage {
 
     /** Venom on the skin or in the stomach. */
     public static final ResourceKey<DamageType> VENOM = key("venom");
+
+    /** Electricity in water or metal: what a perk against lightning should stop. */
+    public static final ResourceKey<DamageType> SHOCK = key("shock");
 
     /** Drinking on a full stomach. */
     public static final ResourceKey<DamageType> OVERFULL = key("overfull");
@@ -38,8 +42,16 @@ public final class ModDamage {
      * off) has 20 health instead of 100, so the hit shrinks to match.
      */
     public static boolean hurt(ServerLevel level, LivingEntity creature, ResourceKey<DamageType> type, double points) {
-        DamageSource source = new DamageSource(
-                level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type));
+        return hurt(level, creature, source(level, type, null), points);
+    }
+
+    /** @param by who is to blame, or null */
+    public static DamageSource source(ServerLevel level, ResourceKey<DamageType> type, Entity by) {
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type), null, by);
+    }
+
+    /** As above, with a source of its own. */
+    public static boolean hurt(ServerLevel level, LivingEntity creature, DamageSource source, double points) {
         return creature.hurtServer(level, source, (float) (points * share(creature)));
     }
 

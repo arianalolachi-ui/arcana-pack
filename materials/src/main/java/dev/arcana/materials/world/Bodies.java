@@ -1,5 +1,6 @@
 package dev.arcana.materials.world;
 
+import dev.arcana.materials.compat.BestiaryHooks;
 import dev.arcana.materials.flask.Flasks;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.registry.ModDamage;
@@ -8,6 +9,7 @@ import dev.arcana.materials.sim.Contact;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.sim.Stains;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,6 +48,9 @@ final class Bodies {
     /** Minecraft hurts a burning creature whenever its burning time left can be divided by this. */
     private static final int BURN_BEAT = 20;
     private static final double MOVED = 0.05;
+    /** How far from its middle a creature full of lightning charges what conducts: about what it touches. */
+    private static final double CHARGED_REACH = 1.2;
+    private static final boolean BESTIARY = FabricLoader.getInstance().isModLoaded("arcana_bestiary");
 
     private static final Material[] MATERIALS = Material.values();
     private static final Stain[] STAINS = Stain.values();
@@ -73,6 +78,11 @@ final class Bodies {
             } else if (e instanceof LivingEntity creature && creature.isAlive() && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
                 Powers.tick(level, creature, SECONDS);
+                if (BESTIARY && creature.isAlive() && BestiaryHooks.isCharged(creature)) {
+                    Shocks.near(level, creature.getBoundingBox().getCenter(), CHARGED_REACH, Shocks.WEAK, creature);
+                } else if (creature.isAlive()) {
+                    sim.shocks().look(creature);
+                }
             }
         }
     }

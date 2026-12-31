@@ -95,5 +95,7 @@
   "death.attack.arcana_materials.venom": "%1$s had too much venom on their skin",
   "death.attack.arcana_materials.venom.player": "%1$s had too much venom on their skin",
   "death.attack.arcana_materials.overfull": "%1$s drank until they burst",
-  "death.attack.arcana_materials.overfull.player": "%1$s drank until they burst"
+  "death.attack.arcana_materials.overfull.player": "%1$s drank until they burst",
+  "death.attack.arcana_materials.shock": "%1$s stood in the wrong water",
+  "death.attack.arcana_materials.shock.player": "%1$s stood in the wrong water"
 }
