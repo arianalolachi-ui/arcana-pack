@@ -567,6 +567,11 @@ public class Deepwright extends Monster implements HerdMember {
         }
     }
 
+    /** Whether this player sees its health. */
+    public boolean isShownTo(ServerPlayer player) {
+        return bar.getPlayers().contains(player);
+    }
+
     @Override
     public void onRemoval(Entity.RemovalReason reason) {
         super.onRemoval(reason);
@@ -586,6 +591,12 @@ public class Deepwright extends Monster implements HerdMember {
 
     private Vec3 middle() {
         return getBoundingBox().getCenter();
+    }
+
+    /** On every difficulty: in a peaceful world Minecraft lets no mob go for a player, and homing shots would lose their way. */
+    @Override
+    protected LivingEntity asValidTarget(LivingEntity target) {
+        return target != null && target.canBeSeenAsEnemy() ? target : null;
     }
 
     @Override

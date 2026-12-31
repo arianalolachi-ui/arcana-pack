@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -43,6 +44,8 @@ public class BossGameTest {
     private static final String ALONE_6 = "arcana_bestiary_gametest:boss_6";
     private static final String ALONE_7 = "arcana_bestiary_gametest:boss_7";
     private static final String ALONE_8 = "arcana_bestiary_gametest:boss_8";
+    private static final String ALONE_9 = "arcana_bestiary_gametest:boss_9";
+    private static final String ALONE_10 = "arcana_bestiary_gametest:boss_10";
     private static final Vec3 HOME = new Vec3(3.5, 12, 3.5);
 
     private static final List<Vec3> DEFEATED = new ArrayList<>();
@@ -226,6 +229,77 @@ public class BossGameTest {
                     t.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(7, 15, 3));
                 });
             }
+        });
+    }
+
+    /** A whole fight of two, from waking it to its end. One falls on the way, and the other finishes it alone. */
+    @GameTest(maxTicks = 2500, environment = ALONE_9, skyAccess = true)
+    public void twoFightItAndOneFalls(GameTestHelper t) {
+        floor(t);
+        Vec3 home = t.absoluteVec(HOME);
+        Deepwright boss = BossFight.place(t.getLevel(), home, 0);
+        ServerPlayer ann = TestPlayers.join(t, new Vec3(1.5, 2, 1.5));
+        ServerPlayer ben = TestPlayers.join(t, new Vec3(6.5, 2, 6.5));
+        boolean[] did = new boolean[4]; // it went for Ann, for Ben once she was dead, both saw its health, it raged
+        t.assertTrue(BossFight.wake(t.getLevel(), ann.position()), "awake");
+        t.onEachTick(() -> {
+            did[2] |= boss.isShownTo(ann) && boss.isShownTo(ben);
+            did[3] |= boss.isRaging();
+            if (t.getTick() < 200) {
+                ann.setHealth(100);
+                did[0] |= boss.getTarget() == ann;
+            } else if (t.getTick() == 200) {
+                ann.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 10_000);
+            } else {
+                did[1] |= boss.getTarget() == ben && !ann.isAlive();
+            }
+            if (!boss.isRemoved()) {
+                ben.setHealth(100);
+                if (t.getTick() % 5 == 0) {
+                    shoot(ben, boss);
+                }
+                if (t.getTick() % 15 == 0) {
+                    boss.hurtServer(t.getLevel(), t.getLevel().damageSources().playerAttack(ben), 10);
+                }
+                return;
+            }
+            BossFight.clear(t.getLevel());
+            TestPlayers.leave(t, ann);
+            ShotsGameTest.end(t, ben, () -> {
+                t.assertTrue(did[0], "it went for one of them");
+                t.assertTrue(did[1], "then for the other");
+                t.assertTrue(did[2], "both saw its health");
+                t.assertTrue(did[3], "it raged");
+                t.assertValueEqual(DEFEATED.stream().filter(at -> at.distanceTo(home) < 0.01).count(), 1L, "how often its end was announced");
+            });
+        });
+    }
+
+    /** With nobody left standing (dead, or only watching) it goes home and waits, and goes for whoever comes next. */
+    @GameTest(maxTicks = 200, environment = ALONE_10, skyAccess = true)
+    public void itWaitsWhenAllHaveFallen(GameTestHelper t) {
+        Deepwright boss = BossFight.place(t.getLevel(), t.absoluteVec(HOME), 0);
+        ServerPlayer ann = TestPlayers.join(t, new Vec3(1.5, 2, 1.5));
+        ServerPlayer ben = TestPlayers.join(t, new Vec3(6.5, 2, 6.5));
+        boss.wake();
+        boss.mind().insist(BossMind.Phase.CHASE);
+        t.runAfterDelay(15, () -> {
+            ann.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 10_000);
+            ben.setGameMode(GameType.SPECTATOR);
+        });
+        t.runAfterDelay(120, () -> {
+            boolean waits = boss.getTarget() == null && boss.isAwake()
+                    && boss.getBoundingBox().getCenter().distanceTo(t.absoluteVec(HOME)) < 1.0;
+            ben.setGameMode(GameType.SURVIVAL);
+            t.runAfterDelay(3, () -> {
+                boolean again = boss.getTarget() == ben;
+                BossFight.clear(t.getLevel());
+                TestPlayers.leave(t, ann);
+                ShotsGameTest.end(t, ben, () -> {
+                    t.assertTrue(waits, "at home, after nobody");
+                    t.assertTrue(again, "and then after whoever is back");
+                });
+            });
         });
     }
 
