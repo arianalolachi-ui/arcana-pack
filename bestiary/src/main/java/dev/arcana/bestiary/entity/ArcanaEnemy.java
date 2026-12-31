@@ -877,6 +877,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         }
     }
 
+    /** On every difficulty: in a peaceful world Minecraft lets no mob go for a player, and homing shots would lose their way. */
+    @Override
+    protected LivingEntity asValidTarget(LivingEntity target) {
+        return target != null && target.canBeSeenAsEnemy() ? target : null;
+    }
+
     @Override
     public boolean isPushable() {
         return !kind.rooted() && super.isPushable();

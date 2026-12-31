@@ -1,0 +1,31 @@
+# Two against the Deepwright: it goes for the nearer one, one falls, and the other goes on.
+dying allowed
+cmd time set day
+cmd gamerule minecraft:advance_time false
+cmd gamerule sendCommandFeedback false
+friend Ben
+cmd gamemode survival
+cmd execute as Ben at @s run tp @s ~6 ~ ~4 0 0
+cmd bestiary boss
+cmd bestiary boss wake
+cmd bestiary boss does rings
+look 0 -15
+wait 45
+shot 01_rings_at_ben
+check execute if entity @a[name=Ben,gamemode=survival]
+cmd execute as Ben at @s run damage @s 1000
+wait 10
+cmd bestiary health 100
+cmd bestiary boss does rings
+wait 52
+shot 02_now_at_me
+cmd bestiary health 100
+cmd bestiary boss does chase
+wait 40
+shot 03_it_comes
+cmd execute as @e[type=arcana_bestiary:deepwright] run damage @s 5000 minecraft:generic
+wait 20
+shot 04_beaten
+wait 40
+check execute unless entity @e[type=arcana_bestiary:deepwright]
+shot 05_gone
