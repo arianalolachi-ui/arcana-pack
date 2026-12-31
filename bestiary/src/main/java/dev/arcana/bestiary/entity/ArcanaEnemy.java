@@ -227,7 +227,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     public double toughness() {
         boolean ally = isFriend() && charmedFor == 0;
         return level() instanceof ServerLevel level ? Toughness.divisor(getAttributeBaseValue(Attributes.MAX_HEALTH), getMaxHealth(),
-                ally ? 1.0 : Toughness.times(EnemyHealth.get(level.getServer()))) : 1.0;
+                ally ? 1.0 : Toughness.times(EnemyHealth.get(level.getServer(), Toughness.Whose.of(kind)))) : 1.0;
     }
 
     @Override
