@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Says what you just got, for a few seconds: icon, name and what it does, one under the other when a Blind Bargain
+ * Says what you just got, for a few seconds, whoever took it: icon, name and what it does, one under the other when a Blind Bargain
  * gives several. It watches your perks, so it works however you came by them.
  */
 final class PerkNews {
@@ -39,6 +39,8 @@ final class PerkNews {
 
     private static List<String> known = List.of();
     private static List<Perk> news = List.of();
+    /** Who took them, if it was someone else. */
+    private static String by = "";
     private static int ticksLeft;
 
     private PerkNews() {
@@ -69,6 +71,9 @@ final class PerkNews {
         perks.remove(null);
         if (player.tickCount > JOINING_TICKS && !perks.isEmpty()) {
             news = List.copyOf(perks);
+            List<String> names = PerkManager.takenBy(player);
+            String last = names.isEmpty() ? "" : names.getLast();
+            by = last.isEmpty() || last.equals(player.getName().getString()) ? "" : " (" + last + " took it)";
             ticksLeft = SHOW_TICKS + MORE_TICKS_PER_PERK * (news.size() - 1);
         } else if (perks.isEmpty()) {
             ticksLeft = 0;
@@ -90,7 +95,7 @@ final class PerkNews {
             g.fill(left - PAD, y - PAD, left + ICON + GAP + TEXT_WIDTH + PAD, y + height + PAD - 1, BACK);
             g.blitSprite(GuiPipeline.TEXTURED, ArcanaPerksClient.sprite(perk), left, y, ICON, ICON);
             int x = left + ICON + GAP;
-            g.text(font, perk.name(), x, y, GOLD, true);
+            g.text(font, perk.name() + by, x, y, GOLD, true);
             for (int i = 0; i < text.size(); i++) {
                 g.text(font, text.get(i), x, y + (i + 1) * line, WHITE, true);
             }

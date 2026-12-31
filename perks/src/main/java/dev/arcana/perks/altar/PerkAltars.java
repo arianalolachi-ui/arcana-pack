@@ -1,5 +1,6 @@
 package dev.arcana.perks.altar;
 
+import net.minecraft.world.entity.Entity;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.PerkRun;
@@ -56,13 +57,16 @@ public final class PerkAltars {
         perksAt(level, altar).forEach(PerkPickup::discard);
     }
 
-    /** The perks still lying at this altar, for anyone. */
+    /** The perks still lying at this altar. */
     public static List<PerkPickup> perksAt(ServerLevel level, BlockPos altar) {
         return level.getEntitiesOfClass(PerkPickup.class, new AABB(altar).inflate(RANGE),
                 p -> p.isAlive() && p.altar().equals(altar));
     }
 
-    /** A player takes a perk that lies there. */
+    /**
+     * A player takes a perk that lies there, for everyone. The others are gone at once, so of two players who reach for
+     * different ones in the same tick only the first gets theirs.
+     */
     static void take(PerkPickup pickup, ServerPlayer player) {
         ServerLevel level = player.level();
         Perk perk = pickup.perk();
@@ -71,22 +75,22 @@ public final class PerkAltars {
         }
         List<Perk> got = PerkManager.take(player, perk);
         if (got.isEmpty()) {
-            player.sendOverlayMessage(Component.literal("You can't take another " + perk.name() + "."));
+            player.sendOverlayMessage(Component.literal("There can't be another " + perk.name() + "."));
             return;
         }
         effect(level, pickup.position(), SoundEvents.BEACON_POWER_SELECT);
         // The perk has done its work before this roll, so Lucky Altars already counts for its own altar (as in Noita).
         boolean vanish = level.getRandom().nextDouble() < PerkManager.run(level.getServer()).vanishChance();
         List<PerkPickup> row = perksAt(level, pickup.altar());
-        pickup.vanishFor(player);
+        pickup.discard();
         if (vanish) {
-            row.stream().filter(p -> p != pickup).forEach(p -> p.vanishFor(player));
+            row.forEach(PerkPickup::discard);
         }
     }
 
     /** Rerolls for the price of the moment. Nothing happens, and nothing is paid, without perks to reroll or the gold. */
     public static int buyReroll(ServerPlayer player, BlockPos stone) {
-        if (choice(player, stone) != null) {
+        if (choice(player.level(), stone) != null) {
             int price = (int) Math.min(Integer.MAX_VALUE, PerkManager.run(player.level().getServer()).rerollPrice());
             if (!Gold.spend(player, price)) {
                 CastManager.refuse(player, "A reroll costs " + price + " gold. You have " + Gold.get(player) + ".");
@@ -96,24 +100,22 @@ public final class PerkAltars {
         return reroll(player, stone);
     }
 
-    /** The nearest perk this player could still take, or null. */
-    private static PerkPickup choice(ServerPlayer player, BlockPos near) {
+    /** The perk at the nearest altar that still has some, or null. */
+    private static PerkPickup choice(ServerLevel level, BlockPos near) {
         Vec3 from = Vec3.atCenterOf(near);
-        return player.level().getEntitiesOfClass(PerkPickup.class, new AABB(near).inflate(RANGE),
-                        p -> p.isAlive() && !p.isGoneFor(player)).stream()
+        return level.getEntitiesOfClass(PerkPickup.class, new AABB(near).inflate(RANGE), Entity::isAlive).stream()
                 .min(Comparator.comparingDouble(p -> p.altar().distToCenterSqr(from))).orElse(null);
     }
 
     /**
-     * Swaps the perks still lying at the altar nearest to {@code near} for others, in place. Only for a player who
-     * still has a choice there: once their last perk is gone, that altar is finished for them (as in Noita, where the
-     * reroll machine then switches off).
+     * Swaps the perks still lying at the altar nearest to {@code near} for others, in place. Once an altar's last perk is
+     * gone it is finished, for everyone (as in Noita, where the reroll machine then switches off).
      *
      * @return how many perks changed; 0 if there was nothing to reroll
      */
     public static int reroll(ServerPlayer player, BlockPos near) {
         ServerLevel level = player.level();
-        PerkPickup nearest = choice(player, near);
+        PerkPickup nearest = choice(level, near);
         if (nearest == null) {
             player.sendOverlayMessage(Component.literal("There are no perks here to reroll."));
             return 0;

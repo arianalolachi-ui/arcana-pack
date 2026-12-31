@@ -2,6 +2,7 @@ package dev.arcana.world.run;
 
 import dev.arcana.bestiary.api.BossFight;
 import dev.arcana.bestiary.api.Gold;
+import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.perks.state.Allies;
 import dev.arcana.perks.state.PerkManager;
@@ -50,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import java.util.UUID;
 
 /**
@@ -91,6 +93,7 @@ public final class Runs {
         ServerPlayerEvents.JOIN.register(player ->
                 join(player, AUTO_START && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0));
         Ending.init();
+        Gods.init();
     }
 
     public static ServerLevel level(MinecraftServer server) {
@@ -157,6 +160,7 @@ public final class Runs {
     public static void start(MinecraftServer server) {
         BossFight.clear(level(server));
         state(server).next();
+        Guardians.clear(level(server));
         PerkManager.newRun(server, plan(server).seed());
         GodMessages.newRun();
         List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
@@ -172,7 +176,10 @@ public final class Runs {
         if (level(server) == null) {
             return;
         }
-        if (!active(server)) {
+        if (state(server).isOutdated()) {
+            // Its land has the rest rooms of an older version: nobody could go on in it.
+            start(server);
+        } else if (!active(server)) {
             if (fresh) {
                 start(server);
             }
@@ -236,12 +243,13 @@ public final class Runs {
         }
         prepare(server, Descent.MAIN_WORLD, room);
         state(server).reached(rest);
-        move(player, RestRoom.ARRIVE_X, room.floor(), RestRoom.MID_Z);
+        move(player, RestRoom.ARRIVE_X, room.arriveY(), RestRoom.MID_Z);
     }
 
-    private static void prepare(MinecraftServer server, int world, RestRoom room) {
+    static void prepare(MinecraftServer server, int world, RestRoom room) {
         if (state(server).prepare(world, room.layer())) {
             RestRooms.furnish(server, level(server), world, room);
+            Gods.prepared(server, world, room);
         }
     }
 
@@ -318,6 +326,8 @@ public final class Runs {
             }
         }
         Curse.tick(server, players);
+        WormCrystals.tick(server, players);
+        Gods.tick(server, players);
         if (server.getTickCount() % GUARD_TICKS == 0) {
             keepOut(server, players);
         }
@@ -343,7 +353,7 @@ public final class Runs {
         MinecraftServer server = player.level().getServer();
         for (int i = 0; i < Descent.LAYERS; i++) {
             RestRoom room = plan(server, world).rest(i);
-            if (player.getY() >= room.leftBelow() && player.getY() < room.floor() + RestRoom.HALL_HEIGHT) {
+            if (player.getY() >= room.leftBelow() && player.getY() < room.highest()) {
                 prepare(server, world, room);
             }
         }
@@ -396,20 +406,21 @@ public final class Runs {
     /** Rest rooms are safe: whatever flies up the shaft of an open one is thrown back down before it is in. */
     private static void keepOut(MinecraftServer server, List<ServerPlayer> players) {
         for (int world : worlds(players, 0)) {
-            for (int i = 0; i < Descent.LAYERS; i++) {
-                RestRoom room = plan(server, world).rest(i);
-                if (!state(server).isClosed(world, i) && players.stream().anyMatch(p -> worldOf(p) == world
-                        && Math.abs(p.getY() - room.floor()) < GUARD_REACH)) {
-                    keepOut(server, world, room);
-                }
-            }
+            openNear(server, world, players).forEach(room -> keepOut(server, world, room));
         }
+    }
+
+    /** The rest rooms of a world that somebody is in or near, and that have not closed. */
+    static List<RestRoom> openNear(MinecraftServer server, int world, List<ServerPlayer> players) {
+        return IntStream.range(0, Descent.LAYERS).filter(i -> !state(server).isClosed(world, i))
+                .mapToObj(plan(server, world)::rest).filter(room -> players.stream().anyMatch(p -> worldOf(p) == world
+                        && Math.abs(p.getY() - room.floor()) < GUARD_REACH)).toList();
     }
 
     private static void keepOut(MinecraftServer server, int world, RestRoom room) {
         AABB inside = new AABB(at(server, world, RestRoom.X0, room.leftBelow() - 1, RestRoom.Z0),
-                at(server, world, RestRoom.SHAFT_X1, room.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1));
-        for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside)) {
+                at(server, world, RestRoom.SHAFT_X1, room.highest(), RestRoom.Z1));
+        for (ArcanaEnemy enemy : level(server).getEntitiesOfClass(ArcanaEnemy.class, inside, e -> !e.kind().guards())) {
             Vec3 below = at(server, world, (RestRoom.SHAFT_X0 + RestRoom.SHAFT_X1) / 2, room.leftBelow() - 6, RestRoom.MID_Z);
             enemy.snapTo(below.x, below.y, below.z, enemy.getYRot(), enemy.getXRot());
             enemy.setDeltaMovement(0, -0.6, 0);
@@ -437,14 +448,14 @@ public final class Runs {
     private static void close(MinecraftServer server, int world, RestRoom room, List<ServerPlayer> players) {
         ServerLevel level = level(server);
         state(server).close(world, room.layer());
-        players.forEach(Allies::leftRestRoom); // a perk may send them someone
-        int floor = room.floor();
+        Allies.leftRestRoom(players); // a perk may send them someone
         RestRooms.clear(server, level, world, room);
-        for (BlockPos pos : BlockPos.betweenClosed(block(server, world, RestRoom.X1, floor, RestRoom.WAY_Z0),
-                block(server, world, RestRoom.SHAFT_X0 - 1, floor + RestRoom.WAY_HEIGHT - 1, RestRoom.WAY_Z1 - 1))) {
+        int[] gate = room.gate();
+        for (BlockPos pos : BlockPos.betweenClosed(block(server, world, gate[0], gate[1], gate[2]),
+                block(server, world, gate[3] - 1, gate[4] - 1, gate[5] - 1))) {
             level.setBlock(pos, WorldBlocks.state(Mat.BRICK), Block.UPDATE_CLIENTS);
         }
-        Vec3 gap = at(server, world, RestRoom.SHAFT_X0, floor + 2, RestRoom.MID_Z);
+        Vec3 gap = at(server, world, RestRoom.SHAFT_X0, room.ledgeY() + 1, RestRoom.MID_Z);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, WorldBlocks.state(Mat.BRICK)),
                 gap.x, gap.y, gap.z, 120, 0.4, 1.5, 1.5, 0.1);
         level.playSound(null, BlockPos.containing(gap), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.0F, 0.6F);

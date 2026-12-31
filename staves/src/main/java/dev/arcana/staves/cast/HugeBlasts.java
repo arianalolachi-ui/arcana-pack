@@ -34,7 +34,7 @@ final class HugeBlasts {
     private static final int MOST = 4;
     /** Our points at the middle; a third of it at the edge. */
     private static final double DAMAGE = 260.0;
-    /** What holds even against these: obsidian, bedrock and the like. */
+    /** What holds even against these: obsidian, bedrock and the like. Not hard rock: Noita's two giants go through it as well. */
     private static final float HOLDS = 100.0F;
 
     /** The front of the blast. */
@@ -144,7 +144,8 @@ final class HugeBlasts {
             return;
         }
         BlockState state = level.getBlockState(pos);
-        if (!state.isAir() && state.getDestroySpeed(level, pos) >= 0 && state.getBlock().getExplosionResistance() < HOLDS
+        if (!state.isAir() && state.getDestroySpeed(level, pos) >= 0 && (state.getBlock().getExplosionResistance() < HOLDS
+                || state.is(Bolt.HARD_ROCK))
                 && level.mayInteract(caster, pos)) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }

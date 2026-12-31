@@ -46,18 +46,20 @@ shot 05_rest_room
 cmd bestiary health 40
 wait 15
 shot 05b_hurt
-hold forward
-wait 70
-release forward
-wait 10
+cmd descent rest 1 pedestal
+wait 5
+cmd tp @s ~1 ~ ~-2 -90 10
+wait 20
+cmd tp @s ~4 ~ ~ 90 10
+wait 20
 shot 05c_heart_and_font_taken
 # The shop: exact places, so that the crosshair is on the goods. First without the gold, then with it.
-cmd descent rest 1
+cmd descent rest 1 shop
 wait 20
-cmd tp @s ~30 ~ ~2 180 5
+look 180 -5
 wait 10
 shot 05d_shop
-cmd tp @s ~-8 ~ ~-6 180 2
+cmd execute at @e[type=arcana_world:pickup,nbt={kind:"THING"},sort=nearest,limit=1] run tp @s ~ ~-1 ~3 180 2
 wait 10
 shot 05e_aim_at_goods
 key use
@@ -73,14 +75,11 @@ key open_staff
 wait 10
 shot 05g_staff_screen
 escape
-cmd descent rest 1
+cmd descent rest 1 altar
 wait 10
-cmd tp @s ~47 ~ ~ -90 5
-wait 10
+look -90 -5
+wait 5
 shot 05h_altar
-cmd tp @s ~21 ~ ~ -90 0
-wait 10
-shot 05i_way_out
 # How each of the other layers looks: beside its first staff, and what waits there. Creative, so that nothing attacks.
 cmd gamemode creative
 for N in 2 3 4 5 6 7

@@ -79,7 +79,7 @@ final class Bolt implements AirBolt {
     /** Hardest block (destroy time) a digging bolt breaks: deepslate is 3, obsidian 50. */
     private static final float DIG_HARDNESS = 3.0f;
     /** Harder than that, but not for {@link BoltParams.Effect#DIG_HARD}. */
-    private static final TagKey<Block> HARD_ROCK = TagKey.create(Registries.BLOCK,
+    static final TagKey<Block> HARD_ROCK = TagKey.create(Registries.BLOCK,
             Identifier.fromNamespaceAndPath("arcana_staves", "hard_rock"));
     /** What a charge adds to a hit; those it leaps to lose twice as much. And how far it leaps. */
     private static final double CHARGE_HURTS = 1.5;

@@ -5,6 +5,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -176,8 +177,6 @@ public final class WorldSelfTest {
         check(more.offers().size() == Stock.MOST_COLUMNS * (more.staffs() ? 1 : 2)
                 && more.offers().subList(0, Stock.of(7, 0).offers().size()).equals(Stock.of(7, 0).offers()),
                 "a fuller shop holds the same things and more");
-        check(IntStream.range(0, Stock.MOST_COLUMNS).map(RestRoom::shopX).distinct().count() == Stock.MOST_COLUMNS,
-                "every column has a place of its own");
     }
 
     private static void enemies() {
@@ -236,16 +235,22 @@ public final class WorldSelfTest {
             check(lost == 0, lost + " spots can't be reached" + in);
             check(buried == 0, buried + " spots hang in the air" + in);
             check(layer.spots().stream().filter(s -> s.kind() == Spot.Kind.SMALL).count() >= 20, "enough enemies" + in);
-            check(!seen[Grid.id(RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z)], "no way into the rest room but the portal" + in);
+            check(!seen[Grid.id(RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z)], "no way into the rest room but the portal" + in);
             // Through the portal.
-            seen = grid.reach(RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z);
-            check(seen[Grid.id(RestRoom.ALTAR_X, rest.floor(), RestRoom.MID_Z)], "altar can be reached" + in);
-            check(grid.at(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z) == Mat.WAKING_STONE
-                    && seen[Grid.id(RestRoom.WAKE_X, rest.floor(), RestRoom.WAKE_Z - 1)]
-                    && grid.fits(RestRoom.WAKE_X - 2, rest.floor(), RestRoom.WAKE_Z - 2), "a stone to wake the dead" + in);
-            for (int c = 0; c < Stock.MOST_COLUMNS; c++) {
-                check(grid.fits(RestRoom.shopX(c), rest.floor() + 2, RestRoom.shopZ(1))
-                        && seen[Grid.id(RestRoom.shopX(c), rest.floor(), RestRoom.shopZ(0))], "room for the shop" + in);
+            seen = grid.reach(RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z);
+            restRoom(grid, seen, rest, in);
+            watched(grid, rest, in);
+            check(seen[Grid.id(RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z)], "altar can be reached" + in);
+            check(grid.at(RestRoom.WAKE_X, rest.pedestalY(), RestRoom.WAKE_Z) == Mat.WAKING_STONE
+                    && seen[Grid.id(RestRoom.WAKE_X, rest.pedestalY(), RestRoom.WAKE_Z - 1)]
+                    && grid.fits(RestRoom.WAKE_X - 2, rest.pedestalY(), RestRoom.WAKE_Z - 2), "a stone to wake the dead" + in);
+            for (int columns = Stock.COLUMNS; columns <= Stock.MOST_COLUMNS; columns++) {
+                java.util.Set<Integer> taken = new java.util.HashSet<>();
+                for (int c = 0; c < columns; c++) {
+                    int x = RestRoom.shopX(c, columns);
+                    check(taken.add(x) && grid.fits(x, rest.shopY(0), RestRoom.shopZ(0)) && grid.fits(x, rest.shopY(1), RestRoom.shopZ(1))
+                            && seen[Grid.id(x, rest.shopFloor(), RestRoom.shopZ(0) + 1)], "room for the shop" + in);
+                }
             }
             check(!seen[Grid.id(layer.portals().getFirst().x(), layer.portals().getFirst().y(),
                     layer.portals().getFirst().z())], "no way back up" + in);
@@ -293,6 +298,86 @@ public final class WorldSelfTest {
         }
     }
 
+    /** Its rooms in Noita's order, each where players can stand, and nothing of it open to the outside. */
+    private static void restRoom(Grid grid, boolean[] seen, RestRoom rest, String in) {
+        int z = RestRoom.MID_Z;
+        check(grid.at(RestRoom.ARRIVE_X, rest.arriveY() - 1, z) == Mat.TILE && rest.arriveY() < rest.floor(), "arriving in the dip" + in);
+        for (int x : new int[]{RestRoom.HEART_X, RestRoom.REFRESH_X}) {
+            check(seen[Grid.id(x, rest.pedestalY(), z)] && grid.at(x, rest.pedestalY() - 1, z) == Mat.GOLD_GLYPH, "healing on the pedestal" + in);
+        }
+        for (int x : new int[]{57, 69}) {
+            boolean deep = true;
+            for (int side = RestRoom.Z0; side < RestRoom.Z1; side++) {
+                deep &= grid.at(x, rest.floor() - 1, side) == Mat.WATER && grid.at(x, rest.floor() - 6, side) == Mat.WATER;
+            }
+            check(deep && seen[Grid.id(x, rest.floor(), z)], "a deep pool to either side of it" + in);
+        }
+        check(seen[Grid.id(84, rest.shopFloor(), z)] && rest.shopFloor() < rest.floor() && rest.altarFloor() < rest.shopFloor() - 2,
+                "the shop a little lower, the altar's room much" + in);
+        check(seen[Grid.id(RestRoom.REROLL_X, rest.rerollY(), z)] && grid.at(RestRoom.REROLL_X, rest.rerollY() - 1, z) != Mat.AIR,
+                "the reroll stone's ledge" + in);
+        check(seen[Grid.id(RestRoom.LEDGE_X0 + 1, rest.ledgeY(), z)] && grid.at(RestRoom.LEDGE_X0 + 1, rest.ledgeY() - 1, z) == Mat.TILE
+                && rest.ledgeY() - rest.altarFloor() == 9, "the ledge on the way out" + in);
+        int[] g = rest.gate();
+        int gate = 0;
+        int around = 0;
+        for (int x = g[0]; x < g[3]; x++) {
+            for (int gz = g[2] - 1; gz <= g[5]; gz++) {
+                for (int y = g[1] - 1; y <= g[4]; y++) {
+                    boolean inside = gz >= g[2] && gz < g[5] && y >= g[1] && y < g[4];
+                    gate += inside && grid.at(x, y, gz) == Mat.AIR ? 1 : 0;
+                    around += !inside && grid.at(x, y, gz) == Mat.AIR ? 1 : 0;
+                }
+            }
+        }
+        check(gate == (g[3] - g[0]) * (g[4] - g[1]) * (g[5] - g[2]) && around == 0, "what falls shut closes all of the way" + in);
+        check(grid.at(RestRoom.CRYSTAL_X, rest.crystalY(), z) == Mat.WORM_CRYSTAL && !seen[Grid.id(RestRoom.CRYSTAL_X + 1, rest.crystalY() - 1, z)]
+                && grid.at(75, rest.crystalY(), z) == Mat.LOOSE_BRICK, "the closed chamber" + in);
+        boolean whole = true;
+        for (int x = Descent.RIM; x < Descent.WIDTH - Descent.RIM; x++) {
+            for (int gz = Descent.RIM; gz < Descent.DEPTH - Descent.RIM; gz++) {
+                boolean shaft = x >= RestRoom.SHAFT_X0 - 3 && x < RestRoom.SHAFT_X1 + 3;
+                whole &= shaft || grid.at(x, Descent.restBottom(rest.layer()), gz) == Mat.DENSE;
+                whole &= grid.at(x, rest.highest(), gz) == Mat.BRICK;
+            }
+        }
+        check(whole, "closed above and below" + in);
+    }
+
+    /** The bricks the gods watch: whole in every run, and whoever digs out anywhere but by the way out breaks one. */
+    private static void watched(Grid grid, RestRoom rest, String in) {
+        java.util.Set<Integer> shell = new java.util.HashSet<>();
+        boolean brick = true;
+        for (int[] w : rest.watched()) {
+            brick &= grid.at(w[0], w[1], w[2]) == Mat.BRICK;
+            shell.add(Grid.id(w[0], w[1], w[2]));
+        }
+        check(brick, "only bricks are watched" + in);
+        int bottom = Descent.restBottom(rest.layer());
+        ArrayDeque<int[]> queue = new ArrayDeque<>(List.of(new int[]{RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z}));
+        java.util.Set<Integer> seen = new java.util.HashSet<>(Set.of(Grid.id(RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z)));
+        boolean out = false;
+        while (!queue.isEmpty()) {
+            int[] p = queue.poll();
+            for (int[] s : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                int x = p[0] + s[0];
+                int y = p[1] + s[1];
+                int z = p[2] + s[2];
+                // The passage up to the ledge is not watched, as in Noita.
+                boolean passage = x >= RestRoom.WAY_X0 && y >= rest.ledgeY() - 1 && z >= RestRoom.WAY_Z0 - 2 && z < RestRoom.WAY_Z1 + 2;
+                if (passage || shell.contains(Grid.id(x, y, z)) || !seen.add(Grid.id(x, y, z))) {
+                    continue;
+                }
+                if (y <= bottom || y >= bottom + Descent.REST_HEIGHT - 1 || x < RestRoom.X0 - 4 || x >= RestRoom.SHAFT_X0) {
+                    out = true;
+                    continue;
+                }
+                queue.add(new int[]{x, y, z});
+            }
+        }
+        check(!out && seen.contains(Grid.id(RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z)), "nobody digs out unseen" + in);
+    }
+
     /** The last room and the chamber under it. {@code seen}: from the last rest room. */
     private static void bottom(Grid grid, boolean[] seen, String of) {
         int z = Bottom.MID_Z;
@@ -314,7 +399,7 @@ public final class WorldSelfTest {
             }
         }
         check(inTheWay == 0, inTheWay + " blocks in the boss's way" + of);
-        double far = Math.hypot(RestRoom.SHAFT_X1 - Bottom.MID_X, Bottom.TOP + RestRoom.WAY_HEIGHT - Bottom.HOME_Y);
+        double far = Math.hypot(RestRoom.SHAFT_X1 - Bottom.MID_X, Bottom.TOP + 5 - Bottom.HOME_Y);
         check(far < 81, "nobody on the way in is so far off that it comes after them: " + far);
         check(Bottom.loose().size() > 60 && Bottom.loose().stream().allMatch(b -> grid.at(b[0], b[1], b[2]) != Mat.AIR
                 && grid.at(b[0], b[1], b[2]) != Mat.LAVA), "what comes loose is there" + of);

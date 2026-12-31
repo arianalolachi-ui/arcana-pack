@@ -29,6 +29,11 @@ public enum Mat {
     BEAM, LAMP, PEDESTAL,
     // Rest rooms and portals.
     BRICK, TILE, REST_LAMP, WAKING_STONE, PORTAL,
+    /** Bricks that fill a way up: soft enough to dig. */
+    LOOSE_BRICK,
+    GOLD_GLYPH, GREEN_GLYPH, CHAIN, VINE, STATUE, SILT, WATER, CRYSTAL_STAND,
+    /** Keeps worms away while it is whole. */
+    WORM_CRYSTAL,
     /** Over the starting area: nobody sees it, and nobody gets over the walls. */
     LID;
 

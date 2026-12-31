@@ -100,6 +100,8 @@ final class DeathChecks {
                     enemy.hurtServer(level, level.damageSources().playerAttack(ben), 1000);
                     t.assertValueEqual(state().tally().kills(), copy.tally().kills() + 1, "enemies killed");
                     kill(ben);
+                    t.assertTrue(!dead(ben), "Ben has a Second Wind of his own from the perk that Ann took");
+                    kill(ben);
                     kill(ann);
                     t.assertTrue(dead(ann) && dead(ben), "now both are dead");
                 })
@@ -166,7 +168,7 @@ final class DeathChecks {
     }
 
     private BlockPos stone() {
-        return Runs.block(server, RestRoom.WAKE_X, new RestRoom(0).floor(), RestRoom.WAKE_Z);
+        return Runs.block(server, RestRoom.WAKE_X, new RestRoom(0).pedestalY(), RestRoom.WAKE_Z);
     }
 
     private void useStone() {
