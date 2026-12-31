@@ -1,5 +1,8 @@
 {
   "values": [
-    "arcana_world:cursed"
+    "arcana_world:cursed",
+    "arcana_world:brick",
+    "arcana_world:tile",
+    "arcana_world:rest_lamp"
   ]
 }

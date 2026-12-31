@@ -156,7 +156,7 @@ public final class RunState extends SavedData {
     }
 
     /** Whether its land was made by an older version, with other rest rooms than this one expects. */
-    boolean isOutdated() {
+    public boolean isOutdated() {
         return slot != NO_RUN && layout != LAYOUT;
     }
 
@@ -183,6 +183,12 @@ public final class RunState extends SavedData {
 
     public boolean isAngry() {
         return angry;
+    }
+
+    /** Somebody made peace with them. */
+    void calm() {
+        angry = false;
+        setDirty();
     }
 
     void anger() {

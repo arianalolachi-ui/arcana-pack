@@ -1,5 +1,6 @@
 package dev.arcana.world.engine;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,6 +51,13 @@ public record RestRoom(int layer) {
     private static final int TOP = 28;
     /** Nobody digs down from here past the shaft: below that the room hangs in the world's own rock. */
     private static final int SEALED = 3;
+
+    private static final int WATCH_X0 = 27;
+    private static final int WATCH_X1 = LEDGE_X0 + 1;
+    private static final int WATCH_Z0 = Z0 - 3;
+    private static final int WATCH_Z1 = Z1 + 2;
+    private static final int WATCH_LOW = POOL_BOTTOM - 2;
+    private static final int WATCH_HIGH = TOP + 2;
 
     private static final int POOL1 = 54;
     private static final int PEDESTAL_X0 = 60;
@@ -146,6 +154,27 @@ public record RestRoom(int layer) {
     /** Anywhere in the room up to the ledge, but not in the shaft. */
     public boolean inHall(double x, double y, double z) {
         return x >= X0 && x < SHAFT_X0 && z >= Z0 && z < Z1 && y >= lowest() && y < highest();
+    }
+
+    /**
+     * The bricks the gods watch, as in Noita: a shell one block thick deep in the walls, above, below, at the left end and
+     * in the wall under the ledge. The way out is not watched. Noita has only lines there; the walls in front and behind are ours.
+     */
+    public List<int[]> watched() {
+        List<int[]> all = new ArrayList<>();
+        for (int x = WATCH_X0; x <= WATCH_X1; x++) {
+            for (int z = WATCH_Z0; z <= WATCH_Z1; z++) {
+                for (int h = WATCH_LOW; h <= WATCH_HIGH; h++) {
+                    boolean shell = x == WATCH_X0 || z == WATCH_Z0 || z == WATCH_Z1 || h == WATCH_LOW || h == WATCH_HIGH
+                            || x == WAY_X0 - 1 && h >= LEDGE + 2;
+                    boolean way = h >= LEDGE - 1 && between(z, WAY_Z0 - 2, WAY_Z1 + 2);
+                    if (shell || x == WATCH_X1 && !way) {
+                        all.add(new int[]{x, bottom() + h, z});
+                    }
+                }
+            }
+        }
+        return all;
     }
 
     /** First free height of the floor, for every x up to the wall with the ledge. */
@@ -291,7 +320,7 @@ public record RestRoom(int layer) {
         }
         // Lamps in the low ceilings, where none can hang.
         boolean below = open(x, h - 1, z);
-        if (below && z == MID_Z && (x == 99 || x == 103 || x == 117 || x == 123)
+        if (below && z == MID_Z && (x == 99 || x == 103 || x == 117 || x == 123 || x == 126)
                 || below && z == MID_Z && h == CHAMBER_TOP && (x == CRYSTAL_X - 1 || x == CRYSTAL_X + 1)) {
             return Mat.REST_LAMP;
         }

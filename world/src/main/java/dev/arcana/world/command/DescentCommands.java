@@ -113,7 +113,7 @@ public final class DescentCommands {
         POOLS(51, RestRoom::floor, RestRoom.MID_Z), PEDESTAL(RestRoom.HEART_X - 1, RestRoom::pedestalY, RestRoom.MID_Z + 2),
         STONE(RestRoom.WAKE_X, RestRoom::pedestalY, RestRoom.WAKE_Z + 2), SHOP(84, RestRoom::shopFloor, RestRoom.Z0 + 9),
         ALTAR(100, RestRoom::altarFloor, RestRoom.MID_Z), PERKS(RestRoom.ALTAR_X - 2, RestRoom::altarY, RestRoom.MID_Z),
-        REROLL(RestRoom.REROLL_X, RestRoom::rerollY, RestRoom.MID_Z + 2), FOOT(120, RestRoom::altarFloor, RestRoom.MID_Z),
+        REROLL(RestRoom.REROLL_X, RestRoom::rerollY, RestRoom.MID_Z + 2), FOOT(RestRoom.WAY_X0 + 1, RestRoom::altarFloor, RestRoom.MID_Z),
         LEDGE(RestRoom.LEDGE_X0, RestRoom::ledgeY, RestRoom.MID_Z), SHAFT(RestRoom.SHAFT_X0 + 2, RestRoom::floor, RestRoom.MID_Z),
         CHAMBER(RestRoom.CRYSTAL_X - 2, room -> room.crystalY() - 1, RestRoom.MID_Z);
 

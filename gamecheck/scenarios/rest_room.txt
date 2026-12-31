@@ -9,7 +9,7 @@ wait 60
 look -90 -5
 wait 5
 shot 01_arrival
-look 60 -10
+look 117 5
 wait 5
 shot 02_arrival_ruins
 cmd descent rest 1 pools
@@ -23,11 +23,13 @@ cmd tp @s ~5 ~ ~ -90 20
 wait 25
 shot 04_in_the_pool
 hold jump
+wait 25
 hold forward
-wait 60
-release forward
+wait 12
 release jump
-wait 20
+wait 3
+release forward
+wait 12
 shot 05_out_of_the_pool
 cmd descent rest 1 pedestal
 wait 5
@@ -55,17 +57,17 @@ shot 10_reroll_stone
 # From the foot of the way out up to the ledge, and over it, with the flight everybody has.
 cmd descent rest 1 foot
 wait 25
-look -90 -35
+look -90 -60
 wait 5
 shot 11_way_out
+look -90 0
 hold jump
 wait 26
 hold forward
-wait 14
+wait 8
 release jump
-wait 5
 release forward
-wait 10
+wait 15
 look -90 25
 wait 5
 shot 12_ledge
@@ -89,5 +91,7 @@ hold attack
 wait 1
 release attack
 cmd execute at @s run fill ~-2 ~ ~-2 ~4 ~2 ~2 air destroy
-wait 15
+wait 25
 shot 16_shattered
+wait 65
+shot 17_less_safe
