@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -122,7 +123,7 @@ final class EndingChecks {
                     t.assertTrue(Ending.carries(cat) && lying().isEmpty(), "taken");
                     t.assertTrue(boss().getFirst().isAwake(), "that wakes it");
                     int[] hole = Bottom.loose().getFirst();
-                    t.assertTrue(level.getBlockState(Runs.block(server, hole[0], hole[1], hole[2])).isAir(), "and the roof gives way");
+                    t.assertTrue(level.getBlockState(Runs.block(server, hole[0], hole[1], hole[2])).getFluidState().is(FluidTags.LAVA), "and lava comes through the roof");
                     RunState copy = RunState.CODEC.parse(JsonOps.INSTANCE, RunState.CODEC.encodeStart(
                             JsonOps.INSTANCE, state()).getOrThrow()).getOrThrow();
                     t.assertTrue(RunState.CODEC.encodeStart(JsonOps.INSTANCE, copy).getOrThrow().toString()
