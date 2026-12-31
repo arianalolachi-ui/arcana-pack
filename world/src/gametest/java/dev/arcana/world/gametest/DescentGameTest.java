@@ -235,6 +235,9 @@ public class DescentGameTest {
                     // And one that made it into the corridor.
                     intruders.add(enemy(level, EnemyType.DUSKWING, Runs.at(server, RestRoom.X1 + 3, rest.floor() + 1, RestRoom.MID_Z)));
                     for (EnemyType kind : EnemyType.values()) {
+                        if (kind.guards()) {
+                            continue; // they live in no layer, and rock doesn't stop them
+                        }
                         intruders.add(enemy(level, kind, Runs.at(server, pool.x(), pool.y() - 1, pool.z())));
                         intruders.add(enemy(level, kind, Runs.at(server, RestRoom.SHAFT_X0 + 2, rest.leftBelow() - 4, RestRoom.MID_Z)));
                     }

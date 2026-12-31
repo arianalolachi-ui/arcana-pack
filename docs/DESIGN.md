@@ -371,11 +371,14 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   they can pick one up again, a number of ours. Staffs lying in the descent count too (`EnemyHooks.addStaffPlace`), those
   for sale don't. `mob_griefing false` stops it. Whatever our enemies cause is the same on every difficulty.
 - **Gold** (`gold/`, rules in `GoldRules`): every kill drops its worth, whoever made it; nuggets lie for 15 s and blink
-  for the last 3; whoever touches one has it. Each player has a purse of their own, as Noita has a wallet per player.
-  Other mods use `api/Gold` (`get`, `add`, `spend`); shops and perk rerolls do. **Ours, for co-op:** the purse outlives
-  death, because Noita has no respawn to copy.
-- **Not in yet:** eating corpses, corpses that stay, double pay for indirect kills, and emptying the
-  purse when a new run starts (it is kept for now).
+  for the last 3; whoever touches one picks it up.
+  **One shared purse** (your decision, 2026-12-30): "One shared purse. All gold goes into one purse that either of you can
+  spend." A nugget counts once, everyone's display changes at that moment, and a price is paid whole or not at all, so two who buy in the
+  same tick can't spend the same gold. It is saved with the world (`gold/PurseData`, rules in `engine/SharedPurse`), so joining, leaving,
+  dying and being woken don't change it. A new run empties it once, and the end screens show what is in it. Players from an older
+  world, where each had their own, bring that along once, when they first join; after a new run has started it is dropped. Perks about
+  gold go by who has them: only the owner's Golden Touch doubles what they pick up. Other mods use `api/Gold` (`get`, `add`, `spend`, `clear`).
+- **Not in yet:** eating corpses, and corpses that stay.
 
 ## 3c. Levitation (in the game)
 

@@ -156,6 +156,7 @@ public final class Runs {
     public static void start(MinecraftServer server) {
         BossFight.clear(level(server));
         state(server).next();
+        Gold.clear(server); // one purse for all: emptied here and not for each player
         PerkManager.newRun(server, plan(server).seed());
         List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
     }
@@ -200,7 +201,6 @@ public final class Runs {
         player.getInventory().add(staff("bomb"));
         player.removeAllEffects();
         player.clearFire();
-        Gold.spend(player, Gold.get(player));
         Hearts.apply(player);
         player.setHealth(player.getMaxHealth());
         toLastStop(player);

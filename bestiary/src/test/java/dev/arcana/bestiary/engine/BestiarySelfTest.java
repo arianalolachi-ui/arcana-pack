@@ -775,6 +775,7 @@ public final class BestiarySelfTest {
 
         boss();
         guardians();
+        sharedPurse();
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
@@ -934,6 +935,27 @@ public final class BestiarySelfTest {
                 "boss: orbs pass walls");
         check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
                 "boss: only its helper comes from nowhere");
+    }
+
+    private static void sharedPurse() {
+        SharedPurse purse = new SharedPurse();
+        purse.adopt(30);
+        purse.adopt(45);
+        check(purse.gold() == 75, "purse: the old ones are added together");
+        purse.add(25);
+        check(!purse.spend(101) && purse.gold() == 100, "purse: all or nothing");
+        check(purse.spend(60) && !purse.spend(60) && purse.gold() == 40, "purse: two can't both spend the same gold");
+        SharedPurse saved = new SharedPurse(purse.gold(), purse.settled());
+        saved.adopt(5);
+        check(saved.gold() == 45, "purse: someone from before may come back later");
+        purse.empty();
+        check(purse.gold() == 0 && purse.settled(), "purse: a new run starts with none");
+        purse.add(10);
+        purse.adopt(500);
+        check(purse.gold() == 10, "purse: gold from before that run stays gone");
+        purse.add(Integer.MAX_VALUE);
+        check(purse.gold() == Integer.MAX_VALUE && purse.spend(Integer.MAX_VALUE) && purse.gold() == 0, "purse: it never runs over");
+        check(new SharedPurse(-5, false).gold() == 0, "purse: never below nothing");
     }
 
     private static void guardians() {

@@ -14,6 +14,8 @@ the reason it isn't.
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
+Gold is one purse for everyone (2026-12-30): what a perk adds goes in there once, by the perks of whoever picks it up.
+
 Rerolls cost gold: 100, and twice as much after every reroll of the run.
 
 **Not checked yet:** how the numbers feel in play, and two people on one server. New Horizons and Hearty Finds work through

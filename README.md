@@ -124,8 +124,8 @@ The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wr
 them yet: `/bestiary guardian` and `/bestiary guardian enraged` do. Single shots end on their shields; fire many in a row, or get
 inside. No wall keeps the second one away.
 
-A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
-rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
+A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. All players share
+one purse: whoever picks gold up, everyone can spend it on shops and perk rerolls. A new run starts with none. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
 
 ### Dev test menu
 
@@ -430,7 +430,12 @@ their shields by day and at night, the Keeper's orbs and their blasts, and the W
 in-world tests cover the rest: nothing hurts them while they arrive; a shield stops one shot, but not many or one from inside; the
 way through obsidian but not bedrock; the twelve splinters; that their end is told once and pays; saving, and pacifying.
 
+**One purse for two, seen 2026-12-30** (scenario `gold_shared`): a second player picks up 200 and the first one's count shows it at once;
+it stays the same in another dimension. In-world tests with two players: a nugget counts once, two who pay in the same tick, joining,
+leaving and dying, old purses added together once, the sum on the end screens, and a new run at 0.
+
 Still unverified (needs a game run):
+- The shared purse on two real computers.
 - The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair; in a real rest room.
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials

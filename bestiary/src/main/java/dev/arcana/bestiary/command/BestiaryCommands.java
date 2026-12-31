@@ -204,7 +204,7 @@ public final class BestiaryCommands {
     private static int gold(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         Gold.add(player, IntegerArgument.getInteger(ctx, "amount"));
-        say(ctx, "You have " + Gold.get(player) + " gold");
+        say(ctx, "Together you have " + Gold.get(player) + " gold");
         return 1;
     }
 

@@ -202,7 +202,7 @@ public final class Fallen {
 
     private static void end(MinecraftServer server, List<ServerPlayer> dead) {
         RunState state = Runs.state(server);
-        state.end(state.tally().withGold(dead.stream().mapToInt(Gold::get).sum()));
+        state.end(state.tally().withGold(Gold.get(server)));
         for (ServerPlayer player : dead) {
             RunOverPayload.send(player, true, false, state.tally());
         }
@@ -216,7 +216,7 @@ public final class Fallen {
             lieDown(player);
         }
         List<ServerPlayer> all = online(server);
-        state.end(state.tally().withGold(all.stream().mapToInt(Gold::get).sum()));
+        state.end(state.tally().withGold(Gold.get(server)));
         all.forEach(p -> RunOverPayload.send(p, true, true, state.tally()));
     }
 }
