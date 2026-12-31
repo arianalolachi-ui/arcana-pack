@@ -1124,6 +1124,7 @@ public class PerkGameTest {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
             BlockPos at = t.absolutePos(ALTAR);
+            Gold.clear(server); // one purse for all tests
             Gold.add(ann, 250);
             t.assertValueEqual(PerkAltars.buyReroll(ann, at), 0, "without an altar nothing happens");
             t.assertValueEqual(Gold.get(ann), 250, "and nothing is paid");
@@ -1146,7 +1147,13 @@ public class PerkGameTest {
         PerkManager.take(ann, Perks.GOLDEN_TOUCH);
         ann.setHealth(50);
         t.assertValueEqual(new GoldPerks().value(ann, 10), 40, "two Golden Touches");
+        MinecraftServer server = ann.level().getServer();
+        ServerPlayer ben = t.makeMockServerPlayerInLevel();
+        ben.snapTo(t.absoluteVec(new Vec3(3.5, 2, 40)), 0, 0);
+        t.assertValueEqual(new GoldPerks().value(ben, 10), 40, "whoever takes it: counted by the run's perks, and not once for each player");
+        server.getPlayerList().remove(ben);
         PerkManager.clear(ann.level().getServer());
+        Gold.clear(server);
         GoldNugget.drop(t.getLevel(), ann.position(), 10, true);
         t.runAfterDelay(30, () -> {
             float health = ann.getHealth();
