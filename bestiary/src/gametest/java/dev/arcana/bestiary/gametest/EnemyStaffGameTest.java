@@ -7,6 +7,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Risen;
+import dev.arcana.bestiary.health.PlayerShape;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.component.StaffStack;
@@ -21,6 +22,7 @@ import dev.arcana.staves.registry.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -199,6 +201,45 @@ public class EnemyStaffGameTest {
             t.assertTrue(now.size() == 1 && now.getFirst().kind().helpless(), "one animal, not " + now);
             now.forEach(ArcanaEnemy::discard);
         }));
+    }
+
+    /** Two players are sheep, and themselves again later, as hurt as before. */
+    @GameTest(maxTicks = 260)
+    public void playersAreSheepForAWhile(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer caster = TestPlayers.join(t, HERE);
+        ServerPlayer other = TestPlayers.join(t, HERE.add(1.0, 0.0, 0.0));
+        caster.setHealth(60);
+        ItemStack staff = staff();
+        caster.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        // Not with the spell itself: it reaches 22 blocks, into the tests next door. The scenario flock_two_host casts it.
+        PlayerShape.change(caster, EnemyType.FLEECELING, 200);
+        PlayerShape.change(other, EnemyType.BUZZFLEECE, 200);
+        t.runAfterDelay(5, () -> {
+            for (ServerPlayer player : List.of(caster, other)) {
+                t.assertTrue(PlayerShape.isChanged(player) && PlayerShape.of(player).helpless(), "a sheep");
+                t.assertTrue(player.getMaxHealth() == (float) PlayerShape.of(player).stats().maxHealth()
+                        && player.getHealth() == player.getMaxHealth(), "with a sheep's health, not " + player.getHealth());
+                t.assertTrue(player.getScale() == 0.5f, "and small");
+            }
+            t.assertTrue(!CastManager.tryFire(caster, staff), "it can't cast");
+            t.assertTrue(!PlayerShape.change(other, EnemyType.PADDLER, 10), "nobody is changed twice");
+        });
+        t.runAfterDelay(230, () -> {
+            boolean back = !PlayerShape.isChanged(caster) && !PlayerShape.isChanged(other);
+            float health = caster.getHealth();
+            float most = caster.getMaxHealth();
+            boolean held = caster.getMainHandItem() == staff;
+            // A sheep takes the player with it.
+            PlayerShape.change(other, EnemyType.FLEECELING, 100);
+            other.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 5);
+            boolean dead = other.isDeadOrDying();
+            TestPlayers.leave(t, other);
+            TestPlayers.leave(t, caster);
+            t.assertTrue(back && health == 60 && most == 100 && held, "themselves again, " + health + " of " + most);
+            t.assertTrue(dead, "a dead sheep is a dead player");
+            t.succeed();
+        });
     }
 
     /** Its staff is what a ghost fights with. */

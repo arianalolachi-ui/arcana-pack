@@ -1,6 +1,7 @@
 package dev.arcana.staves.rules;
 
 import dev.arcana.staves.cast.Absence;
+import dev.arcana.staves.cast.Thralls;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.Curses;
 import dev.arcana.staves.engine.Curse;
@@ -119,7 +120,8 @@ public final class Kick {
 
     /** Starts a kick, unless the player is still finishing the last one. */
     public static void start(ServerPlayer player) {
-        if (player.isSpectator() || !player.isAlive() || player.isSleeping() || Absence.isAway(player)) {
+        if (player.isSpectator() || !player.isAlive() || player.isSleeping() || Absence.isAway(player)
+                || Thralls.isChanged(player)) {
             return;
         }
         int now = player.level().getServer().getTickCount();

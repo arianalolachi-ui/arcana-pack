@@ -1255,8 +1255,13 @@ place. This is what the engine and item now do (section 3).
     line for it on the death screen. The perks altar's room notices: taking its perks away from someone polymorphed angers
     the gods.
 
-  **Different in ours:** 200 ticks; there are never more than 24 animals from shots near each other (then the shot is just
-  gone). **Needs an in-game test:** whether an enemy killed as a sheep pays its own gold (ours: no); whether an enemy comes
+  **Built for players too** (`health/PlayerShape`): it is the same player underneath, so staffs, spells, gold and perks stay;
+  health, size and speed are the sheep's, a walking sheep can't levitate, and nothing can be cast, kicked, used or picked up
+  with a key. The health they had is back afterwards. Enemies treat them as what they look like: raiders let a sheep be.
+
+  **Different in ours:** 200 ticks; no line of its own on the death screen; there are never more than 24 animals from shots near each other (then the shot is just
+  gone). **Needs an in-game test:** whether a player has the health
+  from before again (ours: yes); whether an enemy killed as a sheep pays its own gold (ours: no); whether an enemy comes
   back as hurt as it was (ours: yes); how often a sheep has wings (ours: one in five).
 - [x] **Worm rain, berserk field and the two friends that spells call** (2026-12-30, `gun_actions.lua`, `worm_rain.xml`,
   `worm_rain.lua`, `remove_ground.xml`, `berserk_field.xml`, `effect_berserk.xml`, `pebble_player*.xml`,

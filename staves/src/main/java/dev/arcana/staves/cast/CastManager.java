@@ -122,7 +122,7 @@ public final class CastManager {
      * was skipped for lack of mana, which still moves the staff along its row).
      */
     public static boolean tryFire(ServerPlayer player, ItemStack stack) {
-        if (Absence.isAway(player)) {
+        if (Absence.isAway(player) || Thralls.isChanged(player)) {
             return false;
         }
         ServerLevel level = player.level();

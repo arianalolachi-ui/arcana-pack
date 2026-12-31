@@ -14,6 +14,7 @@ import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
+import dev.arcana.bestiary.health.PlayerShape;
 import dev.arcana.staves.cast.Absence;
 import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.cast.CastManager;
@@ -105,8 +106,18 @@ public final class StavesHooks {
 
             @Override
             public void change(LivingEntity who, Thralls.Shape into, int ticks) {
-                Polymorph.change(who, into == Thralls.Shape.SHEEP ? Polymorph.sheep(who.getRandom())
-                        : Polymorph.anything(who.getRandom()), ticks);
+                EnemyType shape = into == Thralls.Shape.SHEEP ? Polymorph.sheep(who.level().getRandom())
+                        : Polymorph.anything(who.level().getRandom());
+                if (!(who instanceof ServerPlayer player)) {
+                    Polymorph.change(who, shape, ticks);
+                } else if (!Absence.isAway(player)) {
+                    PlayerShape.change(player, shape, ticks);
+                }
+            }
+
+            @Override
+            public boolean isChanged(Player who) {
+                return PlayerShape.isChanged(who);
             }
         });
         // Some spells turn gold into damage.

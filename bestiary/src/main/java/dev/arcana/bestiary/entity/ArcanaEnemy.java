@@ -1,6 +1,7 @@
 package dev.arcana.bestiary.entity;
 
 import dev.arcana.bestiary.combat.Polymorph;
+import dev.arcana.bestiary.health.PlayerShape;
 import net.minecraft.nbt.CompoundTag;
 import dev.arcana.bestiary.engine.Burrow;
 import dev.arcana.bestiary.engine.Depth;
@@ -441,7 +442,11 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (!fair(other)) {
             return false;
         }
-        if (other instanceof Player) {
+        if (other instanceof Player player) {
+            EnemyType shape = PlayerShape.of(player);
+            if (shape != null && !herd().attacks(shape.herd(), EnemyHooks.mood(level))) {
+                return false; // raiders don't care for sheep, whoever it is
+            }
             return !isFriend() && !kind.helpless() && !EnemyHooks.isTame(level, herd());
         }
         return other instanceof ArcanaEnemy enemy && herd().attacks(enemy.herd(), EnemyHooks.mood(level));

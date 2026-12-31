@@ -1,0 +1,7 @@
+# The guest's half of flock_two_host: a picture every second and a half of what it sees.
+guest 25598
+wait 40
+for N in 01 02 03 04 05 06 07 08 09 10 11 12
+wait 30
+shot g{N}
+end

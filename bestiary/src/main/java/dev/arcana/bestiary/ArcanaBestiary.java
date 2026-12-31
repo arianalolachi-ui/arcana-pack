@@ -6,6 +6,7 @@ import dev.arcana.bestiary.command.BestiaryCommands;
 import dev.arcana.bestiary.compat.StavesHooks;
 import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.health.PlayerHealth;
+import dev.arcana.bestiary.health.PlayerShape;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import dev.arcana.bestiary.registry.BestiaryParticles;
 import net.fabricmc.api.ModInitializer;
@@ -27,6 +28,7 @@ public class ArcanaBestiary implements ModInitializer {
     public void onInitialize() {
         BestiaryParticles.init();
         PlayerHealth.init();
+        PlayerShape.init();
         Shots.init();
         Gold.init();
         BestiaryEntities.init();

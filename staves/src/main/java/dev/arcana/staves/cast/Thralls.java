@@ -2,6 +2,7 @@ package dev.arcana.staves.cast;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** The hook through which another mod (the bestiary) lets spells bring enemies to the players' side. */
@@ -41,6 +42,9 @@ public final class Thralls {
 
         /** Turns someone into something else for this many ticks. Bosses and whoever is changed already stay as they are. */
         void change(LivingEntity who, Shape into, int ticks);
+
+        /** Whether this player is something else right now, with no hands for a staff. Asked on the client too. */
+        boolean isChanged(Player who);
     }
 
     private static Source source;
@@ -51,6 +55,11 @@ public final class Thralls {
     /** Sets the one source. Call it from a mod initializer. */
     public static void set(Source s) {
         source = s;
+    }
+
+    /** Whether this player is something else right now, and can neither cast, kick nor take anything. */
+    public static boolean isChanged(Player who) {
+        return source != null && source.isChanged(who);
     }
 
     static void charm(LivingEntity who, int ticks) {

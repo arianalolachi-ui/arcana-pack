@@ -446,6 +446,12 @@ their shields by day and at night, the Keeper's orbs and their blasts, and the W
 in-world tests cover the rest: nothing hurts them while they arrive; a shield stops one shot, but not many or one from inside; the
 way through obsidian but not bedrock; the twelve splinters; that their end is told once and pays; saving, and pacifying.
 
+- Batches 12 and 13 of the spells (2026-12-30, `bolts12`, `bolts13`, `flock_two_host`): Stone Friend, Armed Wraith with its
+  staff, Fury Field, the pit of Wormfall and its worm; the four animals; Great Flock on enemies and back; Shifting Field;
+  shots turned into animals in Menagerie. In two connected games each player sees the other as a sheep, without hands and
+  with a sheep's health, and both are back after 200 ticks with the health they had. Not seen yet: enemies hunting a player who is
+  a sheep, joining again while one, and a sheep's death in a run (fallen and woken as oneself).
+
 Still unverified (needs a game run):
 - The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
   (the second player in our tests and scenarios is a stand-in).

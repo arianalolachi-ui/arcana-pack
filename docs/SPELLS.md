@@ -74,7 +74,7 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | TENTACLE_PORTAL, SUMMON_EGG | Vine Gate, Strange Egg (hatches one of four small enemies, on your side) | batch 11 |
 | WORM_RAIN, BERSERK_FIELD | Wormfall (`cast/HugeBlasts` opens the ground, `cast/Thralls` brings the worms), Fury Field (`cast/Conditions`; the rage of the magic liquid, from `materials`) | batch 12 |
 | PEBBLE, SUMMON_WANDGHOST | Stone Friend, Armed Wraith (two friends of the bestiary's, through `cast/Thralls`) | batch 12 |
-| POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH | Fleece Field, Shifting Field, Great Flock (through `cast/Thralls` to the bestiary's `combat/Polymorph`) | batch 13 |
+| POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH | Fleece Field, Shifting Field, Great Flock (through `cast/Thralls` to the bestiary's `combat/Polymorph`, players `health/PlayerShape`) | batch 13 |
 | PROJECTILE_TRANSMUTATION_FIELD | Menagerie (bolts and enemies' shots, whoever's) | batch 13 |
 | CESSATION | Nowhere; what a long one does is in DESIGN section 9, "Messages from the gods" | modifiers |
 

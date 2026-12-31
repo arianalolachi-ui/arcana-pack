@@ -2,6 +2,7 @@ package dev.arcana.staves.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.arcana.staves.cast.Absence;
+import dev.arcana.staves.cast.Thralls;
 import dev.arcana.staves.client.StaffSwing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
@@ -19,7 +20,7 @@ public abstract class FirstPersonHandsMixin {
             at = @At("TAIL"))
     private void arcana$staffSwing(PoseStack pose, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
         var player = Minecraft.getInstance().player;
-        if (player != null && Absence.isGone(player)) {
+        if (player != null && (Absence.isGone(player) || Thralls.isChanged(player))) {
             pose.translate(0.0f, -1000.0f, 0.0f); // out of sight, with the rest of them
             return;
         }
@@ -28,5 +29,14 @@ public abstract class FirstPersonHandsMixin {
             return;
         }
         StaffSwing.transformHand(pose, arm, player);
+    }
+
+    /** Who is something else, or nowhere, has no bare arm to show either. */
+    @Inject(method = "submitPlayerHand", at = @At("HEAD"), cancellable = true)
+    private void arcana$noArm(CallbackInfo ci) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && (Absence.isGone(player) || Thralls.isChanged(player))) {
+            ci.cancel();
+        }
     }
 }
