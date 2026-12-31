@@ -1,9 +1,12 @@
 package dev.arcana.world.registry;
 
+import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Material;
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.gen.CursedRockBlock;
 import dev.arcana.world.rest.WakingStoneBlock;
+import dev.arcana.world.rest.WormCrystalBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,6 +44,8 @@ public final class WorldBlocks {
         STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
         STATES.put(Mat.LID, Blocks.BARRIER.defaultBlockState());
         STATES.put(Mat.LAVA, Blocks.LAVA.defaultBlockState());
+        // The one that puts out fire, washes stains off and fills flasks.
+        STATES.put(Mat.WATER, ModBlocks.state(Material.WATER.id()));
         plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
         // Harder than anything digs, but for the spells that get through hard_rock. No blast opens it.
         register(Mat.CURSED, CursedRockBlock::new, BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
@@ -84,11 +89,25 @@ public final class WorldBlocks {
         plain(Mat.REST_LAMP, 30.0F, 1200.0F, 15, BlockSoundSets.GLASS);
         register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(30.0F, 1200.0F)
                 .lightLevel(state -> 12).sound(BlockSoundSets.DEEPSLATE).noOcclusion());
+        plain(Mat.LOOSE_BRICK, 2.5F, 5.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.GOLD_GLYPH, 30.0F, 1200.0F, 9, BlockSoundSets.DEEPSLATE);
+        plain(Mat.GREEN_GLYPH, 30.0F, 1200.0F, 9, BlockSoundSets.DEEPSLATE);
+        plain(Mat.SILT, 0.5F, 0.5F, 0, BlockSoundSets.GRAVEL);
+        plain(Mat.CRYSTAL_STAND, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
+        register(Mat.CHAIN, HangingBlock::new, thin(1.0F, BlockSoundSets.CHAIN));
+        register(Mat.VINE, HangingBlock::new, thin(0.0F, BlockSoundSets.GRASS));
+        register(Mat.STATUE, Block::new, BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(BlockSoundSets.STONE).noOcclusion());
+        register(Mat.WORM_CRYSTAL, WormCrystalBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 3.0F)
+                .lightLevel(state -> 13).sound(BlockSoundSets.GLASS).noOcclusion());
         register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
                 .lightLevel(state -> 13).noCollision());
     }
 
     private WorldBlocks() {
+    }
+
+    private static BlockBehaviour.Properties thin(float hardness, ResourceKey<BlockSoundSet> sound) {
+        return BlockBehaviour.Properties.of().strength(hardness).sound(sound).noCollision().noOcclusion();
     }
 
     private static void plain(Mat mat, float hardness, float blast, int light, ResourceKey<BlockSoundSet> sound) {
@@ -114,7 +133,7 @@ public final class WorldBlocks {
 
     public static void init() {
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
-            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA) {
+            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA && mat != Mat.WATER) {
                 output.accept(state.getBlock());
             }
         }));
