@@ -140,7 +140,7 @@ public final class Gods {
     }
 
     private static void send(MinecraftServer server, int world, RestRoom room) {
-        Vec3 above = Runs.at(server, world, RestRoom.ALTAR_X, room.altarY() + 5, RestRoom.MID_Z);
+        Vec3 above = Runs.at(server, world, RestRoom.ALTAR_X, room.altarY() + 4, RestRoom.MID_Z);
         Guardians.send(Runs.level(server), above, Runs.state(server).guardians() >= ENOUGH);
     }
 

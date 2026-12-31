@@ -200,7 +200,8 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 only have to join; no commands and no operator rights are needed. Whoever joins later starts at the last rest room the others
 reached, and whoever leaves comes back where they were. The commands below are for testing and need commands allowed.
 
-Worlds made before 2026-12-30 don't fit any more, because the descent has become deeper: make a new one.
+Worlds made before 2026-12-30 don't fit any more, because the descent has become deeper: make a new one. A run saved before the
+new rest rooms can't go on either: the next player to join starts a new run by themself.
 
 ```
 /descent new            start another run with everyone who is online; takes everything they carry
@@ -211,8 +212,10 @@ Worlds made before 2026-12-30 don't fit any more, because the descent has become
 /descent bottom         for testing: onto the bridge below the seventh layer
 /descent find mender    for testing: to where this enemy waits, in the main world or one to the right
 /descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
+/descent rest 1 shop    for testing: to a part of the first rest room: pools, pedestal, stone, altar, perks, reroll, foot, ledge, shaft, chamber
 ```
-Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room.
+Follow the lamps into the cave mouth, and step into a glowing pool at the bottom of a layer to reach the rest room. Its way out is the
+narrow way up behind the perk altar: fly up to the ledge and drop down the shaft. Breaking its walls angers the gods.
 Staffs on pedestals and goods in the shop are taken with the use key (right-click); point at one to read what it is. Shops take the gold that enemies drop
 (`/bestiary gold 500` for testing). Only a staff's spells are tied to rest rooms: staffs can be dropped and swapped anywhere.
 
@@ -310,6 +313,11 @@ The host's Quit to menu (scenario `quit`)
 asks Minecraft for the menu and closes and saves the world; the menu itself can't be seen in a scripted game. Parallel worlds
 (scenario `parallel`): the wall from above and beside it, being hurt by it, digging in with Light Chisel, layers on both sides,
 a way down to the main rest room and the rest room next door. Taking a flask in the third layer (scenario `world`).
+The **new rest rooms** (scenario `rest_room`, 2026-12-30): the ruined end, the pools and that they put out a fire, getting out of one, the
+pedestal, both rows of the shop, the slope, the domed room, the reroll stone, flying up to the ledge, the drop, and the worm
+crystal whole and broken. **Angry gods** (scenario `angry_gods`): the first message with its shaking screen, the Keeper coming, one waiting in the next
+room, the third death, the Wroth Keeper, the harsher message. The in-world test goes through every trigger and what must not
+be one: things inside the room, its own closing, a closed room, a second brick, damage at peace, and saving.
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
@@ -467,7 +475,8 @@ Still unverified (needs a game run):
   (the second player in our tests and scenarios is a stand-in).
 - "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
   three messages and a long Nowhere were seen in the scenario `gods`).
-- The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair; in a real rest room.
+- The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair.
+- Rest rooms: digging through their walls by hand, acid on them, and the mild message on screen (it passes as an in-world test).
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
