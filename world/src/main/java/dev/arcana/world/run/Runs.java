@@ -163,7 +163,10 @@ public final class Runs {
         Guardians.clear(level(server));
         PerkManager.newRun(server, plan(server).seed());
         GodMessages.newRun();
-        List.copyOf(server.getPlayerList().getPlayers()).forEach(Runs::begin);
+        List<ServerPlayer> players = List.copyOf(server.getPlayerList().getPlayers());
+        // Here and not in begin: whoever joins later must not empty the purse that everybody shares.
+        players.forEach(player -> Gold.spend(player, Gold.get(player)));
+        players.forEach(Runs::begin);
     }
 
     /**
@@ -209,7 +212,6 @@ public final class Runs {
         player.getInventory().add(staff("bomb"));
         player.removeAllEffects();
         player.clearFire();
-        Gold.spend(player, Gold.get(player));
         Hearts.apply(player);
         player.setHealth(player.getMaxHealth());
         toLastStop(player);
