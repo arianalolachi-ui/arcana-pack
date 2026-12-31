@@ -17,6 +17,7 @@ public final class RunPlan {
     private final List<LayerPlan> layers = new ArrayList<>();
     private final List<RestRoom> rests = new ArrayList<>();
     private final LayerPlan.Tunnel mouth;
+    private final Bottom bottom;
 
     public RunPlan(long seed) {
         this.seed = seed;
@@ -24,6 +25,7 @@ public final class RunPlan {
             layers.add(new LayerPlan(seed, i));
             rests.add(new RestRoom(i));
         }
+        bottom = new Bottom(seed);
         double z = Descent.START_Z;
         mouth = new LayerPlan.Tunnel(new double[]{MOUTH_X, Descent.GROUND + 2.5, z}, new double[]{MOUTH_X + 12, 12, z},
                 new double[]{MOUTH_END_X, -1, z}, 3.6);
@@ -73,9 +75,10 @@ public final class RunPlan {
                 // Nothing breaks the front and the back; to the sides are the walls between the worlds. All go up to the top.
                 Mat rim = z < Descent.RIM || z >= Descent.DEPTH - Descent.RIM ? Mat.DENSE
                         : x < Descent.RIM || x >= Descent.WIDTH - Descent.RIM ? Mat.CURSED : null;
+                Bottom.Cave cave = rim != null ? null : bottom.cave(x, z);
                 int ground = rim != null ? Descent.MAX_Y : ground(x, z);
                 for (int y = Descent.MIN_Y; y < Math.min(Descent.MAX_Y, Math.max(ground, 0)); y++) {
-                    out[index(dx, y, dz)] = (byte) (rim != null ? rim : inside(x, y, z, ground, near)).ordinal();
+                    out[index(dx, y, dz)] = (byte) (rim != null ? rim : inside(x, y, z, ground, near, cave)).ordinal();
                 }
                 if (rim == null) {
                     out[index(dx, Descent.MAX_Y - 1, dz)] = (byte) Mat.LID.ordinal();
@@ -98,7 +101,7 @@ public final class RunPlan {
         return out;
     }
 
-    private Mat inside(int x, int y, int z, int ground, List<LayerPlan.Nearby> near) {
+    private Mat inside(int x, int y, int z, int ground, List<LayerPlan.Nearby> near, Bottom.Cave cave) {
         if (y >= 0) {
             double d = mouth.near(x + 0.5, y + 0.5, z + 0.5, 0) ? mouth.distance(x + 0.5, y + 0.5, z + 0.5) : 99;
             return d < 3.6 ? Mat.AIR : y == ground - 1 ? Mat.TURF : y >= ground - 4 ? Mat.SOIL : layers.getFirst().rock(x, y, z, near.getFirst());
@@ -113,7 +116,7 @@ public final class RunPlan {
                 return rests.get(i).at(x, y, z);
             }
         }
-        return Mat.DENSE;
+        return y >= Bottom.BOTTOM ? bottom.at(x, y, z, cave) : Mat.DENSE;
     }
 
     /** A 3 by 3 pool set into the ground, with a brick edge and room to stand. */

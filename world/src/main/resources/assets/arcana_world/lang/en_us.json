@@ -26,6 +26,10 @@
   "block.arcana_world.hall_brick": "Hall Brick",
   "block.arcana_world.hall_gilt": "Gilded Band",
   "block.arcana_world.hall_lamp": "Hall Lamp",
+  "block.arcana_world.kiln_rock": "Ember Rock",
+  "block.arcana_world.kiln_stone": "Causeway Stone",
+  "block.arcana_world.athanor": "Athanor",
+  "block.arcana_world.work_gold": "Gold of the Work",
   "block.arcana_world.beam": "Timber Prop",
   "block.arcana_world.lamp": "Digger's Lamp",
   "block.arcana_world.pedestal": "Staff Pedestal",
@@ -39,6 +43,7 @@
   "death.attack.arcana_world.cursed_rock.player": "%1$s was eaten by cursed rock",
   "item.arcana_world.life_heart": "Heart of the Room",
   "item.arcana_world.spell_font": "Spell Font",
+  "item.arcana_world.quintessence": "The Quintessence",
   "entity.arcana_world.pickup": "Find",
   "biome.arcana_world.descent": "The Descent"
 }

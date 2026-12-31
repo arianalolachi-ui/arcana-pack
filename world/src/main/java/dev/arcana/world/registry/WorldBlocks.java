@@ -40,6 +40,7 @@ public final class WorldBlocks {
     static {
         STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
         STATES.put(Mat.LID, Blocks.BARRIER.defaultBlockState());
+        STATES.put(Mat.LAVA, Blocks.LAVA.defaultBlockState());
         plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
         // Harder than anything digs, but for the spells that get through hard_rock. No blast opens it.
         register(Mat.CURSED, CursedRockBlock::new, BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
@@ -71,6 +72,10 @@ public final class WorldBlocks {
         plain(Mat.HALL_BRICK, 6.0F, 12.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.HALL_GILT, 5.0F, 9.0F, 4, BlockSoundSets.METAL);
         plain(Mat.HALL_LAMP, 2.0F, 2.0F, 15, BlockSoundSets.LANTERN);
+        plain(Mat.KILN_ROCK, 5.0F, 9.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.KILN_STONE, 6.0F, 12.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.ATHANOR, UNBREAKABLE, NEVER, 12, BlockSoundSets.METAL);
+        plain(Mat.WORK_GOLD, 5.0F, 9.0F, 6, BlockSoundSets.METAL);
         plain(Mat.BEAM, 1.5F, 1.5F, 0, BlockSoundSets.WOOD);
         plain(Mat.LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
         plain(Mat.PEDESTAL, 2.0F, 6.0F, 7, BlockSoundSets.STONE);
@@ -109,7 +114,7 @@ public final class WorldBlocks {
 
     public static void init() {
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
-            if (mat != Mat.AIR && mat != Mat.LID) {
+            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA) {
                 output.accept(state.getBlock());
             }
         }));

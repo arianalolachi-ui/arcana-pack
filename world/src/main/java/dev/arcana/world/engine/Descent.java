@@ -24,8 +24,8 @@ public final class Descent {
     public static final int RIM = 4;
 
     /** Same as in {@code dimension_type/descent.json}. */
-    public static final int MIN_Y = -992;
-    public static final int HEIGHT = 1056;
+    public static final int MIN_Y = -1088;
+    public static final int HEIGHT = 1152;
     public static final int MAX_Y = MIN_Y + HEIGHT;
 
     /** As many as Noita has. */

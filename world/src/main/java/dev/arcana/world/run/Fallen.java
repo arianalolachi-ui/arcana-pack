@@ -29,7 +29,7 @@ import java.util.Set;
 /**
  * Death in a run (docs/DESIGN.md section 7). Whoever dies stays dead, keeps what they carry, and watches someone who is
  * still alive, until a living player uses the Waking Stone of a rest room. With nobody alive the run is over, as it is in
- * Noita, and every screen offers a new one.
+ * Noita, and every screen offers a new one. A won run ends the same way ({@link Ending}), for the dead too.
  *
  * <p>To Minecraft the dead are spectators locked to the camera of a living player. Dying is caught before Minecraft's own
  * death, so there is no death screen, no respawn and nothing on the ground. Outside the descent death is Minecraft's.
@@ -68,20 +68,13 @@ public final class Fallen {
             seenAlive = false;
             nobodyFor = 0;
         });
-        // Someone who comes back after the others have started another run starts it too.
-        ServerPlayerEvents.JOIN.register(player -> {
-            MinecraftServer server = player.level().getServer();
-            if (Runs.active(server) && inDescent(player) && !inRun(player) && !Runs.state(server).isOver()) {
-                Runs.begin(player);
-            }
-        });
     }
 
-    private static boolean inDescent(ServerPlayer player) {
+    static boolean inDescent(ServerPlayer player) {
         return player.level().dimension().equals(ArcanaWorld.DESCENT);
     }
 
-    private static boolean inRun(ServerPlayer player) {
+    static boolean inRun(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         return Runs.active(server) && inDescent(player)
                 && Descent.slotAt(player.blockPosition().getZ()) == Runs.state(server).slot();
@@ -96,6 +89,7 @@ public final class Fallen {
             level.sendParticles(ParticleTypes.SOUL, player.getX(), player.getY(0.5), player.getZ(), 30, 0.3, 0.6, 0.3, 0.05);
             level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2.0F, 0.7F);
             server.getPlayerList().broadcastSystemMessage(source.getLocalizedDeathMessage(player), false);
+            Ending.takeFrom(player);
             lieDown(player);
         }
         return false;
@@ -167,7 +161,7 @@ public final class Fallen {
             if (server.getTickCount() % REMIND_TICKS == 0) {
                 // Whoever left alive and comes back now is too late.
                 alive.stream().filter(p -> state.fall(p.getUUID())).forEach(Fallen::lieDown);
-                online(server).forEach(p -> RunOverPayload.send(p, true, state.tally()));
+                online(server).forEach(p -> RunOverPayload.send(p, true, state.isWon(), state.tally()));
             }
             return;
         }
@@ -200,8 +194,9 @@ public final class Fallen {
             dead.setCamera(alive.getFirst());
         }
         if (remind) {
-            dead.sendOverlayMessage(Component.literal("You are dead. " + dead.getCamera().getName().getString()
-                    + " can wake you at the Waking Stone in a rest room."));
+            String name = dead.getCamera().getName().getString();
+            dead.sendOverlayMessage(Component.literal("You are dead. " + (Ending.restRoomsLeft(dead.level().getServer())
+                    ? name + " can wake you at the Waking Stone in a rest room." : name + " can still win for you both.")));
         }
     }
 
@@ -209,7 +204,19 @@ public final class Fallen {
         RunState state = Runs.state(server);
         state.end(state.tally().withGold(dead.stream().mapToInt(Gold::get).sum()));
         for (ServerPlayer player : dead) {
-            RunOverPayload.send(player, true, state.tally());
+            RunOverPayload.send(player, true, false, state.tally());
         }
+    }
+
+    /** The run is won, for the living and the dead. */
+    static void win(MinecraftServer server) {
+        RunState state = Runs.state(server);
+        for (ServerPlayer player : Runs.players(server)) {
+            state.fall(player.getUUID());
+            lieDown(player);
+        }
+        List<ServerPlayer> all = online(server);
+        state.end(state.tally().withGold(all.stream().mapToInt(Gold::get).sum()));
+        all.forEach(p -> RunOverPayload.send(p, true, true, state.tally()));
     }
 }

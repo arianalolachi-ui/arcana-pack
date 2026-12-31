@@ -42,7 +42,8 @@ public final class RunState extends SavedData {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, STRINGS).optionalFieldOf("healed_in", Map.of()).forGetter(s -> s.healedIn),
             UUIDUtil.CODEC_SET.optionalFieldOf("fallen", Set.of()).forGetter(s -> s.fallen),
             TALLY.optionalFieldOf("tally", Tally.NONE).forGetter(s -> s.tally),
-            Codec.BOOL.optionalFieldOf("over", false).forGetter(s -> s.over)
+            Codec.BOOL.optionalFieldOf("over", false).forGetter(s -> s.over),
+            Codec.INT.optionalFieldOf("stage", 0).forGetter(s -> s.stage.ordinal())
     ).apply(i, RunState::new));
 
     /** The data fixer type is a formality: this data has no older vanilla format to be updated from. */
@@ -62,14 +63,16 @@ public final class RunState extends SavedData {
     /** The dead, see {@link Fallen}. */
     private final Set<UUID> fallen = new HashSet<>();
     private Tally tally = Tally.NONE;
-    /** Everyone was dead at once. Only the next run changes that. */
+    /** Everyone was dead at once, or it is won. Only the next run changes that. */
     private boolean over;
+    private Ending.Stage stage = Ending.Stage.UNTOUCHED;
 
     private RunState() {
     }
 
     private RunState(int slot, int deepest, Set<Integer> closed, Set<Integer> prepared, Map<UUID, Double> extraHealth,
-                     Set<Integer> used, Map<UUID, Set<String>> healedIn, Set<UUID> fallen, Tally tally, boolean over) {
+                     Set<Integer> used, Map<UUID, Set<String>> healedIn, Set<UUID> fallen, Tally tally, boolean over,
+                     int stage) {
         this.slot = slot;
         this.deepest = deepest;
         this.closed.addAll(closed);
@@ -80,6 +83,7 @@ public final class RunState extends SavedData {
         this.fallen.addAll(fallen);
         this.tally = tally;
         this.over = over;
+        this.stage = Ending.Stage.values()[Math.clamp(stage, 0, Ending.Stage.values().length - 1)];
     }
 
     static RunState of(MinecraftServer server) {
@@ -121,6 +125,8 @@ public final class RunState extends SavedData {
         fallen.clear();
         tally = Tally.NONE;
         over = false;
+        stage = Ending.Stage.UNTOUCHED;
+        Ending.newRun();
         setDirty();
     }
 
@@ -192,7 +198,22 @@ public final class RunState extends SavedData {
         }
     }
 
-    /** Whether everyone in it has died. */
+    /** How far the end of the run has come. */
+    Ending.Stage stage() {
+        return stage;
+    }
+
+    void reach(Ending.Stage now) {
+        stage = now;
+        setDirty();
+    }
+
+    /** Whether somebody brought it to the machine. */
+    public boolean isWon() {
+        return stage == Ending.Stage.WON;
+    }
+
+    /** Whether everyone in it has died, or it is won. */
     public boolean isOver() {
         return over;
     }
