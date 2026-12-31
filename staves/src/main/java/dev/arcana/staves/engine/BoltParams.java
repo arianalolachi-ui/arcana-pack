@@ -74,7 +74,9 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Where it ends a small rock stays with you, a friend. */
         COBBLING,
         /** Where it ends a ghost with a staff appears, a friend. */
-        WRAITH
+        WRAITH,
+        /** Everyone within effectPower blocks is a sheep for a while. */
+        SHEEP
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,

@@ -1235,6 +1235,29 @@ place. This is what the engine and item now do (section 3).
   flasks don't stop being thrown when 15 lie around. Minecraft lets nothing have more than 1024 health; the bestiary lifts
   that, and before 2026-12-30 the temple's Delveworm had only those 1024. **Needs an in-game test:** whether a worm's body
   can be hit, or only its head (the engine decides; ours: the head).
+- [x] **Polymorph** (2026-12-30, `effect_polymorph*.xml`, `polymorph_field.xml`, `chaos_polymorph_field.xml`,
+  `mass_polymorph.lua`, `projectile_transmutation.lua`, `sheep*.xml`, `duck.xml`, `genome_relations.csv`,
+  `null_room/check.lua`, the game's documentation for modders; what the engine decides is from the pages on noita.wiki.gg
+  about the spells, the liquid and the sheep, marked *wiki*).
+  - *What it is:* an effect of 600 frames (1200 from the unstable liquid). The engine packs up the whole creature, puts
+    another in its place with that one's own health, and unpacks it when the time is up. Whoever is changed can't be changed
+    again (*wiki*).
+  - *Into what:* a sheep, 2.5 health and very slow; sheep with a bat's wings (7.5) and a fly's (5) exist as well, and the
+    wiki sees them come from the mass spell. The chaotic kind makes nearly any creature. None of the sheep, nor the duck
+    (2.5), can hurt anyone or leaves gold; a chaotic shape leaves what its kind leaves.
+  - *Who eats them:* the herd of the helpless is liked by spiders, flowers, ghosts, healers and the player's friends;
+    hiisi don't care; everyone else hunts them.
+  - *The spells:* both fields reach 28 px and spare whoever cast them (*wiki*; the files say no friendly fire). The mass
+    spell turns everyone within 200 px into sheep at once, its caster too. Bosses, the guardians of the holy mountain and a
+    few mages are immune. The transmutation field (48 px) makes a duck or one of the three sheep of any shot, without its
+    blast.
+  - *A player:* is a sheep with a sheep's health, can't attack or use a wand (*wiki*), and dies if the sheep dies: there is a
+    line for it on the death screen. The perks altar's room notices: taking its perks away from someone polymorphed angers
+    the gods.
+
+  **Different in ours:** 200 ticks; there are never more than 24 animals from shots near each other (then the shot is just
+  gone). **Needs an in-game test:** whether an enemy killed as a sheep pays its own gold (ours: no); whether an enemy comes
+  back as hurt as it was (ours: yes); how often a sheep has wings (ours: one in five).
 - [x] **Worm rain, berserk field and the two friends that spells call** (2026-12-30, `gun_actions.lua`, `worm_rain.xml`,
   `worm_rain.lua`, `remove_ground.xml`, `berserk_field.xml`, `effect_berserk.xml`, `pebble_player*.xml`,
   `wand_ghost_player.xml`, `base_wand_ghost.xml`, `wand_ghost.lua`; from the files).

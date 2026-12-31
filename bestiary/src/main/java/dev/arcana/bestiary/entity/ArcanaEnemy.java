@@ -1,5 +1,7 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.combat.Polymorph;
+import net.minecraft.nbt.CompoundTag;
 import dev.arcana.bestiary.engine.Burrow;
 import dev.arcana.bestiary.engine.Depth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -159,6 +161,8 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private int lungeLeft;
     /** Ticks left of the attack it fires a staff in: the staff itself knows how often it can. */
     private int staffTicks;
+    private CompoundTag was;
+    private int changedFor;
     /** The layer the staff of one that brings its own is from. */
     private static final int OWN_STAFF = 3;
     private boolean hadStaff;
@@ -273,6 +277,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         output.putInt("friend_for", isFriend() && charmedFor == 0 ? friendFor : -1);
         output.putInt("charmed_for", charmedFor);
         output.putInt("layer", layer);
+        if (was != null) {
+            output.store("was", CompoundTag.CODEC, was);
+            output.putInt("changed_for", changedFor);
+        }
         if (guarding != null) {
             guarding.save(output);
         }
@@ -285,6 +293,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (guarding != null) {
             guarding.load(input);
         }
+        input.read("was", CompoundTag.CODEC).ifPresent(who -> wasOnce(who, input.getIntOr("changed_for", 1)));
         int ticks = input.getIntOr("friend_for", -1);
         if (ticks >= 0) {
             befriend(ticks);
@@ -293,6 +302,16 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (charm > 0) {
             charm(charm);
         }
+    }
+
+    /** It is only what someone has been turned into ({@link Polymorph}): this one, for so many more ticks. */
+    public void wasOnce(CompoundTag who, int ticks) {
+        was = who;
+        changedFor = ticks;
+    }
+
+    public boolean isChanged() {
+        return was != null;
     }
 
     /** What it is doing, for tests and the command. */
@@ -313,6 +332,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        if (was != null && --changedFor <= 0) {
+            Polymorph.back(level, this, was);
+            return;
+        }
         if (burrowing != null) {
             burrowing.tick(level);
             return;
@@ -353,7 +376,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         takeAim(action.state());
         flyAtPrey(level);
         handleStaff(level);
-        go(action.move());
+        go(kind.helpless() && action.move() != Brain.Move.WANDER ? Brain.Move.AWAY : action.move());
         if (prey != null && action.state() != Brain.State.IDLE && action.state() != Brain.State.FLEE) {
             getLookControl().setLookAt(prey, 40.0f, 60.0f);
             if (action.state() == Brain.State.ATTACK) {
@@ -381,7 +404,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private boolean lookAround(ServerLevel level) {
         double range = kind.stats().sightRange();
         List<LivingEntity> near = new ArrayList<>();
-        boolean tame = isFriend() || EnemyHooks.isTame(level, herd());
+        boolean tame = isFriend() || kind.helpless() || EnemyHooks.isTame(level, herd());
         if (kind.mends()) {
             near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range), this::canMend));
         }
@@ -419,7 +442,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             return false;
         }
         if (other instanceof Player) {
-            return !isFriend() && !EnemyHooks.isTame(level, herd());
+            return !isFriend() && !kind.helpless() && !EnemyHooks.isTame(level, herd());
         }
         return other instanceof ArcanaEnemy enemy && herd().attacks(enemy.herd(), EnemyHooks.mood(level));
     }

@@ -38,7 +38,9 @@ public enum Herd {
     /** Gritworms and Delveworms: to them nearly everyone is food, and nearly everyone knows. */
     WORMS,
     /** Whoever fights for the players (the perks mod calls them). Every other herd is their enemy, whatever its mood. */
-    FRIENDS;
+    FRIENDS,
+    /** Sheep and ducks: they hurt nobody, and nearly everyone eats them. */
+    HELPLESS;
 
     /** A herd attacks whom it likes less than this. */
     private static final int HOSTILE = 25;
@@ -49,6 +51,14 @@ public enum Herd {
     int feeling(Herd other) {
         if (this == other) {
             return 100;
+        }
+        if (other == HELPLESS) {
+            return switch (this) {
+                case VERMIN, FLOWERS, SPIRITS, MENDERS -> 90;
+                case RAIDERS -> 40;
+                case DEAD -> 10;
+                default -> 0;
+            };
         }
         if (this == RAIDERS && (other == DEAD || other == RODENTS)) {
             return 10;
@@ -92,6 +102,9 @@ public enum Herd {
 
     /** @param mood 0 as usual, less = more hatred, more = more love. Nobody ever attacks their own herd */
     public boolean attacks(Herd other, int mood) {
+        if (this == HELPLESS || this == FRIENDS && other == HELPLESS) {
+            return false;
+        }
         if (this == FRIENDS || other == FRIENDS) {
             return this != other;
         }

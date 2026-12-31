@@ -16,7 +16,17 @@ public final class Thralls {
         /** A ghost with a staff of its own, on the players' side. */
         WRAITH,
         /** The largest of the worms. It is on nobody's side. */
-        GREAT_WORM
+        GREAT_WORM,
+        /** A duck or one of three kinds of sheep, in nobody's service. */
+        ANIMAL
+    }
+
+    /** What a spell can turn someone into. */
+    public enum Shape {
+        /** A sheep, now and then one with wings. */
+        SHEEP,
+        /** Nearly anything alive. */
+        ANYTHING
     }
 
     public interface Source {
@@ -28,6 +38,9 @@ public final class Thralls {
 
         /** Brings one of them into the world, unless there are plenty already. */
         void call(ServerLevel level, Vec3 at, Who who);
+
+        /** Turns someone into something else for this many ticks. Bosses and whoever is changed already stay as they are. */
+        void change(LivingEntity who, Shape into, int ticks);
     }
 
     private static Source source;
@@ -49,6 +62,12 @@ public final class Thralls {
     static void call(ServerLevel level, Vec3 at, Who who) {
         if (source != null) {
             source.call(level, at, who);
+        }
+    }
+
+    static void change(LivingEntity who, Shape into, int ticks) {
+        if (source != null) {
+            source.change(who, into, ticks);
         }
     }
 

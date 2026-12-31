@@ -135,6 +135,8 @@ public final class BestiaryEntities {
             case GRITWORM -> builder.sized(0.5f, 0.5f).eyeHeight(0.25f);
             case DELVEWORM -> builder.sized(1.1f, 1.1f).eyeHeight(0.55f);
             case GORGEWORM -> builder.sized(1.9f, 1.9f).eyeHeight(0.95f);
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> builder.sized(0.7f, 0.9f).eyeHeight(0.75f);
+            case PADDLER -> builder.sized(0.45f, 0.6f).eyeHeight(0.52f);
             case COBBLING -> builder.sized(0.4f, 0.4f).eyeHeight(0.2f);
             case STAFFWRAITH -> builder.sized(0.5f, 1.0f).eyeHeight(0.6f);
             case HEXER -> builder.sized(0.7f, 1.95f).eyeHeight(1.7f);

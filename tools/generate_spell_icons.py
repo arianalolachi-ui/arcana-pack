@@ -990,6 +990,19 @@ def stray(img):
 field("rime_field", 0x7AC8F0, 0x3A7AA8, flake)
 field("mending_field", 0x5AE07A, 0x2E8A46, lambda img: (plus(img, 7, 7, 3, 3, 0x46D868), plus(img, 7, 7, 2, 1, 0xE8FFE8)))
 field("storm_field", 0x8CB8FF, 0x3A5AC8, small_strike)
+def sheep(img, col=0xF4EEDC):
+    disc(img, 7.5, 7, 2.7, rgb(col))
+    put(img, [(10, 6), (11, 6), (10, 7), (11, 7), (6, 10), (9, 10), (6, 11), (9, 11)], rgb(0x4A3E3C))
+
+
+def shifting(img):
+    sheep(img, 0xB8F0C8)
+    line(img, 4, 4, 11, 11, rgb(0xFF8AE0))
+    put(img, [(4, 11), (11, 3), (12, 9), (3, 6)], rgb(0xFFE0FF))
+
+
+field("fleece_field", 0xFF9AE0, 0x9A3A8A, sheep)
+field("shifting_field", 0xFF9AE0, 0x3A8A6A, shifting)
 field("fury_field", 0xFF5A4A, 0x8A1E1E, fury)
 field("lifting_field", 0xD8F0FF, 0x8AA8C0, rising)
 field("stray_field", 0x9B5CFF, 0x5A2AB8, stray)
@@ -1599,6 +1612,24 @@ def armed_wraith(img):
         line(img, x, 8, x, y, rgb(0xB0BAD6))
     line(img, 12, 14, 12, 4, rgb(0x8A5A30))
     disc(img, 12, 3, 1.5, rgb(0xFFD060))
+
+
+@icon
+def great_flock(img):
+    for x, y in ((4, 4), (11, 5), (7, 10)):
+        disc(img, x, y, 2.6, rgb(0xF4EEDC))
+        put(img, [(x + 2, y - 1), (x + 3, y - 1), (x + 2, y), (x + 3, y), (x - 1, y + 3), (x + 1, y + 3)], rgb(0x4A3E3C))
+    put(img, [(1, 9), (13, 11), (8, 1), (14, 1), (2, 13)], rgb(0xFF9AE0))
+
+
+@icon
+def menagerie(img):
+    ring(img, 7.5, 7.5, 6.4, 0xB890FF)
+    line(img, 1, 7, 4, 7, rgb(0xFFE070))
+    disc(img, 8, 9, 2.4, rgb(0x96928C))
+    put(img, [(10, 5), (10, 6), (11, 5), (11, 6), (10, 4)], rgb(0x1E6848))
+    put(img, [(12, 5), (13, 5)], rgb(0xE8B030))
+    put(img, [(7, 12), (9, 12)], rgb(0xE28228))
 
 
 @icon

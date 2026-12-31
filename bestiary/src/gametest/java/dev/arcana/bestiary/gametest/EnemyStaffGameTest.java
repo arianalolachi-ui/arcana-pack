@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.gametest;
 
+import dev.arcana.bestiary.combat.Polymorph;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
@@ -153,6 +154,50 @@ public class EnemyStaffGameTest {
             wraith.hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
             t.assertTrue(lying(t) == 1, "which stays behind: " + lying(t));
             friends.forEach(ArcanaEnemy::discard);
+        }));
+    }
+
+    /** A sheep for a while, then itself again and as hurt as before, with what it held. A boss's guard is never one. */
+    @GameTest(maxTicks = 100)
+    public void anEnemyIsASheepForAWhile(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, HERE);
+        sapper.setItemSlot(EquipmentSlot.MAINHAND, staff());
+        sapper.setHealth(7);
+        ArcanaEnemy sheep = Polymorph.change(sapper, EnemyType.FLEECELING, 40);
+        t.assertTrue(sheep != null && sapper.isRemoved() && sheep.getHealth() == 2.5f, "a sheep with a sheep's health");
+        t.assertTrue(Polymorph.change(sheep, EnemyType.PADDLER, 40) == null, "nobody is changed twice");
+        ArcanaEnemy keeper = put(t, EnemyType.KEEPER, THERE);
+        t.assertTrue(Polymorph.change(keeper, EnemyType.PADDLER, 40) == null, "nor a guardian at all");
+        keeper.discard(); // it would go for the sheep
+        t.runAfterDelay(60, () -> {
+            List<ArcanaEnemy> all = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds(), e -> e.kind() == EnemyType.SAPPER);
+            t.assertTrue(sheep.isRemoved() && all.size() == 1, "it is back: " + all);
+            t.assertTrue(all.getFirst().getHealth() == 7 && hasStaff(all.getFirst()), "as it was");
+            t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds()).forEach(ArcanaEnemy::discard);
+            t.succeed();
+        });
+    }
+
+    /** The fields: foes change, the caster doesn't, a sheep that dies takes them along, and a shot becomes an animal. */
+    @GameTest(maxTicks = 60)
+    public void fieldsChangeFoesAndShots(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, THERE);
+        sapper.setNoAi(true);
+        CastManager.fireFrom(player, sapper.position().add(0.0, 1.0, 0.0), new Vec3(0.0, 1.0, 0.0), Spells.FLEECE_FIELD);
+        t.runAfterDelay(8, () -> {
+            List<ArcanaEnemy> now = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds());
+            t.assertTrue(now.size() == 1 && now.getFirst().kind().helpless() && now.getFirst().isChanged(), "a sheep, not " + now);
+            now.getFirst().hurtServer(t.getLevel(), t.getLevel().damageSources().genericKill(), 1000);
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 3.0, 3.5)), new Vec3(0.0, 1.0, 0.0), Spells.MENAGERIE);
+            CastManager.fireFrom(player, t.absoluteVec(new Vec3(3.5, 2.5, 3.5)), new Vec3(1.0, 0.0, 0.0), Spells.DRIFTING_SEED);
+        });
+        t.runAfterDelay(35, () -> ShotsGameTest.end(t, player, () -> {
+            List<ArcanaEnemy> now = t.getLevel().getEntitiesOfClass(ArcanaEnemy.class, t.getBounds(), ArcanaEnemy::isAlive);
+            t.assertTrue(now.size() == 1 && now.getFirst().kind().helpless(), "one animal, not " + now);
+            now.forEach(ArcanaEnemy::discard);
         }));
     }
 

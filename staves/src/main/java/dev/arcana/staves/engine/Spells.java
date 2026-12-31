@@ -670,6 +670,18 @@ public final class Spells {
             new BoltParams(0.0, 133, 0.0, 0.0, 0, "earth").area(Area.Kind.WORMS, 22.0, 13, 33.0).flight(Flight::ghostly))
             .as(SpellKind.AREA).delays(33, 20).uses(2).alwaysLimited()
             .desc("The ground is gone, and they are coming down. Run"));
+    public static final SpellDef FLEECE_FIELD = reg(SpellDef.bolt("fleece_field", "Fleece Field", 50,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "hex").area(Area.Kind.SHEEP, 3.2, 5, 200.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(5).desc("Foes that step in are sheep for a while"));
+    public static final SpellDef SHIFTING_FIELD = reg(SpellDef.bolt("shifting_field", "Shifting Field", 20,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "hex").area(Area.Kind.CHANGE, 3.2, 5, 200.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(10).desc("Foes that step in are something else for a while. Anything"));
+    public static final SpellDef GREAT_FLOCK = reg(SpellDef.bolt("great_flock", "Great Flock", 220,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").effect(BoltParams.Effect.SHEEP, 22.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(47, 80).uses(3).desc("Everyone around is a sheep. Everyone"));
+    public static final SpellDef MENAGERIE = reg(SpellDef.bolt("menagerie", "Menagerie", 120,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "passing").area(Area.Kind.ANIMALS, 5.3, 1, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(6).desc("Any shot in it becomes something that bleats or quacks"));
 
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,

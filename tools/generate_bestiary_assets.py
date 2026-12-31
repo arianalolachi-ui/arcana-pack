@@ -695,6 +695,47 @@ def cobbling():
     s.save()
 
 
+def fleece(name, seed_, wing=None):
+    """A sheep: a cloud on dark legs with a dark face, wings on two of the three."""
+    s = Skin(name, 32, seed_)
+    wool, skin = (232, 226, 210), (74, 62, 60)
+    body, head, leg = (0, 0, 8, 7, 10), (36, 0, 5, 5, 5), (36, 10, 2, 6, 2)
+    s.box(body, wool, 16, 0.15)
+    s.box(head, skin, 8)
+    s.box(head, wool, 14, faces=("top", "back"))
+    s.box(leg, skin, 8)
+    for x in (0, 4):
+        s.dot(head, "front", x, 1, (250, 244, 220))
+        s.dot(head, "front", x, 2, (20, 16, 20))
+    s.dot(head, "front", 1, 4, (206, 140, 140), w=3)
+    if wing:
+        w = 10 if name == "flitterfleece" else 7
+        part = (0, 18, w, 0, 7)
+        s.box(part, wing, 12)
+        for face in ("top", "bottom"):
+            for i in range(0, w, 3):
+                s.dot(part, face, i, 0, mix(wing, (0, 0, 0), 0.35), h=7)
+    s.save()
+
+
+def paddler():
+    """A drake: green head, white ring, grey back, yellow bill."""
+    s = Skin("paddler", 32, 346)
+    body, head, bill, tail, leg, foot = (0, 0, 5, 4, 8), (28, 0, 3, 6, 3), (28, 10, 3, 1, 2), (40, 0, 2, 1, 3), (40, 6, 1, 3, 1), (40, 11, 2, 0, 2)
+    s.box(body, (150, 146, 140), 12, 0.2)
+    s.box(body, (112, 72, 50), 10, faces=("front",))
+    s.box(head, (30, 104, 72), 10)
+    for face in ("front", "back", "left", "right"):
+        s.dot(head, face, 0, 4, (236, 234, 226), w=3)
+    for face in ("left", "right"):
+        s.dot(head, face, 1, 1, (12, 12, 16))
+    s.box(bill, (232, 176, 48), 8)
+    s.box(tail, (44, 42, 46), 8)
+    s.box(leg, (226, 130, 40), 8)
+    s.box(foot, (226, 130, 40), 8)
+    s.save()
+
+
 def staffwraith():
     """A pale hood with nothing under it but two lights, and rags."""
     s = Skin("staffwraith", 32, 342)
@@ -1464,6 +1505,10 @@ def enemies():
     worm("gorgeworm", 313, (78, 66, 104), (150, 126, 150), (255, 60, 90))
     cobbling()
     staffwraith()
+    fleece("fleeceling", 343)
+    fleece("flitterfleece", 344, (108, 84, 104))
+    fleece("buzzfleece", 345, (178, 206, 220))
+    paddler()
     wrightling()
     deepwright()
     hexer()
@@ -1477,6 +1522,10 @@ def enemies():
     egg("delveworm", (142, 74, 66), (84, 40, 40), (238, 226, 196))
     egg("gorgeworm", (78, 66, 104), (44, 34, 64), (255, 60, 90))
     egg("cobbling", (122, 120, 128), (92, 128, 74), (255, 226, 140))
+    egg("fleeceling", (232, 226, 210), (74, 62, 60), (206, 140, 140))
+    egg("flitterfleece", (232, 226, 210), (108, 84, 104), (74, 62, 60))
+    egg("buzzfleece", (232, 226, 210), (178, 206, 220), (74, 62, 60))
+    egg("paddler", (150, 146, 140), (30, 104, 72), (232, 176, 48))
     egg("staffwraith", (176, 186, 214), (96, 104, 140), (150, 240, 255))
     egg("wrightling", (158, 116, 54), (62, 46, 36), (74, 168, 255))
     egg("hexer", (74, 92, 58), (214, 202, 172), (110, 255, 120))

@@ -74,7 +74,7 @@ public final class EnemyRenderers {
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, GNAWER, DUSKWING, CINDERFLY,
                  BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP, RIMESKULL,
                  MIREFLY, THORNBELL, GRAVEGNAW, TREADHULK, GRITWORM, DELVEWORM, WRIGHTLING,
-                 GORGEWORM, COBBLING, STAFFWRAITH -> Shape.CRITTER;
+                 GORGEWORM, COBBLING, STAFFWRAITH, FLEECELING, FLITTERFLEECE, BUZZFLEECE, PADDLER -> Shape.CRITTER;
         };
     }
 
@@ -100,7 +100,7 @@ public final class EnemyRenderers {
             case GRITWORM -> 0.5f;
             case DELVEWORM -> 1.25f;
             case GORGEWORM -> 2.2f;
-            case COBBLING, STAFFWRAITH -> 1.0f;
+            case COBBLING, STAFFWRAITH, FLEECELING, FLITTERFLEECE, BUZZFLEECE, PADDLER -> 1.0f;
             case MENDER -> 0.86f;
             case TREADHULK -> 1.25f;
             case CINDER_ADEPT, STORM_ADEPT, FROST_ADEPT -> 1.12f;

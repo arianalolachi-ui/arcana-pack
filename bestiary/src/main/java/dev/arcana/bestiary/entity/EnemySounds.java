@@ -46,6 +46,8 @@ final class EnemySounds {
             case GRITWORM -> SoundEvents.SILVERFISH_AMBIENT;
             case DELVEWORM -> SoundEvents.SNIFFER_DIGGING;
             case GORGEWORM -> SoundEvents.SNIFFER_DIGGING;
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> SoundEvents.SHEEP_AMBIENT;
+            case PADDLER -> SoundEvents.PARROT_AMBIENT;
             case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
             case STAFFWRAITH -> SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM;
             case HEXER -> SoundEvents.WITCH_AMBIENT;
@@ -93,6 +95,8 @@ final class EnemySounds {
             case GRITWORM -> SoundEvents.SILVERFISH_STEP;
             case DELVEWORM -> SoundEvents.WARDEN_ROAR;
             case GORGEWORM -> SoundEvents.WARDEN_ROAR;
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> SoundEvents.SHEEP_AMBIENT;
+            case PADDLER -> SoundEvents.PARROT_AMBIENT;
             case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
             case STAFFWRAITH -> SoundEvents.VEX_CHARGE;
             case HEXER -> SoundEvents.EVOKER_PREPARE_SUMMON;
@@ -139,6 +143,8 @@ final class EnemySounds {
             case GRITWORM -> SoundEvents.SILVERFISH_HURT;
             case DELVEWORM -> SoundEvents.RAVAGER_HURT;
             case GORGEWORM -> SoundEvents.RAVAGER_HURT;
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> SoundEvents.SHEEP_HURT;
+            case PADDLER -> SoundEvents.PARROT_HURT;
             case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
             case STAFFWRAITH -> SoundEvents.VEX_HURT;
             case HEXER -> SoundEvents.WITCH_HURT;
@@ -185,6 +191,8 @@ final class EnemySounds {
             case GRITWORM -> SoundEvents.SILVERFISH_DEATH;
             case DELVEWORM -> SoundEvents.RAVAGER_DEATH;
             case GORGEWORM -> SoundEvents.RAVAGER_DEATH;
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> SoundEvents.SHEEP_DEATH;
+            case PADDLER -> SoundEvents.PARROT_DEATH;
             case COBBLING -> SoundEvents.POINTED_DRIPSTONE_LAND;
             case STAFFWRAITH -> SoundEvents.VEX_DEATH;
             case HEXER -> SoundEvents.WITCH_DEATH;
@@ -240,6 +248,8 @@ final class EnemySounds {
             case GRITWORM -> 0.7f;
             case DELVEWORM -> 0.6f;
             case GORGEWORM -> 0.35f;
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> 1.1f;
+            case PADDLER -> 0.7f;
             case COBBLING -> 1.4f;
             case STAFFWRAITH -> 0.9f;
             case HEXER -> 0.65f;
@@ -325,6 +335,7 @@ final class EnemySounds {
             case STOKER, BREWER -> 0xA01822;
             case WRIGHTLING -> 0x7FD8FF;
             case COBBLING -> 0x8A8894;
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE, PADDLER -> 0xA01822;
             case STAFFWRAITH -> 0xB0BAD6;
             case KEEPER, WROTH_KEEPER -> 0xE8E0D0;
         };

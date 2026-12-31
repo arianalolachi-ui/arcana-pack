@@ -28,6 +28,7 @@ public final class Hatchlings {
     private static final List<EnemyType> EGGS =
             List.of(EnemyType.GNAWER, EnemyType.BLIGHT_BLOAT, EnemyType.DUSKWING, EnemyType.CINDERFLY);
     private static final int MOST_FRIENDS = 12;
+    private static final int MOST_ANIMALS = 24;
     /** What one rain brings; a second one at the same time adds little. */
     private static final int MOST_WORMS = 12;
     private static final double WORMS_AROUND = 64.0;
@@ -71,6 +72,15 @@ public final class Hatchlings {
             if (worm != null) {
                 worm.playSound(SoundEvents.WARDEN_ROAR, 3.0f, 0.5f);
             }
+        }
+    }
+
+    /** A shot that has become an animal, unless there are plenty already: then it is just gone. */
+    public static void animal(ServerLevel level, Vec3 at) {
+        int around = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(at, at).inflate(AROUND),
+                e -> e.kind().helpless() && e.isAlive()).size();
+        if (around < MOST_ANIMALS) {
+            hatch(level, Polymorph.animal(level.getRandom()), 0, at, Vec3.ZERO);
         }
     }
 

@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 41, "stats: thirty-six enemies, two friends, the Deepwright's helper and two guardians");
+        check(EnemyType.values().length == 45, "stats: thirty-six enemies, two friends, four animals, the Deepwright's helper and two guardians");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -207,7 +207,7 @@ public final class BestiarySelfTest {
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
         int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
-                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750, 1167, 1, 13};
+                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750, 1167, 1, 13, 1, 3, 2, 1};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -485,7 +485,7 @@ public final class BestiarySelfTest {
                     sane &= x.strike() != null || !x.inReach();
                     sane &= strikes <= starts;
                 }
-                sane &= starts > 0;
+                sane &= starts > 0 == !t.stats().attacks().isEmpty();
             }
         }
         check(same, "repeatable: the same seed gives the same run");
@@ -691,7 +691,7 @@ public final class BestiarySelfTest {
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 16, "herds: sixteen of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 18, "herds: eighteen of them fly");
         check(java.util.Arrays.stream(EnemyType.values()).noneMatch(t -> t.flies() && t.jets()), "herds: whoever has wings needs no jetpack");
         check(Herd.FROST.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.BLOATS)
                 && !Herd.BLOATS.attacks(Herd.FROST) && !Herd.FROST.attacks(Herd.RAIDERS), "herds: ice and fire are at war");
@@ -703,6 +703,12 @@ public final class BestiarySelfTest {
                 "herds: friends of the players are everyone's enemy, however much love there is");
         check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)
                 && !EnemyType.SHAMBLER.takesStaffs() && !EnemyType.SQUIB.takesStaffs(), "staffs: only those with a trade take them");
+
+        check(java.util.Arrays.stream(Herd.values()).noneMatch(h -> Herd.HELPLESS.attacks(h, -9)) && Herd.CASTERS.attacks(Herd.HELPLESS)
+                && Herd.DEAD.attacks(Herd.HELPLESS) && !Herd.RAIDERS.attacks(Herd.HELPLESS) && !Herd.FRIENDS.attacks(Herd.HELPLESS),
+                "herds: a sheep hurts nobody, and most eat it");
+        check(EnemyType.PADDLER.isShape() && EnemyType.SHAMBLER.isShape() && !EnemyType.KEEPER.isShape()
+                && !EnemyType.WRIGHTLING.isShape() && !EnemyType.COBBLING.isShape(), "shapes: nearly anything");
 
         // Who a Mender looks after, and who would touch one.
         check(EnemyType.MENDER.mends(Herd.RAIDERS) && EnemyType.MENDER.mends(Herd.MENDERS) && !EnemyType.MENDER.mends(Herd.DEAD)
@@ -934,7 +940,7 @@ public final class BestiarySelfTest {
         check(!BossRules.entersShield(1, 0, 0, -1, 0, 0), "shield: whoever is inside can shoot");
         check(EnemyShot.ORB.ghostly() && !EnemyShot.PELLET.ghostly() && !EnemyShot.SLAM.touches() && EnemyShot.ORB.touches(),
                 "boss: orbs pass walls");
-        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 3,
+        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 7,
                 "boss: only its helper and what spells call come from nowhere");
     }
 

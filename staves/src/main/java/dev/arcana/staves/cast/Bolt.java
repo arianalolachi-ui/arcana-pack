@@ -91,6 +91,8 @@ final class Bolt implements AirBolt {
     private static final int SHIELD_DOTS = 40;
     /** Radius of the pit that opens under a rain of worms. As far as a Last Dawn reaches. */
     private static final double PIT = 14.0;
+    /** Ticks someone stays a sheep. */
+    private static final int CHANGED = 200;
     private static final double SWARM_JITTER = 0.07;
     private static final double SWARM_DRAG = 0.9;
     private static final double SWARM_PULL = 0.045;
@@ -1196,6 +1198,8 @@ final class Bolt implements AirBolt {
             case HATCH -> Thralls.call(level, at, Thralls.Who.HATCHLING);
             case COBBLING -> Thralls.call(level, at, Thralls.Who.COBBLING);
             case WRAITH -> Thralls.call(level, at, Thralls.Who.WRAITH);
+            case SHEEP -> Areas.inside(level, at, params.effectPower()).forEach(
+                    e -> Thralls.change(e, Thralls.Shape.SHEEP, CHANGED));
             case ERASE -> {
                 for (LivingEntity e : Areas.inside(level, at, params.effectPower())) {
                     if (e != caster && !(e instanceof Player) && canHit(e) && !e.is(ConventionalEntityTypeTags.BOSSES)) {

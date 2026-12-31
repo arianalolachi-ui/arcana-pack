@@ -866,6 +866,13 @@
         }
       },
       {
+        "when": "fleece_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/fleece_field"
+        }
+      },
+      {
         "when": "fly_swarm",
         "model": {
           "type": "minecraft:model",
@@ -1024,6 +1031,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/great_fire_bolt"
+        }
+      },
+      {
+        "when": "great_flock",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/great_flock"
         }
       },
       {
@@ -1514,6 +1528,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/mana_to_damage"
+        }
+      },
+      {
+        "when": "menagerie",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/menagerie"
         }
       },
       {
@@ -2151,6 +2172,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "arcana_staves:item/spell/shielded"
+        }
+      },
+      {
+        "when": "shifting_field",
+        "model": {
+          "type": "minecraft:model",
+          "model": "arcana_staves:item/spell/shifting_field"
         }
       },
       {

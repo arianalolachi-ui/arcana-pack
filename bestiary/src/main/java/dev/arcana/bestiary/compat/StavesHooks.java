@@ -7,6 +7,7 @@ import dev.arcana.bestiary.engine.EnemyShot;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.Incoming;
+import dev.arcana.bestiary.combat.Polymorph;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -98,7 +99,14 @@ public final class StavesHooks {
                     case COBBLING -> Hatchlings.friend(level, EnemyType.COBBLING, at);
                     case WRAITH -> Hatchlings.friend(level, EnemyType.STAFFWRAITH, at);
                     case GREAT_WORM -> Hatchlings.greatWorm(level, at);
+                    case ANIMAL -> Hatchlings.animal(level, at);
                 }
+            }
+
+            @Override
+            public void change(LivingEntity who, Thralls.Shape into, int ticks) {
+                Polymorph.change(who, into == Thralls.Shape.SHEEP ? Polymorph.sheep(who.getRandom())
+                        : Polymorph.anything(who.getRandom()), ticks);
             }
         });
         // Some spells turn gold into damage.
