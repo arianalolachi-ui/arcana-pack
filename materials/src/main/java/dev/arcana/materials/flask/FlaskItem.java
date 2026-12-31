@@ -215,7 +215,8 @@ public final class FlaskItem extends Item {
         if ((level.getGameTime() + owner.getId()) % REACTS_EVERY == 0) {
             Flask flask = contents(stack);
             Flask after = flask.react(level.getRandom()::nextInt);
-            if (after != flask) {
+            // One from a command has no colour yet.
+            if (after != flask || !flask.isEmpty() && !stack.has(DataComponents.CUSTOM_MODEL_DATA)) {
                 fill(stack, after);
             }
         }

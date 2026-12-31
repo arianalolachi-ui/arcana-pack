@@ -81,20 +81,21 @@ release sneak
 wait 10
 cmd effect clear @s nausea
 
-# Dew over one of three foes: the others are its enemies now.
+# Dew over one of two foes of a kind: now they are enemies.
 cmd summon arcana_bestiary:shambler ~ ~ ~7 {Rotation:[180f,0f]}
-cmd summon arcana_bestiary:sapper ~4 ~ ~13 {Rotation:[180f,0f]}
+cmd summon arcana_bestiary:shambler ~4 ~ ~13 {Rotation:[180f,0f]}
 key hotbar.2
 wait 3
 look 0 5
 key use
 wait 14
 shot 07_dew
-wait 60
+wait 80
 shot 08_friend_and_foe
 cmd kill @e[type=!player,type=!marker]
 cmd execute at @e[tag=start] run tp @s ~ ~ ~
 cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
+cmd arcana stain clean
 
 # Pour sand, then hold the empty pouch in it.
 key hotbar.5
@@ -114,25 +115,25 @@ wait 20
 shot 10_pouch_fills
 cmd execute at @e[tag=start] run tp @s ~ ~ ~
 cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
+cmd arcana stain clean
 
 # Cleansing salt on a pool of blight sludge.
-cmd fill ~-3 ~ ~3 ~3 ~1 ~8 glass
-cmd fill ~-2 ~ ~4 ~2 ~1 ~7 air
+cmd fill ~-3 ~ ~3 ~3 ~ ~8 glass
 cmd fill ~-2 ~ ~4 ~2 ~ ~7 arcana_materials:blight_sludge
 key hotbar.7
 wait 3
-look 0 25
+look 0 8
 shot 11_sludge
 hold attack
 wait 30
 release attack
-wait 200
+look 0 25
+wait 300
 shot 12_clean_water
 cmd fill ~-14 ~ ~-14 ~14 ~3 ~16 air
 
 # Glimmerwater takes over water.
-cmd fill ~-4 ~ ~3 ~4 ~1 ~8 glass
-cmd fill ~-3 ~ ~4 ~3 ~1 ~7 air
+cmd fill ~-4 ~ ~3 ~4 ~ ~8 glass
 cmd fill ~-3 ~ ~4 ~2 ~ ~7 arcana_materials:flowing_water
 cmd fill ~3 ~ ~4 ~3 ~ ~7 arcana_materials:glimmerwater
 wait 5
