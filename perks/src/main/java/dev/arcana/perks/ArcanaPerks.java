@@ -68,7 +68,7 @@ public class ArcanaPerks implements ModInitializer {
                     PerkEffects.nearlyDead(caster), !preview && FoePerks.isFoeClose(caster), Wards.isFed(caster),
                     bloodied ? StainEffects.BLOODIED_CRIT_CHANCE : 0.0,
                     Drinking.of(caster).fullness()));
-            return PerkManager.inRun(caster, Perks.ENDLESS_SPELLS) ? rules.withUnlimitedUses(true) : rules;
+            return PerkManager.has(caster, Perks.ENDLESS_SPELLS) ? rules.withUnlimitedUses(true) : rules;
         });
         CasterRules.onFired((caster, shot, aim) -> {
             CopycatSpirit.repeatFor(caster, shot, aim);

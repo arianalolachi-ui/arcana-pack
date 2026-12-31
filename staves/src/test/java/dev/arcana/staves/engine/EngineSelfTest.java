@@ -353,8 +353,17 @@ public final class EngineSelfTest {
         check(mods("harmless_shot", "damage_plus", "spark_bolt").harmless(), "hollow shot: more damage doesn't undo it");
         check(mods("bloodthirst", "spark_bolt").hitsCaster() && mods("recoil", "recoil", "spark_bolt").recoil() == 1.4,
                 "bloodthirst and kickback");
-        check(mods("instant_end", "long_life", "spark_bolt").lifetimeMult() == 0
+        check(mods("instant_end", "long_life", "spark_bolt").lifetimeAdd() == -37
                 && mods("long_life", "short_life", "spark_bolt").lifetimeAdd() == 16, "lifetime modifiers");
+        BoltParams spark = Spells.SPARK_BOLT.bolt();
+        int all = spark.lifetimeTicks();
+        check(Lifetime.of(spark, Mods.NONE, 2) == all && Lifetime.of(spark, Mods.NONE.addLifetime(-all - 1), 0) == -1
+                && Lifetime.of(spark, Mods.NONE.addLifetime(-all - 1), 1) == 1
+                && Lifetime.of(spark, Mods.NONE.addLifetime(-all - 2), 0) == 1
+                && Lifetime.of(spark, Mods.NONE.addLifetime(-all - 2), 3) == -1, "lifetime: only exactly -1 is endless");
+        BoltParams nowhere = Spells.NOWHERE.bolt();
+        check(Lifetime.of(nowhere, Mods.NONE, 2) == 7 && Lifetime.of(nowhere, Mods.NONE.addLifetime(-14), 0) == -1
+                && Lifetime.of(nowhere, Mods.NONE.addLifetime(30), 0) == 37, "nowhere: below 1 there is no way back");
         check(shot("quick_recharge", "spark_bolt").waitTicks() == 30 - 8, "quick recharge: 8 ticks off");
         check(shot("quick_recharge", "spark_bolt", "spark_bolt").waitTicks() == 10 - 3, "quick recharge: cast delay too");
     }

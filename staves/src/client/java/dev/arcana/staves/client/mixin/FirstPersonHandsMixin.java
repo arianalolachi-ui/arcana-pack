@@ -1,6 +1,7 @@
 package dev.arcana.staves.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.arcana.staves.cast.Absence;
 import dev.arcana.staves.client.StaffSwing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
@@ -18,6 +19,10 @@ public abstract class FirstPersonHandsMixin {
             at = @At("TAIL"))
     private void arcana$staffSwing(PoseStack pose, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
         var player = Minecraft.getInstance().player;
+        if (player != null && Absence.isGone(player)) {
+            pose.translate(0.0f, -1000.0f, 0.0f); // out of sight, with the rest of them
+            return;
+        }
         if (player == null || arm != player.getMainArm()) {
             StaffSwing.letGo();
             return;

@@ -72,6 +72,7 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | MIST_ALCOHOL, ALCOHOL_BLAST, TOUCH_ALCOHOL, SEA_ALCOHOL | Spirit Mist, Spirit Burst, Turn To Spirits, Sea of Spirits | batch 11 |
 | SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY | Fly Swarm, Ember Swarm, Wasp Swarm, Faithful Fly (projectiles in Noita too, not creatures: they circle whoever cast them) | batch 11 |
 | TENTACLE_PORTAL, SUMMON_EGG | Vine Gate, Strange Egg (hatches one of four small enemies, on your side) | batch 11 |
+| CESSATION | Nowhere; what a long one does is in DESIGN section 9, "Messages from the gods" | modifiers |
 
 ## To do, by what they need
 

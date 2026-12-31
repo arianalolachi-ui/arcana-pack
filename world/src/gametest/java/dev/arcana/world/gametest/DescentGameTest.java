@@ -33,7 +33,6 @@ import dev.arcana.world.run.Runs;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
@@ -191,14 +190,14 @@ public class DescentGameTest {
                     Spot portal = plan.layer(0).portals().get(1);
                     Runs.move(ann, portal.x(), portal.y(), portal.z());
                 })
-                .thenWaitUntil(() -> t.assertTrue(at(server, ann, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z),
+                .thenWaitUntil(() -> t.assertTrue(at(server, ann, RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z),
                         "the portal leads to the rest room"))
                 .thenExecute(() -> {
                     t.assertValueEqual(state.deepest(), 0, "the deepest rest room reached");
                     BlockPos altar = RestRooms.altar(server, MAIN, rest);
                     t.assertTrue(level.getBlockState(altar).is(PerkBlocks.PERK_ALTAR), "the perk altar");
                     t.assertValueEqual(PerkAltars.perksAt(level, altar).size(), 3, "perks on it");
-                    BlockPos stone = altar.relative(Direction.SOUTH, RestRoom.REROLL_Z - RestRoom.MID_Z);
+                    BlockPos stone = Runs.block(server, RestRoom.REROLL_X, rest.rerollY(), RestRoom.MID_Z);
                     int price = (int) PerkManager.run(server).rerollPrice();
                     Gold.add(ann, price - 1);
                     t.assertValueEqual(PerkAltars.buyReroll(ann, stone), 0, "perks rerolled with one gold too few");
@@ -209,16 +208,16 @@ public class DescentGameTest {
                     shopFollowsTheStock(t, server, level, plan, ann);
                     ann.setHealth(30);
                     empty(ann);
-                    keepAwake(level, Runs.block(server, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z));
-                    Runs.move(ann, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z);
+                    keepAwake(level, Runs.block(server, RestRoom.HEART_X, rest.pedestalY(), RestRoom.MID_Z));
+                    Runs.move(ann, RestRoom.HEART_X, rest.pedestalY(), RestRoom.MID_Z);
                 })
                 .thenWaitUntil(() -> t.assertTrue(level.isPositionEntityTicking(ann.blockPosition()), "the rest room is awake"))
                 .thenWaitUntil(() -> t.assertValueEqual(ann.getHealth(), (float) (100 + HeartRules.FOUND + HeartRules.REST), "health after the heart"))
-                .thenExecute(() -> Runs.move(ann, RestRoom.REFRESH_X, rest.floor(), RestRoom.MID_Z))
+                .thenExecute(() -> Runs.move(ann, RestRoom.REFRESH_X, rest.pedestalY(), RestRoom.MID_Z))
                 .thenWaitUntil(() -> t.assertValueEqual(bombs(ann), Spells.BOMB.maxUses(), "bombs after the font"))
                 .thenExecute(() -> {
                     ann.setHealth(30);
-                    Runs.move(ann, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z);
+                    Runs.move(ann, RestRoom.HEART_X, rest.pedestalY(), RestRoom.MID_Z);
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
@@ -233,10 +232,10 @@ public class DescentGameTest {
                     keepAwake(level, Runs.block(server, pool.x(), pool.y(), pool.z()));
                     keepAwake(level, Runs.block(server, RestRoom.SHAFT_X0, rest.floor(), RestRoom.MID_Z));
                     // And one that made it into the corridor.
-                    intruders.add(enemy(level, EnemyType.DUSKWING, Runs.at(server, RestRoom.X1 + 3, rest.floor() + 1, RestRoom.MID_Z)));
+                    intruders.add(enemy(level, EnemyType.DUSKWING, Runs.at(server, RestRoom.LEDGE_X0 + 1, rest.ledgeY(), RestRoom.MID_Z)));
                     for (EnemyType kind : EnemyType.values()) {
                         if (kind.guards()) {
-                            continue; // they live in no layer, and rock doesn't stop them
+                            continue; // the gods' own: see GodsChecks
                         }
                         intruders.add(enemy(level, kind, Runs.at(server, pool.x(), pool.y() - 1, pool.z())));
                         intruders.add(enemy(level, kind, Runs.at(server, RestRoom.SHAFT_X0 + 2, rest.leftBelow() - 4, RestRoom.MID_Z)));
@@ -247,12 +246,14 @@ public class DescentGameTest {
                     t.assertTrue(!state.isClosed(MAIN, 0) && open(server, level, rest), "it stays open for Ben");
                     Runs.toRest(ben, 0);
                 })
-                .thenWaitUntil(() -> t.assertTrue(intruders.stream().allMatch(e -> e.isRemoved() || e.tickCount > 60),
+                .thenWaitUntil(() -> t.assertTrue(intruders.stream().allMatch(e -> e.isRemoved() || e.tickCount > 60
+                        // A worm may dig its way out of the chunks that are awake.
+                        || !level.isPositionEntityTicking(e.blockPosition())),
                         "the enemies have had time to try"))
                 .thenExecute(() -> {
                     t.assertTrue(level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(
-                            Runs.at(server, RestRoom.X0, rest.floor() - 1, RestRoom.Z0),
-                            Runs.at(server, RestRoom.SHAFT_X1, rest.floor() + RestRoom.HALL_HEIGHT, RestRoom.Z1))).isEmpty(),
+                            Runs.at(server, RestRoom.X0, rest.lowest(), RestRoom.Z0),
+                            Runs.at(server, RestRoom.SHAFT_X1, rest.highest(), RestRoom.Z1))).isEmpty(),
                             "no enemy gets into a rest room, by the pool or from below");
                     intruders.forEach(ArcanaEnemy::discard);
                     t.assertTrue(!state.isClosed(MAIN, 0), "and while he is in it");
@@ -273,7 +274,7 @@ public class DescentGameTest {
                     t.assertTrue(Descent.slotAt(ann.blockPosition().getZ()) == state.slot()
                             && Descent.worldAt(ann.blockPosition().getX()) == Descent.MAIN_WORLD, "and everyone is in it");
                 });
-        new EndingChecks(t).play(new DeathChecks(t, ann, ben).play(new ParallelChecks(t, ann, ben).play(sequence))).thenSucceed();
+        new EndingChecks(t).play(new GodsChecks(t).play(new DeathChecks(t, ann, ben).play(new ParallelChecks(t, ann, ben).play(sequence)))).thenSucceed();
     }
 
     private static void empty(ServerPlayer p) {
@@ -373,8 +374,9 @@ public class DescentGameTest {
         Stock stock = Stock.of(plan.seed(), 0);
         List<Pickup> all = RestRooms.pickups(server, level, MAIN, rest);
         t.assertValueEqual(all.size(), 2 + stock.offers().size(), "heart, font and the shop's goods");
+        int columns = 1 + stock.offers().stream().mapToInt(Stock.Offer::column).max().orElse(0);
         for (Stock.Offer offer : stock.offers()) {
-            Vec3 place = Runs.at(server, RestRoom.shopX(offer.column()), rest.floor() + 1 + offer.row(), RestRoom.shopZ(offer.row()));
+            Vec3 place = Runs.at(server, RestRoom.shopX(offer.column(), columns), rest.shopY(offer.row()), RestRoom.shopZ(offer.row()));
             Pickup goods = all.stream().filter(p -> p.position().distanceTo(place) < 1).findFirst().orElseThrow();
             t.assertValueEqual(goods.price(), offer.price(), "its price");
             t.assertTrue(offer.spell() == null ? goods.stack().getItem() instanceof StaffItem
@@ -411,7 +413,7 @@ public class DescentGameTest {
     }
 
     private static boolean open(MinecraftServer server, ServerLevel level, RestRoom rest) {
-        return level.getBlockState(Runs.block(server, RestRoom.X1 + 2, rest.floor(), RestRoom.MID_Z)).isAir();
+        return level.getBlockState(Runs.block(server, RestRoom.LEDGE_X0 + 1, rest.ledgeY(), RestRoom.MID_Z)).isAir();
     }
 
     static void blocksFollowThePlan(GameTestHelper t, MinecraftServer server, ServerLevel level, int world, int cx,

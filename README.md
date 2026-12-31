@@ -116,15 +116,15 @@ feet can be kicked back. Water kills what burns, and a shot to the head hurts a 
 Raiders and adepts pick up a staff that lies in their way and fire it at you. Kill or kick them to get it back.
 
 Enemies and bosses show their Noita names in the game (the table is in `docs/DESIGN.md` 3b); commands use our ids, and so does this page.
-The boss of the last hall is the Deepwright (shown as Kolmisilmä). Until its hall is built, meet it with `/bestiary boss` (it hangs there asleep) and
+The boss of the last hall is the Deepwright (shown as Kolmisilmä). It waits at the bottom of the descent (`/descent bottom`); to meet it elsewhere, use `/bestiary boss` (it hangs there asleep) and
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
 **With more health for enemies:** the host opens the pause menu, then "Enemy health...", and picks 1x to 3x for this world, bosses included.
 `/enemyhealth 1.5` does the same, and `/enemyhealth` alone shows it to anyone. It works without cheats; guests can only look.
 
-The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Nothing in the descent sends
-them yet: `/bestiary guardian` and `/bestiary guardian enraged` do. Single shots end on their shields; fire many in a row, or get
+The two guardians of the rest rooms are the Keeper (shown as Stevari) and the Wroth Keeper (Skoude). Damage a rest room to meet
+them, or use `/bestiary guardian` and `/bestiary guardian enraged`. Single shots end on their shields; fire many in a row, or get
 inside. No wall keeps the second one away.
 
 A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. All players share
@@ -157,7 +157,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk give ricochet     take a perk without an altar (Tab lists them, /perk all explains them)
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
-Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
+Point at a perk to read what it does, right-click to take it, for everyone in the run; the others vanish. Right-click the reroll stone for other
 perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
 and what you just got is spelled out for a few seconds. All 100 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
@@ -196,16 +196,19 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 
 ### The descent
 
-`./gradlew :world:runClient` starts the dev client with all mods. Make a new world with commands allowed
-(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers). Runs moved to other
-places on 2026-12-29: in a world with a run from before that, start another with `/descent new`; the old one is lost.
+`./gradlew :world:runClient` starts the dev client with all mods. **Make a new world: that puts you straight into a run.** Others
+only have to join; no commands and no operator rights are needed. Whoever joins later starts at the last rest room the others
+reached, and whoever leaves comes back where they were. The commands below are for testing and need commands allowed.
+
+Worlds made before 2026-12-30 don't fit any more, because the descent has become deeper: make a new one.
 
 ```
-/descent new            start a run with everyone who is online; takes everything they carry
+/descent new            start another run with everyone who is online; takes everything they carry
 /descent join           back to the current run, at the last rest room anyone reached
 /descent info           its seed and progress
 /descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
 /descent world 1        for testing: the same layer in a parallel world; -1 is the first to the left, 0 the main one
+/descent bottom         for testing: onto the bridge below the seventh layer
 /descent find mender    for testing: to where this enemy waits, in the main world or one to the right
 /descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
 ```
@@ -215,6 +218,9 @@ Staffs on pedestals and goods in the shop are taken with the use key (right-clic
 
 Whoever dies stays dead and watches a living player until somebody uses the Waking Stone of a rest room. When nobody is
 alive the run is over: the screen then offers a new run or the way back to the menu.
+
+Below the seventh layer the Deepwright (shown as Kolmisilmä) sleeps over the Quintessence. Take it, beat the boss, step into the pool that opens and
+carry the Quintessence to the machine in the last chamber: that wins the run for everyone.
 
 `./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
 top to bottom in a headless world.
@@ -307,10 +313,11 @@ a way down to the main rest room and the rest room next door. Taking a flask in 
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
-The **perks mod** (100 perks on 2026-12-29, `docs/PERKS.md`) has 131 self-test checks (`:perks:perkSelfTest`) and 54
-in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
+The **perks mod** (100 perks on 2026-12-30, `docs/PERKS.md`) has 142 self-test checks (`:perks:perkSelfTest`) and 58
+in-world tests (`:perks:runLoadCheck`): altars, rerolls, saving a run; one pick for two players, also in the same tick,
+joining late, being dead when a perk is taken, gifts and ghosts coming once, worlds from when perks were separate; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
-all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
+all staff perks; flight time, speed and weight, Battle Lift and Stinging Wake;
 Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
 mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone; bombs thrown
 by hand; lightning that does nothing to the Insulated; blood, ice and mushrooms out of thin and full puddles; what a
@@ -375,6 +382,10 @@ On 2026-12-29 and 30, scenario `perks_belly`: Blood Drinker heals 0.75 in the th
 flasks that Full Belly and Queasy Vermin come with; ooze drunk, and rats that come up and fight a shambler. In `perks_allies`,
 mushrooms out of a pool of ooze that has spread thin. Not seen in the game: what Full Belly adds to a shot, starving, and
 Cast-Iron Gut; only tests cover those.
+**Shared perks, seen in two connected games on 2026-12-30** (scenarios `perks_two_host` and `perks_two_guest`): the host takes a
+perk, then the guest takes one by hand; each time the altar is empty for both, both have the icon, and the other's notice
+says who took it. Stout Heart takes both to 150 health; the guest's Second Wind is used up and the host's isn't. One Skyfall
+Stone and one flask drop.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
@@ -421,6 +432,11 @@ player, its bite and the tunnel it leaves, and one hunting a Shambler along the 
 hill without leaving a hole; a Hexer's curses and the rain cloud over the player; a Stoker's bottle and its fire; a Brewer's
 flasks of slime, fire, blood and water.
 
+**The bottom of a run and winning, seen 2026-12-30** (scenario `whole_run`): the bridge, the platform and the sleeping boss;
+taking the Quintessence, the boss waking, lava pouring through the roof and the gap in the bridge; the pool, the last chamber
+and its gold; the hall turning to gold, the golden last screen and "New run". The scenario brings the boss down with a command,
+so the fight itself has not been played. The in-world tests play one run through all seven ways down to the win.
+
 **The Deepwright, seen 2026-12-30** (scenario `boss`, on open ground): at work and awake; its shield, a staff's fire ending on it; rings of
 orbs; the fountain and how its lumps split; its helper; the homing sparks; the red rings of its blow and the blast; its last tenth
 without shutters; its end. Scenario `boss_two`, with a second player who dies: its rings with both there, then it goes for the other one.
@@ -444,6 +460,10 @@ for one already there, its healing, friends; a Delveworm, a Wroth Keeper, a Wrig
 Still unverified (needs a game run):
 - The enemies' health setting: what a guest's screen looks like, an operator on a real server, and which value feels right for two.
 - The shared purse on two real computers.
+- The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
+  (the second player in our tests and scenarios is a stand-in).
+- "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
+  three messages and a long Nowhere were seen in the scenario `gods`).
 - The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair; in a real rest room.
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
@@ -459,7 +479,8 @@ Still unverified (needs a game run):
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
-- How perks feel to play, and with two people on one server: all their numbers are first guesses. How much Swift
+- How perks feel to play, alone and shared by two: all their numbers are first guesses. Not seen in a real game: joining a
+  run late and rerolling with two players (tests cover both). How much Swift
   Spells gains was not measured. What Stinging Wake does to an enemy has only been tested headless.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the

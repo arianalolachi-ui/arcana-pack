@@ -10,6 +10,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.world.engine.Descent;
 import dev.arcana.world.engine.EnemyTable;
 import dev.arcana.world.engine.LayerPlan;
+import dev.arcana.world.engine.RestRoom;
 import dev.arcana.world.engine.Spot;
 import dev.arcana.world.run.Ending;
 import dev.arcana.world.run.Fallen;
@@ -29,6 +30,7 @@ import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
 import java.util.Arrays;
+import java.util.function.ToIntFunction;
 
 /**
  * <pre>
@@ -40,7 +42,8 @@ import java.util.Arrays;
  *                           (layer, portal, enemy, staff and heart then go by the world you are in)
  * /descent layer &lt;n&gt;        to the top of a layer (1 is the first)
  * /descent portal &lt;n&gt;       beside a layer's way down
- * /descent rest &lt;n&gt;         into the rest room below a layer
+ * /descent rest &lt;n&gt;         into the rest room below a layer; with a place after it, to that part of the room:
+ *                           pools, pedestal, stone, shop, altar, perks, reroll, foot, ledge, shaft, chamber
  * /descent enemy &lt;n&gt;        a few blocks from the first enemies of a layer
  * /descent staff &lt;n&gt;        beside the first staff lying in a layer
  * /descent flask &lt;n&gt;        beside the first flask lying in a layer
@@ -74,7 +77,7 @@ public final class DescentCommands {
                         .executes(DescentCommands::toWorld)))
                 .then(Commands.literal("layer").then(number().executes(ctx -> go(ctx, DescentCommands::toLayer))))
                 .then(Commands.literal("portal").then(number().executes(ctx -> go(ctx, DescentCommands::toPortal))))
-                .then(Commands.literal("rest").then(number().executes(ctx -> go(ctx, Runs::toRest))))
+                .then(Commands.literal("rest").then(restRoom()))
                 .then(Commands.literal("staff").then(number().executes(ctx -> go(ctx, DescentCommands::toStaff))))
                 .then(Commands.literal("heart").then(number().executes(ctx -> go(ctx, DescentCommands::toHeart))))
                 .then(Commands.literal("flask").then(number().executes(ctx -> go(ctx, DescentCommands::toFlask))))
@@ -90,6 +93,39 @@ public final class DescentCommands {
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> number() {
         return Commands.argument("number", IntegerArgument.integer(1, Descent.LAYERS));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> restRoom() {
+        var rest = number().executes(ctx -> go(ctx, Runs::toRest));
+        for (Place place : Place.values()) {
+            rest.then(Commands.literal(place.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> go(ctx, (player, index) -> {
+                Runs.toRest(player, index);
+                if (!Runs.state(player.level().getServer()).isClosed(Descent.MAIN_WORLD, index)) {
+                    Runs.move(player, place.x, place.y.applyAsInt(new RestRoom(index)), place.z);
+                }
+            })));
+        }
+        return rest;
+    }
+
+    /** Parts of a rest room, for looking at them. */
+    private enum Place {
+        POOLS(51, RestRoom::floor, RestRoom.MID_Z), PEDESTAL(RestRoom.HEART_X - 1, RestRoom::pedestalY, RestRoom.MID_Z + 2),
+        STONE(RestRoom.WAKE_X, RestRoom::pedestalY, RestRoom.WAKE_Z + 2), SHOP(84, RestRoom::shopFloor, RestRoom.Z0 + 9),
+        ALTAR(100, RestRoom::altarFloor, RestRoom.MID_Z), PERKS(RestRoom.ALTAR_X - 2, RestRoom::altarY, RestRoom.MID_Z),
+        REROLL(RestRoom.REROLL_X, RestRoom::rerollY, RestRoom.MID_Z + 2), FOOT(RestRoom.WAY_X0 + 1, RestRoom::altarFloor, RestRoom.MID_Z),
+        LEDGE(RestRoom.LEDGE_X0, RestRoom::ledgeY, RestRoom.MID_Z), SHAFT(RestRoom.SHAFT_X0 + 2, RestRoom::floor, RestRoom.MID_Z),
+        CHAMBER(RestRoom.CRYSTAL_X - 2, room -> room.crystalY() - 1, RestRoom.MID_Z);
+
+        private final int x;
+        private final ToIntFunction<RestRoom> y;
+        private final int z;
+
+        Place(int x, ToIntFunction<RestRoom> y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
     }
 
     private interface Trip {

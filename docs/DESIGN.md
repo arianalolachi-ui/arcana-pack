@@ -377,7 +377,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   same tick can't spend the same gold. It is saved with the world (`gold/PurseData`, rules in `engine/SharedPurse`), so joining, leaving,
   dying and being woken don't change it. A new run empties it once, and the end screens show what is in it. Players from an older
   world, where each had their own, bring that along once, when they first join; after a new run has started it is dropped. Perks about
-  gold go by who has them: only the owner's Golden Touch doubles what they pick up. Other mods use `api/Gold` (`get`, `add`, `spend`, `clear`).
+  gold count once for each nugget or kill, by the run's one list of perks, and not once per player. Other mods use `api/Gold` (`get`, `add`, `spend`, `clear`).
 - **How tough enemies are** (your decision, 2026-12-30): "Normal, host can raise. Starts at normal health; the host can turn it up for
   a world, bosses included." `health/EnemyHealth`, rules in `engine/Toughness`; Noita has no such setting, as it has no second player.
   - *The setting:* 1x to 3x in quarters, 1x at first, saved with the world. The number of players never changes it.
@@ -676,9 +676,9 @@ venom.
 ### The descent as built (2026-12-28, `world/`)
 
 - **Shape:** a dimension of its own (`arcana_world:descent`). From the top: a starting gully with a cave mouth, then
-  seven layers, each followed by a rest room (nothing below the last one yet). Order and sizes never change; the caves,
+  seven layers, each followed by a rest room, and the bottom of the run (below). Order and sizes never change; the caves,
   what is in them and the shops come from the run's seed. Each run is 160 by 64 blocks, so it reads from the side. The
-  rim can't be broken. All rooms of a layer hang together, so nobody has to dig. The dimension is 1056 blocks high.
+  rim can't be broken. All rooms of a layer hang together, so nobody has to dig. The dimension is 1152 blocks high.
 - **The layers** (`engine/LayerStyle`, enemies in `engine/EnemyTable`), each 40 blocks high for every cell it has in Noita:
 
   | Layer | In Noita | Height | Look and shape | Who is there |
@@ -695,7 +695,8 @@ venom.
 - **Arriving in a layer** you face the way the cave goes on furthest (`Runs.lookAround`).
 - **Hearts in the caves:** one or two in most layers. They add 20 to your maximum health and don't heal; each player gets
   their own. The heart of a rest room adds 8 and heals to full.
-- **Runs:** `/descent new` starts one with everyone who is online: empty hands, two starting staffs (spark bolts and
+- **Runs:** a new Minecraft world starts its first run by itself, later ones start from the screen at the end of a run
+  ("Starting and joining" below). For testing `/descent new` starts one at any time. A run begins for everyone online: empty hands, two starting staffs (spark bolts and
   bombs), full health, new perks. No new Minecraft world is needed for it; the first run uses the world's own seed.
 - **Where runs lie** (`engine/Descent`): each has a strip of the dimension to itself, 1,024 blocks from the next along z.
   Along x lie its parallel worlds, 192 blocks from one to the next: the main one is number 0, those to the left count
@@ -721,6 +722,40 @@ venom.
 - **Spells** you buy are loose spells of the staves mod, 16 at most; with no room left the shop keeps the spell and the
   gold stays yours. In the descent the staff screen only offers spells you own; in other dimensions, where we test, all.
 - **Staffs** come from the staves mod's generator (section 3) by depth.
+- **Not built:** the guardian that punishes damaging a rest room, stealing from shops, side areas, chests, liquids in
+  the caves.
+
+### The bottom and the end of a won run (2026-12-30; `engine/Bottom`, `run/Ending`)
+
+What Noita does there is in section 9.
+
+- **The Ember Causeway:** the last rest room's shaft drops you about 50 blocks onto a bridge over a lake of lava. It rises to
+  a roofed platform with lava lying on the roof. The Deepwright (`bestiary`, `api/BossFight`) hangs there asleep and can't be
+  hurt; the Quintessence stands on a plinth below it.
+- **Taking the Quintessence** wakes the boss. Two holes open in the roof, through which the lava pours down, and a piece of
+  the bridge falls, so the way back is hard.
+- **The Quintessence can't be lost.** When whoever carries it dies, leaves or throws it away, it turns up again behind the
+  plinth, or in the last chamber if everyone alive is there. Noita has one player and doesn't need this.
+- **Beating the boss** opens a pool in the middle of the platform after three seconds (`PORTAL_TICKS`). It leads to the
+  **Last Chamber**, a long hall below the lava. A thousand gold lies there, which counts on the last screen.
+- **Winning:** carry the Quintessence up the steps to within three blocks of the machine there, the Athanor. Gold spreads
+  from it over the whole hall for four and a half seconds, then the run is won for everyone in it, the dead too. The screen is
+  the one for a lost run in gold, headed "The Work is complete" (`client/RunOverScreen`), with the same numbers and buttons.
+- **Everyone dying in the fight** loses the run as anywhere else. The Waking Stone of the seventh rest room is out of reach
+  once that has closed; whoever dies then is told so.
+- **Not built:** Noita's other endings and its harder second round, which start by carrying the item back up; that needs a
+  decision first (section 9). Nor the trophies for special feats in the last hall.
+
+### Starting and joining (2026-12-30; `run/Runs.join`)
+
+- **A new world** puts its first player straight into a run, as Noita's "New game" does. No command, no operator rights.
+- **Joining for the first time** while a run is on: you start with the usual two staffs, at the last rest room the others
+  reached, or at the start if they haven't reached one.
+- **Leaving and coming back:** you are where you left, with what you had. If you left in a rest room that has closed since,
+  you come back behind it.
+- **The next run** starts with "New run" on the screen at the end; anyone can press it.
+- `-Darcana.autostart=false` keeps new worlds out of a run; our headless tests and most scenarios use it.
+- **Is this in Noita?** Starting is. Joining isn't, because Noita has one player.
 - **Not built:** noticing damage to a rest room and sending its guardian (the guardians themselves are in the bestiary, section 3b), stealing from shops, side areas, chests, liquids in
   the caves, and what lies below the seventh rest room.
 
@@ -764,7 +799,7 @@ venom.
   wall and the near edge of the neighbouring world are loaded too, and enemies you left there stay as long as you are
   near. Layouts of worlds with nobody close to them are forgotten and made again from the seed when needed.
 - **Not built:** what differs by world in Noita besides the contents: parallel bosses and their rewards (we have no
-  bosses yet).
+  boss there: the hall below their seventh layer is built, but empty).
 
 **What they cost** (2026-12-29, `./gradlew :world:runLoadCheck -Parcana.measure`; the server alone, on this 18-thread PC,
 view and simulation distance 10, staying in the third layer unless noted). A tick has 50 ms.
@@ -1023,8 +1058,22 @@ place. This is what the engine and item now do (section 3).
   noita.wiki.gg (Messages from the Gods, Cessation, Guide: Infinite Lifetime Spells), not from the files: *impressed*,
   the first shot whose lifetime was made infinite (spells that last forever by nature don't count); *afraid*, the first
   hit of more than a million damage, dealt or taken; *curious*, the first time a player's health is below zero while
-  alive (needs an overflow of health); *cannot find you* and later *looking for you*, while a player has ceased to exist
-  through the Cessation spell. Still open: how long until those two, and whose shot counts for *impressed*.
+  alive (needs an overflow of health); *cannot find you* and after a longer time *looking for you*, while a player has
+  ceased to exist through the Cessation spell (the wiki states this order in words). Any creature's endless shot counts
+  for *impressed*, says the page about the messages. Ours: `rules/GodMessages`, with `rules/BigMessage` for the line on
+  everybody's screen; *impressed* and *afraid* come once per run, a guess, since the wiki only says "the first time".
+  - **Endless shots** (`engine/Lifetime`): a lifetime of exactly -1 never runs out, anything else below 1 is over at
+    once. Most flying shots last 7 frames more or less than their number, so one Reduce Lifetime on a 40-frame bolt hits
+    -1 about once in 15 casts; ours rolls the same way, but only for bolts cut short, since it shows nowhere else. Ours
+    alone: 60 endless bolts at most, the oldest goes first, and one 160 blocks from every player ends.
+  - **Cessation** is our Nowhere (20 frames, 7 ticks). The player is an empty creature meanwhile (`nibbana.xml`): no
+    body, controls or health, so ours can't move, cast or kick, and enemies forget them. Lifetime modifiers change how
+    long; below 1 there is no way back in Noita and only a new run helps. Ours gives such a player up after 20 seconds:
+    in a run they fall as if they had died, outside one they come back.
+  - **Not found out:** how long until the two Cessation messages. No file or wiki page says; ours are 5 and 10 seconds
+    (`cast/Absence`), our own numbers. Needs a stopwatch in Noita.
+  - ***Curious* is left out:** Minecraft keeps health between 0 and the maximum and never lets it overflow, so nobody
+    can be alive below zero.
 - [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
   `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
   spell. Which spells they are varies a little.
@@ -1251,6 +1300,17 @@ place. This is what the engine and item now do (section 3).
   and rarely with raiders in the crypt. Medic: base, jungle, vault, there up to three together. Tank: snowy depths, base,
   vault. Flamethrower machine: jungle, vault. Ice mage: of the main biomes only the snowy depths. Ours follow this,
   without the crypt.
+- [x] **The bottom of a run and its ending** (read 2026-12-30; `data/biome_impl/spliced/boss_arena`,
+  `data/scripts/biomes/boss_arena.lua`, `boss_victoryroom.lua`, `sampo_pickup.lua`, `boss_centipede_update.lua`,
+  `teleport_ending_victory_delay.xml`, `ending/sampo_start_ending_sequence.lua`, `rewards/spawn_rewards.lua`; from the files).
+  Below the last Holy Mountain a long bridge crosses a sea of lava to a roofed platform with more lava on the roof. The boss
+  sleeps above the item the run is about. Picking that up wakes it and loosens parts of the ceiling and the bridge. Some
+  seconds after its death a portal opens below the middle of the arena. It leads to a separate hall with a machine on a mound
+  and rewards: trophies for special feats, otherwise gold. With the item at the machine everything turns to gold, you too,
+  and the last screen says the game is completed. **The choice:** the item can be carried back up to the mountain
+  instead. There the number of orbs you found decides which other ending you get, and with some orbs a harder new round
+  (New Game Plus) starts. **Ours:** only the normal ending; we have no orbs. **Needs an in-game test:** how the
+  item is set off at the machine (that is in the engine; ours goes by nearness), and whether parallel worlds have the boss.
 - [x] **The last boss** (read 2026-12-30; `data/entities/animals/boss_centipede/`, mostly `boss_centipede_update.lua`, and
   `data/scripts/biomes/boss_arena.lua`, `boss_victoryroom.lua`; from the files). *Where:* in an arena under the last Holy
   Mountain, at its middle, five blocks above the item the run is about. Until someone takes that item it is busy with it and nothing

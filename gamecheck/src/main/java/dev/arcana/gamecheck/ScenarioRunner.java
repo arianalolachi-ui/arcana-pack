@@ -49,14 +49,20 @@ public final class ScenarioRunner implements FabricClientGameTest {
             TestSingleplayerContext world = null;
             try {
                 tidy(context);
-                world = context.worldBuilder().create();
+                List<Step> steps = unroll(Files.readAllLines(file), 0);
+                boolean guest = steps.getFirst().text().startsWith("guest ");
+                if (guest) {
+                    TwoGames.join(context, Integer.parseInt(steps.removeFirst().text().split("\\s+")[1]));
+                } else {
+                    world = context.worldBuilder().create();
+                }
                 Path shots = Path.of(System.getProperty("arcana.shotDir"), name);
                 Files.createDirectories(shots);
                 context.waitTicks(40);
                 String player = context.computeOnClient(mc -> mc.player.getGameProfile().name());
-                Ground ground = world.getServer().computeOnServer(server ->
+                Ground ground = guest ? null : world.getServer().computeOnServer(server ->
                         new Ground(server.getPlayerList().getPlayerByName(player)));
-                for (Step next : unroll(Files.readAllLines(file), 0)) {
+                for (Step next : steps) {
                     line = next.line();
                     step = next.text();
                     if (quit) {
@@ -67,7 +73,9 @@ public final class ScenarioRunner implements FabricClientGameTest {
                     if (quit) {
                         continue;
                     }
-                    world.getServer().runOnServer(Friend::arrive);
+                    if (!guest) {
+                        world.getServer().runOnServer(Friend::arrive);
+                    }
                     dyingIsFine |= step.equals("dying allowed");
                     // The rest would only show the death screen. In the descent the dead are spectators.
                     if (!dyingIsFine && context.computeOnClient(mc -> mc.player != null
@@ -100,6 +108,8 @@ public final class ScenarioRunner implements FabricClientGameTest {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.mainHand().set(HumanoidArm.RIGHT);
             mc.options.guiScale().set(0);
+            // With two games open, one of them is always in the background.
+            mc.options.pauseOnLostFocus = false;
         });
     }
 
@@ -108,6 +118,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
         if (world != null && context.computeOnClient(mc -> mc.level != null)) {
             world.close();
         } else {
+            TwoGames.leave(context);
             context.setScreen(TitleScreen::new);
         }
     }
@@ -211,6 +222,9 @@ public final class ScenarioRunner implements FabricClientGameTest {
             }
             case "dying" -> { // "dying allowed": this scenario is about it
             }
+            case "host" -> world.getServer().runOnServer(server -> TwoGames.host(server, Integer.parseInt(args[0])));
+            case "await" -> TwoGames.await(context, () -> world.getServer().computeOnServer(
+                    server -> server.getPlayerList().getPlayerByName(args[0]) != null), args[0]);
             case "friend" -> world.getServer().runOnServer(server -> Friend.join(server, args[0]));
             case "wait" -> context.waitTicks(Integer.parseInt(args[0]));
             case "key" -> {
@@ -276,7 +290,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
             });
             case "shot" -> {
                 String name = context.computeOnClient(mc -> mc.player == null ? "" : mc.player.getGameProfile().name());
-                if (!name.isEmpty()) {
+                if (!name.isEmpty() && world != null) {
                     world.getServer().runOnServer(server -> {
                         ServerPlayer player = server.getPlayerList().getPlayerByName(name);
                         if (player != null && !player.isSpectator() && player.isInWall()) {

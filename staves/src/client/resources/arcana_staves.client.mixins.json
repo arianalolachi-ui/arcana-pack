@@ -4,6 +4,7 @@
   "package": "dev.arcana.staves.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "EntityNowhereMixin",
     "FirstPersonHandsMixin",
     "FirstPersonKickMixin",
     "HandsItemUsedMixin",

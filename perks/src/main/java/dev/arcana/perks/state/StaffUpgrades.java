@@ -23,7 +23,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * Perks that change staves: the one in hand or all that are carried, at the moment the perk is taken. As in Noita, a
- * perk for the staff in hand is wasted on an empty hand.
+ * perk for the staff in hand is wasted if whoever takes it has an empty hand. The other players don't choose the moment, so
+ * theirs waits until they hold a staff.
  */
 final class StaffUpgrades {
 
@@ -33,7 +34,13 @@ final class StaffUpgrades {
     private StaffUpgrades() {
     }
 
-    static void onTaken(ServerPlayer player, Perk perk) {
+    /** Whether a perk has nothing to change yet: no staff in hand, or none carried. */
+    static boolean waits(ServerPlayer player, Perk perk) {
+        return perk == Perks.DEEP_WELL || perk == Perks.CONSTANT_SPELL ? held(player).isEmpty()
+                : (perk == Perks.BRISK_STAVES || perk == Perks.ROOMY_STAVES) && carried(player).isEmpty();
+    }
+
+    static void change(ServerPlayer player, Perk perk) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         if (perk == Perks.BRISK_STAVES) {
             changeCarried(player, StaffTuning::brisk);
@@ -47,6 +54,7 @@ final class StaffUpgrades {
                 StaffData before = StaffStack.data(staff);
                 StaffStack.setStats(staff, StaffTuning.deepWell(StaffStack.stats(staff), random));
                 drop(player, before, StaffStack.stats(staff).capacity());
+                player.sendOverlayMessage(Component.literal("Deep Well changed the staff in your hand."));
             } else {
                 SpellDef spell = StaffTuning.constantSpell(random);
                 player.sendOverlayMessage(Component.literal(StaffStack.addAlwaysCast(staff, spell.id())

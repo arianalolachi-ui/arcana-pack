@@ -1,0 +1,56 @@
+# Shared perks in two real games. The host's half; play it with perks_two_guest, see "Two games" in the README.
+host 25599
+await Guest
+wait 60
+cmd gamerule sendCommandFeedback false
+cmd gamemode survival @a
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+look 0 10
+wait 5
+cmd perk altar
+# The guest watches from the side, and picks nothing.
+cmd execute at @s run tp Guest ~4 ~ ~1 65 -5
+wait 60
+shot 01_altar
+# The host takes the middle perk: it is gone for both, and both have it.
+cmd tp @s ~ ~ ~1.5 0 5
+look 0 5
+wait 10
+key use
+wait 25
+shot 02_host_took_one
+check execute unless entity @e[type=arcana_perks:perk]
+wait 60
+# The guest takes the next one, by hand.
+cmd tp @s ~ ~ ~-14 0 10
+look 0 10
+wait 5
+cmd perk altar
+wait 5
+cmd execute at @s run tp Guest ~ ~ ~1.5 0 5
+cmd tp @s ~3 ~ ~-1 20 5
+look 20 5
+wait 50
+shot 03_guest_took_one
+check execute unless entity @e[type=arcana_perks:perk]
+wait 60
+# One-off changes for both, and a Second Wind each: the guest uses up only their own.
+cmd execute at @s run tp Guest ~ ~ ~4 180 5
+look 0 5
+cmd perk give stout_heart
+cmd perk give second_wind
+wait 40
+shot 04_both_150
+cmd damage Guest 100000 minecraft:generic
+wait 40
+shot 05_guest_wind_spent
+check execute as Guest if entity @s[gamemode=survival]
+wait 40
+# A stone and a flask: one of each.
+cmd perk give skyfall_stone
+cmd perk give ooze_garden
+wait 5
+shot 07_gifts
+wait 100

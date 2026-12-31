@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.compat;
 
+import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyShot;
@@ -11,6 +12,7 @@ import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
+import dev.arcana.staves.cast.Absence;
 import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.CasterRules;
@@ -55,6 +57,7 @@ public final class StavesHooks {
                 return CastManager.tryFire(caster, staff, from, at);
             }
         });
+        EnemyHooks.setAway(Absence::isAway);
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
         // Enemies fire staffs, and bolts pass their caster's own side: a herd's, or the players' friends. Player against player is up to staves.

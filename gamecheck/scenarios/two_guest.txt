@@ -1,0 +1,18 @@
+# The guest's half of two_host: joins, casts, and takes a picture every second and a half of what it sees.
+guest 25599
+# The host has this player die once.
+dying allowed
+wait 90
+shot 00_joined
+key use
+wait 6
+shot 00b_my_bolt
+key open_staff
+wait 10
+# No screen opens here: spells can only be changed in a rest room.
+shot 00c_no_staff_screen
+for N in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32
+wait 30
+shot g{N}
+key use
+end

@@ -5,6 +5,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.materials.flask.FlaskItem;
 import dev.arcana.perks.altar.PerkAltars;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
@@ -28,6 +29,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -111,26 +113,26 @@ final class ParallelChecks {
                     Runs.move(ann, EAST, portal.x(), portal.y(), portal.z());
                 })
                 .thenWaitUntil(() -> t.assertTrue(ann.position().distanceTo(
-                        Runs.at(server, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z)) < 2, "to the main world's rest room"))
+                        Runs.at(server, RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z)) < 2, "to the main world's rest room"))
                 .thenExecute(() -> {
                     t.assertTrue(state().isPrepared(MAIN, 0) && !state().isPrepared(EAST, 0), "which is made for her");
-                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, RestRoom.ALTAR_X, rest.floor(), RestRoom.MID_Z));
-                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z));
-                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, RestRoom.SHOP_X1, rest.floor(), RestRoom.MID_Z));
+                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, RestRoom.ALTAR_X, rest.altarY(), RestRoom.MID_Z));
+                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, RestRoom.HEART_X, rest.pedestalY(), RestRoom.MID_Z));
+                    DescentGameTest.keepAwake(level, Runs.block(server, EAST, 84, rest.shopFloor(), RestRoom.MID_Z));
                     // The one beside it is reached from below. From down there it is not yet hers.
                     Runs.move(ann, EAST, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 4, RestRoom.MID_Z);
                 })
                 .thenIdle(10)
                 .thenExecute(() -> {
                     t.assertTrue(!state().isPrepared(EAST, 0) && !state().isClosed(EAST, 0), "not made, and open");
-                    Runs.move(ann, EAST, RestRoom.X1 + 2, rest.floor(), RestRoom.MID_Z);
+                    Runs.move(ann, EAST, RestRoom.LEDGE_X0 + 1, rest.ledgeY(), RestRoom.MID_Z);
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isPrepared(EAST, 0), "made when she comes in"))
                 .thenWaitUntil(() -> t.assertValueEqual(RestRooms.pickups(server, level, EAST, rest).size(),
                         2 + Stock.of(Runs.plan(server, EAST).seed(), 0).offers().size(), "heart, font and a shop of its own"))
                 .thenWaitUntil(() -> t.assertTrue(!PerkAltars.perksAt(level, RestRooms.altar(server, EAST, rest)).isEmpty(), "and perks"))
                 .thenExecute(() -> {
-                    Runs.move(ann, EAST, RestRoom.HEART_X, rest.floor(), RestRoom.MID_Z + 4);
+                    Runs.move(ann, EAST, RestRoom.HEART_X, rest.pedestalY(), RestRoom.MID_Z + 4);
                     t.assertTrue(StaffEditing.allowed(ann), "staffs can be changed there");
                     Runs.move(ann, EAST, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 4, RestRoom.MID_Z);
                 })
@@ -178,8 +180,12 @@ final class ParallelChecks {
 
     private void dug() {
         for (int i = 0; i < DIGGERS.size(); i++) {
-            t.assertTrue(level.getBlockState(wall(i)).isAir() == (DIGGERS.get(i) == Spells.LIGHT_CHISEL),
-                    DIGGERS.get(i).displayName() + " on cursed rock");
+            BlockPos wall = wall(i);
+            // Failed twice in some fifty runs on 2026-12-30, never explained: this says what there is to know.
+            t.assertTrue(level.getBlockState(wall).isAir() == (DIGGERS.get(i) == Spells.LIGHT_CHISEL),
+                    DIGGERS.get(i).displayName() + " on cursed rock leaves " + level.getBlockState(wall) + "; Ann at "
+                            + ann.position() + " with " + ann.getHealth() + " health and " + PerkManager.run(server).perksOf(ann.getUUID())
+                            + "; near it " + level.getEntities((Entity) null, new AABB(wall).inflate(8), e -> true));
         }
     }
 
