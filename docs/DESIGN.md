@@ -8,7 +8,7 @@ placeholders and can be renamed with a search-and-replace.
 
 - **Design-faithful, asset-original.** Match Noita's *structure*: biome order, enemy roster by depth, secrets,
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
-  are our own, except that enemies and bosses show Noita's own Finnish names, and the few pop-ups about angry
+  are our own, except that enemies and bosses show Noita's own Finnish names, and the few pop-ups about the
   gods use its exact wording (your decisions, 2026-12-30).
 - **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
   there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
@@ -933,6 +933,19 @@ place. This is what the engine and item now do (section 3).
   the reroll machine, and the exit on the right. Wands can be changed only inside the workshop area, unless you have the
   perk for it; the surface has none. When you leave, the exit collapses and the workshop is gone. Damaging the
   building angers the gods, who send a guardian. Needs an in-game look: how the collapse looks and how far it reaches.
+- [x] **Messages from the gods** (read 2026-12-30). From `temple_check_for_leaks.lua`, `temple_shared.lua`,
+  `temple_altar.lua`, `necromancer_shop_*.lua` and the `temple_areacheck_*.xml` entities: lines of brickwork around a
+  rest room are watched; when one is broken, by anyone, the message for a damaged rest room comes, once per rest room.
+  The first time in a run a guardian comes at once, above the perk altar, and from then on one waits in every later rest
+  room too. With three guardians dead a message says so, the stronger guardian comes from then on, and damage gives
+  the harsher message. With Peace with Gods there is a mild message and no guardian. A rest room that has collapsed is no
+  longer watched. The angry and the harsher message also come when all perks are removed from a polymorphed player
+  (`null_room/check.lua`). The other five are shown by the game program itself, so their triggers are from
+  noita.wiki.gg (Messages from the Gods, Cessation, Guide: Infinite Lifetime Spells), not from the files: *impressed*,
+  the first shot whose lifetime was made infinite (spells that last forever by nature don't count); *afraid*, the first
+  hit of more than a million damage, dealt or taken; *curious*, the first time a player's health is below zero while
+  alive (needs an overflow of health); *cannot find you* and later *looking for you*, while a player has ceased to exist
+  through the Cessation spell. Still open: how long until those two, and whose shot counts for *impressed*.
 - [x] **What you start with** (read 2026-12-28; `data/scripts/gun/procedural/starting_wand.lua`,
   `starting_bomb_wand.lua`): a small wand that casts in order with a few plain bolts, and a second one with a bomb-like
   spell. Which spells they are varies a little.
