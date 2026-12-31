@@ -1,0 +1,69 @@
+# The Deepwright: at work, awake, each of its attacks, its last tenth and its end.
+cmd time set day
+cmd bestiary boss
+wait 10
+look 0 -20
+shot 01_at_work
+cmd tp @s ~7 ~ ~16
+look 120 -35
+shot 02_at_work_close
+cmd tp @s ~-7 ~ ~-16
+look 0 -20
+cmd effect give @s minecraft:resistance 1000 4 true
+cmd bestiary boss wake
+wait 12
+shot 03_awake
+cmd gamemode survival
+cmd bestiary health 100
+cmd bestiary boss does rings
+wait 34
+shot 04_shield
+hold use
+wait 10
+shot 05_rings
+release use
+wait 4
+wait 16
+shot 06_rings_later
+cmd gamemode creative
+cmd bestiary boss does cleanse
+wait 45
+cmd gamemode survival
+cmd bestiary health 100
+cmd bestiary boss does fountain
+wait 48
+shot 07_fountain
+wait 22
+shot 08_fountain_splits
+wait 20
+cmd bestiary health 100
+cmd bestiary boss does helper
+wait 34
+shot 09_helper
+cmd bestiary health 100
+cmd bestiary boss does seekers
+wait 48
+shot 10_seekers
+cmd bestiary health 100
+cmd bestiary boss does slam
+wait 28
+shot 11_blow_gathers
+wait 8
+shot 12_blow_almost
+wait 12
+shot 13_blow_after
+cmd bestiary health 100
+cmd execute as @e[type=arcana_bestiary:wrightling] run kill @s
+cmd execute as @e[type=arcana_bestiary:deepwright] run data merge entity @s {Health:150f}
+wait 12
+shot 14_rage
+wait 26
+shot 15_rage_spray
+cmd bestiary health 100
+cmd execute as @e[type=arcana_bestiary:deepwright] run damage @s 900 minecraft:generic
+wait 14
+shot 16_dying
+wait 27
+shot 17_gone
+wait 20
+shot 18_after

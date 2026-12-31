@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.api;
 
+import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.registry.BestiaryEntities;
 import net.fabricmc.fabric.api.event.Event;
@@ -55,7 +56,7 @@ public final class BossFight {
                 }).orElse(false);
     }
 
-    /** Takes every one of them out of this world, with nothing left behind. Returns how many there were. */
+    /** Takes every one of them out of this world, and what they have in the air. Returns how many there were. */
     public static int clear(ServerLevel level) {
         List<Deepwright> all = new ArrayList<>();
         level.getAllEntities().forEach(e -> {
@@ -63,6 +64,7 @@ public final class BossFight {
                 all.add(boss);
             }
         });
+        Shots.stop(level, shooter -> shooter instanceof Deepwright);
         all.forEach(Deepwright::discard);
         return all.size();
     }

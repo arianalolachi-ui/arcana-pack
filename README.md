@@ -13,7 +13,7 @@ mods are inspired by Noita's design, with all names, art and numbers our own.
 | `staves/` | The first mod: spell/staff engine, items, commands, 3D models |
 | `staves/src/main/java/.../engine/` | Pure-Java staff engine. **Compiled and tested.** |
 | `staves/src/main/java/.../{cast,component,item,registry,command}` | Minecraft glue. **Written, never compiled.** |
-| `bestiary/` | The second mod: thirty-five enemies, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
+| `bestiary/` | The second mod: thirty-five enemies and the boss at the bottom, the gold they drop, and player health. It also keeps every Minecraft mob out of the world |
 | `perks/` | The perks mod, needs `staves`: perks, a test altar and rerolls. Rules in `engine/` (pure Java, self-tested) |
 | `world/` | The descent: a seeded dimension of cave layers with rest rooms and shops. Needs the other three mods |
 | `tools/generate_perk_assets.py` | Draws the perk icons and the altar blocks |
@@ -114,6 +114,10 @@ descent, each in the layers it has in Noita. To meet them elsewhere use their sp
 feet can be kicked back. Water kills what burns, and a shot to the head hurts a Scattergunner most.
 
 Raiders and adepts pick up a staff that lies in their way and fire it at you. Kill or kick them to get it back.
+
+The boss of the last hall is the Deepwright. Until its hall is built, meet it with `/bestiary boss` (it hangs there asleep) and
+`/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
+and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
 A kill drops gold that lies for 15 seconds. Walk over it to take it; the count is next to your health. Shops and perk
 rerolls take it. For tests: `/bestiary gold <amount>` and `/bestiary drop <amount>`.
@@ -401,7 +405,13 @@ player, its bite and the tunnel it leaves, and one hunting a Shambler along the 
 hill without leaving a hole; a Hexer's curses and the rain cloud over the player; a Stoker's bottle and its fire; a Brewer's
 flasks of slime, fire, blood and water.
 
+**The Deepwright, seen 2026-12-30** (scenario `boss`, on open ground): at work and awake; its shield, a staff's fire ending on it; rings of
+orbs; the fountain and how its lumps split; its helper; the homing sparks; the red rings of its blow and the blast; its last tenth
+without shutters; its end. 12 in-world tests cover the rest: asleep nothing hurts it, what blows and shots take, that the shield bursts, or holds and
+sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not through obsidian, that lava goes, that its end is announced once, that a saved fight goes on.
+
 Still unverified (needs a game run):
+- The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two players; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.

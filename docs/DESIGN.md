@@ -241,7 +241,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   of the body.
 - **One entity class for all** (`entity/ArcanaEnemy`): the brain decides, the class walks, hits and shoots. None of
   Minecraft's goals, loot or experience. Water, resistances and head hits (the top quarter of the body) follow the stat
-  block. Nine kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
+  block. Twelve kinds fly (`entity/FlyControl`): they steer straight along their path, hover without one, and drop dead.
   Spawn eggs and `/bestiary spawn` make them; in the descent its own table does (`world/engine/EnemyTable`).
 - **The second five** come from Noita's first two biomes (section 9). Bloats spit slow blobs: poison that splashes and
   leaves sludge, or acid that leaves acid (blocks of the materials mod, put there by name; without it nothing is left).
@@ -280,6 +280,23 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   bounces, and a cloud then rains on whoever it hit for ten seconds (`combat/RainClouds`): that puts fires out and wets the
   ground with the materials mod's water. A Stoker throws bottles of fire. A Brewer's flask spills one of eleven materials,
   picked when it breaks.
+- **The boss at the bottom: the Deepwright** (`entity/Deepwright`; what it does in `engine/BossMind`, what it stands in
+  `engine/BossRules`; for the hall around it `api/BossFight`). It follows Noita's last boss (section 9). It hangs over the
+  thing everyone came for, works on it and can't be hurt, until that is taken. Then it does one thing after another at random: rings of
+  orbs that no wall stops, a fountain of fire whose lumps split where they land, a helper (the Wrightling, a flying lantern
+  with a torch that reaches three blocks), or it just comes closer. It goes to the middle of its hall for the first two and is behind a
+  shield then. Closer than 4 blocks it leaves a blow behind that goes off after 27 ticks; past 44 blocks it follows; past 81 it
+  digs itself out for good. In its last tenth its shutters break off and it only rushes and sprays. After the last hit it goes home and
+  comes apart for two seconds. 1,210 health; shots do 30%, blasts 20%, fire 10%, blows and kicks double.
+  - *A world with one direction more:* Noita's rings are flat, like everything there. Ours lie in the plane that holds the
+    boss, you, and the horizon beside you, so a jump or a step down helps as well as a gap.
+  - *Strength:* a number for what Noita's orbs add (health, resistances, more orbs, homing sparks from 2). Nothing gives
+    any yet, so every fight is the plain one, with a shield that bursts after 12 shots. From 1 on the shield holds and
+    sends an orb back for every shot.
+  - *Minecraft's limit:* no entity can have more than 1,024 health. So it has 1,000 shares of its real health, and
+    every hit is counted in shares (`Deepwright.health`).
+  - *Left out:* turning players into something else (Noita: from 11 orbs), sparks that can be shot down, music of its own,
+    the shaking screen.
 - **Enemies with staffs** (`combat/Staffs`, filled in by `compat/StavesHooks`; `EnemyStaffGameTest`). Whoever has hands
   and a trade (Sapper, Scattergunner, Cinder and Storm Adept, Longshot, Rattler, Lobber, Pyrebearer, Warcaller, Torchframe, Frost
   Adept) takes a staff that lies in its
@@ -1087,6 +1104,22 @@ place. This is what the engine and item now do (section 3).
   and rarely with raiders in the crypt. Medic: base, jungle, vault, there up to three together. Tank: snowy depths, base,
   vault. Flamethrower machine: jungle, vault. Ice mage: of the main biomes only the snowy depths. Ours follow this,
   without the crypt.
+- [x] **The last boss** (read 2026-12-30; `data/entities/animals/boss_centipede/`, mostly `boss_centipede_update.lua`, and
+  `data/scripts/biomes/boss_arena.lua`, `boss_victoryroom.lua`; from the files). *Where:* in an arena under the last Holy
+  Mountain, at its middle, five blocks above the item the run is about. Until someone takes that item it is busy with it and nothing
+  hurts it; being shot doesn't wake it. Taking the item does, and parts of the ceiling and of the bridge come loose.
+  *Health:* grows with the orbs found in the run and with each New Game+, ever faster: on our scale about 1,200 with none,
+  1,700 with one, 2,800 with three. *Resistances:* blows count double, shots about a third, blasts a fifth, fire, ice and
+  lightning a tenth; from 3, 5 and 11 orbs on it gets harder still. *What it does:* one phase after another at random: following,
+  rings of slow orbs that pass walls (one more round after the first), a fan of fireballs that split on landing (two more rounds), a helper with
+  a short, fast gun (three around it at most, one more per orb), homing orbs from 2 orbs on, orbs that transform from 11 on. It returns to the middle for rings and
+  fire and has a shield up: without orbs one that wears down, with any one that swallows shots and makes them its own. Nearer
+  than 4 blocks it charges a blast that kills, seen well before; it follows whoever is past 44 blocks, and past 81 it takes
+  them to have left, and from then on eats its way through the ground. Every sixth phase it clears lava, acid, sludge and poison around it.
+  *The end:* at a tenth of its health its face breaks off and it only rushes, sprays and blasts. At zero it goes to the
+  middle and comes apart for two seconds. A portal then opens under the middle and leads to the room where the item is set down, which
+  completes the run; with enough orbs another place on the surface does, for more. What lies there as a reward depends on how the run was played.
+  **Needs an in-game test:** how fast it really follows, and how much its first shield takes.
 - [x] **Shop rules** (read 2026-12-28; `spawn_all_shopitems` in `data/scripts/biomes/temple_altar.lua`,
   `data/scripts/items/generate_shop_item.lua`; confirmed from the scripts). A coin flip decides whether a shop sells
   spells (two rows) or wands (one row). It has five columns, more with a perk. In one random column an item is on sale at

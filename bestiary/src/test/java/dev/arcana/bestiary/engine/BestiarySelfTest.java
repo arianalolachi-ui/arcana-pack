@@ -913,12 +913,14 @@ public final class BestiarySelfTest {
                 && saved.tick(new BossMind.Senses(12, 100, 1200, 0), dice).isEmpty(), "boss: a saved one goes on, without raging anew");
 
         BossMind told = new BossMind(0);
+        told.insist(BossMind.Phase.RINGS);
+        told.tick(new BossMind.Senses(12, 1200, 1200, 0), dice); // its shutters are about to open, and then:
         told.insist(BossMind.Phase.FOUNTAIN);
         List<BossMind.Order> first = List.of();
         for (int i = 0; i < 60 && first.isEmpty(); i++) {
             first = told.tick(new BossMind.Senses(12, 1200, 1200, 0), dice);
         }
-        check(!first.isEmpty() && first.getFirst().act() == BossMind.Act.FOUNTAIN, "boss: it does what it is told, for a test");
+        check(!first.isEmpty() && first.getFirst().act() == BossMind.Act.FOUNTAIN && told.eyeOpen(), "boss: it does what it is told, for a test");
         double edge = BossRules.SHIELD;
         check(BossRules.entersShield(edge + 1, 0, 0, -2, 0, 0) && BossRules.entersShield(edge + 1, 0, 0, -50, 0, 0),
                 "shield: stops what comes in, however fast");

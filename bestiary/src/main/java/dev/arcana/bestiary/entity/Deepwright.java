@@ -121,6 +121,8 @@ public class Deepwright extends Monster implements HerdMember {
         this.mind = new BossMind(strength);
         setHealth(getMaxHealth());
         snapTo(middle.x, middle.y - getBbHeight() / 2, middle.z, 0.0f, 0.0f);
+        setYBodyRot(0.0f);
+        setYHeadRot(0.0f);
     }
 
     /** In our points, of {@link BossRules#health}. */
@@ -337,7 +339,7 @@ public class Deepwright extends Monster implements HerdMember {
             }
             case SLAM -> {
                 slamAt = from;
-                slamIn = EnemyShot.SLAM.flight().lifeTicks();
+                slamIn = EnemyShot.SLAM.flight().lifeTicks() + 2; // right after the blast, never before it
                 slamOrbs = order.count();
                 Shots.launch(this, EnemyShot.SLAM, from, Vec3.ZERO);
                 Vec3 away = from.subtract(them).multiply(1.0, 0.0, 1.0).normalize();
@@ -374,7 +376,7 @@ public class Deepwright extends Monster implements HerdMember {
         }
     }
 
-    /** What it left hanging gathers for a moment, in plain sight, and then a ring of orbs comes out as it goes off. */
+    /** What it left hanging gathers for a moment, in plain sight, goes off, and a ring of orbs comes out. */
     private void slam(ServerLevel level) {
         if (slamAt == null) {
             return;
