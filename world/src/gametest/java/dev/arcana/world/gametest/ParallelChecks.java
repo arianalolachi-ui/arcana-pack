@@ -5,6 +5,7 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.materials.flask.FlaskItem;
 import dev.arcana.perks.altar.PerkAltars;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.SpellDef;
 import dev.arcana.staves.engine.Spells;
@@ -28,6 +29,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -178,8 +180,12 @@ final class ParallelChecks {
 
     private void dug() {
         for (int i = 0; i < DIGGERS.size(); i++) {
-            t.assertTrue(level.getBlockState(wall(i)).isAir() == (DIGGERS.get(i) == Spells.LIGHT_CHISEL),
-                    DIGGERS.get(i).displayName() + " on cursed rock");
+            BlockPos wall = wall(i);
+            // Failed twice in some fifty runs on 2026-12-30, never explained: this says what there is to know.
+            t.assertTrue(level.getBlockState(wall).isAir() == (DIGGERS.get(i) == Spells.LIGHT_CHISEL),
+                    DIGGERS.get(i).displayName() + " on cursed rock leaves " + level.getBlockState(wall) + "; Ann at "
+                            + ann.position() + " with " + ann.getHealth() + " health and " + PerkManager.run(server).perksOf(ann.getUUID())
+                            + "; near it " + level.getEntities((Entity) null, new AABB(wall).inflate(8), e -> true));
         }
     }
 

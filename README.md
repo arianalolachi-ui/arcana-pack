@@ -116,7 +116,7 @@ feet can be kicked back. Water kills what burns, and a shot to the head hurts a 
 Raiders and adepts pick up a staff that lies in their way and fire it at you. Kill or kick them to get it back.
 
 Enemies and bosses show their Noita names in the game (the table is in `docs/DESIGN.md` 3b); commands use our ids, and so does this page.
-The boss of the last hall is the Deepwright (shown as Kolmisilmä). Until its hall is built, meet it with `/bestiary boss` (it hangs there asleep) and
+The boss of the last hall is the Deepwright (shown as Kolmisilmä). It waits at the bottom of the descent (`/descent bottom`); to meet it elsewhere, use `/bestiary boss` (it hangs there asleep) and
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
@@ -189,16 +189,19 @@ measure for M5: section 7 of `docs/DESIGN.md`.
 
 ### The descent
 
-`./gradlew :world:runClient` starts the dev client with all mods. Make a new world with commands allowed
-(one made before this mod has no descent, and one made before 2026-12-28 21:00 lacks the lower layers). Runs moved to other
-places on 2026-12-29: in a world with a run from before that, start another with `/descent new`; the old one is lost.
+`./gradlew :world:runClient` starts the dev client with all mods. **Make a new world: that puts you straight into a run.** Others
+only have to join; no commands and no operator rights are needed. Whoever joins later starts at the last rest room the others
+reached, and whoever leaves comes back where they were. The commands below are for testing and need commands allowed.
+
+Worlds made before 2026-12-30 don't fit any more, because the descent has become deeper: make a new one.
 
 ```
-/descent new            start a run with everyone who is online; takes everything they carry
+/descent new            start another run with everyone who is online; takes everything they carry
 /descent join           back to the current run, at the last rest room anyone reached
 /descent info           its seed and progress
 /descent wake           for testing: brings the dead back, as the Waking Stone in every rest room does
 /descent world 1        for testing: the same layer in a parallel world; -1 is the first to the left, 0 the main one
+/descent bottom         for testing: onto the bridge below the seventh layer
 /descent find mender    for testing: to where this enemy waits, in the main world or one to the right
 /descent layer 1       for testing: to the top of a layer (1 to 7); also staff, flask, heart, enemy, portal (its way down), rest
 ```
@@ -208,6 +211,9 @@ Staffs on pedestals and goods in the shop are taken with the use key (right-clic
 
 Whoever dies stays dead and watches a living player until somebody uses the Waking Stone of a rest room. When nobody is
 alive the run is over: the screen then offers a new run or the way back to the menu.
+
+Below the seventh layer the Deepwright (shown as Kolmisilmä) sleeps over the Quintessence. Take it, beat the boss, step into the pool that opens and
+carry the Quintessence to the machine in the last chamber: that wins the run for everyone.
 
 `./gradlew :world:worldSelfTest` checks layouts, shops and spawn tables; `./gradlew :world:runLoadCheck` plays a run from
 top to bottom in a headless world.
@@ -414,6 +420,11 @@ player, its bite and the tunnel it leaves, and one hunting a Shambler along the 
 hill without leaving a hole; a Hexer's curses and the rain cloud over the player; a Stoker's bottle and its fire; a Brewer's
 flasks of slime, fire, blood and water.
 
+**The bottom of a run and winning, seen 2026-12-30** (scenario `whole_run`): the bridge, the platform and the sleeping boss;
+taking the Quintessence, the boss waking, lava pouring through the roof and the gap in the bridge; the pool, the last chamber
+and its gold; the hall turning to gold, the golden last screen and "New run". The scenario brings the boss down with a command,
+so the fight itself has not been played. The in-world tests play one run through all seven ways down to the win.
+
 **The Deepwright, seen 2026-12-30** (scenario `boss`, on open ground): at work and awake; its shield, a staff's fire ending on it; rings of
 orbs; the fountain and how its lumps split; its helper; the homing sparks; the red rings of its blow and the blast; its last tenth
 without shutters; its end. Scenario `boss_two`, with a second player who dies: its rings with both there, then it goes for the other one.
@@ -422,6 +433,8 @@ have fallen and goes for whoever is back; asleep nothing hurts it, what blows an
 sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not through obsidian, that lava goes, that its end is announced once, that a saved fight goes on.
 
 Still unverified (needs a game run):
+- The descent: the fight with the Deepwright with real staffs, and how hard a whole run is; two real clients in one run
+  (the second player in our tests and scenarios is a stand-in).
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
