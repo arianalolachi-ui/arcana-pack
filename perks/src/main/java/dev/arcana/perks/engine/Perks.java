@@ -229,6 +229,8 @@ public final class Perks {
             "The first time you enter an area, you heal."));
     public static final Perk HEARTY_FINDS = reg(Perk.rare("stronger_hearts", "Hearty Finds",
             "Hearts you find in the caves give more health.").upTo(9).forEveryone());
+    public static final Perk QUIET_HEAVENS = reg(Perk.single("peace_with_gods", "Quiet Heavens",
+            "You can break a rest room and no guardian comes. Those already here change sides.").forEveryone());
 
     // ---- The altars (PerkRun) ----
     public static final Perk WIDER_CHOICE = reg(Perk.stacking("wider_choice", "Wider Choice",

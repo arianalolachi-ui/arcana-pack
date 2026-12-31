@@ -60,7 +60,7 @@ public final class AllyRules {
             Perks.QUEASY_VERMIN);
     private static final List<Perk> SPROUTS = List.of(Perks.SPROUTING_DEAD, Perks.OOZE_GARDEN, Perks.RESTLESS_SPORES);
     private static final Set<String> KIND = Set.of(Perks.LAST_THREAD.id(), Perks.SECOND_WIND.id(), PerkRun.SPENT_WIND,
-            Perks.COMMON_CAUSE.id());
+            Perks.COMMON_CAUSE.id(), Perks.QUIET_HEAVENS.id());
     private static final Set<String> CRUEL = Set.of(Perks.BURSTING_FOES.id(), Perks.RED_TIDE.id(), Perks.BLOOD_DRINKER.id(),
             Perks.SOWN_DISCORD.id());
 

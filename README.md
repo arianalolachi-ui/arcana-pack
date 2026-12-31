@@ -156,7 +156,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 ```
 Point at a perk to read what it does, right-click to take it, for everyone in the run; the others vanish. Right-click the reroll stone for other
 perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
-and what you just got is spelled out for a few seconds. All 100 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
+and what you just got is spelled out for a few seconds. All 101 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -310,7 +310,7 @@ a way down to the main rest room and the rest room next door. Taking a flask in 
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
-The **perks mod** (100 perks on 2026-12-30, `docs/PERKS.md`) has 142 self-test checks (`:perks:perkSelfTest`) and 58
+The **perks mod** (101 perks on 2026-12-30, `docs/PERKS.md`) has 143 self-test checks (`:perks:perkSelfTest`) and 58
 in-world tests (`:perks:runLoadCheck`): altars, rerolls, saving a run; one pick for two players, also in the same tick,
 joining late, being dead when a perk is taken, gifts and ghosts coming once, worlds from when perks were separate; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
@@ -383,6 +383,8 @@ Cast-Iron Gut; only tests cover those.
 perk, then the guest takes one by hand; each time the altar is empty for both, both have the icon, and the other's notice
 says who took it. Stout Heart takes both to 150 health; the guest's Second Wind is used up and the host's isn't. One Skyfall
 Stone and one flask drop.
+**Quiet Heavens, seen on 2026-12-30** (scenario `perks_peace`): a guardian that is already there changes sides when the perk is
+taken and leaves the player alone; in the next rest room nobody waits, and a broken wall brings the mild message and no guardian.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;

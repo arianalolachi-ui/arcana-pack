@@ -976,6 +976,19 @@ pwp.cwc.gwg.
 ppp.ccc.ggg.
 .d...d...d..
 ddddddddddd."""),
+    "peace_with_gods": ("altars", """
+...yyyyyy...
+..yy....yy..
+...yyyyyy...
+............
+............
+.w........w.
+.ww......ww.
+..wwwwwwww..
+...wwwwww...
+..s..ss..s..
+.s...ss...s.
+............"""),
     "lucky_altars": ("altars", """
 ...gg..gg...
 ..gggggggg..

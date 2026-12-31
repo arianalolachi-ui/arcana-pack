@@ -6,6 +6,8 @@ import com.mojang.serialization.JsonOps;
 import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.perks.engine.Perks;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.world.engine.Descent;
@@ -156,7 +158,7 @@ final class GodsChecks {
                     kill(guardians().getFirst());
                     t.assertTrue(state().guardians() == before && Gods.said().isEmpty(), "the stronger one's own death is not counted");
                     Guardians.send(level, above(3), false);
-                    Gods.peace(player -> player == fay);
+                    PerkManager.take(fay, Perks.QUIET_HEAVENS);
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
@@ -171,7 +173,7 @@ final class GodsChecks {
                 .thenExecute(() -> {
                     t.assertValueEqual(Gods.said(), "The Gods look the other way", "at peace");
                     t.assertTrue(!state().isAngry() && guardians().isEmpty(), "and nobody comes");
-                    Gods.peace(player -> false);
+                    PerkManager.remove(server, Perks.QUIET_HEAVENS);
                     go(5);
                 })
                 .thenIdle(A_WHILE)

@@ -10,14 +10,14 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-30):** 100 of the 106 are in the `perks` mod (table A). The other 6 need something the pack
+**Where it stands (2026-12-30):** 101 of the 106 are in the `perks` mod (table A). The other 5 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
 Rerolls cost gold: 100, and twice as much after every reroll of the run.
 
 **Not checked yet:** how the numbers feel in play, alone or with two people. New Horizons and Hearty Finds work through
-the `world` mod (`run/RunPerks`), Little Helpers through one call in its `run/Runs`.
+the `world` mod (`run/RunPerks`), Quiet Heavens through its `run/Gods`, Little Helpers through one call in its `run/Runs`.
 
 **Death:** you keep your perks while you are dead and when you are woken; the next run starts without (`docs/DESIGN.md` section 7).
 Second Wind and Last Thread act before the death itself (Fabric's `ALLOW_DEATH`).
@@ -95,11 +95,11 @@ Spirit, Sidestep, Braced Stance, First Impressions, Vengeful Vermin, Restless Sp
 Long Legs, Gold Lure, Shedding Cloak, Spotless Guard, Blightproof, Ooze Veins, Oil Veins, Fume Veins, Blood Drinker,
 Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Pocket Workshop, New Horizons.
 
-**Once for the run** (20): what a perk puts into the world or changes about it.
+**Once for the run** (21): what a perk puts into the world or changes about it.
 
 - the altars and the run: Wider Choice, Lucky Altars, Blind Bargain, Fuller Shelves, Hearty Finds.
 - the whole world: Orderly Staves, Endless Spells, Sown Discord, Common Cause, Lasting Gold, Blood Price, Volatile
-  Gold, Red Tide.
+  Gold, Red Tide, Quiet Heavens.
 - each nugget or kill: Golden Touch, Sly Profit, Restless Dead, Teeming Carcasses, Sprouting Dead.
 - each rest room: Little Helpers.
 - what drops when you take it: Skyfall Stone.
@@ -208,7 +208,7 @@ Friends and a changed body:
 
 ## All 106 perks
 
-### A. In the `perks` mod (100)
+### A. In the `perks` mod (101)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -312,14 +312,14 @@ Friends and a changed body:
 | **Skyfall Stone** | Summon beam stone (`MEGA_BEAM_STONE`) | a stone; kicked, it calls down a beam 7 blocks wide | yes, one-off |
 | **Many Legs** | Lukki Mutation (`ATTACK_FOOT`) | 25% faster, holds on to walls, legs strike the nearest enemy for 8 per copy twice a second | yes, max 3, rare |
 | **Long Legs** | Leggy Mutation (`LEGGY_FEET`) | the same; only when an altar has nothing else left. Noita's rare walking chest doesn't exist here | yes, rare, never offered |
+| **Quiet Heavens** | Peace with Gods (`PEACE_WITH_GODS`) | breaking a rest room brings no guardian and none waits in later ones; those already there change sides; counts as a "good" perk | no, everyone |
 
-### B. Not in the game, and why (6)
+### B. Not in the game, and why (5)
 
 | Noita perk | What it does | What is missing |
 |---|---|---|
 | Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
-| Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | worms |
-| Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | worms |
-| Peace with Gods (`PEACE_WITH_GODS`) | damaging a rest room no longer sends its guardian | the guardian; our rest rooms can't be damaged yet |
+| Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | not built yet: there are worms since 2026-12-29, so it can be |
+| Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | not built yet: the same |
 | Moon Radar (`MOON_RADAR`) | points to the moon | never at an altar: one special room holds it, which we don't have |
-| Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we have no bosses |
+| Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we don't have that one |

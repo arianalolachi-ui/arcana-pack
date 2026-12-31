@@ -493,6 +493,8 @@ public final class PerkSelfTest {
         List<String> bad = List.of(Perks.RED_TIDE.id(), Perks.BLOOD_DRINKER.id(), Perks.SOWN_DISCORD.id());
         check(AllyRules.halo(good) == 1 && AllyRules.halo(bad) == -1 && AllyRules.halo(List.of()) == 0
                 && AllyRules.halo(List.of(good.get(0), good.get(1), good.get(2), bad.get(0))) == 0, "o5: three good or three cruel ones");
+        check(AllyRules.halo(List.of(good.get(0), good.get(1), Perks.QUIET_HEAVENS.id())) == 1 && Perks.QUIET_HEAVENS.worldwide(),
+                "o5: peace with the gods is a good one, and holds for the run");
         check(AllyRules.fire(good) == 0.9 && AllyRules.fire(bad) == 0.9 && AllyRules.fire(List.of()) == 1.0, "o5: take a tenth off fire");
         boolean falls = true;
         for (int i = 1; i < 7; i++) {
