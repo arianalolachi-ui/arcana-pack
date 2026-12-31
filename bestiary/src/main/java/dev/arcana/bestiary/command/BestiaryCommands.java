@@ -11,6 +11,7 @@ import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.engine.BossMind;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.Toughness;
+import dev.arcana.bestiary.engine.Toughness.Whose;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.bestiary.gold.GoldNugget;
@@ -52,8 +53,8 @@ import java.util.List;
  * /bestiary boss wake                 wakes it
  * /bestiary boss does &lt;what&gt;       makes it do that next: rings, fountain, helper, seekers, slam, cleanse, chase, follow
  * /bestiary guardian [enraged]        sends the guardian of the rest rooms, or the stronger one
- * /enemyhealth                        how much health enemies have in this world; for everyone
- * /enemyhealth 1.5                    from 1 to 3 in quarters; only for the host or an operator, also without cheats
+ * /enemyhealth, /bosshealth           how much health enemies or bosses have in this world; for everyone
+ * /enemyhealth 1.5, /bosshealth 1.5   from 1 to 3 in quarters; only for the host or an operator, also without cheats
  * </pre>
  */
 public final class BestiaryCommands {
@@ -79,8 +80,8 @@ public final class BestiaryCommands {
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("enemyhealth").executes(BestiaryCommands::showEnemyHealth)
-                .then(Commands.argument("times", DoubleArgument.doubleArg(1.0, 3.0)).executes(BestiaryCommands::setEnemyHealth)));
+        healthSetting(dispatcher, "enemyhealth", Whose.ENEMIES);
+        healthSetting(dispatcher, "bosshealth", Whose.BOSSES);
         dispatcher.register(Commands.literal("bestiary")
                 .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_MODERATOR)))
                 .then(Commands.literal("list").executes(BestiaryCommands::list))
@@ -107,17 +108,22 @@ public final class BestiaryCommands {
                                         .executes(ctx -> spawn(ctx, IntegerArgument.getInteger(ctx, "count")))))));
     }
 
-    private static int showEnemyHealth(CommandContext<CommandSourceStack> ctx) {
-        int quarters = EnemyHealth.get(ctx.getSource().getServer());
-        say(ctx, "Enemies have " + Toughness.label(quarters) + " health in this world.");
+    private static void healthSetting(CommandDispatcher<CommandSourceStack> dispatcher, String name, Whose whose) {
+        dispatcher.register(Commands.literal(name).executes(ctx -> showHealthSetting(ctx, whose))
+                .then(Commands.argument("times", DoubleArgument.doubleArg(1.0, 3.0)).executes(ctx -> setHealthSetting(ctx, whose))));
+    }
+
+    private static int showHealthSetting(CommandContext<CommandSourceStack> ctx, Whose whose) {
+        int quarters = EnemyHealth.get(ctx.getSource().getServer(), whose);
+        say(ctx, whose.who() + " have " + Toughness.label(quarters) + " health in this world.");
         return quarters;
     }
 
     /** For the host even without cheats, so this asks who it is and not what they may do with commands. */
-    private static int setEnemyHealth(CommandContext<CommandSourceStack> ctx) {
+    private static int setHealthSetting(CommandContext<CommandSourceStack> ctx, Whose whose) {
         ServerPlayer player = ctx.getSource().getPlayer();
         if (player != null && !EnemyHealth.mayChange(player)) {
-            ctx.getSource().sendFailure(Component.literal("Only the host can change how much health enemies have."));
+            ctx.getSource().sendFailure(Component.literal("Only the host can change how much health they have."));
             return 0;
         }
         int quarters = Toughness.quarters(DoubleArgument.getDouble(ctx, "times"));
@@ -125,7 +131,7 @@ public final class BestiaryCommands {
             ctx.getSource().sendFailure(Component.literal("It goes from 1 to 3 in steps of a quarter, such as 1.25."));
             return 0;
         }
-        EnemyHealth.set(ctx.getSource().getServer(), quarters);
+        EnemyHealth.set(ctx.getSource().getServer(), whose, quarters);
         return quarters;
     }
 

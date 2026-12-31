@@ -1,4 +1,5 @@
-# The host's setting for the enemies' health: the button in the pause menu, the slider, and what the others are told.
+# The host's two settings, for the health of enemies and of bosses: the button in the pause menu, the two sliders, what the
+# others are told, and that each leaves the other alone. At GUI scale 3 in a window of 1600 by 900.
 cmd time set noon
 friend Ben
 cmd scoreboard objectives add times dummy
@@ -9,24 +10,36 @@ shot 01_pause_menu
 button Enemy health...
 wait 10
 shot 02_normal
-cursor 800 450
+cursor 800 522
 click
 wait 5
-shot 03_twice
+shot 03_only_bosses_twice
 button Done
 wait 10
 escape
 wait 20
 shot 04_everyone_is_told
-cmd execute store result score @s times run enemyhealth
+cmd execute store result score @s times run bosshealth
 check execute if score @s times matches 8
+cmd execute store result score @s times run enemyhealth
+check execute if score @s times matches 4
 chat enemyhealth 1.25
 wait 5
 chat enemyhealth
+chat bosshealth
 wait 5
 shot 05_by_command
-cmd execute store result score @s times run enemyhealth
-check execute if score @s times matches 5
+escape
+wait 10
+button Enemy health...
+wait 10
+shot 06_both
+button Done
+wait 5
+escape
+cmd execute as Ben run bosshealth 3
 cmd execute as Ben run enemyhealth 3
+cmd execute store result score @s times run bosshealth
+check execute if score @s times matches 8
 cmd execute store result score @s times run enemyhealth
 check execute if score @s times matches 5

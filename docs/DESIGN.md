@@ -379,10 +379,13 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   world, where each had their own, bring that along once, when they first join; after a new run has started it is dropped. Perks about
   gold count once for each nugget or kill, by the run's one list of perks, and not once per player. Other mods use `api/Gold` (`get`, `add`, `spend`, `clear`).
 - **How tough enemies are** (your decision, 2026-12-30): "Normal, host can raise. Starts at normal health; the host can turn it up for
-  a world, bosses included." `health/EnemyHealth`, rules in `engine/Toughness`; Noita has no such setting, as it has no second player.
-  - *The setting:* 1x to 3x in quarters, 1x at first, saved with the world. The number of players never changes it.
-  - *Who:* the owner of an opened world, with cheats on or off, and nobody else there; on a server its operators. The others see it.
-    The pause menu has a button for it, and there is the command `/enemyhealth`. Everyone is told when it changes.
+  a world, bosses included." And then: "make sure the boss and regular enemy health types are separate options". `health/EnemyHealth`, rules in `engine/Toughness`; Noita has no such setting, as it has no second player.
+  - *Two settings:* "Enemy health" and "Boss health", each 1x to 3x in quarters, 1x at first, saved with the world. Neither touches the other. The number of players never changes it.
+  - *Who is a boss:* one flag on the kind, `EnemyType.boss()`; the Deepwright, who isn't in that list, says so itself. His helpers and
+    the two guardians of the rest rooms are ordinary enemies: in Noita's files Kolmisilmä has the tag `boss`, Stevari and Skoude have
+    only `necromancer_shop`, and the helper `boss_centipede_minion` (`entities/animals`, checked 2026-12-30).
+  - *Who may change them:* the owner of an opened world, with cheats on or off, and nobody else there; on a server its operators. The others see it.
+    The pause menu has a button for it, and there are the commands `/enemyhealth` and `/bosshealth`. Everyone is told when one changes.
   - *How:* nobody's health is raised. Each point of damage, and of healing, counts for that much less. So it holds at once
     for those already there, who keep their share of health; gold, calls for help, splitting and the boss's last tenth go by the
     same numbers as ever; and Minecraft's limit of 1,024 health doesn't matter. The same way the Delveworm of the last

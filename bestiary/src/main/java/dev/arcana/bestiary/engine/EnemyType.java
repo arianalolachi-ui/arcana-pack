@@ -290,6 +290,14 @@ public enum EnemyType {
         return this == KEEPER || this == WROTH_KEEPER;
     }
 
+    /**
+     * Whether it is a boss, which only decides whose health setting it goes by ({@link Toughness.Whose}). None of these is: the
+     * Deepwright isn't in this list and says so itself. Guardians aren't, nor the Deepwright's helpers: Noita doesn't call them so.
+     */
+    public boolean boss() {
+        return false;
+    }
+
     /** The shields around it, the outer one first. */
     public List<Shield.Shell> shells() {
         return this == KEEPER ? ONE_SHELL : this == WROTH_KEEPER ? TWO_SHELLS : List.of();
