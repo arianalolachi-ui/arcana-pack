@@ -10,6 +10,8 @@ placeholders and can be renamed with a search-and-replace.
   bosses, perk/spell/shop flow. Do **not** copy its art, sounds, text, or data files. Names, textures and models
   are our own, except that enemies and bosses show Noita's own Finnish names, and the few pop-ups about the
   gods use its exact wording (your decisions, 2026-12-30).
+- **The world** (your rule, 2026-12-30): "Make the world as 1:1 as noita's world as possible": layout, order, proportions, what
+  stands where and how it works. Where 3D or co-op forces a difference, take the closest thing and say why.
 - **"Is this in Noita?"** (your rule, 2026-12-27, for the whole project). Every feature and every open question starts
   there. If the answer is no, it goes: Minecraft features that Noita has no counterpart for are removed (section 11).
 - Where this document says "as in Noita", the behaviour must be **checked against the real game** (you own
