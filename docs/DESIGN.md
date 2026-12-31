@@ -280,6 +280,55 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
   bounces, and a cloud then rains on whoever it hit for ten seconds (`combat/RainClouds`): that puts fires out and wets the
   ground with the materials mod's water. A Stoker throws bottles of fire. A Brewer's flask spills one of eleven materials,
   picked when it breaks.
+- **Names (your decision, 2026-12-30).** In the game, enemies and bosses show the name the Noita creature they are modelled
+  on shows there, also on spawn eggs, the boss bar and in death messages. Where a feeble version shows the ordinary name in
+  Noita, so does ours. Everything else (ids, classes, commands, scenarios and the text of this document) uses our internal
+  names. A new enemy needs its name in `EnemyType` and in the lang file.
+
+  | Shown in the game | Our id | Noita file |
+  |---|---|---|
+  | Hurtta | `shambler` | `zombie_weak` |
+  | Hämis | `skitterling` | `longleg` |
+  | Tappurahiisi | `sapper` | `miner_weak` |
+  | Haulikkohiisi | `scattergunner` | `shotgunner_weak` |
+  | Stendari | `cinder_adept` | `firemage_weak` |
+  | Limanuljaska | `blight_bloat` | `slimeshooter_weak` |
+  | Happonuljaska | `caustic_bloat` | `acidshooter_weak` |
+  | Rotta | `gnawer` | `rat` |
+  | Lepakko | `duskwing` | `bat` |
+  | Pikkutulikärpänen | `cinderfly` | `firebug` |
+  | Heikko äitinuljaska | `brood_bloat` | `giantshooter_weak` |
+  | Liekkiö | `scorchskull` | `fireskull` |
+  | Suurlepakko | `gloamwing` | `bigbat` |
+  | Suurtulikärpänen | `kilnwasp` | `bigfirebug` |
+  | Sähikäismenninkäinen | `squib` | `goblin_bomb` |
+  | Jäätiö | `rimeskull` | `iceskull` |
+  | Snipuhiisi | `longshot` | `sniper` |
+  | Rynkkyhiisi | `rattler` | `scavenger_smg` |
+  | Kranuhiisi | `lobber` | `scavenger_grenade` |
+  | Ukko | `storm_adept` | `thundermage` |
+  | Hiidenkivi | `cragback` | `giant` |
+  | Amppari | `mirefly` | `fly` |
+  | Plasmakukka | `thornbell` | `shooterflower` |
+  | Mätänevä ruumis | `pyrebearer` | `bigzombie` |
+  | Kallorotta | `gravegnaw` | `skullrat` |
+  | Toimari | `warcaller` | `scavenger_leader` |
+  | Parantajahiisi | `mender` | `scavenger_heal` |
+  | KK-Tankki | `treadhulk` | `tank` |
+  | Liekkari | `torchframe` | `flamer` |
+  | Pakkasukko | `frost_adept` | `icemage` |
+  | Pikkumato | `gritworm` | `worm_tiny` |
+  | Mato | `delveworm` | `worm` |
+  | Märkiäinen | `hexer` | `shaman` |
+  | Tulihiisi | `stoker` | `miner_fire` |
+  | Puistokemisti | `brewer` | `alchemist` |
+  | Kolmisilmän apuri | `wrightling` | `boss_centipede_minion` |
+  | Kolmisilmä | `deepwright` | `boss_centipede` |
+  | Lukki Minion | `weaver` (perks) | `lukki_minion` |
+  | Sappitatti | `sprout` (perks) | `misc/perks/fungus` |
+  | Copycat Spirit | `copycat_spirit` (perks) | `angry_ghost`: no name of its own in Noita, so ours stays |
+  | Famished Spirit | `famished_spirit` (perks) | `hungry_ghost`: the same |
+
 - **The boss at the bottom: the Deepwright** (`entity/Deepwright`; what it does in `engine/BossMind`, what it stands in
   `engine/BossRules`; for the hall around it `api/BossFight`). It follows Noita's last boss (section 9). It hangs over the
   thing everyone came for, works on it and can't be hurt, until that is taken. Then it does one thing after another at random: rings of

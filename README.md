@@ -115,7 +115,8 @@ feet can be kicked back. Water kills what burns, and a shot to the head hurts a 
 
 Raiders and adepts pick up a staff that lies in their way and fire it at you. Kill or kick them to get it back.
 
-The boss of the last hall is the Deepwright. Until its hall is built, meet it with `/bestiary boss` (it hangs there asleep) and
+Enemies and bosses show their Noita names in the game (the table is in `docs/DESIGN.md` 3b); commands use our ids, and so does this page.
+The boss of the last hall is the Deepwright (shown as Kolmisilmä). Until its hall is built, meet it with `/bestiary boss` (it hangs there asleep) and
 `/bestiary boss wake`; `/bestiary boss 3` makes it a harder one. Shots barely scratch it: kick it, stay out of the red rings,
 and don't count on walls against its orbs. `/bestiary boss does rings` (or `fountain`, `helper`, `seekers`, `slam`, `rage`) makes it do that next.
 
@@ -408,11 +409,13 @@ flasks of slime, fire, blood and water.
 
 **The Deepwright, seen 2026-12-30** (scenario `boss`, on open ground): at work and awake; its shield, a staff's fire ending on it; rings of
 orbs; the fountain and how its lumps split; its helper; the homing sparks; the red rings of its blow and the blast; its last tenth
-without shutters; its end. 12 in-world tests cover the rest: asleep nothing hurts it, what blows and shots take, that the shield bursts, or holds and
+without shutters; its end. Scenario `boss_two`, with a second player who dies: its rings with both there, then it goes for the other one.
+14 in-world tests cover the rest: a whole fight of two from waking it to its end, one falling on the way; that it waits at home when both
+have fallen and goes for whoever is back; asleep nothing hurts it, what blows and shots take, that the shield bursts, or holds and
 sends orbs back, that orbs pass bedrock, that it digs after whoever runs but not through obsidian, that lava goes, that its end is announced once, that a saved fight goes on.
 
 Still unverified (needs a game run):
-- The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two players; its digging, how long its orbs stay fair.
+- The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
 - The health bar's red blink at 33 or less, and hearts and food coming back when the game rule is off.
