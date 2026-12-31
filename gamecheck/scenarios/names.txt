@@ -1,0 +1,14 @@
+# The names enemies show: letters with dots over a head, on a spawn egg, the boss bar and in a death message.
+dying allowed
+cmd time set day
+cmd gamerule minecraft:advance_time false
+cmd gamemode survival
+cmd item replace entity @s weapon.mainhand with arcana_bestiary:hexer_spawn_egg
+cmd execute at @s run summon arcana_bestiary:pyrebearer ^ ^ ^5 {NoAI:1b,CustomNameVisible:1b,CustomName:{translate:"entity.arcana_bestiary.pyrebearer"}}
+cmd bestiary boss
+cmd bestiary boss wake
+wait 15
+shot 01_egg_bar_and_name
+cmd damage @s 1000 arcana_bestiary:enemy_shot by @e[type=arcana_bestiary:pyrebearer,limit=1]
+wait 10
+shot 02_death
