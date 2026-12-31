@@ -185,28 +185,40 @@ public final class PerkEffects {
                 sparks, 0.3, 0.6, 0.3, 0.3);
     }
 
-    /** What a perk does once, at the moment it is taken. The player's attributes are already up to date. */
-    static void onTaken(ServerPlayer player, Perk perk) {
-        if (perk == Perks.STOUT_HEART) {
-            // Half of what they have now, and they feel that much better at once. With Brittle Fury there is nothing
-            // to gain.
-            float before = player.getMaxHealth();
-            if (!PerkManager.has(player, Perks.BRITTLE_FURY)) {
-                PerkManager.gainHealth(player, PerkBody.HEART_GAIN * before
-                        / player.getAttributeBaseValue(Attributes.MAX_HEALTH));
-                player.setHealth(player.getHealth() + player.getMaxHealth() - before);
-            }
-        } else if (perk == Perks.BRITTLE_FURY) {
-            player.setHealth(player.getMaxHealth());
-        } else if (perk == Perks.SKYFALL_STONE) {
+    /** What a perk leaves in the world: once, in front of whoever took it. */
+    static void gift(ServerPlayer player, Perk perk) {
+        if (perk == Perks.SKYFALL_STONE) {
             SkyBeam.give(player);
         } else if (perk == Perks.FULL_BELLY) {
-            Drinking.fillTo(player, BellyRules.START);
             SkyBeam.layAhead(player, FlaskItem.full(Material.BLOOD), 0.0F);
         } else if (perk == Perks.OOZE_GARDEN || perk == Perks.QUEASY_VERMIN) {
             SkyBeam.layAhead(player, FlaskItem.full(Material.SLIME), 0.0F);
+        }
+    }
+
+    /**
+     * What a copy of a perk changes about every player, once. The player's attributes are already up to date.
+     *
+     * @param before the perks that were taken before this copy
+     */
+    static void change(ServerPlayer player, Perk perk, List<String> before) {
+        if (perk == Perks.STOUT_HEART) {
+            // Half of what they have now, and they feel that much better at once. With Brittle Fury there is nothing
+            // to gain.
+            if (!before.contains(Perks.BRITTLE_FURY.id())) {
+                float now = player.getMaxHealth();
+                double point = point(player);
+                double full = PerkBody.maximum(player.getAttributeValue(Attributes.MAX_HEALTH) / point, before) * point;
+                PerkManager.gainHealth(player, PerkBody.HEART_GAIN * full
+                        / player.getAttributeBaseValue(Attributes.MAX_HEALTH));
+                player.setHealth(player.getHealth() + player.getMaxHealth() - now);
+            }
+        } else if (perk == Perks.BRITTLE_FURY) {
+            player.setHealth(player.getMaxHealth());
+        } else if (perk == Perks.FULL_BELLY) {
+            Drinking.fillTo(player, BellyRules.START);
         } else {
-            StaffUpgrades.onTaken(player, perk);
+            StaffUpgrades.change(player, perk);
         }
     }
 

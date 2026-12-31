@@ -6,10 +6,9 @@ package dev.arcana.perks.engine;
  *
  * @param id          saved in worlds, so never change it
  * @param description one or two short sentences for the player
- * @param max         how many copies one player can have (1 = doesn't stack)
+ * @param max         how many copies a run can have (1 = doesn't stack)
  * @param listCopies  at most this many copies go into a run's offer list
- * @param worldwide   changes the run rather than the player, so in co-op it works for both and its copies are counted
- *                    over all players together
+ * @param worldwide   changes the world rather than the players: two of them get no more out of a copy than one does
  * @param oneOff      does its work the moment it is taken; there is nothing to give back later
  */
 public record Perk(String id, String name, String description, int max, int listCopies, boolean worldwide,

@@ -1,5 +1,8 @@
 package dev.arcana.perks.command;
 
+import java.util.LinkedHashSet;
+import java.util.HashMap;
+import java.util.Set;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -33,10 +36,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * For testing perks without playing to an altar. Everything is about the player who types it.
+ * For testing perks without playing to an altar. Perks belong to everyone in the run.
  *
  * <pre>
- * /perk list                   your perks
+ * /perk list                   the perks of the run, and who took them
  * /perk all                    every perk in the game and what it does
  * /perk give &lt;perk&gt; [copies]   take a perk, by the same rules as at an altar
  * /perk remove &lt;perk&gt;          give all copies of a perk back
@@ -97,14 +100,21 @@ public final class PerkCommands {
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         Map<String, Integer> counts = new LinkedHashMap<>();
-        PerkManager.taken(ctx.getSource().getPlayerOrException()).forEach(id -> counts.merge(id, 1, Integer::sum));
+        Map<String, Set<String>> by = new HashMap<>();
+        List<String> taken = PerkManager.taken(player);
+        for (int i = 0; i < taken.size(); i++) {
+            counts.merge(taken.get(i), 1, Integer::sum);
+            by.computeIfAbsent(taken.get(i), id -> new LinkedHashSet<>()).add(PerkManager.takenBy(player).get(i).isEmpty() ? "?" : PerkManager.takenBy(player).get(i));
+        }
         if (counts.isEmpty()) {
             return say(ctx, "You have no perks.");
         }
         return say(ctx, "Your perks: " + counts.entrySet().stream().map(e -> {
             Perk p = Perks.get(e.getKey());
-            return (p == null ? e.getKey() : p.name()) + (e.getValue() > 1 ? " x" + e.getValue() : "");
+            return (p == null ? e.getKey() : p.name()) + (e.getValue() > 1 ? " x" + e.getValue() : "")
+                    + " (" + String.join(", ", by.get(e.getKey())) + ")";
         }).collect(Collectors.joining(", ")));
     }
 
@@ -127,7 +137,7 @@ public final class PerkCommands {
             got.addAll(PerkManager.take(player, perk));
         }
         if (got.isEmpty()) {
-            return fail(ctx, "You can't take another " + perk.name() + ".");
+            return fail(ctx, "There can't be another " + perk.name() + ".");
         }
         say(ctx, "Got " + names(got));
         return got.size();
@@ -136,13 +146,13 @@ public final class PerkCommands {
     private static int remove(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         String id = StringArgument.getString(ctx, "perk");
         Perk perk = Perks.get(id);
-        int copies = perk == null ? 0 : PerkManager.remove(ctx.getSource().getPlayerOrException(), perk);
+        int copies = perk == null ? 0 : PerkManager.remove(ctx.getSource().getServer(), perk);
         return copies == 0 ? fail(ctx, "You don't have a perk called " + id + ".")
                 : say(ctx, "Removed " + perk.name() + (copies > 1 ? " x" + copies : ""));
     }
 
     private static int clear(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        PerkManager.clear(ctx.getSource().getPlayerOrException());
+        PerkManager.clear(ctx.getSource().getServer());
         return say(ctx, "You have no perks any more.");
     }
 
@@ -170,8 +180,8 @@ public final class PerkCommands {
     private static int upcoming(CommandContext<CommandSourceStack> ctx) {
         PerkRun run = PerkManager.run(ctx.getSource().getServer());
         // On a copy, so that looking doesn't use the list up.
-        PerkRun copy = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken(),
-                run.healthGained());
+        PerkRun copy = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.picks(),
+                run.members());
         List<Perk> next = new ArrayList<>();
         while (next.size() < UPCOMING) {
             List<Perk> offer = copy.altarOffer();

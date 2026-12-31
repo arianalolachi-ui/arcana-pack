@@ -154,7 +154,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 /perk give ricochet     take a perk without an altar (Tab lists them, /perk all explains them)
 /perk list, remove <perk>, clear, reroll, upcoming, newrun
 ```
-Point at a perk to read what it does, right-click to take it; the others vanish. Right-click the reroll stone for other
+Point at a perk to read what it does, right-click to take it, for everyone in the run; the others vanish. Right-click the reroll stone for other
 perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
 and what you just got is spelled out for a few seconds. All 100 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
@@ -310,10 +310,11 @@ a way down to the main rest room and the rest room next door. Taking a flask in 
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
-The **perks mod** (100 perks on 2026-12-29, `docs/PERKS.md`) has 131 self-test checks (`:perks:perkSelfTest`) and 54
-in-world tests (`:perks:runLoadCheck`): altars, two players at one altar, rerolls, saving a run; protections, health,
+The **perks mod** (100 perks on 2026-12-30, `docs/PERKS.md`) has 142 self-test checks (`:perks:perkSelfTest`) and 58
+in-world tests (`:perks:runLoadCheck`): altars, rerolls, saving a run; one pick for two players, also in the same tick,
+joining late, being dead when a perk is taken, gifts and ghosts coming once, worlds from when perks were separate; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
-all staff perks, world-wide ones reaching the other player; flight time, speed and weight, Battle Lift and Stinging Wake;
+all staff perks; flight time, speed and weight, Battle Lift and Stinging Wake;
 Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
 mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone; bombs thrown
 by hand; lightning that does nothing to the Insulated; blood, ice and mushrooms out of thin and full puddles; what a
@@ -378,6 +379,10 @@ On 2026-12-29 and 30, scenario `perks_belly`: Blood Drinker heals 0.75 in the th
 flasks that Full Belly and Queasy Vermin come with; ooze drunk, and rats that come up and fight a shambler. In `perks_allies`,
 mushrooms out of a pool of ooze that has spread thin. Not seen in the game: what Full Belly adds to a shot, starving, and
 Cast-Iron Gut; only tests cover those.
+**Shared perks, seen in two connected games on 2026-12-30** (scenarios `perks_two_host` and `perks_two_guest`): the host takes a
+perk, then the guest takes one by hand; each time the altar is empty for both, both have the icon, and the other's notice
+says who took it. Stout Heart takes both to 150 health; the guest's Second Wind is used up and the host's isn't. One Skyfall
+Stone and one flask drop.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;
@@ -461,7 +466,8 @@ Still unverified (needs a game run):
   swap on F (`client/KickControls`); the leg in third person (`client/KickAnimation`). How strong the kick feels is
   untuned.
 - Hints for new players stopping before "find a tree" (`client/NoTreeHints`, 2026-12-28).
-- How perks feel to play, and with two people on one server: all their numbers are first guesses. How much Swift
+- How perks feel to play, alone and shared by two: all their numbers are first guesses. Not seen in a real game: joining a
+  run late and rerolling with two players (tests cover both). How much Swift
   Spells gains was not measured. What Stinging Wake does to an enemy has only been tested headless.
 - The Vaelen skin (`/staff skin vaelen` on any tier, any capitals; mesh from `tools/blender/build_staves.py --
   skin_vaelen`, about 9k triangles): bark from `art/staves/textures/bark.png` with the cracks carved into the

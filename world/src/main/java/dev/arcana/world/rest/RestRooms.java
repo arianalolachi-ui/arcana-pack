@@ -47,7 +47,7 @@ public final class RestRooms {
 
     private static void stockShop(MinecraftServer server, ServerLevel level, int world, RestRoom room) {
         Stock stock = Stock.of(Runs.plan(server, world).seed(), room.layer(),
-                PerkManager.run(server).countAll(Perks.FULLER_SHELVES));
+                PerkManager.run(server).count(Perks.FULLER_SHELVES));
         int columns = 1 + stock.offers().stream().mapToInt(Stock.Offer::column).max().orElse(0);
         for (Stock.Offer offer : stock.offers()) {
             int x = RestRoom.shopX(offer.column(), columns);
