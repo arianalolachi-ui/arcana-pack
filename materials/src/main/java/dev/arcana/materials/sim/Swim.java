@@ -24,6 +24,9 @@ public final class Swim {
     private static final double CARRIES_FROM = 0.5;
     private static final double CARRIES_WITHIN = 0.3;
 
+    /** Deep for who stands in it: more than one block of liquid is for a player (0.56) or a zombie (0.51). */
+    private static final double DEEP = 0.6;
+
     /** Push of a liquid running off as steeply as can be. */
     static final double CARRIES = 0.03;
     /** Eighths a cell may be fuller than the one beside it without any flow: resting liquid is never quite level. */
@@ -51,6 +54,11 @@ public final class Swim {
      */
     public static double lift(double share, double weight, double coefficient) {
         return weight * coefficient * Math.clamp((share - CARRIES_FROM) / CARRIES_WITHIN, 0.0, 1.0);
+    }
+
+    /** Whether an edge it is pressed against helps it up: not one who just stands in the shallows, who can jump. */
+    public static boolean climbs(double share, boolean stands) {
+        return share >= (stands ? DEEP : LEAST);
     }
 
     /**

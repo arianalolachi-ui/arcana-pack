@@ -9,6 +9,7 @@ import dev.arcana.materials.world.Swimming;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -59,6 +60,24 @@ public final class SwimGameTests {
             double way = pig.getX() - t.absoluteVec(new Vec3(1.5, 0, 0)).x;
             t.assertTrue(way > 0.4 && way < 5, "it is carried downstream: " + way);
         }).thenSucceed();
+    }
+
+    /** Pressed against a wall in the shallows, it stays down instead of hopping up and down. */
+    @GameTest(maxTicks = 60)
+    public void noHoppingInTheShallows(GameTestHelper t) {
+        for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 4, 4, 4)) {
+            boolean edge = pos.getX() % 4 == 0 || pos.getY() == 1 || pos.getZ() % 4 == 0;
+            t.getLevel().setBlock(t.absolutePos(pos), edge ? Blocks.GLASS.defaultBlockState()
+                    : pos.getY() == 2 ? ModBlocks.state(Cells.of(Material.WATER, 8)) : Blocks.AIR.defaultBlockState(), 2);
+        }
+        LivingEntity husk = Creatures.still(t, EntityTypes.HUSK, new Vec3(1.5, 2, 2.5));
+        double[] top = {0};
+        t.onEachTick(() -> {
+            husk.setDeltaMovement(husk.getDeltaMovement().add(-0.1, 0, 0));
+            top[0] = Math.max(top[0], husk.getY() - t.absoluteVec(new Vec3(0, 2, 0)).y);
+        });
+        t.startSequence().thenExecuteAfter(40, () -> t.assertTrue(top[0] < 0.1, "it stays on the ground: " + top[0]))
+                .thenSucceed();
     }
 
     @GameTest(maxTicks = 60)

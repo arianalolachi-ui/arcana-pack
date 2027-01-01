@@ -364,7 +364,7 @@ and healing, which the world tests or the self-test cover.
 wading slower than walking, floating with the head out, diving, climbing out without jumping, a stream taking the
 player along; a Rime Field freezing part of a pool, the six ices, five of them melted by fire, rimeblood freezing the skin of a pool,
 molten rock on that; a crawl through glue, cement setting to a slab, gold dust going into the purse. The
-world tests, 57 by now, passed ten times in a row; the self-test has 942 checks. Not looked at in a client: clear ice melting by itself,
+world tests, 58 by now, passed ten times in a row; the self-test has 943 checks. Not looked at in a client: clear ice melting by itself,
 drinking rimeblood, frost shots of enemies, glue on fire.
 
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes

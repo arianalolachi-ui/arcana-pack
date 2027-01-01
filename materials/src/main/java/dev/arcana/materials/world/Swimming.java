@@ -59,7 +59,7 @@ public final class Swimming {
         double lift = falls ? Swim.lift(share, creature.getGravity() * AIR, floats(creature)) : 0.0;
         Vec3 speed = creature.getDeltaMovement().add(0.0, lift, 0.0).scale(Swim.keeps(share)).add(flow(creature));
         if (falls) {
-            if (creature.horizontalCollision && creature.isFree(speed.x, speed.y + EDGE, speed.z)) {
+            if (creature.horizontalCollision && Swim.climbs(share, creature.onGround()) && creature.isFree(speed.x, speed.y + EDGE, speed.z)) {
                 speed = new Vec3(speed.x, Math.max(speed.y, OUT), speed.z);
             }
         }

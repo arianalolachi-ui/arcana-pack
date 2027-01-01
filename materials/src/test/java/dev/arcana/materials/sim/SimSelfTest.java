@@ -139,6 +139,8 @@ public final class SimSelfTest {
         check(down < -0.05 && down > -0.3, "who sneaks sinks: " + down);
         check(up > 0.05 && up < 0.3, "who doesn't rises: " + up);
         check(Math.abs(mage) < 1.0e-9, "mages hover: " + mage);
+        check(!Swim.climbs(1 / 1.8, true) && Swim.climbs(1 / 1.8, false) && Swim.climbs(0.9, true) && !Swim.climbs(0.1, false),
+                "an edge helps up who floats or stands deep, not who stands in the shallows");
 
         check(Swim.push(8, 7) == 0 && Swim.push(3, 5) == 0 && Swim.push(8, -1) == 0, "resting liquid and walls push nobody");
         check(Swim.push(8, 0) == Swim.CARRIES && Swim.push(8, 4) > 0 && Swim.push(8, 6) < Swim.push(8, 5), "the steeper the harder");
