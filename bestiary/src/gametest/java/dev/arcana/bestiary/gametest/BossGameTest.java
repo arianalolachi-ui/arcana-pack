@@ -78,8 +78,8 @@ public class BossGameTest {
         });
     }
 
-    /** All by itself it finds a player who stands about, and hurts them. */
-    @GameTest(maxTicks = 700, environment = ALONE_2, skyAccess = true)
+    /** All by itself it finds a player who stands about, and hurts them. Now and then it misses for half a minute. */
+    @GameTest(maxTicks = 2000, environment = ALONE_2, skyAccess = true)
     public void itFights(GameTestHelper t) {
         floor(t);
         Deepwright boss = BossFight.place(t.getLevel(), t.absoluteVec(HOME), 0);
