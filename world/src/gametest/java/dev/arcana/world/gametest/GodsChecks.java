@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -77,7 +78,10 @@ final class GodsChecks {
                 .thenIdle(A_WHILE)
                 .thenExecute(() -> {
                     for (int i = 0; i < TARGETS.size(); i++) {
-                        t.assertTrue(level.getBlockState(target(i)).isAir() == (i < 2), "Light Chisel on " + TARGETS.get(i));
+                        // Not "is it air": now and then digging leaves rubble behind (materials/world/Loose).
+                        BlockState left = level.getBlockState(target(i));
+                        t.assertTrue(left.is(WorldBlocks.state(TARGETS.get(i)).getBlock()) == (i >= 2),
+                                "Light Chisel on " + TARGETS.get(i) + " leaves " + left);
                     }
                     quiet("just being in a rest room");
                     // Everything inside, and the bricks near the surface.
