@@ -10,7 +10,7 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-30):** 103 of the 106 are in the `perks` mod (table A). The other 3 need something the pack
+**Where it stands (2026-12-30):** 104 of the 106 are in the `perks` mod (table A). The other 2 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
@@ -40,7 +40,7 @@ Second Wind and Last Thread act before the death itself (Fabric's `ALLOW_DEATH`)
 
 ## What gets offered (scripts: `perk_get_spawn_order`, `perk_spawn_many`, `perk_reroll_perks`, `perk_pickup`)
 
-- The run seed makes **one shuffled list** for the whole run. 103 of the 106 perks are in it.
+- The run seed makes **one shuffled list** for the whole run. 104 of the 106 perks are in it.
 - A perk that doesn't stack is in the list once. A stacking perk is in it up to 2 times (some up to 3), "rare" ones
   once.
 - A copy is taken out if the same perk is within the 4 places before it (10 for two perks). This goes once through the
@@ -84,7 +84,7 @@ per altar.
 - **A world saved with separate perks** gets every perk that anyone had, with the most copies one player had. Nobody
   gets a one-off change again that they have already had.
 
-**Once for each player** (77): what a perk does to a body, a shot, a staff or the space around someone. Charges are
+**Once for each player** (78): what a perk does to a body, a shot, a staff or the space around someone. Charges are
 counted for each player too: everyone has their own Second Wind.
 
 Keen Strikes, Seeking Spells, Returning Spells, Forceful Spells, Steady Focus, Ricochet, Swift Spells, Echoing Spells,
@@ -95,7 +95,7 @@ Blastproof, Insulated, Pocket Bombs, Iron Hide, Unseen, Foe Sense, Bold Strikes,
 Grudge, Return to Sender, Arcane Bubble, Warding Aura, Warding Gaze, Guarded Back, Thick Air, Slipstream, Famished
 Spirit, Sidestep, Braced Stance, First Impressions, Vengeful Vermin, Restless Spores, Weaver's Company, Many Legs,
 Long Legs, Gold Lure, Shedding Cloak, Spotless Guard, Blightproof, Ooze Veins, Oil Veins, Fume Veins, Blood Drinker,
-Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Wormsong, Pocket Workshop, New
+Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Storm Within, Wormsong, Pocket Workshop, New
 Horizons.
 
 **Once for the run** (21): what a perk puts into the world or changes about it.
@@ -184,6 +184,9 @@ Enemies and their shots:
 - **A trick kill** is one where no player struck the last blow. Sly Profit counts once for
   each kill.
 
+- **Storm Within:** every 11 ticks (Noita: 32 frames) the nearest thing that conducts within 2.4 blocks (24 px) gets a small
+  charge, which runs on through up to 60 blocks. Everyone in the run has it, so it hurts no player, but it does
+  hurt creatures on your side. It takes Insulated off the list, as in Noita.
 - **Wormsong and Wormsbane:** how far they reach is ours, Noita's compiled part decides it. With both, worms flee. Noita also
   stops its spiders from digging; ours don't dig.
 
@@ -219,7 +222,7 @@ Friends and a changed body:
 
 ## All 106 perks
 
-### A. In the `perks` mod (103)
+### A. In the `perks` mod (104)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -236,7 +239,7 @@ Friends and a changed body:
 | **Unshaken** | No More Knockback (`NO_MORE_KNOCKBACK`) | full knockback resistance, explosions included | no |
 | **Fireproof** | Fire Immunity (`PROTECTION_FIRE`) | no fire damage; lava still hurts | no |
 | **Blastproof** | Explosion Immunity (`PROTECTION_EXPLOSION`) | no explosion damage, spell explosions included | no |
-| **Insulated** | Electricity Immunity (`PROTECTION_ELECTRICITY`) | no damage from lightning, a staff's or an enemy's; the blast it ends in still hurts | no |
+| **Insulated** | Electricity Immunity (`PROTECTION_ELECTRICITY`) | no damage from lightning, a staff's or an enemy's, nor from shocks in metal and liquids; the blast lightning ends in still hurts | no |
 | **Pocket Bombs** | Bombs Materialized (`ABILITY_ACTIONS_MATERIALIZED`) | a loose bomb spell in your hand is thrown with the use button, without staff or mana; each throw costs a use | no |
 | **Wider Choice** | Extra Perk (`EXTRA_PERK`) | +1 perk at later altars, 5 copies for the whole run | yes, max 5 |
 | **Lucky Altars** | Perk Lottery (`PERKS_LOTTERY`) | halves the chance that the others vanish, 6 copies for the whole run | yes, max 6, rare |
@@ -326,11 +329,11 @@ Friends and a changed body:
 | **Quiet Heavens** | Peace with Gods (`PEACE_WITH_GODS`) | breaking a rest room brings no guardian and none waits in later ones; those already there change sides; counts as a "good" perk | no, everyone |
 | **Wormsong** | Worm Attractor (`WORM_ATTRACTOR`) | worms feel you from 32 blocks instead of 16, with more copies from 48 | yes, rare |
 | **Wormsbane** | Feared by Worms (`WORM_SMALLER_HOLES`) | worms within 16 blocks flee from you and never bite; none eats tunnels any more | no |
+| **Storm Within** | Electricity (`ELECTRICITY`) | twice a second you charge metal or liquid within 2.4 blocks, which shocks and holds whoever touches it; lightning and shocks do nothing to you | no |
 
-### B. Not in the game, and why (3)
+### B. Not in the game, and why (2)
 
 | Noita perk | What it does | What is missing |
 |---|---|---|
-| Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
 | Moon Radar (`MOON_RADAR`) | points to the moon | never at an altar: one special room holds it, which we don't have |
 | Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we don't have that one |

@@ -17,6 +17,10 @@ public final class MatterRules {
     public static final double KINDLE_RADIUS = 4.8;
     public static final double KINDLE_CHANCE = 0.4;
 
+    /** Storm Within: how often it gives off a charge, and how near something that conducts has to be. */
+    public static final int STORM_TICKS = 11;
+    public static final double STORM_RADIUS = 2.4;
+
     /** Liquids fill a block by eighths (materials, {@code Cells}). */
     private static final int FULL = 8;
 

@@ -1,5 +1,6 @@
 package dev.arcana.perks.gametest;
 
+import dev.arcana.materials.world.Shocks;
 import dev.arcana.perks.spirit.SmallSpirit;
 import net.minecraft.world.entity.LivingEntity;
 import dev.arcana.bestiary.registry.BestiaryEntities;
@@ -1178,6 +1179,38 @@ public class PerkGameTest {
                 t.assertTrue(t.getBlockState(p).is(Blocks.STONE) || p.getX() == 6 && p.getZ() == 6, "no hole at " + p);
             }
             worm.discard();
+            leave(t, ann);
+            t.succeed();
+        });
+    }
+
+    @GameTest(environment = "arcana_perks_gametest:alone_9", maxTicks = 120)
+    public void theStormWithinChargesWater(GameTestHelper t) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 7, 2, 7)) {
+            boolean edge = p.getX() % 7 == 0 || p.getY() == 1 || p.getZ() % 7 == 0;
+            t.setBlock(p, edge ? Blocks.GLASS : ModBlocks.all().get("flowing_water"));
+        }
+        ServerPlayer ann = alone(t);
+        ann.getAbilities().invulnerable = false;
+        ann.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        ann.snapTo(t.absoluteVec(new Vec3(2, 2, 2)), 0, 0);
+        Zombie foe = enemy(t, t.absoluteVec(new Vec3(5, 2, 5)));
+        t.runAfterDelay(30, () -> {
+            t.assertTrue(foe.getHealth() == foe.getMaxHealth(), "nothing happens without the perk");
+            PerkManager.take(ann, Perks.STORM_WITHIN);
+        });
+        t.runAfterDelay(80, () -> {
+            t.assertTrue(foe.getHealth() < foe.getMaxHealth() && foe.getLastDamageSource().is(ModDamage.SHOCK)
+                    && foe.getLastDamageSource().getEntity() == ann, "the water carries her charge to an enemy");
+            t.assertTrue(ann.getHealth() == ann.getMaxHealth() && !Shocks.isStunned(ann), "it does nothing to her");
+            PerkManager.newRun(t.getLevel().getServer(), 42);
+            PerkManager.take(ann, Perks.INSULATED);
+            Shocks.shock(t.getLevel(), ann, null);
+            t.assertTrue(ann.getHealth() == ann.getMaxHealth() && !Shocks.isStunned(ann), "nor to the Insulated");
+            PerkManager.newRun(t.getLevel().getServer(), 42);
+            Shocks.shock(t.getLevel(), ann, null);
+            t.assertTrue(ann.getHealth() < ann.getMaxHealth() && Shocks.isStunned(ann), "without either it does");
+            foe.discard();
             leave(t, ann);
             t.succeed();
         });

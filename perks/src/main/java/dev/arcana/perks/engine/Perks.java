@@ -98,7 +98,7 @@ public final class Perks {
     public static final Perk BLASTPROOF = reg(Perk.single("blastproof", "Blastproof",
             "Explosions don't hurt you."));
     public static final Perk INSULATED = reg(Perk.single("insulated", "Insulated",
-            "Lightning doesn't hurt you. The blast it ends in still does."));
+            "Lightning and shocks don't hurt you. The blast lightning ends in still does."));
     public static final Perk POCKET_BOMBS = reg(Perk.single("pocket_bombs", "Pocket Bombs",
             "Hold a loose bomb spell in your hand to throw it without a staff."));
 
@@ -221,6 +221,8 @@ public final class Perks {
             "Worms hear you from much farther away, and come."));
     public static final Perk WORMSBANE = reg(Perk.single("wormsbane", "Wormsbane",
             "Worms flee from you, and none of them digs tunnels any more."));
+    public static final Perk STORM_WITHIN = reg(Perk.single("storm_within", "Storm Within",
+            "You charge metal and liquids near you. Lightning and shocks don't hurt you."));
 
     // ---- The descent: these work in the world mod, which looks for them ----
     public static final Perk POCKET_WORKSHOP = reg(Perk.single("pocket_workshop", "Pocket Workshop",

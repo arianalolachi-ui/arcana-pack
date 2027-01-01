@@ -5,6 +5,7 @@ import dev.arcana.materials.sim.Cells;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.world.Bleeding;
+import dev.arcana.materials.world.Shocks;
 import dev.arcana.materials.world.Spray;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.perks.engine.MatterRules;
@@ -36,7 +37,7 @@ import java.util.WeakHashMap;
 
 /**
  * The perks about materials: what a player bleeds, Blood Drinker, the fields that change materials around them (Frost
- * Step, Dustbane, Kindled Air) and Harvest. Their protections are in {@link PerkEffects}.
+ * Step, Dustbane, Kindled Air), Storm Within and Harvest. Their protections are in {@link PerkEffects}.
  *
  * <p>A field looks at the few blocks around the player every {@link MatterRules#FIELD_TICKS} ticks and changes a limited
  * number of them.
@@ -85,6 +86,9 @@ public final class MatterPerks {
         }
         if (now % MatterRules.HARVEST_EVERY == 0 && HARVEST_UNTIL.getOrDefault(player, -1) >= now) {
             charge(player);
+        }
+        if (now % MatterRules.STORM_TICKS == 0 && PerkManager.has(player, Perks.STORM_WITHIN)) {
+            Shocks.near(player.level(), player.getBoundingBox().getCenter(), MatterRules.STORM_RADIUS, Shocks.WEAK, player);
         }
         if (now % MatterRules.FIELD_TICKS == 0) {
             if (PerkManager.has(player, Perks.FROST_STEP)) {
