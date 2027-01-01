@@ -71,6 +71,8 @@ public final class MaterialSim {
     private static final int[] AMOUNT = new int[KIND.length];
     private static final int[] DENSITY = new int[KIND.length];
     private static final int[] SPREAD = new int[KIND.length];
+    /** By how many eighths a cell has to stand out before it runs to its neighbours: thick liquids stay in heaps. */
+    private static final int[] STIFF = new int[KIND.length];
     private static final int[] FLAMMABILITY = new int[KIND.length];
     /** Update-rate class (0, 1, 2 for every 1, 2, 4 steps), or -1 for cells that never move. */
     private static final int[] RATE = new int[KIND.length];
@@ -91,6 +93,7 @@ public final class MaterialSim {
             KIND[i] = m.kind().ordinal();
             DENSITY[i] = m.density();
             SPREAD[i] = m.spread();
+            STIFF[i] = m == Material.CEMENT ? 5 : m == Material.GLUE ? 3 : 2;
             FLAMMABILITY[i] = m.flammability();
             RATE[i] = m.moves() ? Integer.numberOfTrailingZeros(m.period()) : -1;
             REACTS[i] = Reaction.isActive(m.id());
@@ -314,7 +317,8 @@ public final class MaterialSim {
 
     /**
      * Falls, or tops up the same liquid below it; runs down slopes; looks sideways for a place to fall; and shares with
-     * emptier cells beside it until they differ by no more than an eighth, so pools end up level and puddles thin.
+     * emptier cells beside it until they differ by no more than an eighth, so pools end up level and puddles thin
+     * (glue and cement by more: {@link #STIFF}).
      */
     private void liquid(Section s, int i, int x, int y, int z, int id) {
         int below = look(s, x, y - 1, z);
@@ -337,7 +341,8 @@ public final class MaterialSim {
         int spread = SPREAD[id];
         int best = spread + 1;
         int bestSide = -1;
-        int lowest = amount - 1; // only a difference of two or more can be evened out
+        int level = amount - STIFF[id] + 1; // only a difference of two or more can be evened out
+        int lowest = level;
         int lowestX = 0;
         int lowestZ = 0;
         for (int k = 0; k < 4; k++) {
@@ -378,7 +383,7 @@ public final class MaterialSim {
             swap(s, i, x, y, z, id, nx, y, nz, look(s, nx, y, nz));
             return;
         }
-        if (lowest < amount - 1) {
+        if (lowest < level) {
             pour(s, i, x, y, z, id, lowestX, y, lowestZ, (amount - lowest) / 2);
             return;
         }

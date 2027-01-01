@@ -166,6 +166,26 @@ public final class SimSelfTest {
         check(ticks > 100 && ticks < 3000 && w.amount(Material.CEMENT) == 0, "then it sets, after " + ticks);
         check(set >= 18 && set <= 34, "as much as was poured, give or take the thin edges: " + set + " of 27");
 
+        int thick = 0;
+        int wide = 0;
+        for (Material m : new Material[]{Material.CEMENT, WATER}) {
+            FakeWorld v = new FakeWorld(0, 0, 0, 24, 12, 24);
+            v.fill(11, 0, 11, 2, 4, 2, m);
+            MaterialSim runs = start(v);
+            for (int t = 0; t < 30; t++) {
+                tick(v, runs);
+            }
+            int covers = 0;
+            for (int x = 0; x < 24; x++) {
+                for (int z = 0; z < 24; z++) {
+                    covers += v.get(x, 0, z) != Material.AIR.id() ? 1 : 0;
+                }
+            }
+            thick = m == WATER ? thick : covers;
+            wide = covers;
+        }
+        check(thick * 2 < wide, "it heaps where water runs: covers " + thick + " against " + wide);
+
         // Under water, out of the air, it uses the water up.
         w = new FakeWorld(0, 0, 0, 5, 8, 5);
         w.fill(0, 0, 0, 5, 1, 5, Material.CEMENT);

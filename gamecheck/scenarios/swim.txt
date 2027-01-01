@@ -51,16 +51,50 @@ release forward
 check execute at @e[tag=start] positioned ~10 ~ ~10 if entity @p[distance=..3.5]
 shot 06_climbed_out
 
-# A stream down a slope: whoever stands still in it goes with it.
-cmd execute at @e[tag=start] run tp @s ~ ~ ~
-cmd execute at @e[tag=start] run fill ~-1 ~ ~4 ~1 ~8 ~16 glass
-cmd execute at @e[tag=start] run fill ~ ~7 ~5 ~ ~8 ~7 air
-cmd execute at @e[tag=start] run fill ~ ~6 ~8 ~ ~8 ~10 air
-cmd execute at @e[tag=start] run fill ~ ~5 ~11 ~ ~8 ~13 air
-cmd execute at @e[tag=start] run fill ~ ~4 ~14 ~ ~8 ~15 air
-cmd execute at @e[tag=start] run tp @s ~0.5 ~6 ~8.5
-cmd execute at @e[tag=start] run fill ~ ~6 ~8 ~ ~7 ~10 arcana_materials:flowing_water
-cmd execute at @e[tag=start] run fill ~ ~7 ~5 ~ ~8 ~7 arcana_materials:flowing_water
-wait 40
+# A stream along a trough that is open at its far end, fed at the near one: whoever stands still in it goes with it.
+cmd execute at @e[tag=start] run fill ~-1 ~ ~2 ~1 ~2 ~20 glass
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~20 air
+cmd execute at @e[tag=start] run tp @s ~ ~1 ~6 0 20
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
 shot 07_carried
-check execute at @e[tag=start] positioned ~ ~5 ~14 if entity @p[distance=..5]
+cmd execute as @s at @s run tp @s ~ ~ ~
+check execute at @e[tag=start] positioned ~ ~1 ~15 if entity @p[distance=..7.5]
