@@ -52,4 +52,4 @@ New mods go into `gamecheck/build.gradle` as another `runtimeOnly project(...)`.
   The second game joins the first over a real connection, which only this PC can reach. `host <port>` opens the world,
   `await <name>` waits for someone, and a scenario that begins with `guest <port>` has no world of its own: it can only
   press keys and take pictures, and the host's commands move its player.
-  `-Pguest=<scenario>` picks another one than `two_guest`: `-Pscenario=perks_two_host -Pguest=perks_two_guest` or `flock_two_host` with `flock_two_guest` (no autostart).
+  The guest plays the other half by itself: `-Pscenario=flock_two_host` brings `flock_two_guest` (no autostart). `-Pguest=<scenario>` picks another one.
