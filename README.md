@@ -358,6 +358,14 @@ from a pouch and taken in again; glimmerwater taking over water; Skipwater throw
 now, passed ten times in a row; the self-test has 529 checks. Not looked at in a client: rage, weakness, ward, veil, mana
 and healing, which the world tests or the self-test cover.
 
+**Electricity, swimming, cold, glue, cement and gold, seen on 2026-12-30 and 31** (scenarios `electric`, `swim`, `cold` and
+`build`): husks in a pool shocked and held, and two players giving off discharges in a large pool (numbers in DESIGN section 7);
+wading slower than walking, floating with the head out, diving, climbing out without jumping, a stream taking the
+player along; a Rime Field freezing part of a pool, the six ices, five of them melted by fire, rimeblood freezing the skin of a pool,
+molten rock on that; a crawl through glue, cement setting to a slab, gold dust going into the purse. The
+world tests, 57 by now, passed ten times in a row; the self-test has 942 checks. Not looked at in a client: clear ice melting by itself,
+drinking rimeblood, frost shots of enemies, glue on fire.
+
 On 2026-12-27 the **materials prototype** was built for 26.4 and checked without a client: `./gradlew build` passes
 (simulation self-test 68/0), and `./gradlew :materials:runLoadCheck` passes on real chunks: placed sand falls and
 wakes when its floor is dug out, molten rock and water make blackstone, chunks that leave and come back carry on,

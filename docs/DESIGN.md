@@ -702,7 +702,7 @@ seconds, so there is a way out. It spares nobody: not its caster, not their frie
 two fifths of the body under, wading is 85% as fast as walking and swimming 40% as fast as flying; a puddle slows
 nobody. Whoever does nothing rises and floats with their head out, whoever sneaks dives. Mages hover, other enemies sink and walk
 along the bottom, so that they can still find their way. A liquid that runs off carries whoever is in it, the steeper the
-faster, up to about two and a half blocks a second when afloat; a level pool carries nobody. It also breaks a fall.
+faster, up to about two and a half blocks a second when afloat (seen in the game: 2.5 blocks in four seconds on a gentle one); a level pool carries nobody. It also breaks a fall.
 Levitation works in it, only slower. **Ours alone:** against an edge you get out without jumping, as in Minecraft's water.
 A player's own game works it out for them, from the blocks alone. For other mods: `Swimming.share(creature)`, how much of
 someone is under, on both sides.
