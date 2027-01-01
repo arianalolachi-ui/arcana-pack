@@ -3,6 +3,7 @@
     "arcana_materials:smoke",
     "arcana_materials:steam",
     "arcana_materials:blight_gas",
-    "arcana_materials:acid_fumes"
+    "arcana_materials:acid_fumes",
+    "arcana_materials:cold_mist"
   ]
 }

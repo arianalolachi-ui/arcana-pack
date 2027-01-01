@@ -1,5 +1,6 @@
 package dev.arcana.materials.world;
 
+import dev.arcana.materials.compat.BestiaryHooks;
 import dev.arcana.materials.flask.Flasks;
 import dev.arcana.materials.registry.ModBlocks;
 import dev.arcana.materials.registry.ModDamage;
@@ -8,11 +9,15 @@ import dev.arcana.materials.sim.Contact;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stain;
 import dev.arcana.materials.sim.Stains;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -46,6 +51,12 @@ final class Bodies {
     /** Minecraft hurts a burning creature whenever its burning time left can be divided by this. */
     private static final int BURN_BEAT = 20;
     private static final double MOVED = 0.05;
+    /** How near a player has to be to gold dust, and the most blocks they take at one look. */
+    private static final double GOLD_REACH = 0.4;
+    private static final int MOST_GOLD = 8;
+    /** How far from its middle a creature full of lightning charges what conducts: about what it touches. */
+    private static final double CHARGED_REACH = 1.2;
+    private static final boolean BESTIARY = FabricLoader.getInstance().isModLoaded("arcana_bestiary");
 
     private static final Material[] MATERIALS = Material.values();
     private static final Stain[] STAINS = Stain.values();
@@ -73,7 +84,33 @@ final class Bodies {
             } else if (e instanceof LivingEntity creature && creature.isAlive() && !creature.isSpectator()) {
                 look(level, sim, creature, (now + e.getId()) / EVERY % HIT_EVERY == 0);
                 Powers.tick(level, creature, SECONDS);
+                if (BESTIARY && creature instanceof ServerPlayer player && creature.isAlive()) {
+                    pickUpGold(level, player);
+                }
+                if (BESTIARY && creature.isAlive() && BestiaryHooks.isCharged(creature)) {
+                    Shocks.near(level, creature.getBoundingBox().getCenter(), CHARGED_REACH, Shocks.WEAK, creature);
+                } else if (creature.isAlive()) {
+                    sim.shocks().look(creature);
+                }
             }
+        }
+    }
+
+    /** Gold dust goes into the purse of whoever touches it. */
+    private static void pickUpGold(ServerLevel level, ServerPlayer player) {
+        int taken = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox().inflate(GOLD_REACH))) {
+            if (ModBlocks.of(level.getBlockState(pos)) == Material.GOLD) {
+                Loose.put(level, pos, Material.AIR);
+                if (++taken == MOST_GOLD) {
+                    break;
+                }
+            }
+        }
+        if (taken > 0) {
+            BestiaryHooks.gold(player, taken * Contact.GOLD_IN_A_BLOCK);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
+                    0.3F, 0.7F + level.getRandom().nextFloat() * 0.3F);
         }
     }
 
@@ -139,7 +176,7 @@ final class Bodies {
                         any = true;
                     }
                     byte id = ModBlocks.materialId(state);
-                    if (id == Material.TAINTED_ROCK.id()) {
+                    if (MATERIALS[id].kind() == Material.Kind.SOLID) {
                         SHARE[id] = 1.0; // touching it is enough
                     } else if (volume > 0) {
                         double high = Cells.amount(ModBlocks.cell(state)) / (double) Cells.FULL;
@@ -205,12 +242,17 @@ final class Bodies {
     private static void hurt(ServerLevel level, LivingEntity creature, Stains stains) {
         double seconds = SECONDS * HIT_EVERY;
         Material blood = Bleeding.of(creature); // what is in its veins doesn't hurt it
-        hit(level, creature, ModDamage.ACID, blood == Material.ACID ? 0 : Contact.perSecond(Material.ACID, SHARE[Material.ACID.id()]) * seconds);
+        hit(level, creature, ModDamage.ACID, blood == Material.ACID ? 0 : (Contact.perSecond(Material.ACID, SHARE[Material.ACID.id()])
+                + Contact.perSecond(Material.ACID_ICE, SHARE[Material.ACID_ICE.id()])) * seconds);
         hit(level, creature, ModDamage.MOLTEN_ROCK, blood == Material.LAVA ? 0 : Contact.perSecond(Material.LAVA, SHARE[Material.LAVA.id()]) * seconds);
         double blight = Contact.perSecond(Material.TOXIC_GAS, SHARE[Material.TOXIC_GAS.id()])
                 + Contact.perSecond(Material.TAINTED_ROCK, SHARE[Material.TAINTED_ROCK.id()])
+                + Contact.perSecond(Material.SLUDGE_ICE, SHARE[Material.SLUDGE_ICE.id()])
                 + (stains.has(Stain.BLIGHTED) ? Contact.BLIGHT : 0);
         hit(level, creature, ModDamage.VENOM, blood == Material.VENOM || !stains.has(Stain.ENVENOMED) ? 0 : Contact.VENOM * seconds);
+        double chill = blood == Material.RIME ? 0 : Contact.perSecond(Material.RIME, SHARE[Material.RIME.id()])
+                + Contact.perSecond(Material.COLD_VAPOUR, SHARE[Material.COLD_VAPOUR.id()]);
+        hit(level, creature, ModDamage.COLD, chill * seconds);
         hit(level, creature, ModDamage.BLIGHT, blood == Material.SLUDGE || blood == Material.TOXIC_GAS ? 0 : blight * seconds);
     }
 

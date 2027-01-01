@@ -133,6 +133,7 @@ public final class Simulations {
         long t0 = System.nanoTime();
         sim.readWorld(SETTINGS);
         if (!SETTINGS.paused && level.tickRateManager().runsNormally()) {
+            sim.shocks().tick();
             Bodies.tick(level, sim);
         }
         long t1 = System.nanoTime();

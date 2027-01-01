@@ -1,10 +1,13 @@
 package dev.arcana.staves.cast;
 
+import dev.arcana.staves.network.ShakePayload;
 import dev.arcana.staves.registry.ModParticles;
+import dev.arcana.staves.rules.Shake;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -74,6 +77,10 @@ final class HugeBlasts {
         if (BLASTS.size() < MOST) {
             BLASTS.add(new Blast(level, caster.getUUID(), at, radius, strength, false));
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 6.0F, 0.5F);
+            // Not an explosion of the game, so it has to say so itself.
+            for (ServerPlayer player : level.players()) {
+                ShakePayload.send(player, Shake.ofBlast(radius, Math.max(0.0, player.position().distanceTo(at) - radius)));
+            }
         }
     }
 

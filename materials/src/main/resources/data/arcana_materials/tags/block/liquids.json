@@ -9,6 +9,7 @@
     "arcana_materials:ooze",
     "arcana_materials:spirits",
     "arcana_materials:venom",
+    "arcana_materials:rimeblood",
     "arcana_materials:skipwater",
     "arcana_materials:wrathbrew",
     "arcana_materials:kindred_dew",
@@ -20,6 +21,8 @@
     "arcana_materials:wardglaze",
     "arcana_materials:glimmerwater",
     "arcana_materials:mending_balm",
-    "arcana_materials:wanebrew"
+    "arcana_materials:wanebrew",
+    "arcana_materials:glue",
+    "arcana_materials:wet_cement"
   ]
 }

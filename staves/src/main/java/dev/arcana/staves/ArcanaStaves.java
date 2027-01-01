@@ -38,6 +38,7 @@ public class ArcanaStaves implements ModInitializer {
         dev.arcana.staves.registry.ModParticles.init();
         dev.arcana.staves.registry.ModSounds.init();
         dev.arcana.staves.network.CastPayload.init();
+        dev.arcana.staves.network.ShakePayload.init();
         NoBlockDrops.init();
         NoHandDigging.init();
         Kick.init();

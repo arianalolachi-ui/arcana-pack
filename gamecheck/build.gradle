@@ -139,5 +139,7 @@ tasks.register('runPackCheck', net.fabricmc.loom.task.prod.ClientProductionRunTa
 	packGame(it, 'packrun', 'Host', project.findProperty('scenario') ?: '', false)
 }
 tasks.register('runPackGuest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	packGame(it, 'packguest', 'Guest', project.findProperty('guest') ?: 'two_guest', true)
+	// The other half of x_host is x_guest, or each would wait for the other for ever.
+	def host = (project.findProperty('scenario') ?: 'two_host').toString()
+	packGame(it, 'packguest', 'Guest', project.findProperty('guest') ?: (host.endsWith('_host') ? host.replaceAll(/_host$/, '_guest') : 'two_guest'), true)
 }

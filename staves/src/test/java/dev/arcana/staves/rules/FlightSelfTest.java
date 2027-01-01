@@ -166,10 +166,40 @@ public final class FlightSelfTest {
         whereItWorks();
         perks();
         speed();
+        shake();
         System.out.println("rules self-test: " + checks + " checks, " + failures + " failures");
         if (failures > 0) {
             System.exit(1);
         }
+    }
+
+    /** The picture's shaking (Shake). */
+    private static void shake() {
+        check(Shake.left(150, 0) == 150 && Shake.left(150, 0.3) < 60, "a shake dies away");
+        check(Shake.left(150, 0.9) > 0 && Shake.left(150, 1.5) == 0 && Shake.left(10, 0.7) == 0, "the gods' is the longest, about a second");
+        double before = 0;
+        for (double s = 5; s < 1000; s *= 2) {
+            check(Shake.degrees(s) > before && Shake.degrees(s) < Shake.MOST, "stronger is further, up to a limit, at " + s);
+            before = Shake.degrees(s);
+        }
+        check(Shake.degrees(0) == 0, "no shake, no jump");
+        check(Shake.ofBlast(0.9, 0) == 0 && Shake.ofBlast(1, 0) > 0, "the smallest bolts don't shake");
+        check(Shake.ofBlast(3, 0) > Shake.ofBlast(2, 0) && near(Shake.ofBlast(40, 0), 60), "larger blasts shake more, up to a limit");
+        check(near(Shake.ofBlast(3, 5), Shake.ofBlast(3, 0)) && Shake.ofBlast(3, 30) < Shake.ofBlast(3, 5) && Shake.ofBlast(3, 60) == 0,
+                "less from afar");
+        double x = 0;
+        double y = 0;
+        int turns = 0;
+        for (int i = 0; i < 4000; i++) {
+            double[] a = Shake.place(i * 0.005);
+            double[] b = Shake.place((i + 1) * 0.005);
+            check(Math.abs(a[0]) <= 1 && Math.abs(a[1]) <= 1, "it stays within its strength");
+            turns += a[1] * b[1] < 0 ? 1 : 0;
+            x += a[0];
+            y += a[1];
+        }
+        check(Math.abs(x / 4000) < 0.05 && Math.abs(y / 4000) < 0.05, "around the middle");
+        check(turns > 500, "it jumps up and down: " + turns);
     }
 
     private FlightSelfTest() {

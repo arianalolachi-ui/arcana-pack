@@ -32,8 +32,8 @@ public enum Mat {
     /** Bricks that fill a way up: soft enough to dig. */
     LOOSE_BRICK,
     GOLD_GLYPH, GREEN_GLYPH, CHAIN, VINE, SILT, WATER, CRYSTAL_STAND,
-    /** The statue near the entrance looks east into the room, the one before the exit west, towards whoever comes. */
-    STATUE_EAST, STATUE_WEST,
+    /** Three blocks each. The one near the entrance looks east into the room, the one before the exit west, towards whoever comes. */
+    STAFF_STATUE_LOW, STAFF_STATUE_MIDDLE, STAFF_STATUE_TOP, GLOBE_STATUE_LOW, GLOBE_STATUE_MIDDLE, GLOBE_STATUE_TOP,
     /** Keeps worms away while it is whole. */
     WORM_CRYSTAL,
     /** Over the starting area: nobody sees it, and nobody gets over the walls. */

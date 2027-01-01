@@ -302,6 +302,11 @@ public final class WorldSelfTest {
     private static void restRoom(Grid grid, boolean[] seen, RestRoom rest, String in) {
         int z = RestRoom.MID_Z;
         check(grid.at(RestRoom.ARRIVE_X, rest.arriveY() - 1, z) == Mat.TILE && rest.arriveY() < rest.floor(), "arriving in the dip" + in);
+        check(grid.at(RestRoom.STATUE_X, rest.floor(), RestRoom.STATUE_Z) == Mat.STAFF_STATUE_LOW
+                && grid.at(RestRoom.STATUE_X, rest.floor() + 2, RestRoom.STATUE_Z) == Mat.STAFF_STATUE_TOP
+                && grid.at(RestRoom.STATUE_X, rest.floor() - 1, RestRoom.STATUE_Z) == Mat.TILE, "the statue at the entrance" + in);
+        check(grid.at(RestRoom.LEDGE_X0, rest.altarFloor(), z) == Mat.GLOBE_STATUE_LOW
+                && grid.at(RestRoom.LEDGE_X0, rest.altarFloor() + 2, z) == Mat.GLOBE_STATUE_TOP, "the statue before the exit" + in);
         for (int x : new int[]{RestRoom.HEART_X, RestRoom.REFRESH_X}) {
             check(seen[Grid.id(x, rest.pedestalY(), z)] && grid.at(x, rest.pedestalY() - 1, z) == Mat.GOLD_GLYPH, "healing on the pedestal" + in);
         }

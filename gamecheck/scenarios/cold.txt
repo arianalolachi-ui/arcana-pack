@@ -1,0 +1,60 @@
+# Freezing and thawing: a field of frost over a pool, the ices side by side, fire and molten rock on ice, rimeblood in water.
+cmd time set noon
+cmd gamerule advance_time false
+cmd gamemode survival
+cmd clear @s
+cmd effect give @s minecraft:resistance infinite 4 true
+cmd fill ~-14 ~-3 ~-4 ~14 ~-1 ~24 smooth_stone
+cmd fill ~-6 ~-2 ~3 ~6 ~-1 ~14 arcana_materials:flowing_water
+cmd summon marker ~ ~ ~ {Tags:["start"]}
+wait 10
+look 0 35
+shot 01_the_pool
+
+# Rime Field, thrown into the middle.
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff refill
+cmd staff set 1 rime_field
+wait 5
+key use 1
+wait 40
+shot 02_frozen
+cmd staff clear
+# On the ice: smooth.
+cmd execute at @e[tag=start] run tp @s ~ ~ ~5
+wait 5
+shot 03_on_the_ice
+
+# Each liquid's own ice, in a row.
+cmd execute at @e[tag=start] run tp @s ~ ~ ~
+cmd execute at @e[tag=start] run fill ~-6 ~-2 ~3 ~6 ~-1 ~14 smooth_stone
+cmd execute at @e[tag=start] run setblock ~-5 ~ ~5 arcana_materials:clear_ice
+cmd execute at @e[tag=start] run setblock ~-3 ~ ~5 arcana_materials:blood_ice
+cmd execute at @e[tag=start] run setblock ~-1 ~ ~5 arcana_materials:blight_ice
+cmd execute at @e[tag=start] run setblock ~1 ~ ~5 arcana_materials:acid_ice
+cmd execute at @e[tag=start] run setblock ~3 ~ ~5 arcana_materials:venom_ice
+cmd execute at @e[tag=start] run setblock ~5 ~ ~5 arcana_materials:ooze_ice
+wait 5
+look 0 20
+shot 04_the_ices
+# Fire on all of them.
+cmd execute at @e[tag=start] run fill ~-6 ~1 ~4 ~6 ~2 ~6 arcana_materials:flame
+wait 5
+shot 05_fire
+wait 50
+shot 06_melted
+
+# A little rimeblood poured into a pool.
+cmd execute at @e[tag=start] run fill ~-6 ~ ~3 ~6 ~2 ~14 air
+cmd execute at @e[tag=start] run fill ~-6 ~-2 ~3 ~6 ~-1 ~14 arcana_materials:flowing_water
+cmd execute at @e[tag=start] run fill ~-1 ~2 ~7 ~1 ~2 ~8 arcana_materials:rimeblood
+look 0 35
+wait 25
+shot 07_rimeblood
+wait 160
+shot 08_what_it_left
+# And molten rock on that.
+cmd execute at @e[tag=start] run fill ~-2 ~3 ~6 ~2 ~3 ~9 arcana_materials:molten_rock
+wait 60
+shot 09_molten_rock

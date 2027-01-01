@@ -10,12 +10,15 @@ import dev.arcana.staves.component.StaffStack;
 import dev.arcana.staves.engine.Condition;
 import dev.arcana.staves.engine.StaffStats;
 import dev.arcana.staves.item.StaffItem;
+import dev.arcana.staves.network.SparkArcPayload;
 import dev.arcana.staves.rules.Levitation;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /** What the materials and the staves mod do together. Only loaded when that mod is there. */
 public final class StavesHooks {
@@ -43,6 +46,11 @@ public final class StavesHooks {
     /** Adds to how fast a player rises when they levitate; 0 takes it away. */
     public static void lift(LivingEntity creature, Identifier id, double share) {
         StainEffects.set(creature, Levitation.SPEED, id, share);
+    }
+
+    /** A small streak of lightning, drawn by each client. */
+    public static void arc(ServerLevel level, Vec3 from, Vec3 to) {
+        SparkArcPayload.send(level, from, to, false);
     }
 
     /** Gives all staffs a player carries the mana they gain in this many seconds. */

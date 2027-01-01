@@ -1,0 +1,46 @@
+# The picture shakes for angry gods and for explosions: a few pictures in a row, and the log says how far it is off (step camera).
+# It never leans, and the option "Distortion Effects" turns it off.
+cmd gamemode creative
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+camera
+cmd descent rest 1 altar
+wait 20
+look -90 -10
+wait 5
+shot 01_still
+# As in angry_gods. It is noticed within half a second.
+cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
+wait 11
+shot 02_gods_a
+shot 03_gods_b
+shot 04_gods_c
+shot 05_gods_d
+wait 40
+shot 06_over
+# A blast, from afar and looking down at it: there a turn of the player's own view would make the picture spin.
+cmd descent rest 2 shop
+wait 60
+cmd staff clear
+cmd staff set 1 pale_burst
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat recharge 0
+look 180 70
+wait 20
+key use 1
+shot 07_blast_a
+shot 08_blast_b
+shot 09_blast_c
+shot 10_blast_d
+wait 30
+# Turned off.
+distortion 0
+wait 10
+key use 1
+wait 2
+shot 11_off_a
+shot 12_off_b
+wait 20
+distortion 1

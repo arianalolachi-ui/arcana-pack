@@ -36,6 +36,9 @@ public record RestRoom(int layer) {
     public static final int REROLL_X = 118;
     /** The crystal that keeps worms out, in its closed chamber below the shop. */
     public static final int CRYSTAL_X = 80;
+    /** The statue at the entrance. The other one is at the foot of the way out, at {@link #LEDGE_X0}. */
+    public static final int STATUE_X = 35;
+    public static final int STATUE_Z = 28;
 
     /** Where things stand, as the first free height: the floor, the pedestal, the shop, the altar's room, its ledges, the way out. */
     private static final int FLOOR = 17;
@@ -278,11 +281,11 @@ public record RestRoom(int layer) {
         if (x == CRYSTAL_X && z == MID_Z && h < CHAMBER_TOP) {
             return h == CHAMBER ? Mat.CRYSTAL_STAND : h == CHAMBER + 1 ? Mat.WORM_CRYSTAL : null;
         }
-        if (x == 35 && z == MID_Z - 4 && h == FLOOR) {
-            return Mat.STATUE_EAST;
+        if (x == STATUE_X && z == STATUE_Z && between(h, FLOOR, FLOOR + 3)) {
+            return h == FLOOR ? Mat.STAFF_STATUE_LOW : h == FLOOR + 1 ? Mat.STAFF_STATUE_MIDDLE : Mat.STAFF_STATUE_TOP;
         }
-        if (x == LEDGE_X0 && z == MID_Z && h == LOW) {
-            return Mat.STATUE_WEST;
+        if (x == LEDGE_X0 && z == MID_Z && between(h, LOW, LOW + 3)) {
+            return h == LOW ? Mat.GLOBE_STATUE_LOW : h == LOW + 1 ? Mat.GLOBE_STATUE_MIDDLE : Mat.GLOBE_STATUE_TOP;
         }
         if (between(x, 34, 36) && z == MID_Z + 5 && h == FLOOR) {
             return Mat.LOOSE_BRICK;

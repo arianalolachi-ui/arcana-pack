@@ -69,13 +69,25 @@ public final class LevelSim implements MaterialSim.Source {
     int packets;
     int cellsSent;
 
+    private final Shocks shocks;
+    private final Cold cold = new Cold();
+
     LevelSim(ServerLevel level) {
         this.level = level;
+        this.shocks = new Shocks(level);
         this.sim = new MaterialSim(this, (int) level.getRandom().nextLong() | 1);
     }
 
     public MaterialSim sim() {
         return sim;
+    }
+
+    public Shocks shocks() {
+        return shocks;
+    }
+
+    Cold cold() {
+        return cold;
     }
 
     public ServerLevel level() {

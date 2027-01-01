@@ -87,6 +87,10 @@ public final class SimSelfTest {
         magic();
         flasks();
         pools();
+        electricity();
+        cold();
+        building();
+        swimming();
         sleepingAndWaking();
         crossingSections();
         budgets();
@@ -96,6 +100,260 @@ public final class SimSelfTest {
         if (failures > 0) {
             System.exit(1);
         }
+    }
+
+    private static void swimming() {
+        check(Swim.keeps(0.0) == 1.0 && Swim.keeps(0.05) == 1.0, "a puddle slows nobody");
+        check(Swim.keeps(0.2) > Swim.keeps(0.4) && Swim.keeps(0.4) == Swim.keeps(1.0), "the deeper the slower, up to a point");
+        // On the ground 0.546 of the speed is left each tick, in the air 0.91, in Minecraft.
+        double wades = (1 - 0.546) / (1 - 0.546 * Swim.keeps(1.0));
+        double swims = (1 - 0.91) / (1 - 0.91 * Swim.keeps(1.0));
+        check(wades > 0.8 && wades < 0.9, "wading is a little slower than walking: " + wades);
+        check(swims > 0.35 && swims < 0.5, "swimming about half as fast as flying: " + swims);
+
+        // A player let go deep under water, and one dropped into it: both end floating with the head out.
+        for (double from : new double[]{-6.0, 4.0}) {
+            double y = from;
+            double v = 0;
+            double least = 0;
+            for (int t = 0; t < 400; t++) {
+                y += v;
+                least = Math.min(least, y);
+                double share = Math.clamp(-y / 1.8, 0.0, 1.0); // the water's surface is at 0
+                v = (v - 0.08) * 0.98;
+                if (share >= Swim.LEAST) {
+                    v = (v + Swim.lift(share, 0.0784, Swim.FLOATS)) * Swim.keeps(share);
+                }
+            }
+            check(y < -1.0 && y > -1.6 && Math.abs(v) < 0.02, "a player floats, from " + from + ": feet at " + y + ", speed " + v);
+            check(least > -7, "and is not pulled down, " + least);
+        }
+        double down = 0;
+        double mage = 0;
+        double up = 0;
+        for (int t = 0; t < 100; t++) {
+            down = ((down - 0.08) * 0.98 + Swim.lift(1, 0.0784, Swim.DIVES)) * Swim.keeps(1);
+            mage = ((mage - 0.08) * 0.98 + Swim.lift(1, 0.0784, Swim.HOVERS)) * Swim.keeps(1);
+            up = ((up - 0.08) * 0.98 + Swim.lift(1, 0.0784, Swim.FLOATS)) * Swim.keeps(1);
+        }
+        check(down < -0.05 && down > -0.3, "who sneaks sinks: " + down);
+        check(up > 0.05 && up < 0.3, "who doesn't rises: " + up);
+        check(Math.abs(mage) < 1.0e-9, "mages hover: " + mage);
+
+        check(Swim.push(8, 7) == 0 && Swim.push(3, 5) == 0 && Swim.push(8, -1) == 0, "resting liquid and walls push nobody");
+        check(Swim.push(8, 0) == Swim.CARRIES && Swim.push(8, 4) > 0 && Swim.push(8, 6) < Swim.push(8, 5), "the steeper the harder");
+    }
+
+    private static void building() {
+        // Cement poured from above: it doesn't set in the air, lies in a heap, and all of it sets.
+        FakeWorld w = new FakeWorld(0, 0, 0, 12, 24, 12);
+        w.fill(4, 18, 4, 3, 3, 3, Material.CEMENT); // 27
+        MaterialSim sim = start(w);
+        for (int t = 0; t < 40; t++) {
+            tick(w, sim);
+        }
+        int early = 0;
+        for (int y = 6; y < 24; y++) {
+            for (int x = 0; x < 12; x++) {
+                for (int z = 0; z < 12; z++) {
+                    early += w.get(x, y, z) == Material.CONCRETE.id() ? 1 : 0;
+                }
+            }
+        }
+        check(early == 0, "nothing sets as it falls, " + early);
+        int ticks = settle(w, sim, 6000);
+        int set = w.count(Material.CONCRETE);
+        check(ticks > 100 && ticks < 3000 && w.amount(Material.CEMENT) == 0, "then it sets, after " + ticks);
+        check(set >= 18 && set <= 34, "as much as was poured, give or take the thin edges: " + set + " of 27");
+
+        int thick = 0;
+        int wide = 0;
+        for (Material m : new Material[]{Material.CEMENT, WATER}) {
+            FakeWorld v = new FakeWorld(0, 0, 0, 24, 12, 24);
+            v.fill(11, 0, 11, 2, 4, 2, m);
+            MaterialSim runs = start(v);
+            for (int t = 0; t < 30; t++) {
+                tick(v, runs);
+            }
+            int covers = 0;
+            for (int x = 0; x < 24; x++) {
+                for (int z = 0; z < 24; z++) {
+                    covers += v.get(x, 0, z) != Material.AIR.id() ? 1 : 0;
+                }
+            }
+            thick = m == WATER ? thick : covers;
+            wide = covers;
+        }
+        check(thick * 2 < wide, "it heaps where water runs: covers " + thick + " against " + wide);
+
+        // Under water, out of the air, it uses the water up.
+        w = new FakeWorld(0, 0, 0, 5, 8, 5);
+        w.fill(0, 0, 0, 5, 1, 5, Material.CEMENT);
+        w.fill(0, 1, 0, 5, 2, 5, WATER);
+        sim = start(w);
+        settle(w, sim, 20000);
+        check(w.count(Material.CONCRETE) == 25 && w.amount(WATER) < 50 && w.amount(WATER) >= 25, "it sets in water: "
+                + w.count(Material.CONCRETE) + ", water " + w.amount(WATER));
+        // Sealed in, it keeps, and rests.
+        w = new FakeWorld(0, 0, 0, 3, 3, 3);
+        w.fill(0, 0, 0, 3, 3, 3, Material.CEMENT);
+        sim = start(w);
+        check(settle(w, sim, 200) >= 0 && w.count(Material.CEMENT) == 27, "sealed cement keeps");
+        check(meltsWith(Material.CEMENT, ROCK), "molten rock bakes it to rock");
+
+        // Glue hardly runs, and burns away, some of it to foul gas.
+        w = new FakeWorld(0, 0, 0, 16, 8, 16);
+        w.fill(7, 0, 7, 2, 3, 2, Material.GLUE);
+        sim = start(w);
+        check(settle(w, sim, 5000) >= 0 && w.amount(Material.GLUE) == 12, "glue stays glue");
+        w.fill(6, 1, 6, 4, 1, 4, FLAME);
+        w.wakeAll(sim);
+        boolean foul = false;
+        for (int t = 0; t < 400; t++) {
+            tick(w, sim);
+            foul |= w.count(Material.TOXIC_GAS) > 0;
+        }
+        check(foul && w.amount(Material.GLUE) < 6, "it burns to foul gas, " + w.amount(Material.GLUE) + " left");
+
+        // Gold is the heaviest powder there is.
+        w = new FakeWorld(0, 0, 0, 4, 10, 4);
+        w.fill(0, 0, 0, 4, 2, 4, WATER);
+        w.fill(0, 6, 0, 4, 1, 4, Material.GOLD);
+        sim = start(w);
+        settle(w, sim, 2000);
+        check(layerIs(w, 0, Material.GOLD) && w.amount(WATER) == 32, "gold sinks");
+        for (Material m : new Material[]{Material.GOLD, Material.CEMENT, Material.CONCRETE}) {
+            check(Reaction.of(ACID.id(), m.id()) != null, "acid eats " + m);
+        }
+        check(Reaction.isImpure(Material.GLUE) && Reaction.isImpure(Material.CEMENT) && !Reaction.isImpure(Material.GOLD), "what is impure");
+        check(Swim.STICKS < Swim.KEEPS, "glue holds more than any other liquid");
+    }
+
+    private static void cold() {
+        for (Material m : Material.values()) {
+            Material f = m.frozen();
+            check(!m.isIce() || m.thawed().frozen() == m && !m.moves(), "ice melts into what it was made of: " + m);
+            check(f == null || !f.isIce() || f.thawed() == m || m == Material.RIME, "and what freezes comes back: " + m);
+            check(!m.isMagic() && m != OIL && m != Material.SPIRITS || f == null, "this never freezes: " + m);
+        }
+        check(LAVA.frozen() == ROCK && FLAME.frozen() == Material.AIR && ROCK.thawed() == null, "molten rock sets for good, fire goes out");
+
+        // Ice is still: a block of it hangs where it is, and nothing is awake.
+        FakeWorld w = new FakeWorld(0, 0, 0, 8, 10, 8);
+        w.fill(2, 4, 2, 3, 2, 3, Material.ICE);
+        MaterialSim sim = start(w);
+        check(settle(w, sim, 50) >= 0 && w.count(Material.ICE) == 18, "ice stays");
+        w.fill(0, 0, 0, 8, 2, 8, WATER);
+        w.wakeAll(sim);
+        settle(w, sim, 5000);
+        check(w.count(Material.ICE) == 18 && w.amount(WATER) == 128, "water beside it leaves it alone");
+
+        // Fire melts it, block by block, and loses a flame for each.
+        for (Material ice : Material.values()) {
+            if (!ice.isIce() || ice == Material.ACID_ICE) {
+                continue;
+            }
+            w = new FakeWorld(0, 0, 0, 6, 8, 6);
+            w.fill(0, 0, 0, 6, 1, 6, ice);
+            w.fill(0, 1, 0, 6, 1, 6, FLAME);
+            sim = start(w);
+            settle(w, sim, 5000);
+            check(w.count(FLAME) == 0 && w.count(ice) < 36 && w.count(ice) + w.amount(ice.thawed()) == 36,
+                    "fire melts " + ice + ", " + w.count(ice) + " of 36 left");
+        }
+        w = new FakeWorld(0, 0, 0, 6, 12, 6);
+        w.fill(0, 0, 0, 6, 1, 6, Material.ICE);
+        w.fill(0, 1, 0, 6, 1, 6, LAVA);
+        sim = start(w);
+        settle(w, sim, 20000);
+        check(w.count(Material.ICE) < 6 && w.count(ROCK) > 20, "molten rock melts it and cools, " + w.count(ROCK) + " rock");
+
+        // The freezing liquid: a little of it takes the skin of a pool, and is gone in a while.
+        w = new FakeWorld(0, 0, 0, 10, 12, 10);
+        w.fill(0, 0, 0, 10, 3, 10, WATER);
+        w.fill(4, 3, 4, 2, 1, 2, Material.RIME);
+        sim = start(w);
+        boolean mist = false;
+        for (int t = 0; t < 200; t++) {
+            tick(w, sim);
+            mist |= w.count(Material.COLD_VAPOUR) > 0;
+        }
+        int ice = w.count(Material.ICE);
+        check(ice >= 4 && ice < 200, "it freezes water, " + ice + " of 300");
+        check(settle(w, sim, 20000) >= 0 && w.count(Material.RIME) == 0 && w.count(Material.COLD_VAPOUR) == 0 && mist, "and boils off");
+        check(w.count(Material.ICE) + w.amount(WATER) == 300, "no water is lost, "
+                + (w.count(Material.ICE) + w.amount(WATER)));
+        check(meltsWith(Material.RIME, ROCK), "it cools molten rock");
+        check(Contact.perSecond(Material.RIME) > 0 && Contact.perSecond(Material.COLD_VAPOUR) > 0
+                && Contact.perSecond(Material.ICE) == 0, "touching it hurts, plain ice doesn't");
+        Stomach s = new Stomach();
+        s.swallow(Material.RIME, 4);
+        check(s.left(Stomach.Effect.FREEZING) > 0, "drinking it is a bad idea");
+    }
+
+    private static void electricity() {
+        for (Material m : Material.values()) {
+            check(m.conducts() == (m.kind() == Material.Kind.LIQUID && m != OIL && m != Material.GLUE
+                    || m == Material.COPPER || m == Material.GOLD), "who conducts: " + m);
+        }
+        // A wire of 30 cells round a corner, and one that isn't joined to it.
+        java.util.Set<String> wire = new java.util.HashSet<>();
+        for (int i = 0; i < 20; i++) {
+            wire.add(i + ",0,0");
+            wire.add("19,0," + i % 11);
+            wire.add(i + ",2,0");
+        }
+        java.util.List<String> reached = new java.util.ArrayList<>();
+        boolean[] joined = {true};
+        Current.Wire conducts = (x, y, z) -> wire.contains(x + "," + y + "," + z);
+        Current.Path path = (x, y, z, fx, fy, fz) -> {
+            joined[0] &= reached.isEmpty() ? x == fx && y == fy && z == fz
+                    : Math.abs(x - fx) + Math.abs(y - fy) + Math.abs(z - fz) == 1 && reached.contains(fx + "," + fy + "," + fz);
+            reached.add(x + "," + y + "," + z);
+        };
+        Current c = new Current(0, 0, 0, 100, 1);
+        check(c.run(7, conducts, path) == 7 && reached.size() == 7 && !c.isOver(), "it runs so many cells at a time");
+        check(reached.contains("6,0,0"), "along a wire it goes straight on");
+        c.run(1000, conducts, path);
+        check(c.isOver() && reached.size() == 30 && new java.util.HashSet<>(reached).size() == 30, "all of the wire, each cell once: " + reached.size());
+        check(joined[0], "every cell is next to the one it came from");
+        check(reached.stream().noneMatch(s -> s.contains(",2,")), "not over a gap");
+        check(c.run(10, conducts, path) == 0, "and then it is over");
+
+        // A cut wire carries it no further, even when it is cut while it runs.
+        reached.clear();
+        c = new Current(0, 0, 0, 100, 1);
+        c.run(5, conducts, path);
+        wire.remove("5,0,0");
+        c.run(100, conducts, path);
+        check(c.isOver() && reached.size() == 5, "a cut wire stops it, got " + reached.size());
+        check(new Current(0, 9, 0, 100, 1).run(100, conducts, path) == 0, "nothing starts where nothing conducts");
+
+        // A wide pool: the energy is the bound, however big it is, and it runs in threads that still stay around.
+        for (int seed = 1; seed <= 20; seed++) {
+            int[] looked = {0};
+            int[] far = {0};
+            int[] n = {0};
+            c = new Current(5, 5, 5, 240, seed);
+            while (!c.isOver()) {
+                c.run(40, (x, y, z) -> {
+                    looked[0]++;
+                    return y >= 4 && y <= 5;
+                }, (x, y, z, fx, fy, fz) -> {
+                    n[0]++;
+                    far[0] = Math.max(far[0], Math.max(Math.abs(x - 5), Math.abs(z - 5)));
+                });
+            }
+            check(n[0] == 240, "it uses up its energy: " + n[0]);
+            check(looked[0] < 240 * 7, "a few looks for each cell: " + looked[0]);
+            check(far[0] >= 6 && far[0] <= 120, "it gets about in a pool: " + far[0]);
+        }
+        int[] n = {0};
+        new Current(0, 0, 0, 1_000_000, 3).run(1_000_000, (x, y, z) -> true, (x, y, z, fx, fy, fz) -> n[0]++);
+        check(n[0] == Current.MOST_ENERGY, "nothing has more energy than the most: " + n[0]);
+        n[0] = 0;
+        new Current(-3000, -60, 90000, 5000, 4).run(5000, (x, y, z) -> y == -60 && z == 90000 && x <= -3000, (x, y, z, fx, fy, fz) -> n[0] = x);
+        check(n[0] == -3000 - Current.MOST_ENERGY + 1, "along a straight wire as far as its energy goes: " + n[0]);
     }
 
     private static void powders() {
