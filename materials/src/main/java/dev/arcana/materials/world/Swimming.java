@@ -29,6 +29,8 @@ public final class Swimming {
     /** What Minecraft's air leaves of the upward speed, gravity included. */
     private static final double AIR = 0.98;
 
+    /** Blocks to look along for where a liquid runs. */
+    private static final int LOOKS_ALONG = 8;
     private static final Vec3 STUCK = new Vec3(Swim.STICKS, Swim.STICKS_UP, Swim.STICKS);
 
     private Swimming() {
@@ -57,7 +59,7 @@ public final class Swimming {
         double lift = falls ? Swim.lift(share, creature.getGravity() * AIR, floats(creature)) : 0.0;
         Vec3 speed = creature.getDeltaMovement().add(0.0, lift, 0.0).scale(Swim.keeps(share)).add(flow(creature));
         if (falls) {
-            if (creature.horizontalCollision && creature.isFree(speed.x, speed.y + EDGE, speed.z)) {
+            if (creature.horizontalCollision && Swim.climbs(share, creature.onGround()) && creature.isFree(speed.x, speed.y + EDGE, speed.z)) {
                 speed = new Vec3(speed.x, Math.max(speed.y, OUT), speed.z);
             }
         }
@@ -124,7 +126,7 @@ public final class Swimming {
                 if (way == Direction.UP) {
                     continue;
                 }
-                double push = Swim.push(amount, liquid(level.getBlockState(next.setWithOffset(pos, way))));
+                double push = push(level, pos, next, way, amount);
                 if (way == Direction.DOWN) {
                     y -= push;
                 } else {
@@ -134,6 +136,23 @@ public final class Swimming {
             }
         }
         return cells == 0 ? Vec3.ZERO : new Vec3(x / cells, y / cells, z / cells);
+    }
+
+    /**
+     * The push one way. A stream falls by an eighth every few blocks, no more than resting liquid may from one block to the next;
+     * but further along, as far as the liquid itself looks, only running liquid is lower by two.
+     */
+    private static double push(Level level, BlockPos from, BlockPos.MutableBlockPos next, Direction way, int amount) {
+        int far = way == Direction.DOWN ? 1 : Math.min(LOOKS_ALONG, ModBlocks.of(level.getBlockState(from)).spread());
+        next.set(from);
+        for (int i = 0; i < far; i++) {
+            int there = liquid(level.getBlockState(next.move(way)));
+            double push = Swim.push(amount, there);
+            if (push > 0.0 || there <= 0) {
+                return push;
+            }
+        }
+        return 0.0;
     }
 
     /** How full of liquid it is in eighths: 0 for nothing or gas, -1 for whatever a liquid can't run into. */

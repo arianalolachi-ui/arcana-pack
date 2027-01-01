@@ -100,11 +100,12 @@ public final class MatterGameTests {
             helper.assertTrue(amount(helper, Material.LAVA) < 18, "blood cools molten rock");
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth() && !cow.isOnFire(),
                     "molten rock doesn't hurt who bleeds it, nor smother it when it cools: " + cow.getLastDamageSource());
-            helper.setBlock(5, 1, 5, Blocks.BLACKSTONE);
-            helper.setBlock(5, 2, 5, Blocks.BLACKSTONE);
+            // Where it is now: the molten rock that ran off took it along.
+            level.setBlockAndUpdate(BlockPos.containing(cow.position()), Blocks.BLACKSTONE.defaultBlockState());
+            level.setBlockAndUpdate(BlockPos.containing(cow.getEyePosition()), Blocks.BLACKSTONE.defaultBlockState());
         }).thenExecuteAfter(15, () -> {
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth()
-                    && !helper.getBlockState(new BlockPos(5, 2, 5)).is(Blocks.BLACKSTONE), "it breaks out of cooled rock");
+                    && !level.getBlockState(BlockPos.containing(cow.getEyePosition())).is(Blocks.BLACKSTONE), "it breaks out of cooled rock");
             cow.discard();
         }).thenSucceed();
     }

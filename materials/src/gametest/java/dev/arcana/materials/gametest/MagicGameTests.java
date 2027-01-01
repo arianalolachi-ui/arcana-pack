@@ -167,7 +167,9 @@ public final class MagicGameTests {
             helper.setBlock(pos, dev.arcana.materials.registry.ModBlocks.all().get("acid"));
         }
         helper.runAfterDelay(30, () -> {
-            helper.assertTrue(crowd.stream().noneMatch(LivingEntity::isAlive), "all of them died");
+            helper.assertTrue(crowd.stream().noneMatch(LivingEntity::isAlive), "all of them died, but for "
+                    + crowd.stream().filter(LivingEntity::isAlive).map(e -> helper.relativeVec(e.position()) + " " + e.getHealth()
+                    + " age " + e.tickCount + " in " + e.getInBlockState()).limit(5).toList());
             for (net.minecraft.world.entity.Entity e : helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null,
                     new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(5))) {
                 e.discard();
