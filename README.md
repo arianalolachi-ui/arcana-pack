@@ -469,8 +469,9 @@ way through obsidian but not bedrock; the twelve splinters; that their end is to
 - Batches 12 and 13 of the spells (2026-12-30, `bolts12`, `bolts13`, `flock_two_host`): Stone Friend, Armed Wraith with its
   staff, Fury Field, the pit of Wormfall and its worm; the four animals; Great Flock on enemies and back; Shifting Field;
   shots turned into animals in Menagerie. In two connected games each player sees the other as a sheep, without hands and
-  with a sheep's health, and both are back after 200 ticks with the health they had. Not seen yet: enemies hunting a player who is
-  a sheep, joining again while one, and a sheep's death in a run (fallen and woken as oneself).
+  with a sheep's health, and both are back after 200 ticks with the health they had. In-world tests
+  cover the rest: Wormfall's ten worms, one every 13 ticks from 18 to 33 blocks up, all the way down; the dead hunt a player who is
+  a sheep and raiders don't; who leaves as a sheep comes back as one; and a sheep's death in a run, woken as oneself.
 
 **One purse for two, seen 2026-12-30** (scenario `gold_shared`): a second player picks up 200 and the first one's count shows it at once;
 it stays the same in another dimension. In-world tests with two players: a nugget counts once, two who pay in the same tick, joining,

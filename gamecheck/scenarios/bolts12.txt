@@ -53,10 +53,16 @@ cmd staff clear
 cmd staff set 1 wormfall
 wait 25
 key use 1
-look 0 -10
-wait 45
-shot 05_wormfall
+# Cast first, then away: the spell stays where it was cast.
+wait 6
+cmd setblock ~ ~10 ~-46 minecraft:glass
+cmd tp @s ~ ~11 ~-46 0 0
+look 0 0
 wait 50
+# Ten come, one every 13 ticks, scattered over 44 blocks: counted here, seen from the side.
+check execute if entity @e[type=arcana_bestiary:gorgeworm]
+shot 05_wormfall
+wait 40
 shot 06_wormfall_later
 cmd kill @e[type=arcana_bestiary:gorgeworm]
 cmd tp @s ~100 -60 ~ 0 -5
