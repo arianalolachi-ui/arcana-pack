@@ -11,6 +11,8 @@
     "arcana_materials:molten_rock",
     "arcana_materials:blight",
     "arcana_materials:venom",
-    "arcana_materials:overfull"
+    "arcana_materials:cold",
+    "arcana_materials:overfull",
+    "arcana_materials:shock"
   ]
 }

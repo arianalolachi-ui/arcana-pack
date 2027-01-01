@@ -1,0 +1,100 @@
+# Liquids slow, hold up and carry a player: wading, floating, diving, climbing out and a stream.
+cmd time set noon
+cmd gamerule advance_time false
+cmd gamemode survival
+cmd clear @s
+# On a slab six high: the flat world is only four blocks deep.
+cmd fill ~-14 ~ ~-6 ~14 ~5 ~34 smooth_stone
+cmd tp @s ~ ~6 ~
+wait 10
+cmd summon marker ~ ~ ~ {Tags:["start"]}
+# One block deep on the left, five deep on the right.
+cmd fill ~-8 ~-1 ~1 ~-4 ~-1 ~30 arcana_materials:flowing_water
+cmd fill ~4 ~-5 ~1 ~8 ~-1 ~30 arcana_materials:flowing_water
+wait 10
+
+# Walking for two seconds on the stone, then as long in water one deep.
+look 0 10
+hold forward
+wait 40
+release forward
+wait 5
+check execute at @e[tag=start] positioned ~ ~ ~7.6 if entity @p[distance=..2]
+shot 01_on_land
+cmd execute at @e[tag=start] run tp @s ~-6 ~-1 ~2
+wait 5
+hold forward
+wait 40
+release forward
+wait 5
+check execute at @e[tag=start] positioned ~-6 ~-1 ~8.4 if entity @p[distance=..2]
+shot 02_wading
+
+# Let go at the bottom of the deep one: up, and the head stays out. Sneaking dives.
+cmd execute at @e[tag=start] run tp @s ~6 ~-5 ~10
+wait 3
+shot 03_under_water
+wait 100
+check execute at @e[tag=start] positioned ~6 ~-1.2 ~10 if entity @p[distance=..0.6]
+shot 04_floating
+hold sneak
+wait 60
+check execute at @e[tag=start] positioned ~6 ~-5 ~10 if entity @p[distance=..1.2]
+shot 05_dived
+release sneak
+wait 80
+# Out over the edge, without the jump key.
+look -90 10
+hold forward
+wait 60
+release forward
+check execute at @e[tag=start] positioned ~10 ~ ~10 if entity @p[distance=..3.5]
+shot 06_climbed_out
+
+# A stream along a trough that is open at its far end, fed at the near one: whoever stands still in it goes with it.
+cmd execute at @e[tag=start] run fill ~-1 ~ ~2 ~1 ~2 ~20 glass
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~20 air
+cmd execute at @e[tag=start] run tp @s ~ ~1 ~6 0 20
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+cmd execute at @e[tag=start] run fill ~ ~1 ~3 ~ ~2 ~5 arcana_materials:flowing_water
+wait 4
+shot 07_carried
+cmd execute as @s at @s run tp @s ~ ~ ~
+check execute at @e[tag=start] positioned ~ ~1 ~15 if entity @p[distance=..7.5]

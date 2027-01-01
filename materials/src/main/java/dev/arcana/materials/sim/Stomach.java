@@ -29,7 +29,9 @@ public final class Stomach {
         BURNING,
         // The rest is what a stain of the same liquid does.
         BLINKING(Power.BLINK), RAGING(Power.RAGE), CHARMED(Power.CHARM), MUDDLED(Power.MUDDLE), HASTY(Power.HASTE),
-        LIFTED(Power.LIFT), CHARGING(Power.MANA), MENDING(Power.MEND), WANING(Power.WEAK);
+        LIFTED(Power.LIFT), CHARGING(Power.MANA), MENDING(Power.MEND), WANING(Power.WEAK),
+        /** Cold from the inside: slow, and it hurts. New ones go at the end: they are saved by their place. */
+        FREEZING;
 
         private final Power power;
 
@@ -85,6 +87,7 @@ public final class Stomach {
             case CHARGING -> m == Material.MANA ? 1.3 : 0.0;
             case MENDING -> m == Material.MEND ? 0.5 : 0.0;
             case WANING -> m == Material.WEAK ? 1.3 : 0.0;
+            case FREEZING -> m == Material.RIME ? 1.5 : 0.0;
         };
     }
 

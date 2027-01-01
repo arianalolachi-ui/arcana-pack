@@ -185,6 +185,7 @@ toss. The magic liquids, what they do and what they make together: `docs/DESIGN.
 | `/arcana blob <material> [radius]` | A ball of material above the spot you look at |
 | `/arcana stain <stain> [percent]`, `/arcana stain clean` | Splashes you: `soaked`, `oily`, `bloodied`, `oozy`, `blighted`, `tipsy`, `envenomed`, and the magic ones: `flickering`, `enraged`, `charmed`, `veiled`, `muddled`, `quickened`, `featherlight`, `galeborne`, `warded`, `glimmering`, `mending`, `waning` |
 | `/arcana pool <liquid> [blocks]` | Pours a liquid into the hollow you look at |
+| `/arcana spark [ticks]` | A discharge into the nearest water or metal, or one every tick around you for so long |
 | `/arcana sim hud` | Readout: tick and simulation time, cells, writes, packets, FPS |
 | `/arcana sim stats [reset]` | The same as numbers in chat |
 | `/arcana sim budget <ms>`, `writes <blocks>`, `radius <blocks>` | Limits per tick (2 ms, 4096, 48 by default; a restart resets them) |

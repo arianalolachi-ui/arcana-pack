@@ -11,10 +11,13 @@ import dev.arcana.materials.sim.TestBox;
 import dev.arcana.materials.world.LevelSim;
 import dev.arcana.materials.world.SimSettings;
 import dev.arcana.materials.world.Pools;
+import dev.arcana.materials.world.Shocks;
 import dev.arcana.materials.world.Simulations;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.materials.world.TestBoxes;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DoubleArgument;
@@ -30,7 +33,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.HitResult;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -60,6 +65,9 @@ public final class ArcanaCommands {
     private static final int BLOB_RADIUS = 3;
     private static final int POOL_BLOCKS = 100;
 
+    /** Players who discharge all the time, for measuring, and for how many ticks yet. */
+    private static final Map<UUID, Integer> SPARKING = new HashMap<>();
+
     private ArcanaCommands() {
     }
 
@@ -71,7 +79,17 @@ public final class ArcanaCommands {
                         .then(blob())
                         .then(stain())
                         .then(pool())
+                        .then(spark())
                         .then(sim())));
+        ServerTickEvents.END_SERVER_TICK.register(server -> SPARKING.entrySet().removeIf(e -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
+            if (player != null) {
+                Shocks.near(player.level(), player.position().add(player.getRandom().nextInt(7) - 3, 0,
+                        player.getRandom().nextInt(7) - 3), 2, Shocks.STRONG, player);
+            }
+            return e.setValue(e.getValue() - 1) <= 1;
+        }));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> SPARKING.clear());
     }
 
     // ------------------------------------------------------------------ testbox
@@ -122,6 +140,22 @@ public final class ArcanaCommands {
         say(ctx, "Test box: " + kind.name().toLowerCase(Locale.ROOT) + " " + size + "x" + size + "x" + depth + " ("
                 + changed + " blocks). It starts in 2 s and reports after at most 30 s; stay near and keep looking at it.");
         return 1;
+    }
+
+    // ------------------------------------------------------------------ spark
+
+    /** A discharge into the nearest water or metal, or one every tick for a while. */
+    private static ArgumentBuilder<CommandSourceStack, ?> spark() {
+        return Commands.literal("spark").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            boolean any = Shocks.near(player.level(), player.position(), 4, Shocks.STRONG, player);
+            say(ctx, any ? "A discharge." : "Nothing here conducts.");
+            return any ? 1 : 0;
+        }).then(Commands.argument("ticks", IntegerArgument.integer(1, 12000)).executes(ctx -> {
+            SPARKING.put(ctx.getSource().getPlayerOrException().getUUID(), IntegerArgument.getInteger(ctx, "ticks"));
+            say(ctx, "Discharges around you.");
+            return 1;
+        }));
     }
 
     // ------------------------------------------------------------------ blob
@@ -224,6 +258,7 @@ public final class ArcanaCommands {
                 .then(Commands.literal("stats").executes(ArcanaCommands::stats)
                         .then(Commands.literal("reset").executes(ctx -> {
                             Simulations.stats().reset();
+                            Simulations.of(ctx.getSource().getLevel()).shocks().resetTiming();
                             say(ctx, "Stats start again from now.");
                             return 1;
                         })))
@@ -273,10 +308,11 @@ public final class ArcanaCommands {
                           cells %s
                           block writes %s
                           section packets %s
+                          electricity %s
                         Speed %.0f%%. Sections awake %d, in the grid %d.
                         Limits per tick: %s, now at %.0f%%; radius %d.""",
                 s.ticks() / 20, times(s.tickMs()), times(s.simMs()), times(s.worldMs()), counts(s.cells()),
-                counts(s.writes()), counts(s.packets()), s.speed() * 100, sim.sim().awakeSections(),
+                counts(s.writes()), counts(s.packets()), sim.shocks().timing(), s.speed() * 100, sim.sim().awakeSections(),
                 sim.sim().trackedSections(), Simulations.limits(), Simulations.scale().scale() * 100,
                 Simulations.settings().radius));
         return 1;

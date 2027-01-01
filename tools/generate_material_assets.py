@@ -57,13 +57,26 @@ MATERIALS = {
     "wanebrew": ("Wanebrew", (126, 110, 84), 16, 210, 0.0),
     "copper_dust": ("Copper Dust", (206, 118, 72), 26, 255, 0.0),
     "cleansing_salt": ("Cleansing Salt", (240, 226, 244), 14, 255, 0.0),
+    # Frozen: drawn with cracks.
+    "clear_ice": ("Clear Ice", (150, 196, 240), 8, 190, 0.0),
+    "blood_ice": ("Blood Ice", (196, 78, 88), 10, 215, 0.0),
+    "blight_ice": ("Blight Ice", (118, 186, 96), 12, 215, 0.0),
+    "acid_ice": ("Acid Ice", (208, 236, 128), 12, 205, 0.0),
+    "venom_ice": ("Venom Ice", (218, 126, 190), 12, 215, 0.0),
+    "ooze_ice": ("Ooze Ice", (180, 148, 206), 10, 215, 0.0),
+    "rimeblood": ("Rimeblood", (52, 72, 150), 14, 225, 0.0),
+    "glue": ("Glue", (232, 236, 214), 6, 214, 0.0),
+    "wet_cement": ("Wet Cement", (138, 140, 142), 9, 255, 0.0),
+    "set_cement": ("Set Cement", (170, 170, 166), 7, 255, 0.0),
+    "gold_dust": ("Gold Dust", (236, 190, 58), 30, 255, 0.0),
+    "cold_mist": ("Cold Mist", (150, 190, 236), 10, 255, 0.68),
 }
 
 # Shown as high as their cell is full.
 LIQUIDS = {"flowing_water", "oil", "molten_rock", "blood", "blight_sludge", "acid", "ooze",
            "spirits", "venom", "skipwater", "wrathbrew", "kindred_dew", "veilwater",
            "muddlebrew", "quickwater", "featherwater", "galewater", "wardglaze",
-           "glimmerwater", "mending_balm", "wanebrew"}
+           "glimmerwater", "mending_balm", "wanebrew", "rimeblood", "glue", "wet_cement"}
 
 # What dying of each damage type says.
 DEATHS = {
@@ -73,6 +86,8 @@ DEATHS = {
     "blight": "%1$s withered from blight",
     "venom": "%1$s had too much venom on their skin",
     "overfull": "%1$s drank until they burst",
+    "shock": "%1$s stood in the wrong water",
+    "cold": "%1$s froze from the inside out",
 }
 
 # Stains: name in the readout, drop colour.
@@ -138,6 +153,22 @@ def soft_noise(rnd, cells):
     return out
 
 
+def cracks(name):
+    """Pixels of a few thin cracks that run on over the edges."""
+    rnd = random.Random(name + " cracks")
+    out = set()
+    for _ in range(3):
+        x, y = rnd.randrange(16), rnd.randrange(16)
+        dx, dy = rnd.choice(((1, 1), (1, -1), (1, 0), (0, 1)))
+        for _ in range(rnd.randint(7, 12)):
+            out.add((x % 16, y % 16))
+            if rnd.random() < 0.3:
+                x += rnd.choice((0, 1))
+            else:
+                x, y = x + dx, y + dy
+    return out
+
+
 def texture(name, base, grain, alpha, clear):
     rnd = random.Random(name)
     broad = soft_noise(rnd, 4)
@@ -146,6 +177,7 @@ def texture(name, base, grain, alpha, clear):
     # Clear the pixels where the noise is lowest, so gases look like puffs instead of static.
     order = sorted(fine[y][x] + 0.35 * rnd.uniform(-1, 1) for y in range(16) for x in range(16))
     cut = order[int(clear * 256)] if clear else -9
+    split = cracks(name) if name.endswith("_ice") else ()
     rnd = random.Random(name + " grain")
     for y in range(16):
         for x in range(16):
@@ -162,6 +194,8 @@ def texture(name, base, grain, alpha, clear):
                 r, g, b = r + 90 * rim, g + 100 * rim, b + 30 * rim
             elif name == "black_powder" and rnd.random() < 0.12:  # pale grains
                 r, g, b = r + 46, g + 44, b + 40
+            elif (x, y) in split:  # pale cracks
+                r, g, b = (c + (255 - c) * 0.55 for c in (r, g, b))
             elif name == "blighted_rock" and fine[y][x] > 0.38:  # veins of sludge
                 r, g, b = 86 + shade, 156 + shade, 52 + shade
             a = 0 if clear and fine[y][x] < cut else alpha

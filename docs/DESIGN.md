@@ -680,7 +680,56 @@ what they do are Noita's (section 9); names, looks and numbers are ours:
   into), the one that calls worms, unstable gunpowder, liquid fire, freezing liquid, steady teleportation (it only
   comes from mixing), and the pouches' silver, gold, brass, bone and fungus.
 
-**Not in yet:** liquids don't slow or carry you, freezing, electricity, corpses, liquid fire, vapour over spirits and
+**Electricity** (2026-12-30, rules in `sim/Current` and `sim/Contact`, `world/Shocks`). A discharge that meets metal or a
+liquid runs on through it from block to block, in threads that branch now and then, until its energy is spent: 240 blocks
+for a stroke of lightning, 60 for something that only carries a charge. So a beam or a wire carries it far, and in a wide
+pool it stays around where it went in. For a third of a second each block it went through is dangerous: 5 points, and
+whoever it is can't move for two thirds of a second. After that they can be hurt again but not held for one and a half
+seconds, so there is a way out. It spares nobody: not its caster, not their friends, only what nothing can hurt.
+- **What conducts:** all our liquids but oil, Copper Dust, Minecraft's water, and the blocks in the tag
+  `arcana_materials:conducts` (Minecraft's metal blocks, and the metal of the descent's layers).
+- **What starts it:** the staffs' lightning (Thunder Strike, Loose Lightning, Thunderhead, Thunder Burst, Storm Field, the
+  zaps some modifiers throw), any bolt with an electric charge, the sparking torch if you stand in water, the Storm
+  Adept's orbs, and the Storm Adept itself in whatever it stands in, which does nothing to it. Plain spark bolts don't.
+- **For other mods:** `Shocks.near(level, at, radius, energy, whose)` for something charged that is here,
+  `Shocks.along(level, from, to, energy, whose)` for something that flew, `Shocks.shock(level, creature, whose)` for one
+  creature. Damage type `arcana_materials:shock`: whoever is safe from that isn't held either. To try it: `/arcana spark`.
+- **Bounded:** at most 24 discharges at a time in a dimension, 480 blocks a tick between them (800 with new ones), and none
+  starts where one is running. Measured on 2026-12-30 with two players in a pool 41 by 40, both giving off discharges all the
+  time: 0.24 ms a tick, 4 ms in the worst one; the whole server 1.7 ms a tick, 2.9 in 95 of 100.
+
+**Swimming** (2026-12-30, rules in `sim/Swim`, `world/Swimming`). As in Noita every liquid slows alike, thick or thin: from
+two fifths of the body under, wading is 85% as fast as walking and swimming 40% as fast as flying; a puddle slows
+nobody. Whoever does nothing rises and floats with their head out, whoever sneaks dives. Mages hover, other enemies sink and walk
+along the bottom, so that they can still find their way. A liquid that runs off carries whoever is in it, the steeper the
+faster, up to about two and a half blocks a second when afloat; a level pool carries nobody. It also breaks a fall.
+Levitation works in it, only slower. **Ours alone:** against an edge you get out without jumping, as in Minecraft's water.
+A player's own game works it out for them, from the blocks alone. For other mods: `Swimming.share(creature)`, how much of
+someone is under, on both sides.
+
+**Cold** (2026-12-30, rules in `sim/Material.frozen`/`thawed` and `sim/Reaction`, `world/Cold`). Water, blood, sludge, acid, venom and ooze
+freeze, each to its own ice, which melts back into what it was; molten rock turns to rock for good and flames go out.
+Oil, strong drink and magic liquids never freeze. Fire melts ice (a flame a block) and molten rock melts it and then cools in the
+water. Clear ice, that of plain water, also melts by itself where air touches it, within a minute or two, on Minecraft's random
+ticks, so it costs the simulation nothing; the others wait for heat. Ice is slippery; frozen sludge and acid still hurt to
+touch. A film of water makes a block of ice only as often as it is full, so freezing makes no water. **Rimeblood**, what the
+Rimeskull bleeds, freezes the water it touches, hurts, and boils off into cold mist. What makes cold: the Rime Field, bolts
+and blasts of frost, frost balls and ice shards of enemies, and what the Frost
+Adept has around it, which still makes Minecraft's ice of everything (`bestiary`, `entity/Frost`); that melts
+like ours. **Ours alone:** where a
+creature stands the liquid stays liquid, as a whole block of ice around someone would wall them in; ice and water leave each other alone
+(in Noita both melting and freezing over happen there, slowly). For other mods: `Cold.around(level, at, radius)`, up to 8
+blocks; it looks at 12,000 blocks and changes 768 a tick at most.
+
+**Glue, cement and gold** (2026-12-30, rules in `sim/Reaction.building`). *Glue* hardly runs, carries no electricity, holds whoever
+has any of it on them (about a third of walking, half a hop; levitating too), and burns fast, much of it to blight gas. *Wet
+cement* is thick, and sets only where it lies: at the air, in water, which it uses up, against what has set already, and at once in fire.
+A heap takes a few seconds, a flat face about fifteen; sealed in it keeps. Of a thin film a block remains as often as it was full, so there is
+never more than was poured. *Gold dust* is the heaviest powder, conducts, and goes into the purse of the player who touches it, 10 a block.
+Acid eats cement and gold, molten rock bakes cement to rock. **Ours alone:** glue and cement don't cling to ceilings, and
+the worth of gold dust. For spells, by block name as always: `glue`, `wet_cement` (a splash each), `gold_dust` (`Matter.How.TURN`).
+
+**Not in yet:** drowning, corpses, liquid fire, vapour over spirits and
 venom.
 
 ### The descent as built (2026-12-28, `world/`)
@@ -993,6 +1042,43 @@ copied into the mod: these are rules, and all names, numbers, art and text here 
   of the first layer. **In the compiled engine, so ours are guesses that need an in-game look:** how much harder berserk
   hits, how much weakness adds, how fast healing and mana go, how confusion changes the controls, and how it and
   berserk change whom an enemy goes for.
+- **Electricity** (2026-12-30, `materials.xml`, `component_documentation.txt`, `electricity*.xml`, `effect_electrocution.xml`,
+  `lightning.xml`, `thundermage.xml` and `.lua`, `perks/electricity.xml`, `gun_actions.lua`; settings confirmed from the
+  files, how they act is in the compiled engine). Electricity is a thing of its own that wanders through cells that
+  conduct, 32 a frame, until its energy is spent: 1000 cells, 250 or 50 by kind; it can split. Every metal conducts, wet
+  wood and the teleporting liquids too; oil, liquid fire and glue are marked as not conducting. Water and the rest have no
+  mark; **we take it that a liquid conducts unless marked**. Whoever is electrocuted can't move for 40 frames. Sources:
+  lightning; the electric charge modifier, which charges what the shot passes through; thunder mages, whose bodies
+  charge what they stand in every tenth frame; the thunder stone, the electric torch and the Electricity perk, which charge
+  conductors within 24, 4 and 24 px about twice a second. The perk protects its owner from electricity, and takes the
+  place of the plain protection perk. **To test in game:** the damage of a shock, whether one can be held
+  without end (there is a trace of a pause in the engine), and whether it sets fire to what touches the water.
+- **Bodies in liquids** (2026-12-30, `component_documentation.txt`: `CharacterPlatformingComponent` and
+  `CharacterDataComponent`; `player_base.xml` and the animals; numbers from the files, how they come together is in the
+  engine). In a liquid the speed is multiplied by 0.95 each frame, sideways by another 0.9, whichever liquid it is; a
+  material's thickness is only about how it flows. A liquid carries 1.2 times the player's weight when they do nothing, 0.7
+  when they press down, 0.9 when up. For mages it is 1, for machines, soldiers and the like 0.8. How strongly a
+  running liquid takes a body along is one number, 9, the same for all. There is air in the lungs for some seconds, and
+  not breathing hurts. **To test in game:** how fast one really wades and swims, and how far a stream carries.
+- **Freezing and thawing** (2026-12-30, `materials.xml`, `freeze_field.xml`, `material_converter_freeze.xml`, `effect_frozen.xml`,
+  `player_base.xml`; confirmed from the files). Cold turns every kind of water to one ice, and blood, toxic sludge, acid, poison and slime
+  each to their own; lava becomes rock and doesn't turn back; fire goes out. A field of frost does so within 72 pixels, a little every
+  frame. Ice melts slowly in air (chance 1), faster by fire (40, snow 80) and lava (60); the special ices only by fire (90) and
+  lava (80), each to its own liquid. Water makes icy water of ice, and icy water freezes over again next to ice and air. Ice has
+  almost no friction. The blood of ice creatures freezes water it touches (90), stays as it is, boils off in air (20) and hurts, as its vapour
+  does; so do the ices of sludge and acid. A frozen creature can't move for two seconds. Oil, alcohol and magic liquids name no ice.
+  **To test in game:** how fast a frozen pool really thaws.
+- **Glue, cement and the golden touch** (2026-12-30, `materials.xml`, `glue_shot.xml`, `glue.xml` and the four `glue_*.lua`,
+  `material_cement.xml`, `touch_gold.xml`, `gun_actions.lua`, `player_base.xml`; confirmed from the files). Glue the material is a
+  heavy liquid that hardly flows, clings to ceilings, is as sticky as anything can be, doesn't conduct and burns to poisonous gas. The
+  glue *shot* (25 mana, two bounces) does its work without it: where it ends it leaves two anchors, one on the nearest creature
+  within 40 pixels, the other on a second creature if there is one, else on the nearest wall. They pull each other together, and tear when
+  they are 100 pixels apart, a distance that shrinks to 50 with age; all is over after 500 frames, and there are never more than ten
+  close by. Cement is a very thick liquid that sets no sooner than 300 frames old, at air or at set concrete, 600 in water,
+  which it uses up, 50 at fire; with lava it makes rock. Its spell costs no mana and drops one grain a shot, with nearly no
+  wait. The golden touch (300 mana, one use) turns everything within 10 and then 30 pixels to gold, any material at all, for four frames;
+  **creatures with health in it die and turn to gold too**. Gold is a heavy powder, conducts, and the player takes
+  up what lies near them. **To test in game:** what a grain of gold is worth, and whether the touch kills its caster.
 - **Powder pouches** (2026-12-30, `powder_stash.xml`, `powder_stash.lua`, `item_spawnlists.lua`). Five for every 65 flasks.
   One has room for half as much again as a flask but is found with a flask's worth, takes in powder twice as fast, doesn't
   break when thrown, only when shot, and can't be drunk from. Three in four hold one of seven rarer powders (metals,

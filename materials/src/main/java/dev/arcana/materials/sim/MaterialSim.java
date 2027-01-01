@@ -50,8 +50,10 @@ public final class MaterialSim {
     private static final int EARTH = Material.EARTH.id();
     private static final int LAVA = Material.LAVA.id();
     private static final int VENOM = Material.VENOM.id();
-    private static final int SNOW = Material.SNOW.id();
     private static final int COAL = Material.COAL.id();
+    private static final int GLUE = Material.GLUE.id();
+    private static final int CEMENT = Material.CEMENT.id();
+    private static final int TOXIC_GAS = Material.TOXIC_GAS.id();
     private static final int SMOKE = Material.SMOKE.id();
     private static final int STEAM = Material.STEAM.id();
     private static final int FLAME = Material.FLAME.id();
@@ -69,6 +71,8 @@ public final class MaterialSim {
     private static final int[] AMOUNT = new int[KIND.length];
     private static final int[] DENSITY = new int[KIND.length];
     private static final int[] SPREAD = new int[KIND.length];
+    /** By how many eighths a cell has to stand out before it runs to its neighbours: thick liquids stay in heaps. */
+    private static final int[] STIFF = new int[KIND.length];
     private static final int[] FLAMMABILITY = new int[KIND.length];
     /** Update-rate class (0, 1, 2 for every 1, 2, 4 steps), or -1 for cells that never move. */
     private static final int[] RATE = new int[KIND.length];
@@ -81,6 +85,7 @@ public final class MaterialSim {
         GAS_LASTS[Material.STEAM.id()] = 40;
         GAS_LASTS[Material.TOXIC_GAS.id()] = 40;
         GAS_LASTS[Material.FUMES.id()] = 40;
+        GAS_LASTS[Material.COLD_VAPOUR.id()] = 25;
         for (int i = 0; i < KIND.length; i++) {
             Material m = Cells.material((byte) i);
             MAT[i] = m.id();
@@ -88,6 +93,7 @@ public final class MaterialSim {
             KIND[i] = m.kind().ordinal();
             DENSITY[i] = m.density();
             SPREAD[i] = m.spread();
+            STIFF[i] = m == Material.CEMENT ? 5 : m == Material.GLUE ? 3 : 2;
             FLAMMABILITY[i] = m.flammability();
             RATE[i] = m.moves() ? Integer.numberOfTrailingZeros(m.period()) : -1;
             REACTS[i] = Reaction.isActive(m.id());
@@ -107,10 +113,16 @@ public final class MaterialSim {
     private static final int ACID_SPENT = 128;
     /** Liquids a flame goes out in. */
     private static final boolean[] QUENCHES = new boolean[KIND.length];
+    /** What a flame melts a material into, or -1. */
+    private static final int[] THAWS = new int[KIND.length];
+    /** How often, out of 256 looks, a flame melts the ice beside it. Snow and ooze never withstand one. */
+    private static final int ICE_MELTS = 100;
 
     static {
         for (Material m : Material.values()) {
+            THAWS[m.id()] = m.thawed() == null ? -1 : m.thawed().id();
             QUENCHES[m.id()] = m == Material.WATER || m == Material.BLOOD || m == Material.SLUDGE || m == Material.VENOM
+                    || m == Material.RIME
                     || m.isMagic() && m.flammability() == 0;
         }
     }
@@ -120,6 +132,8 @@ public final class MaterialSim {
     private static final int FED_FLAME_LASTS = 12;
     /** Next to coal: they stay where they are, and glow for long. */
     private static final int EMBERS_LAST = 40;
+    /** How often, out of 256, glue goes up in foul gas instead of flames. */
+    private static final int GLUE_FUMES = 100;
     /** One in this many steam cells turns back into water; the rest is gone. */
     private static final int STEAM_TO_WATER = 3;
     /** Burning powder cracks one in this many of the earth blocks it touches. */
@@ -303,7 +317,8 @@ public final class MaterialSim {
 
     /**
      * Falls, or tops up the same liquid below it; runs down slopes; looks sideways for a place to fall; and shares with
-     * emptier cells beside it until they differ by no more than an eighth, so pools end up level and puddles thin.
+     * emptier cells beside it until they differ by no more than an eighth, so pools end up level and puddles thin
+     * (glue and cement by more: {@link #STIFF}).
      */
     private void liquid(Section s, int i, int x, int y, int z, int id) {
         int below = look(s, x, y - 1, z);
@@ -326,7 +341,8 @@ public final class MaterialSim {
         int spread = SPREAD[id];
         int best = spread + 1;
         int bestSide = -1;
-        int lowest = amount - 1; // only a difference of two or more can be evened out
+        int level = amount - STIFF[id] + 1; // only a difference of two or more can be evened out
+        int lowest = level;
         int lowestX = 0;
         int lowestZ = 0;
         for (int k = 0; k < 4; k++) {
@@ -367,7 +383,7 @@ public final class MaterialSim {
             swap(s, i, x, y, z, id, nx, y, nz, look(s, nx, y, nz));
             return;
         }
-        if (lowest < amount - 1) {
+        if (lowest < level) {
             pour(s, i, x, y, z, id, lowestX, y, lowestZ, (amount - lowest) / 2);
             return;
         }
@@ -504,9 +520,10 @@ public final class MaterialSim {
                 become(s, i, x, y, z, other != SLUDGE && other != VENOM && (next() & 3) == 0 ? STEAM : AIR);
                 return;
             }
-            if (other == SLIME || other == SNOW) {
+            if (other == SLIME || THAWS[other] >= 0 && (KIND[other] == POWDER || (next() >>> 8 & 255) < ICE_MELTS)) {
+                look(s, x + NEXT_X[n], y + NEXT_Y[n], z + NEXT_Z[n]);
                 become(at, atIndex, x + NEXT_X[n] & 15, y + NEXT_Y[n] & 15, z + NEXT_Z[n] & 15,
-                        other == SNOW ? WATER : AIR);
+                        other == SLIME ? AIR : THAWS[other]);
                 become(s, i, x, y, z, AIR);
                 return;
             }
@@ -535,6 +552,9 @@ public final class MaterialSim {
     private boolean reacts(Section s, int i, int x, int y, int z, int id) {
         boolean stay = false;
         int mat = MAT[id];
+        if (mat == CEMENT && takes(id, look(s, x, y - 1, z))) {
+            return false; // not while it falls
+        }
         for (int n = 0; n < 6; n++) {
             int nx = x + NEXT_X[n];
             int ny = y + NEXT_Y[n];
@@ -591,7 +611,7 @@ public final class MaterialSim {
             return false;
         }
         look(s, x, y, z);
-        become(at, atIndex, x & 15, y & 15, z & 15, FLAME);
+        become(at, atIndex, x & 15, y & 15, z & 15, fuel == GLUE && (next() >>> 8 & 255) < GLUE_FUMES ? TOXIC_GAS : FLAME);
         if (fuel == GUNPOWDER) {
             blast(s, x, y, z);
         }
