@@ -137,6 +137,7 @@ final class ParallelChecks {
                     Runs.move(ann, EAST, RestRoom.SHAFT_X0 + 3, rest.leftBelow() - 4, RestRoom.MID_Z);
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isClosed(EAST, 0), "it closes behind her, though Ben is above in the main world"))
+                .thenWaitUntil(() -> DescentGameTest.there(t, ann))
                 .thenExecute(() -> {
                     t.assertTrue(!state().isClosed(MAIN, 0), "the main world's waits for Ben");
                     t.assertTrue(RestRooms.pickups(server, level, EAST, rest).isEmpty(), "what was left there is gone");

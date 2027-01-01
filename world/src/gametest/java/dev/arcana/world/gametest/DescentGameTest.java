@@ -287,6 +287,18 @@ public class DescentGameTest {
     }
 
     /** A test player keeps no chunks awake, and the finds and spawns only work in chunks that are. */
+    /**
+     * Wait for this before a player casts: someone who has just been moved isn't listed in the world until the chunk they are in
+     * is awake, and a bolt whose caster isn't there is dropped.
+     */
+    static void there(GameTestHelper t, ServerPlayer player) {
+        boolean listed = player.level().getEntity(player.getUUID()) != null;
+        if (!listed) {
+            System.out.println("[world test] waiting for " + player.getGameProfile().name() + " to be listed at " + player.position());
+        }
+        t.assertTrue(listed, player.getGameProfile().name() + " is there");
+    }
+
     static void keepAwake(ServerLevel level, BlockPos pos) {
         for (int cx = -1; cx <= 1; cx++) {
             for (int cz = -1; cz <= 1; cz++) {

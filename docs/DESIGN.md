@@ -755,11 +755,17 @@ One block is ten of Noita's pixels; the room is 100 blocks long and 22 wide. Wha
   passage up to the ledge isn't watched. Every watched brick is looked at twice a second while someone is near.
   - The first damage of a run: "You have angered the Gods", a roar, a shaking screen, and a guardian above the altar at once.
   - From then on one waits above the altar of every rest room. Damaging another room brings the message but no second one.
+  - The shake is `Shake` in the staves mod: the picture jumps up, down and sideways for about a second and never leans. Every
+    explosion shakes too, by its size and distance (`ScreenShake`), and the two giant blasts. Strengths are on Noita's scale: 150 for
+    the gods, 50 when they are enraged, up to 60 for blasts. How long one lasts is in Noita's engine, so that is our choice.
+    Minecraft's option "Distortion Effects" turns it down or off.
   - Once per rest room. After three dead Keepers the harsher message, and the Wroth Keeper comes instead. At the third death and
     each later one "The Gods are enraged". The Wroth Keeper's own death isn't counted.
   - With Peace with Gods (perk id `peace_with_gods`, `Gods.PEACE`; not built yet): the mild message, nobody comes, nobody waits,
     and those that are here change sides.
   - All of it is saved with the run and gone with the next.
+- **Statues:** two hooded figures of our own, three blocks high, one with a staff near the entrance, one with a globe before the
+  exit. Each looks into the room. They break as one piece. Noita's third, green one belongs to its curse of greed, which we don't have.
 - **A run saved before this** has the old rooms in its land and can't go on: the first player to join starts a new one
   (`RunState.isOutdated`).
 - **Not as in Noita:** the Waking Stone (Noita has a place there where its second player comes back), the room closes only when the last player
