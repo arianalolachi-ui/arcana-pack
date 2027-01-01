@@ -422,12 +422,14 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private boolean lookAround(ServerLevel level) {
         double range = kind.stats().sightRange();
         List<LivingEntity> near = new ArrayList<>();
-        boolean tame = isFriend() || kind.helpless() || EnemyHooks.isTame(level, herd());
+        if (prey instanceof Player player && PlayerShape.isChanged(player) && !hunts(level, player)) {
+            prey = null; // whoever it was after is gone, and there is a sheep
+        }
         if (kind.mends()) {
             near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range), this::canMend));
         }
         for (Player player : level.players()) {
-            if (!tame && !kind.mends() && fair(player) && distanceToSqr(player) <= range * range) {
+            if (!kind.mends() && hunts(level, player) && distanceToSqr(player) <= range * range) {
                 near.add(player);
             }
         }

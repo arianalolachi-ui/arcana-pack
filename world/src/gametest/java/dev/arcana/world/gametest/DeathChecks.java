@@ -1,6 +1,7 @@
 package dev.arcana.world.gametest;
 
 import com.mojang.serialization.JsonOps;
+import dev.arcana.bestiary.health.PlayerShape;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
@@ -93,6 +94,17 @@ final class DeathChecks {
                         t.assertTrue(dead(ann), "dead again");
                     }
                     useStone();
+                    PlayerShape.change(ann, EnemyType.FLEECELING, 200);
+                    t.assertValueEqual(ann.getMaxHealth(), 2.5F, "a sheep's health");
+                    kill(ann);
+                    t.assertTrue(dead(ann) && ann.isSpectator(), "a dead sheep is a dead player");
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    t.assertTrue(!PlayerShape.isChanged(ann) && ann.getScale() == 1.0F, "and no sheep any more");
+                    useStone();
+                    t.assertTrue(!dead(ann) && !ann.isSpectator(), "awake as herself");
+                    t.assertValueEqual(ann.getHealth(), 100.0F * Fallen.WOKEN_HEALTH, "with her own health");
                     RunState copy = RunState.CODEC.parse(JsonOps.INSTANCE,
                             RunState.CODEC.encodeStart(JsonOps.INSTANCE, state()).getOrThrow()).getOrThrow();
                     t.assertTrue(copy.tally().equals(state().tally()) && copy.tally().ticks() > 40, "the count is saved");

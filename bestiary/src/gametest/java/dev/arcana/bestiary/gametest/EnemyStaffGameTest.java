@@ -28,8 +28,20 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 
 /** Enemies with staffs, as Noita's pick up wands: they take one that lies there, fire it, and leave it when they die. */
@@ -240,6 +252,110 @@ public class EnemyStaffGameTest {
             t.assertTrue(dead, "a dead sheep is a dead player");
             t.succeed();
         });
+    }
+
+    /** Ten worms, one after the other, each from high above, and they fall. Far from the other tests: nothing would be left of them. */
+    @GameTest(maxTicks = 400)
+    public void wormsRain(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        BlockPos far = t.absolutePos(BlockPos.ZERO).offset(0, 0, -600);
+        ChunkPos middle = ChunkPos.containing(far);
+        int reach = 4;
+        for (int x = -reach; x <= reach; x++) {
+            for (int z = -reach; z <= reach; z++) {
+                level.setChunkForced(middle.x() + x, middle.z() + z, true);
+            }
+        }
+        ServerPlayer player = TestPlayers.join(t, HERE);
+        player.setGameMode(GameType.CREATIVE);
+        Map<Integer, Vec3> came = new LinkedHashMap<>();
+        Map<Integer, Double> lowest = new HashMap<>();
+        int[] age = {-1};
+        Vec3[] from = new Vec3[1];
+        t.onEachTick(() -> {
+            if (age[0] < 0) {
+                if (!level.isPositionEntityTicking(far) || !level.isPositionEntityTicking(far.offset(48, 0, 48))
+                        || !level.isPositionEntityTicking(far.offset(-48, 0, -48))) {
+                    return;
+                }
+                from[0] = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, far)).add(0.0, 1.5, 0.0);
+                CastManager.fireFrom(player, from[0], new Vec3(0.0, 0.0, 1.0), Spells.WORMFALL);
+            }
+            age[0]++;
+            List<ArcanaEnemy> worms = level.getEntitiesOfClass(ArcanaEnemy.class, new AABB(far).inflate(90.0),
+                    e -> e.kind() == EnemyType.GORGEWORM && e.isAlive());
+            for (ArcanaEnemy worm : worms) {
+                came.putIfAbsent(worm.getId(), worm.position().subtract(from[0]));
+                lowest.merge(worm.getId(), worm.getY() - from[0].y, Math::min);
+            }
+            // As it should be: one every 13 ticks.
+            if (age[0] == 45 || age[0] == 95) {
+                t.assertTrue(came.size() == age[0] / 13, came.size() + " worms after " + age[0] + " ticks");
+            }
+            if (age[0] == 170) {
+                worms.forEach(ArcanaEnemy::discard);
+                TestPlayers.leave(t, player);
+                for (int x = -reach; x <= reach; x++) {
+                    for (int z = -reach; z <= reach; z++) {
+                        level.setChunkForced(middle.x() + x, middle.z() + z, false);
+                    }
+                }
+                t.assertTrue(came.size() == 10, "ten worms, not " + came.size());
+                t.assertTrue(came.values().stream().allMatch(v -> v.y > 14.0 && v.y < 34.0 && Math.abs(v.x) <= 23.0 && Math.abs(v.z) <= 23.0),
+                        "from above: " + came);
+                t.assertTrue(lowest.values().stream().allMatch(y -> y < 3.0), "all the way down: " + lowest);
+                t.succeed();
+            }
+        });
+    }
+
+    /** The dead eat sheep, whoever it is; raiders let a sheep be. */
+    @GameTest(maxTicks = 300)
+    public void theDeadHuntAPlayerWhoIsASheep(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        PlayerShape.change(player, EnemyType.BUZZFLEECE, 1000);
+        ArcanaEnemy shambler = put(t, EnemyType.SHAMBLER, HERE);
+        t.succeedWhen(() -> {
+            t.assertTrue(player.getHealth() < player.getMaxHealth(), "it has not been bitten yet");
+            shambler.discard();
+            TestPlayers.leave(t, player);
+        });
+    }
+
+    @GameTest(maxTicks = 160)
+    public void raidersLetASheepBe(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer player = TestPlayers.join(t, THERE);
+        PlayerShape.change(player, EnemyType.FLEECELING, 90);
+        ArcanaEnemy sapper = put(t, EnemyType.SAPPER, HERE);
+        boolean[] hunted = new boolean[2];
+        t.onEachTick(() -> hunted[PlayerShape.isChanged(player) ? 0 : 1] |= sapper.getTarget() == player);
+        t.runAfterDelay(150, () -> ShotsGameTest.end(t, player, () -> {
+            sapper.discard();
+            t.assertTrue(!hunted[0], "it went for a sheep");
+            t.assertTrue(hunted[1], "but not for the player afterwards");
+        }));
+    }
+
+    /** Leaving and coming back doesn't end it, and it still ends in time, with the health from before. */
+    @GameTest(maxTicks = 140)
+    public void aSheepComesBackAsASheep(GameTestHelper t) {
+        ShotsGameTest.room(t, Blocks.BEDROCK);
+        ServerPlayer before = TestPlayers.join(t, HERE);
+        before.setHealth(70);
+        PlayerShape.change(before, EnemyType.BUZZFLEECE, 60);
+        before.setHealth(3);
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, before.registryAccess());
+        before.saveWithoutId(out);
+        TestPlayers.leave(t, before);
+        ServerPlayer again = TestPlayers.join(t, HERE);
+        again.load(TagValueInput.create(ProblemReporter.DISCARDING, again.registryAccess(), out.buildResult()));
+        t.runAfterDelay(10, () -> t.assertTrue(PlayerShape.of(again) == EnemyType.BUZZFLEECE && again.getHealth() == 3
+                && again.getMaxHealth() == 5 && again.getScale() == 0.5f, "a sheep with " + again.getHealth() + " of " + again.getMaxHealth()));
+        t.runAfterDelay(90, () -> ShotsGameTest.end(t, again, () -> t.assertTrue(!PlayerShape.isChanged(again)
+                && again.getHealth() == 70 && again.getMaxHealth() == 100 && again.getScale() == 1.0f,
+                "themselves with " + again.getHealth() + " of " + again.getMaxHealth())));
     }
 
     /** Its staff is what a ghost fights with. */
