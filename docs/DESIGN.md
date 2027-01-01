@@ -218,7 +218,9 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     `shaders/post_final.frag` (read 2026-12-30) a hit mixes red into the picture, more the farther from the middle, and low health adds an
     orange-red glow that is nearly all in the corners. How strong and how long is decided in the engine, so `engine/HurtLook` has
     our own numbers: a hit of 30 points or more shows fully and is gone in half a second; the glow starts at 33 health, where the bar
-    begins to blink, and grows until none is left. Pictures of our own (`tools/generate_bestiary_assets.py`).
+    begins to blink, and grows until none is left. That limit is a fixed number of points in Noita too (`UI_LOW_HP_THRESHOLD` in
+    `magic_numbers.xml`, 2026-12-31; that the glow goes by the same number is a guess, the engine decides), not a share of the maximum:
+    a player who is a sheep sees the glow even when whole. Becoming a sheep or oneself again is no hit and shows no red. Pictures of our own (`tools/generate_bestiary_assets.py`).
   - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod, unless the player had already changed it (a file in
     `config/arcana_bestiary` remembers that), so whoever wants it can turn it on again. The sway of walking stays.
   - Not done: absorption (golden apples) is not scaled or shown.

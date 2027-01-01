@@ -1,0 +1,19 @@
+# Becoming a sheep is no hit: no red edges then, nor at the end. A hit on the sheep shows. The glow of low health stays on.
+cmd gamemode survival
+cmd time set noon
+cmd staff clear
+cmd staff set 1 great_flock
+look 0 15
+wait 25
+key use 1
+for N in 1 2 3
+wait 2
+shot 0{N}_becoming
+end
+wait 20
+shot 10_sheep_unhurt
+cmd damage @s 0.4 minecraft:magic
+wait 2
+shot 11_sheep_hurt
+wait 30
+shot 12_sheep_later
