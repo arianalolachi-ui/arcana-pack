@@ -723,7 +723,7 @@ blocks; it looks at 12,000 blocks and changes 768 a tick at most.
 
 **Glue, cement and gold** (2026-12-30, rules in `sim/Reaction.building`). *Glue* hardly runs, carries no electricity, holds whoever
 has any of it on them (about a third of walking, half a hop; levitating too), and burns fast, much of it to blight gas. *Wet
-cement* is thick, and sets only where it lies: at the air, in water, which it uses up, against what has set already, and at once in fire.
+cement* is thick and stays in a heap, and sets only where it lies: at the air, in water, which it uses up, against what has set already, and at once in fire.
 A heap takes a few seconds, a flat face about fifteen; sealed in it keeps. Of a thin film a block remains as often as it was full, so there is
 never more than was poured. *Gold dust* is the heaviest powder, conducts, and goes into the purse of the player who touches it, 10 a block.
 Acid eats cement and gold, molten rock bakes cement to rock. **Ours alone:** glue and cement don't cling to ceilings, and

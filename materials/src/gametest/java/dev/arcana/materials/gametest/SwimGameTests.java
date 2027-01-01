@@ -49,8 +49,8 @@ public final class SwimGameTests {
         // Someone in another test may be near enough for the water to run off, so it is poured again all the time.
         for (int i = 0; i < 30; i++) {
             t.runAfterDelay(i, () -> {
-                for (int x = 0; x < 4; x++) {
-                    t.getLevel().setBlock(t.absolutePos(new BlockPos(x, 2, 1)), ModBlocks.state(Cells.of(Material.WATER, 8 - 2 * x)), 2);
+                for (int x = 0; x < 7; x++) { // an eighth lower every block, like a real stream
+                    t.getLevel().setBlock(t.absolutePos(new BlockPos(x, 2, 1)), ModBlocks.state(Cells.of(Material.WATER, 8 - x)), 2);
                 }
             });
         }
