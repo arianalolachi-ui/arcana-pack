@@ -124,6 +124,7 @@ public final class EnemyTable {
                     new Row(30, EnemyType.RIMESKULL, 1, 3),
                     new Row(6, EnemyType.GRITWORM, 1, 3),
                     new Row(1, EnemyType.DELVEWORM, 1, 1),
+                    new Row(6, EnemyType.GORGEWORM, 1, 1),
                     new Row(16, EnemyType.CRAGBACK, 1, 1),
                     new Row(12, EnemyType.STORM_ADEPT, 1, 1),
                     new Row(14, EnemyType.RATTLER, 2, 3),

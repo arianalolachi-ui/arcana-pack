@@ -1,5 +1,9 @@
 package dev.arcana.perks.gametest;
 
+import dev.arcana.perks.spirit.SmallSpirit;
+import net.minecraft.world.entity.LivingEntity;
+import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.bestiary.engine.EnemyType;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.arcana.materials.flask.Flasks;
@@ -1116,6 +1120,101 @@ public class PerkGameTest {
             t.assertTrue(unseen, "nobody sees them after three quiet seconds");
             t.assertTrue(seen, "until they act");
             t.succeed();
+        });
+    }
+
+    @GameTest
+    public void wormsHearFromFarther(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 200), 0, 0);
+            Vec3 there = ann.position().add(0, 0, 25);
+            t.assertTrue(wormAfter(t, there) == null, "25 blocks are too far for a worm");
+            PerkManager.take(ann, Perks.WORMSONG);
+            t.assertTrue(wormAfter(t, there) == ann, "but not with Wormsong");
+            t.assertTrue(wormAfter(t, ann.position().add(0, 0, 40)) == null, "one copy reaches 32");
+            PerkManager.take(ann, Perks.WORMSONG);
+            t.assertTrue(wormAfter(t, ann.position().add(0, 0, 40)) == ann, "two reach 48");
+            PerkManager.take(ann, Perks.WORMSBANE);
+            t.assertTrue(wormAfter(t, ann.position().add(0, 0, 5)) == null, "with Wormsbane too, none comes");
+        });
+    }
+
+    /** Whom a new worm at this place goes for at once. */
+    private static LivingEntity wormAfter(GameTestHelper t, Vec3 at) {
+        ArcanaEnemy worm = worm(t, at);
+        worm.tick();
+        LivingEntity prey = worm.getTarget();
+        worm.discard();
+        return prey;
+    }
+
+    private static ArcanaEnemy worm(GameTestHelper t, Vec3 at) {
+        ArcanaEnemy worm = BestiaryEntities.of(EnemyType.DELVEWORM).create(t.getLevel(), EntitySpawnReason.COMMAND);
+        worm.snapTo(at.x, at.y, at.z, 0, 0);
+        t.getLevel().addFreshEntity(worm);
+        return worm;
+    }
+
+    /** In a box of stone, walled in with obsidian: she sits in a corner of it, the worm in the middle. */
+    @GameTest(environment = "arcana_perks_gametest:alone_8", maxTicks = 200)
+    public void wormsFleeAndDigNothing(GameTestHelper t) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 7, 7, 7)) {
+            boolean shell = p.getX() % 7 == 0 || p.getZ() % 7 == 0 || p.getY() == 1 || p.getY() == 7;
+            boolean cave = p.getX() == 6 && p.getZ() == 6 && (p.getY() == 2 || p.getY() == 3);
+            t.setBlock(p, shell ? Blocks.OBSIDIAN : cave ? Blocks.AIR : Blocks.STONE);
+        }
+        ServerPlayer ann = alone(t);
+        ann.getAbilities().invulnerable = false;
+        ann.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        ann.snapTo(t.absoluteVec(new Vec3(6.5, 2, 6.5)), 0, 0);
+        PerkManager.take(ann, Perks.WORMSBANE);
+        ArcanaEnemy worm = worm(t, t.absoluteVec(new Vec3(4.0, 4, 4.0)));
+        double before = worm.distanceTo(ann);
+        t.runAfterDelay(120, () -> {
+            t.assertTrue(worm.isAlive() && worm.distanceTo(ann) > before, "it keeps away: " + worm.distanceTo(ann));
+            t.assertTrue(worm.getTarget() == null && ann.getHealth() == ann.getMaxHealth(), "and doesn't bite");
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 6, 6, 6)) {
+                t.assertTrue(t.getBlockState(p).is(Blocks.STONE) || p.getX() == 6 && p.getZ() == 6, "no hole at " + p);
+            }
+            worm.discard();
+            leave(t, ann);
+            t.succeed();
+        });
+    }
+
+    @GameTest
+    public void threeGhostsBringAFourth(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            players.forEach(p -> p.snapTo(aloft(t, 210), 0, 0));
+            PerkManager.take(ann, Perks.COPYCAT_SPIRIT);
+            PerkManager.take(ann, Perks.FAMISHED_SPIRIT);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(SmallSpirit.of(ann).isEmpty(), "two are not enough");
+            near(t, ann.getAttributeValue(Levitation.REFILL), 1.0, "flight comes back as usual");
+            PerkManager.take(ann, Perks.RESTLESS_DEAD);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(players.stream().allMatch(p -> SmallSpirit.of(p).size() == 1), "a small spirit for each player");
+            t.assertTrue(players.stream().allMatch(p -> Math.abs(p.getAttributeValue(Levitation.REFILL) - 1.15) < 1.0e-6),
+                    "and flight comes back faster in the air");
+            SmallSpirit spirit = SmallSpirit.of(ann).getFirst();
+            int before = CastManager.countOf(ann);
+            t.assertFalse(spirit.shoot(t.getLevel()), "nobody there");
+            Zombie foe = enemy(t, ann.position().add(0, 1, 6));
+            t.assertTrue(spirit.shoot(t.getLevel()) && CastManager.countOf(ann) == before + 1, "one shot at an enemy in sight");
+            ann.setHealth(ann.getMaxHealth() - 60);
+            spirit.shoot(t.getLevel());
+            t.assertValueEqual(CastManager.countOf(ann), before + 2, "a better one when she bleeds, but still one");
+            BlockPos wall = BlockPos.containing(ann.position().add(0, 0, 3));
+            BlockPos.betweenClosed(wall.offset(-5, -4, 0), wall.offset(5, 6, 0)).forEach(p ->
+                    t.getLevel().setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+            t.assertFalse(spirit.shoot(t.getLevel()), "not through a wall");
+            BlockPos.betweenClosed(wall.offset(-5, -4, 0), wall.offset(5, 6, 0)).forEach(p -> t.getLevel().removeBlock(p, false));
+            foe.discard();
+            PerkManager.clear(server);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(SmallSpirit.of(ann).isEmpty(), "gone with the perks");
         });
     }
 

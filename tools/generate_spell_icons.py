@@ -963,6 +963,14 @@ def flake(img):
         line(img, x0, y0, x1, y1, rgb(0xE8FBFF))
 
 
+def fury(img):
+    for x, y in ((5, 5), (6, 6), (10, 5), (9, 6)):
+        put(img, [(x, y)], rgb(0xFFF0C0))
+    put(img, [(5, 7), (10, 7)], rgb(0xFFFFFF))
+    line(img, 5, 10, 10, 10, rgb(0xFFF0C0))
+    put(img, [(5, 11), (10, 11), (7, 9), (8, 9)], rgb(0xFFF0C0))
+
+
 def small_strike(img):
     strike(img, [(9, 3), (6, 7), (9, 8), (6, 12)], 0x5A8AFF)
 
@@ -982,6 +990,20 @@ def stray(img):
 field("rime_field", 0x7AC8F0, 0x3A7AA8, flake)
 field("mending_field", 0x5AE07A, 0x2E8A46, lambda img: (plus(img, 7, 7, 3, 3, 0x46D868), plus(img, 7, 7, 2, 1, 0xE8FFE8)))
 field("storm_field", 0x8CB8FF, 0x3A5AC8, small_strike)
+def sheep(img, col=0xF4EEDC):
+    disc(img, 7.5, 7, 2.7, rgb(col))
+    put(img, [(10, 6), (11, 6), (10, 7), (11, 7), (6, 10), (9, 10), (6, 11), (9, 11)], rgb(0x4A3E3C))
+
+
+def shifting(img):
+    sheep(img, 0xB8F0C8)
+    line(img, 4, 4, 11, 11, rgb(0xFF8AE0))
+    put(img, [(4, 11), (11, 3), (12, 9), (3, 6)], rgb(0xFFE0FF))
+
+
+field("fleece_field", 0xFF9AE0, 0x9A3A8A, sheep)
+field("shifting_field", 0xFF9AE0, 0x3A8A6A, shifting)
+field("fury_field", 0xFF5A4A, 0x8A1E1E, fury)
 field("lifting_field", 0xD8F0FF, 0x8AA8C0, rising)
 field("stray_field", 0x9B5CFF, 0x5A2AB8, stray)
 
@@ -1572,6 +1594,55 @@ def strange_egg(img):
     put(img, [(9, 6), (6, 9), (10, 10), (8, 12), (5, 11)], rgb(0x9A6AC8))
 
 
+@icon
+def stone_friend(img):
+    disc(img, 7.5, 8.5, 5.2, rgb(0x5A5864))
+    disc(img, 7.0, 8.0, 4.4, rgb(0x8A8894))
+    put(img, [(5, 3), (6, 3), (7, 3), (8, 3), (9, 4), (4, 4)], rgb(0x6A9A50))
+    put(img, [(5, 7), (9, 7)], rgb(0xFFE28C))
+    put(img, [(6, 10), (7, 11), (8, 10)], rgb(0x3A3844))
+
+
+@icon
+def armed_wraith(img):
+    disc(img, 6, 5.5, 3.6, rgb(0xB0BAD6))
+    disc(img, 6, 6, 2.2, rgb(0x16142A))
+    put(img, [(5, 6), (7, 6)], rgb(0x96F0FF))
+    for x, y in ((3, 13), (5, 12), (7, 13), (9, 11)):
+        line(img, x, 8, x, y, rgb(0xB0BAD6))
+    line(img, 12, 14, 12, 4, rgb(0x8A5A30))
+    disc(img, 12, 3, 1.5, rgb(0xFFD060))
+
+
+@icon
+def great_flock(img):
+    for x, y in ((4, 4), (11, 5), (7, 10)):
+        disc(img, x, y, 2.6, rgb(0xF4EEDC))
+        put(img, [(x + 2, y - 1), (x + 3, y - 1), (x + 2, y), (x + 3, y), (x - 1, y + 3), (x + 1, y + 3)], rgb(0x4A3E3C))
+    put(img, [(1, 9), (13, 11), (8, 1), (14, 1), (2, 13)], rgb(0xFF9AE0))
+
+
+@icon
+def menagerie(img):
+    ring(img, 7.5, 7.5, 6.4, 0xB890FF)
+    line(img, 1, 7, 4, 7, rgb(0xFFE070))
+    disc(img, 8, 9, 2.4, rgb(0x96928C))
+    put(img, [(10, 5), (10, 6), (11, 5), (11, 6), (10, 4)], rgb(0x1E6848))
+    put(img, [(12, 5), (13, 5)], rgb(0xE8B030))
+    put(img, [(7, 12), (9, 12)], rgb(0xE28228))
+
+
+@icon
+def wormfall(img):
+    for x, y0, y1 in ((3, 1, 6), (8, 1, 11), (12, 1, 8)):
+        for w in (0, 1):
+            line(img, x + w, y0, x + w, y1, rgb(0x6A5A92 if w else 0x4E4268))
+        put(img, [(x, y1 - 2), (x + 1, y1 - 2), (x, y1 - 5), (x + 1, y1 - 5)], rgb(0x967E96))
+        put(img, [(x, y1 + 1), (x + 1, y1 + 1)], rgb(0xFF3C5A))
+    line(img, 1, 14, 5, 14, rgb(0x8A6A48))
+    line(img, 11, 14, 14, 14, rgb(0x8A6A48))
+
+
 def glow_particle():
     """The soft light most bolts are drawn with (white, tinted in game): a bright core in stepped rings."""
     img = canvas()
@@ -1886,6 +1957,17 @@ def path_orbit(img):
 def homing_close(img):
     curve(img, ((1, 13), (7, 13), (9, 9)))
     foe(img, 11, 5)
+
+
+@icon
+def homing_pull(img):
+    for x in (3, 4, 11, 12):  # a magnet, its ends towards what it draws in
+        for y in range(6, 13):
+            put(img, [(x, y)], rgb(0xE8E8F0 if y > 10 else 0xD04848))
+    for x in range(4, 12):
+        for y in (4, 5):
+            put(img, [(x, y)], rgb(0xD04848))
+    disc(img, 7, 12, 1.4, rgb(0x8AD8FF))
 
 
 @icon
@@ -2662,9 +2744,9 @@ def crumble(img):
         put(img, [(x, y)], rgb(0xC09A6A))
 
 
-def pops(img, r):
+def pops(img, r, col=0x9A5AD0):
     burst(img, 9, 6, r)
-    foe(img, 5, 10, 0x9A5AD0)
+    foe(img, 5, 10, col)
 
 
 @icon
@@ -2675,6 +2757,16 @@ def ooze_blast(img):
 @icon
 def ooze_blast_great(img):
     pops(img, 5)
+
+
+@icon
+def spirit_blast(img):
+    pops(img, 3, 0xD8903A)
+
+
+@icon
+def spirit_blast_great(img):
+    pops(img, 5, 0xD8903A)
 
 
 @icon

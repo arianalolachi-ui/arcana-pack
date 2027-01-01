@@ -6,6 +6,8 @@ import com.mojang.serialization.JsonOps;
 import dev.arcana.bestiary.api.Guardians;
 import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
+import dev.arcana.perks.engine.Perks;
+import dev.arcana.perks.state.PerkManager;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.engine.Spells;
 import dev.arcana.world.engine.Descent;
@@ -23,6 +25,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -43,6 +46,7 @@ final class GodsChecks {
     private final ServerLevel level;
     private ServerPlayer eve;
     private ServerPlayer fay;
+    private ArcanaEnemy worm;
 
     GodsChecks(GameTestHelper t) {
         this.t = t;
@@ -148,6 +152,16 @@ final class GodsChecks {
                     kill(Guardians.send(level, above(2), false));
                     t.assertValueEqual(Gods.said(), "The Gods are enraged", "and every one after it");
                     go(3);
+                    // In the rock under the room, with the crystal well above it.
+                    worm = DescentGameTest.enemy(level, EnemyType.GRITWORM, crystalAt(3).add(0, -25, 0));
+                    BlockPos.betweenClosed(worm.blockPosition().offset(-6, -14, -6), worm.blockPosition().offset(6, 4, 6))
+                            .forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+                })
+                .thenIdle(A_WHILE)
+                .thenExecute(() -> {
+                    double far = worm.position().distanceTo(crystalAt(3));
+                    t.assertTrue(far > 26.5 && worm.getDeltaMovement().y < 0, "the crystal drives a worm away: " + far);
+                    worm.discard();
                     crystal();
                 })
                 .thenIdle(A_WHILE)
@@ -166,7 +180,7 @@ final class GodsChecks {
                     kill(guardians().getFirst());
                     t.assertTrue(state().guardians() == before && Gods.said().isEmpty(), "the stronger one's own death is not counted");
                     Guardians.send(level, above(3), false);
-                    Gods.peace(player -> player == fay);
+                    PerkManager.take(fay, Perks.QUIET_HEAVENS);
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
@@ -181,7 +195,7 @@ final class GodsChecks {
                 .thenExecute(() -> {
                     t.assertValueEqual(Gods.said(), "The Gods look the other way", "at peace");
                     t.assertTrue(!state().isAngry() && guardians().isEmpty(), "and nobody comes");
-                    Gods.peace(player -> false);
+                    PerkManager.remove(server, Perks.QUIET_HEAVENS);
                     go(5);
                 })
                 .thenIdle(A_WHILE)

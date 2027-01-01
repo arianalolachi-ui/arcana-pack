@@ -217,6 +217,10 @@ public final class Perks {
             "Fumes and poisonous gas near you catch fire."));
     public static final Perk HARVEST = reg(Perk.single("harvest", "Harvest",
             "When an enemy dies near you, your staves refill much faster for a while."));
+    public static final Perk WORMSONG = reg(Perk.rare("wormsong", "Wormsong",
+            "Worms hear you from much farther away, and come."));
+    public static final Perk WORMSBANE = reg(Perk.single("wormsbane", "Wormsbane",
+            "Worms flee from you, and none of them digs tunnels any more."));
 
     // ---- The descent: these work in the world mod, which looks for them ----
     public static final Perk POCKET_WORKSHOP = reg(Perk.single("pocket_workshop", "Pocket Workshop",
@@ -229,6 +233,8 @@ public final class Perks {
             "The first time you enter an area, you heal."));
     public static final Perk HEARTY_FINDS = reg(Perk.rare("stronger_hearts", "Hearty Finds",
             "Hearts you find in the caves give more health.").upTo(9).forEveryone());
+    public static final Perk QUIET_HEAVENS = reg(Perk.single("peace_with_gods", "Quiet Heavens",
+            "You can break a rest room and no guardian comes. Those already here change sides.").forEveryone());
 
     // ---- The altars (PerkRun) ----
     public static final Perk WIDER_CHOICE = reg(Perk.stacking("wider_choice", "Wider Choice",

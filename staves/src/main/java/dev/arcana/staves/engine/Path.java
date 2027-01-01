@@ -28,6 +28,8 @@ public enum Path {
     SEEK_CLOSE,
     /** Slow at first; turns toward the nearest foe ever harder and faster. */
     SEEK_HARDER,
+    /** Drawn to a foe like iron to a magnet, also to one behind it: it brakes, and falls toward the foe. */
+    PULLED,
     /** Turns to the nearest staff that nobody holds. */
     SEEK_STAFF,
     /** Turns to where its caster is aiming. */

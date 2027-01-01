@@ -47,6 +47,11 @@ public final class Flight {
      * @param canRise  false where jump means something else: in water, on a ladder, riding, flying in Creative
      */
     public void tick(double seconds, boolean jumpHeld, boolean onGround, boolean canRise) {
+        tick(seconds, 1.0, jumpHeld, onGround, canRise);
+    }
+
+    /** @param airRefill how many times as fast as usual the charge comes back in the air */
+    public void tick(double seconds, double airRefill, boolean jumpHeld, boolean onGround, boolean canRise) {
         full = Math.max(0.0, seconds * TICKS_PER_SECOND);
         if (left < 0.0 || left > full) {
             left = full;
@@ -72,7 +77,7 @@ public final class Flight {
             tap = 0;
             rest++;
             if (rest > AIR_WAIT && !jumpHeld) {
-                left = Math.min(full, left + REFILL_AIR);
+                left = Math.min(full, left + REFILL_AIR * airRefill);
             }
         }
     }

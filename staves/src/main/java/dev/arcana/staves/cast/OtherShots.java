@@ -22,6 +22,9 @@ public final class OtherShots {
 
         boolean by(UUID shooter);
 
+        /** Who shot it, or null if they are gone. */
+        Entity shooter();
+
         /** Whether it comes from this one or from their side. */
         boolean isFriendOf(Entity who);
 

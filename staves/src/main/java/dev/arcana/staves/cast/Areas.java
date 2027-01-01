@@ -61,6 +61,22 @@ final class Areas {
                     e.resetFallDistance();
                 }
             }
+            case RAGE -> inside(level, at, area.radius()).forEach(e -> Conditions.enrage(e, (int) area.power()));
+            case SHEEP, CHANGE -> {
+                Thralls.Shape into = area.kind() == Area.Kind.SHEEP ? Thralls.Shape.SHEEP : Thralls.Shape.ANYTHING;
+                for (LivingEntity e : inside(level, at, area.radius())) {
+                    // As in Noita these two never touch a player.
+                    if (e != caster && !(e instanceof Player) && !CastManager.spares(caster, e)) {
+                        Thralls.change(e, into, (int) area.power());
+                    }
+                }
+            }
+            case ANIMALS -> {
+                for (OtherShots.Shot shot : CastManager.shots(level, self, at, area.radius())) {
+                    shot.stop();
+                    Thralls.call(level, shot.pos(), Thralls.Who.ANIMAL);
+                }
+            }
             case WARP -> inside(level, at, area.radius()).forEach(e -> stray(level, e, area.power()));
             default -> {
                 // waits, or is the bolt's own business

@@ -2,7 +2,8 @@
 
 Every projectile, static projectile and utility spell in Noita (`data/scripts/gun/gun_actions.lua`, version `9dbd52ce`,
 read 2026-12-28), and what stands for it here. Noita's ids are only for finding the original again: names, texts, numbers,
-icons and sounds are ours. Modifiers and multicasts are not in this list. Commented-out spells are left out.
+icons and sounds are ours. Modifiers, multicasts, and the utility spells that
+work on a shot or on the row are in `MODIFIERS.md`. Commented-out spells are left out.
 
 Ours follow the shape of the original (what is fast, slow, dear, limited, dangerous to yourself), not its numbers. Speeds are
 in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
@@ -65,13 +66,18 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | NUKE_GIGA, BOMB_HOLY_GIGA | Last Dawn, Hallowed Colossus (a blast over many ticks, `cast/HugeBlasts`) | batch 9 |
 | BLACK_HOLE_GIGA, WHITE_HOLE_GIGA | Endless Hunger, Endless Overflow | batch 9 |
 | DESTRUCTION, SUMMON_ROCK | Great Silence, Boulder (drawn as light, no model; not solid) | batch 9 |
-| ALL_ACID, _NUKES, _DISCS, _ROCKETS, _DEATHCROSSES, _BLACKHOLES | All to Acid, Ruin, Saws, Comets, Graves, Voids (bolts only, not the enemies' own shots yet) | modifiers |
+| ALL_ACID, _NUKES, _DISCS, _ROCKETS, _DEATHCROSSES, _BLACKHOLES | All to Acid, Ruin, Saws, Comets, Graves, Voids (enemies' own shots too; a turned shot stays its shooter's) | modifiers |
 | DARKFLAME | Dark Flame | batch 10 |
 | SHIELD_FIELD, MAGIC_SHIELD, BIG_MAGIC_SHIELD | Shield Field, Circling Shields, Great Circling Shields (`engine/Guard`; the circling ones let their caster's own bolts by, which needs an in-game test in Noita) | batch 10 |
 | PROJECTILE_THUNDER_FIELD, PROJECTILE_GRAVITY_FIELD | Shot Storm Field, Shot Well (bolts and enemies' shots, through `cast/OtherShots`) | batch 10 |
 | MIST_ALCOHOL, ALCOHOL_BLAST, TOUCH_ALCOHOL, SEA_ALCOHOL | Spirit Mist, Spirit Burst, Turn To Spirits, Sea of Spirits | batch 11 |
 | SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY | Fly Swarm, Ember Swarm, Wasp Swarm, Faithful Fly (projectiles in Noita too, not creatures: they circle whoever cast them) | batch 11 |
 | TENTACLE_PORTAL, SUMMON_EGG | Vine Gate, Strange Egg (hatches one of four small enemies, on your side) | batch 11 |
+| RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE | Wild Shot, Wild Place | modifiers |
+| WORM_RAIN, BERSERK_FIELD | Wormfall (`cast/HugeBlasts` opens the ground, `cast/Thralls` brings the worms), Fury Field (`cast/Conditions`; the rage of the magic liquid, from `materials`) | batch 12 |
+| PEBBLE, SUMMON_WANDGHOST | Stone Friend, Armed Wraith (two friends of the bestiary's, through `cast/Thralls`) | batch 12 |
+| POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH | Fleece Field, Shifting Field, Great Flock (through `cast/Thralls` to the bestiary's `combat/Polymorph`, players `health/PlayerShape`) | batch 13 |
+| PROJECTILE_TRANSMUTATION_FIELD | Menagerie (bolts and enemies' shots, whoever's) | batch 13 |
 | CESSATION | Nowhere; what a long one does is in DESIGN section 9, "Messages from the gods" | modifiers |
 
 ## To do, by what they need
@@ -85,6 +91,7 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 - **Creatures we don't have:** PEBBLE (a small friendly rock creature), SUMMON_WANDGHOST (a friendly ghost with a level 3
   staff), WORM_RAIN (large worms). A spell can already make a friend: `cast/Thralls`, as Strange Egg does.
 - **Changing creatures:** POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH, PROJECTILE_TRANSMUTATION_FIELD.
+- X_RAY needs a map to reveal.
 - **The staff engine** (the modifier chat's files): I_SHOT to HEXA_SHOT, BLOOD_MAGIC, MONEY_MAGIC, BLOOD_TO_POWER, RESET,
   RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE. X_RAY needs a map to reveal.
 

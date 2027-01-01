@@ -219,7 +219,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     orange-red glow that is nearly all in the corners. How strong and how long is decided in the engine, so `engine/HurtLook` has
     our own numbers: a hit of 30 points or more shows fully and is gone in half a second; the glow starts at 33 health, where the bar
     begins to blink, and grows until none is left. Pictures of our own (`tools/generate_bestiary_assets.py`).
-  - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod (a file in
+  - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod, unless the player had already changed it (a file in
     `config/arcana_bestiary` remembers that), so whoever wants it can turn it on again. The sway of walking stays.
   - Not done: absorption (golden apples) is not scaled or shown.
   - A staff's own blast has a damage type of its own that counts as an explosion (`arcana_staves:spell_blast`), so a Bomb
@@ -745,8 +745,8 @@ One block is ten of Noita's pixels; the room is 100 blocks long and 22 wide. Wha
 - **The way up** works for everyone: a full flight carries 30 blocks and comes back within half a second on the ground.
 - **The water** is the materials mod's: it puts out fire, washes stains off and fills flasks.
 - **The worm crystal** stands in a closed chamber under the shop, behind loose bricks that a digging spell opens from the second
-  pool. It reaches 58 blocks (`WormCrystals.near`). Broken, it says so if a player is within 24 blocks. Rest room bricks still
-  turn worms away by themselves; that worms eat them once the crystal is gone is up to the bestiary.
+  pool. It reaches 58 blocks (`WormCrystals.near`). Broken, it says so if a player is within 24 blocks. While it is
+  whole, worms turn away from it (`WormHooks.addHaven`). That they eat the bricks once it is gone isn't built: blocks that hard still stop them.
 - **What breaks the building:** Light Chisel, Last Dawn and Hallowed Colossus (block tag `hard_rock`), acid, and the Wroth
   Keeper. The altar, the reroll stone, the Waking Stone, the pedestal and the bottom three layers of blocks hold
   against everything, so nobody skips a layer or loses what the room is for.
@@ -761,7 +761,7 @@ One block is ten of Noita's pixels; the room is 100 blocks long and 22 wide. Wha
     Minecraft's option "Distortion Effects" turns it down or off.
   - Once per rest room. After three dead Keepers the harsher message, and the Wroth Keeper comes instead. At the third death and
     each later one "The Gods are enraged". The Wroth Keeper's own death isn't counted.
-  - With Peace with Gods (perk id `peace_with_gods`, `Gods.PEACE`; not built yet): the mild message, nobody comes, nobody waits,
+  - With Peace with Gods (perk id `peace_with_gods`, `Gods.PEACE`; ours is called Quiet Heavens): the mild message, nobody comes, nobody waits,
     and those that are here change sides.
   - All of it is saved with the run and gone with the next.
 - **Statues:** two hooded figures of our own, three blocks high, one with a staff near the entrance, one with a globe before the
@@ -1329,6 +1329,7 @@ place. This is what the engine and item now do (section 3).
   |---|---|---|---|
   | Gritworm (`worm_tiny`) | 75 | bite, 7.5 | through the ground at 3 px a frame when it hunts; only stains it; up to three together in the snowy depths |
   | Delveworm (`worm`) | 500, 3000 in the temple | bite, 25 | 4 px a frame, eats a tunnel of 6 px radius; rare in the mines and the snowy depths |
+  | Gorgeworm (`worm_big`, built 2026-12-30) | 3500 | bite, 25 | 5 px a frame, turns even more slowly, eats 10 px; one place in twenty of the larger ones in the snowy depths |
   | Hexer (`shaman`) | 125 | two cursed orbs every 2.5 s, 15 each, speeding up, two bounces | the hit gets a rain cloud for 10 s; flees at 35 %; herd of the mages |
   | Stoker (`miner_fire`) | 50 | a bottle of fire every 2 s, blast 62 | takes 0.4 of explosions and 0.2 of fire; no melee |
   | Brewer (`alchemist`) | 75 | a flask every 1.3 s with one of 14 liquids, good or bad | hardly ever flees; no melee |
@@ -1336,9 +1337,53 @@ place. This is what the engine and item now do (section 3).
   Worms look for someone in a box of 256 px every two seconds, walls or not, and give up after four seconds near them without
   a bite. Drills do 0.4 of their damage to them; holy mountains have a crystal that turns them away. Nearly every herd is
   at war with them except slimes, robots, spiders and bats.
+  Ours obey the crystal of a rest room as well, and two perks change whom they come for (`bestiary/api/WormHooks`).
   **Different in ours:** worms are about half as fast; no drill resistance (we have no such kind of damage); bottles and
-  flasks don't stop being thrown when 15 lie around. The big worm of the snowy depths (3500 health) isn't built. **Needs an
-  in-game test:** whether a worm's body can be hit, or only its head (the engine decides; ours: the head).
+  flasks don't stop being thrown when 15 lie around. Minecraft lets nothing have more than 1024 health; the bestiary lifts
+  that, and before 2026-12-30 the temple's Delveworm had only those 1024. **Needs an in-game test:** whether a worm's body
+  can be hit, or only its head (the engine decides; ours: the head).
+- [x] **Polymorph** (2026-12-30, `effect_polymorph*.xml`, `polymorph_field.xml`, `chaos_polymorph_field.xml`,
+  `mass_polymorph.lua`, `projectile_transmutation.lua`, `sheep*.xml`, `duck.xml`, `genome_relations.csv`,
+  `null_room/check.lua`, the game's documentation for modders; what the engine decides is from the pages on noita.wiki.gg
+  about the spells, the liquid and the sheep, marked *wiki*).
+  - *What it is:* an effect of 600 frames (1200 from the unstable liquid). The engine packs up the whole creature, puts
+    another in its place with that one's own health, and unpacks it when the time is up. Whoever is changed can't be changed
+    again (*wiki*).
+  - *Into what:* a sheep, 2.5 health and very slow; sheep with a bat's wings (7.5) and a fly's (5) exist as well, and the
+    wiki sees them come from the mass spell. The chaotic kind makes nearly any creature. None of the sheep, nor the duck
+    (2.5), can hurt anyone or leaves gold; a chaotic shape leaves what its kind leaves.
+  - *Who eats them:* the herd of the helpless is liked by spiders, flowers, ghosts, healers and the player's friends;
+    hiisi don't care; everyone else hunts them.
+  - *The spells:* both fields reach 28 px and spare whoever cast them (*wiki*; the files say no friendly fire). The mass
+    spell turns everyone within 200 px into sheep at once, its caster too. Bosses, the guardians of the holy mountain and a
+    few mages are immune. The transmutation field (48 px) makes a duck or one of the three sheep of any shot, without its
+    blast.
+  - *A player:* is a sheep with a sheep's health, can't attack or use a wand (*wiki*), and dies if the sheep dies: there is a
+    line for it on the death screen. The perks altar's room notices: taking its perks away from someone polymorphed angers
+    the gods.
+
+  **Built for players too** (`health/PlayerShape`): it is the same player underneath, so staffs, spells, gold and perks stay;
+  health, size and speed are the sheep's, a walking sheep can't levitate, and nothing can be cast, kicked, used or picked up
+  with a key. The health they had is back afterwards. Enemies treat them as what they look like: raiders let a sheep be.
+
+  **Different in ours:** 200 ticks; no line of its own on the death screen; there are never more than 24 animals from shots near each other (then the shot is just
+  gone). **Needs an in-game test:** whether a player has the health
+  from before again (ours: yes); whether an enemy killed as a sheep pays its own gold (ours: no); whether an enemy comes
+  back as hurt as it was (ours: yes); how often a sheep has wings (ours: one in five).
+- [x] **Worm rain, berserk field and the two friends that spells call** (2026-12-30, `gun_actions.lua`, `worm_rain.xml`,
+  `worm_rain.lua`, `remove_ground.xml`, `berserk_field.xml`, `effect_berserk.xml`, `pebble_player*.xml`,
+  `wand_ghost_player.xml`, `base_wand_ghost.xml`, `wand_ghost.lua`; from the files).
+  - *Worm rain* works for 400 frames. All ground within 256 px goes at once, and every 40 frames one of the biggest worms
+    comes from 160 to 300 px above, up to 200 px to the side: ten in all, and they are nobody's friends.
+  - *Berserk field* (28 px) gives the same effect as the liquid, for 720 frames after leaving it.
+  - *Pebble:* the shot becomes a flying stone of the player's herd with 2.5 health, which throws itself at foes. Blows and
+    fire do nothing to it.
+  - *Wand ghost:* of the player's herd, 37.5 health, with a wand of the third level. It can't be kicked out of its hold,
+    is dropped when the ghost dies, and fires at whoever is within 50 px. A ghost without a wand dies at once.
+
+  **Different in ours:** the pit is 14 blocks wide each way, not 28, and there are never more than 12 of these worms near
+  each other; the stone does 4 damage a hit (in Noita its weight does it, by the physics); the ghost takes shocks in full,
+  not a tenth, as we have no such kind of damage. **Needs an in-game test:** whether the worms leave again (ours stay).
 - [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
   sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).
@@ -1558,6 +1603,11 @@ place. This is what the engine and item now do (section 3).
   - *Batches 6 to 13 seen in the client 2026-12-29* (scenarios `modifier_clings`, `_matter`, `_light`, `_passives`,
     `_finale`, `_thralls`), each as described above. A creature knocked out of Minecraft's own water is dry at once; only the
     pack's water stains.
+  - *Compared id by id 2026-12-30* (`docs/MODIFIERS.md`), which turned up three gaps, now closed. Noita has two plain
+    homings (`homing.xml`, `homing_rotate.xml`): one only turns the projectile (our Homing), the other brakes it and pulls
+    it to the foe, so slow ones speed up and it also comes back to a foe behind it (Lodestone). Creatures covered in
+    spirits explode too (Strong Drink, Last Round), as those in ooze do. And "All to ..." turns enemies' own shots as well
+    (`all_nukes.lua` takes everything tagged as a projectile); what comes out stays its shooter's and can hurt you.
   - *Left out:* X-ray (Noita's lifts its fog of war, which we don't have), and Noita's portal spell, which belongs to a secret place we don't have.
   - *Batch 13, done:* the two that need enemies on the player's side (hook `cast/Thralls`). Charm: a blighted enemy
     fights for you for a minute (`effect_charm_short.xml`: 3600 frames), then it is an enemy again, and it is worth its gold

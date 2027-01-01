@@ -135,6 +135,15 @@ public final class FoePerks {
         return e instanceof Enemy && e instanceof LivingEntity && e.isAlive() && !Allies.isFriend(e);
     }
 
+    /** Wormsong and Wormsbane. With both, worms flee. */
+    public static int wormAppeal(ServerPlayer player) {
+        return PerkManager.has(player, Perks.WORMSBANE) ? -1 : count(player, Perks.WORMSONG);
+    }
+
+    public static boolean wormsDig(ServerLevel level) {
+        return PerkManager.run(level.getServer()).count(Perks.WORMSBANE) == 0;
+    }
+
     private static int count(ServerPlayer player, Perk perk) {
         return Collections.frequency(PerkManager.taken(player), perk.id());
     }

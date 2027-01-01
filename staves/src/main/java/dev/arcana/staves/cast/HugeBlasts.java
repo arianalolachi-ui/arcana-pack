@@ -27,7 +27,8 @@ import java.util.UUID;
 
 /**
  * Blasts too large for one tick. Each grows by up to a block of radius a tick, and all of them together look at no more
- * than {@link #LOOKS} blocks a tick, so a second one makes both slower rather than the game.
+ * than {@link #LOOKS} blocks a tick, so a second one makes both slower rather than the game. One can also just open the
+ * ground, and hurt nobody.
  */
 final class HugeBlasts {
 
@@ -53,6 +54,8 @@ final class HugeBlasts {
         final Vec3 at;
         final double radius;
         final double strength;
+        /** Only the ground goes. */
+        final boolean quiet;
         final Set<UUID> hit = new HashSet<>();
         /** The shell it is working on, and how far it has come there. */
         int shell;
@@ -60,23 +63,31 @@ final class HugeBlasts {
         int y;
         int z;
 
-        Blast(ServerLevel level, UUID caster, Vec3 at, double radius, double strength) {
+        Blast(ServerLevel level, UUID caster, Vec3 at, double radius, double strength, boolean quiet) {
             this.level = level;
             this.caster = caster;
             this.at = at;
             this.radius = radius;
             this.strength = strength;
+            this.quiet = quiet;
         }
     }
 
     static void start(ServerLevel level, Entity caster, Vec3 at, double radius, double strength) {
         if (BLASTS.size() < MOST) {
-            BLASTS.add(new Blast(level, caster.getUUID(), at, radius, strength));
+            BLASTS.add(new Blast(level, caster.getUUID(), at, radius, strength, false));
             level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 6.0F, 0.5F);
             // Not an explosion of the game, so it has to say so itself.
             for (ServerPlayer player : level.players()) {
                 ShakePayload.send(player, Shake.ofBlast(radius, Math.max(0.0, player.position().distanceTo(at) - radius)));
             }
+        }
+    }
+
+    /** All the ground within {@code radius} is gone, without a blast. */
+    static void open(ServerLevel level, Entity caster, Vec3 at, double radius) {
+        if (BLASTS.size() < MOST) {
+            BLASTS.add(new Blast(level, caster.getUUID(), at, radius, 0.0, true));
         }
     }
 
@@ -125,7 +136,9 @@ final class HugeBlasts {
                 }
             }
         }
-        front(b, caster, r);
+        if (!b.quiet) {
+            front(b, caster, r);
+        }
         b.shell++;
         b.x = 0;
         b.y = 0;

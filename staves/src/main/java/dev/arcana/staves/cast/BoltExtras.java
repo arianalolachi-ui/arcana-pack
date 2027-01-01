@@ -289,16 +289,21 @@ final class BoltExtras {
                         Thralls.haunt(who, HAUNTED);
                     }
                 }
-                case OOZE_BLAST, OOZE_BLAST_GREAT -> {
-                    if (Conditions.on(who, Condition.OOZY)) {
-                        launch(self, extra == Extra.OOZE_BLAST ? BLAST : GREAT_BLAST, who.getBoundingBox().getCenter(),
-                                Vec3.ZERO, out);
-                    }
-                }
+                case OOZE_BLAST -> burstIf(Condition.OOZY, BLAST, self, who, out);
+                case OOZE_BLAST_GREAT -> burstIf(Condition.OOZY, GREAT_BLAST, self, who, out);
+                case SPIRIT_BLAST -> burstIf(Condition.TIPSY, BLAST, self, who, out);
+                case SPIRIT_BLAST_GREAT -> burstIf(Condition.TIPSY, GREAT_BLAST, self, who, out);
                 default -> {
                     // nothing to a creature
                 }
             }
+        }
+    }
+
+    /** A blast at a creature in this state. */
+    private void burstIf(Condition state, BoltParams blast, Bolt self, LivingEntity who, List<Bolt> out) {
+        if (Conditions.on(who, state)) {
+            launch(self, blast, who.getBoundingBox().getCenter(), Vec3.ZERO, out);
         }
     }
 

@@ -1,6 +1,8 @@
 package dev.arcana.materials.compat;
 
+import dev.arcana.materials.sim.Power;
 import dev.arcana.materials.sim.Stain;
+import dev.arcana.materials.world.Powers;
 import dev.arcana.materials.world.StainEffects;
 import dev.arcana.staves.cast.Conditions;
 import dev.arcana.staves.component.StaffData;
@@ -35,6 +37,7 @@ public final class StavesHooks {
                 StainEffects.splash(creature, stain, SPLASH);
             }
         });
+        Conditions.setRage((creature, ticks) -> Powers.grant(creature, Power.RAGE, ticks));
     }
 
     /** Adds to how fast a player rises when they levitate; 0 takes it away. */
@@ -68,6 +71,7 @@ public final class StavesHooks {
             case BLOODY -> Stain.BLOODIED;
             case OOZY -> Stain.OOZY;
             case BLIGHTED -> Stain.BLIGHTED;
+            case TIPSY -> Stain.TIPSY;
             case BURNING -> null; // the staves mod sees fire itself
         };
     }

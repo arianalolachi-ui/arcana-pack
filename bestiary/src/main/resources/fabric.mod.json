@@ -22,7 +22,11 @@
     ]
   },
   "mixins": [
-    "arcana_bestiary.mixins.json"
+    "arcana_bestiary.mixins.json",
+    {
+      "config": "arcana_bestiary.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.20.1",

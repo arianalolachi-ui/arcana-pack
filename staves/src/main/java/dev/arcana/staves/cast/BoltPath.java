@@ -39,6 +39,8 @@ public final class BoltPath {
     private static final int TURN_AGE = 7;                       // when DROP and CLIMB turn
     private static final double CLOSE_RANGE = 4.5;
     private static final double SEEK_RANGE = 12.0;
+    private static final double PULL_KEEP = 0.65;                // of its speed, each tick
+    private static final double PULL = 0.6;                      // so it ends up at 1.7 blocks a tick, whatever it was
     private static final double AIM_RANGE = 16.0;
     private static final double AIM_SHARE = 0.95;
     private static final double AIM_SCATTER = 0.03;
@@ -152,6 +154,10 @@ public final class BoltPath {
             case SEEK_CLOSE -> toFoe(level, caster, pos, v, age, CLOSE_RANGE, 0.6);
             case SEEK_HARDER -> toFoe(level, caster, pos, v.scale(Math.min(1.08, 0.9 + 0.01 * age)), age, SEEK_RANGE,
                     Math.min(0.8, 0.03 * age));
+            case PULLED -> {
+                look(level, caster, pos, age, SEEK_RANGE);
+                yield foe == null ? v : v.scale(PULL_KEEP).add(way(pos, foe).scale(PULL));
+            }
             case SEEK_STAFF -> {
                 Entity staff = age % 2 == 0 ? looseStaff(level, pos) : null;
                 yield staff == null ? v : toward(v, way(pos, staff), 0.5);
@@ -197,10 +203,14 @@ public final class BoltPath {
     }
 
     private Vec3 toFoe(Level level, Entity caster, Vec3 pos, Vec3 v, int age, double range, double share) {
+        look(level, caster, pos, age, range);
+        return foe == null ? v : toward(v, way(pos, foe), share);
+    }
+
+    private void look(Level level, Entity caster, Vec3 pos, int age, double range) {
         if (age % 2 == 1 || foe != null && !foe.isAlive()) {
             foe = nearestFoe(level, caster, pos, range, false);
         }
-        return foe == null ? v : toward(v, way(pos, foe), share);
     }
 
     private Entity looseStaff(Level level, Vec3 pos) {

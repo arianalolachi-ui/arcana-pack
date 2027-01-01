@@ -242,12 +242,46 @@ public enum EnemyType {
             Resistances.BASE.with(DamageType.PROJECTILE, 0.4).with(DamageType.EXPLOSION, 0.2).with(DamageType.FIRE, 0.1), 1.0, 0.0,
             67, 90, 0, 0.0, List.of(
             Attack.shoot(EnemyShot.WROTH_BEAD, 1, 1, 0, 8, 1, 3, 7),
-            Attack.shoot(EnemyShot.WRATH, 2, 2, 1.2, 22, 5, 8, 17))));
+            Attack.shoot(EnemyShot.WRATH, 2, 2, 1.2, 22, 5, 8, 17)))),
+
+    /** The largest of the worms, slow to turn, and nearly impossible to kill. */
+    GORGEWORM("gorgeworm", "Jättimato", Herd.WORMS, new EnemyStats(3500, 0.95, Resistances.BASE, 1.0, 0.0,
+            26, 90, 0, 0.0, List.of(
+            Attack.melee(2.2, 1, 3, 20, 20, 24)))),
+
+    /** A pebble with a mind of its own, called by a spell. It flies at whoever is after its player. */
+    COBBLING("cobbling", "Toveri lohkare", Herd.FRIENDS, new EnemyStats(2.5, 0.8,
+            Resistances.BASE.with(DamageType.MELEE, 0.0).with(DamageType.FIRE, 0.0), 1.0, 0.0,
+            44, 90, 0, 0.0, List.of(
+            Attack.lunge(0, 3.3, 3, 10, 16, 4)))),
+
+    /** A ghost, called by a spell, that brings a staff and will not let go of it. */
+    STAFFWRAITH("staffwraith", "Taikasauva", Herd.FRIENDS, new EnemyStats(37.5, 0.6,
+            Resistances.BASE.with(DamageType.FIRE, 0.0), 1.0, 0.0,
+            33, 90, 0, 0.0, List.of(
+            Attack.shoot(EnemyShot.GRUDGE, 1, 1, 0, 5.5, 3, 23, 24)))),
+
+    /** A sheep. It runs from whoever hurt it, slowly. */
+    FLEECELING("fleeceling", "Lammas", Herd.HELPLESS, helpless(2.5, 0.3)),
+
+    /** One with the wings of a bat. */
+    FLITTERFLEECE("flitterfleece", "Lentolammas", Herd.HELPLESS, helpless(7.5, 0.45)),
+
+    /** One with the wings of a fly. */
+    BUZZFLEECE("buzzfleece", "Suhiseva lammas", Herd.HELPLESS, helpless(5, 0.45)),
+
+    /** A duck. */
+    PADDLER("paddler", "Ankka", Herd.HELPLESS, helpless(2.5, 0.45));
 
     private static final List<Shield.Shell> ONE_SHELL = List.of(new Shield.Shell(3.6, 0.4));
     private static final List<Shield.Shell> TWO_SHELLS = List.of(new Shield.Shell(5.8, 0.9), new Shield.Shell(4.4, 0.9));
     private static final Burrow SMALL_WORM = new Burrow(0.16, 0.28, 2.0, 7.0, 0.0, 0.4);
     private static final Burrow WORM = new Burrow(0.18, 0.34, 2.0, 8.0, 1.3, 0.85);
+    private static final Burrow GREAT_WORM = new Burrow(0.34, 0.42, 0.8, 5.5, 1.9, 1.4);
+
+    private static EnemyStats helpless(double health, double speed) {
+        return new EnemyStats(health, speed, Resistances.BASE, 1.0, 0.0, 26, 90, 0, 1.0, List.of());
+    }
 
     private final String id;
     private final String displayName;
@@ -275,14 +309,30 @@ public enum EnemyType {
     public boolean flies() {
         return switch (this) {
             case BLIGHT_BLOAT, CAUSTIC_BLOAT, DUSKWING, CINDERFLY, BROOD_BLOAT, SCORCHSKULL, GLOAMWING, KILNWASP,
-                 RIMESKULL, MIREFLY, GRAVEGNAW, WRIGHTLING, KEEPER, WROTH_KEEPER -> true;
+                 RIMESKULL, MIREFLY, GRAVEGNAW, WRIGHTLING, KEEPER, WROTH_KEEPER, COBBLING, STAFFWRAITH,
+                 FLITTERFLEECE, BUZZFLEECE -> true;
             default -> false;
         };
     }
 
-    /** Whether only the Deepwright brings it into the world. It lives in no layer and carries no gold. */
+    /** Whether only the Deepwright or a spell brings it into the world. It lives in no layer and carries no gold. */
     public boolean summoned() {
-        return this == WRIGHTLING;
+        return this == WRIGHTLING || this == COBBLING || this == STAFFWRAITH || helpless();
+    }
+
+    /** Whether it can do nothing but run. */
+    public boolean helpless() {
+        return herd == Herd.HELPLESS;
+    }
+
+    /** Whether a spell can turn someone into it ({@code combat/Polymorph}). */
+    public boolean isShape() {
+        return !guards() && (!summoned() || helpless());
+    }
+
+    /** Whether it comes with a staff of its own, keeps it when kicked, and is nothing without it. */
+    public boolean bringsStaff() {
+        return this == STAFFWRAITH;
     }
 
     /** Whether it is one of those sent when a rest room is damaged ({@code api/Guardians}). It lives in no layer. */
@@ -310,7 +360,7 @@ public enum EnemyType {
 
     /** How it moves through the ground, or null if it doesn't. */
     public Burrow burrow() {
-        return this == GRITWORM ? SMALL_WORM : this == DELVEWORM ? WORM : null;
+        return this == GRITWORM ? SMALL_WORM : this == DELVEWORM ? WORM : this == GORGEWORM ? GREAT_WORM : null;
     }
 
     /** Whether it looks for hurt friends rather than for someone to hurt. */

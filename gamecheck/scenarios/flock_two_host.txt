@@ -1,0 +1,28 @@
+# The great flock with two real games: both players become sheep, and are themselves again. Play it with flock_two_guest.
+host 25598
+await Guest
+wait 60
+cmd gamerule sendCommandFeedback false
+cmd gamemode survival @a
+cmd time set noon
+cmd weather clear
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff clear
+cmd staff set 1 great_flock
+cmd execute at @s run tp Guest ~ ~ ~5 180 5
+look 0 10
+wait 40
+shot 01_before
+key use 1
+wait 25
+shot 02_sheep
+check execute as Guest unless entity @s[nbt={Health:100.0f}]
+key use 1
+wait 20
+shot 03_no_hands
+wait 190
+shot 04_themselves
+check execute as Guest if entity @s[nbt={Health:100.0f}]
+wait 20

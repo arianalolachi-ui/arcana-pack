@@ -1,0 +1,42 @@
+# Modifiers found missing when comparing with Noita's list id by id: the pull, exploding spirits, enemies' shots that turn
+cmd time set noon
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat recharge 0
+cmd staff refill
+wait 25
+# The pull: a foe to the side; the shot swings round to it
+cmd staff clear
+cmd staff set 1 homing_pull
+cmd staff set 2 arcane_orb
+cmd summon minecraft:husk ~4 ~ ~7 {NoAI:1b,Tags:["t"]}
+look 0 0
+wait 10
+key use 1
+wait 4
+shot pull_early
+wait 3
+shot pull_late
+wait 15
+cmd tellraw @s ["pulled in: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd kill @e[type=husk]
+# Spirits: a plain hit, then one with the blast
+for X in spirit_blast spirit_blast_great
+cmd staff clear
+cmd fill ~-1 ~ ~7 ~1 ~ ~9 minecraft:glass
+cmd setblock ~ ~ ~8 arcana_materials:spirits
+cmd summon minecraft:husk ~ ~ ~8 {NoAI:0b,Tags:["t"],Health:200.0f,attributes:[{id:"minecraft:movement_speed",base:0.0},{id:"minecraft:max_health",base:200.0}]}
+cmd staff set 1 {X}
+cmd staff set 2 spark_bolt
+cmd staff refill
+wait 45
+key use 1
+wait 6
+shot {X}
+wait 12
+cmd tellraw @s ["{X}: ",{"nbt":"Health","entity":"@e[tag=t,limit=1]"}]
+cmd kill @e[type=husk]
+cmd fill ~-6 ~-3 ~3 ~6 ~-1 ~13 minecraft:grass_block
+cmd fill ~-6 ~ ~3 ~6 ~3 ~13 minecraft:air
+wait 5
+end

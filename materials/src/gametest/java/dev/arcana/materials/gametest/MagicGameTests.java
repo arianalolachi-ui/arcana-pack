@@ -66,6 +66,21 @@ public final class MagicGameTests {
         helper.succeed();
     }
 
+    /** What Fury Field gives: the same rage without a drop of anything, and only for a while. */
+    @GameTest(maxTicks = 60)
+    public void aPowerWithoutALiquid(GameTestHelper helper) {
+        LivingEntity attacker = pig(helper, 5, 5);
+        float plain = hit(helper, null, attacker);
+        Powers.grant(attacker, Power.RAGE, 20);
+        float raging = hit(helper, null, attacker);
+        helper.assertTrue(plain > 0 && Math.abs(raging - plain * Power.RAGE_DEALS) < 0.01, "it hits harder: " + plain + ", " + raging);
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(!Powers.has(attacker, Power.RAGE), "for so long and no longer");
+            attacker.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest
     public void speedAndVeil(GameTestHelper helper) {
         LivingEntity pig = pig(helper, 3, 3);
