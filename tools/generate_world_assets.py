@@ -32,7 +32,7 @@ NAMES = {
     "brick": "Rest Room Brick", "tile": "Rest Room Tile", "rest_lamp": "Rest Room Lamp", "portal": "Way Down",
     "waking_stone": "Waking Stone", "cursed": "Cursed Rock",
     "loose_brick": "Loose Brick", "gold_glyph": "Golden Glyphs", "green_glyph": "Green Glyphs", "chain": "Lamp Chain",
-    "vine": "Hanging Vine", "statue": "Kneeling Statue", "silt": "Pool Silt", "crystal_stand": "Crystal Stand",
+    "vine": "Hanging Vine", "staff_statue": "Statue with a Staff", "globe_statue": "Statue with a Globe", "silt": "Pool Silt", "crystal_stand": "Crystal Stand",
     "worm_crystal": "Worm Crystal",
 }
 
@@ -166,6 +166,25 @@ def metal(x, y):
 
 def statue_stone(x, y):
     return ramp(["#5b625f", "#7d8580", "#9ea69d"], 0.6 * rnd(x // 2, y // 3, 157) + 0.4 * rnd(x, y, 158))
+
+
+def statue_shade(x, y):
+    """Where no light gets in: under the hood, between the steps of the plinth."""
+    return ramp(["#23282a", "#343b3d"], rnd(x, y, 159))
+
+
+def statue_smooth(x, y):
+    """What they hold is polished, with a worn inlay."""
+    if y % 8 == 3:
+        return ramp(["#4c7f86", "#79b8b6"], rnd(x, y, 160))
+    return ramp(["#8f9a98", "#b7c1bb"], 0.5 * rnd(x // 3, y // 3, 161) + 0.5 * rnd(x, y, 162))
+
+
+def statue_globe(x, y):
+    """Pale and polished, with lands of a world nobody knows."""
+    if rnd(x // 3, y // 2, 163) + 0.5 * rnd(x, y, 164) > 0.85:
+        return ramp(["#4c8f8c", "#86cfc4"], rnd(x, y, 165))
+    return ramp(["#b9c2bb", "#e6ebe0"], rnd(x // 2, y // 2, 166))
 
 
 def rest_lamp(x, y):
@@ -353,7 +372,8 @@ def textures():
             .......g........
             .....Gg.........
             ....GG.g........""", {"g": "#3c6b35", "G": "#62a04a"}),
-        "statue": paint(statue_stone),
+        "statue": paint(statue_stone), "statue_shade": paint(statue_shade), "statue_smooth": paint(statue_smooth),
+        "statue_globe": paint(statue_globe),
         "silt": paint(rock(159, ["#3a3426", "#51492f", "#665b3b"], 0.4)),
         "crystal_stand": paint(metal), "worm_crystal": paint(crystal),
         "waking_stone": paint(waking_side), "waking_flame": paint(waking_flame),
@@ -443,6 +463,70 @@ def box(low, high, tex, **more):
             "faces": {d: {"texture": tex} for d in ("up", "down", "north", "south", "east", "west")}}
 
 
+def ball(middle, radius, tex):
+    """As round as a stack of boxes gets, each layer a cross of three."""
+    cuts = [(-1, -0.8, 0.55), (-0.8, -0.45, 0.85), (-0.45, 0.45, 1), (0.45, 0.8, 0.85), (0.8, 1, 0.55)]
+    out = []
+    for low, high, wide in cuts:
+        for x, z in ((wide, wide * 0.45), (wide * 0.8, wide * 0.8), (wide * 0.45, wide)):
+            out.append(([round(middle[0] - x * radius, 2), round(middle[1] + low * radius, 2), round(middle[2] - z * radius, 2)],
+                        [round(middle[0] + x * radius, 2), round(middle[1] + high * radius, 2), round(middle[2] + z * radius, 2)], tex))
+    return out
+
+
+def statue(kind):
+    """
+    Two hooded figures of our own, three blocks high, looking north: one with a forked staff like the players', one who carries
+    a globe. Boxes of (from, to, texture), in sixteenths of a block above the foot of the plinth.
+    """
+    stone, shade, smooth = "#stone", "#shade", "#smooth"
+    low = 1 if kind == "globe" else 0  # Bowed over what they carry.
+    boxes = [([0, 0, 0], [16, 3, 16], stone), ([1, 3, 1], [15, 4, 15], shade), ([0.5, 4, 0.5], [15.5, 6, 15.5], stone),
+             # The robe, wider at its foot, with folds, and the cloak behind it.
+             ([3, 6, 4], [13, 10, 15], stone), ([4, 10, 5], [12, 32, 14], stone), ([3.5, 10, 9], [12.5, 30, 15], stone),
+             ([5, 6, 3.4], [6.2, 28, 5], stone), ([7.4, 6, 3], [8.6, 28, 5], stone), ([9.8, 6, 3.4], [11, 28, 5], stone),
+             ([3, 28, 6], [13, 33, 14], stone), ([3.2, 20, 2.7], [12.8, 21.5, 15.3], smooth),
+             # The hood: open in front, and nobody to be seen in it.
+             ([4, 33 - low, 9 - low], [12, 44 - low, 14 - low], stone), ([4, 33 - low, 4.5 - low], [5.3, 44 - low, 9 - low], stone),
+             ([10.7, 33 - low, 4.5 - low], [12, 44 - low, 9 - low], stone), ([5.3, 33 - low, 6.5 - low], [10.7, 43 - low, 9 - low], shade),
+             ([4, 43 - low, 3.5 - low], [12, 45.5 - low, 13 - low], stone), ([5.3, 45.5 - low, 5 - low], [10.7, 47.5 - low, 12 - low], stone),
+             ([4.6, 31.5 - low, 4.6 - low], [11.4, 34 - low, 9 - low], stone)]
+    if kind == "staff":
+        boxes += [([12.4, 6, 1.4], [13.8, 41, 2.8], smooth), ([11, 40, 1.2], [15.2, 41.5, 3], smooth),
+                  ([10.6, 41, 1.4], [12, 47, 2.8], smooth), ([14.2, 41, 1.4], [15.6, 47, 2.8], smooth),
+                  ([12.2, 42.5, 1.2], [14, 46, 3], stone),
+                  # One arm to the staff, one across the chest.
+                  ([11.5, 26, 5], [14.5, 32, 11], stone), ([11.6, 25, 1.8], [14.4, 28.5, 7], stone), ([11.8, 26, 0.6], [14.4, 28, 3.6], stone),
+                  ([1.5, 25, 5], [4.5, 32, 11], stone), ([2, 23.5, 2.6], [4.8, 27, 7], stone), ([3.6, 24.5, 2.4], [9, 27, 4.4], stone)]
+    else:
+        boxes += [([1.5, 25, 4.5], [4.5, 32, 11], stone), ([11.5, 25, 4.5], [14.5, 32, 11], stone),
+                  ([2.4, 22.5, 0.6], [5, 26, 7], stone), ([11, 22.5, 0.6], [13.6, 26, 7], stone),
+                  ([4.4, 22.5, 0.4], [11.6, 24, 4.4], stone),
+                  *ball([8, 28, 1], 4.4, "#globe")]
+    return boxes
+
+
+def cut(boxes, bottom):
+    """What of the boxes is in the 16 above this height, with the picture running on over the cuts."""
+    out = []
+    for low, high, tex in boxes:
+        y0, y1 = max(low[1], bottom), min(high[1], bottom + 16)
+        if y0 >= y1:
+            continue
+        x0, z0, x1, z1 = low[0], low[2], high[0], high[2]
+        y0, y1 = y0 - bottom, y1 - bottom
+        uv = {"up": [x0, z0, x1, z1], "down": [x0, 16 - z1, x1, 16 - z0], "north": [16 - x1, 16 - y1, 16 - x0, 16 - y0],
+              "south": [x0, 16 - y1, x1, 16 - y0], "west": [z0, 16 - y1, z1, 16 - y0], "east": [16 - z1, 16 - y1, 16 - z0, 16 - y0]}
+        for side, (u0, v0, u1, v1) in uv.items():  # What stands out in front of the block has to stay on its own picture.
+            by_u, by_v = (max(0, -u0) - max(0, u1 - 16)), (max(0, -v0) - max(0, v1 - 16))
+            uv[side] = [u0 + by_u, v0 + by_v, u1 + by_u, v1 + by_v]
+        hidden = {"up"} if high[1] > bottom + 16 else set()
+        hidden |= {"down"} if low[1] < bottom else set()
+        out.append({"from": [x0, y0, z0], "to": [x1, y1, z1],
+                    "faces": {side: {"uv": [round(v, 2) for v in uv[side]], "texture": tex} for side in uv if side not in hidden}})
+    return out
+
+
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -482,13 +566,18 @@ def main():
                                   box([5, 11, 5], [11, 16, 11], "#flame", shade=False, light_emission=15)]}
         elif name in ("chain", "vine"):
             model = {"parent": "minecraft:block/cross", "textures": {"cross": t + name}}
-        elif name == "statue":
-            # Somebody on their knees, head bowed, hands together: two blocks high.
-            model = {"parent": "minecraft:block/block", "textures": {"all": t + name, "particle": t + name},
-                     "elements": [box([1, 0, 1], [15, 4, 15], "#all"), box([3, 4, 3], [13, 9, 14], "#all"),
-                                  box([4, 9, 6], [12, 20, 13], "#all"), box([2, 12, 6], [4, 19, 11], "#all"),
-                                  box([12, 12, 6], [14, 19, 11], "#all"), box([6, 12, 2], [10, 15, 6], "#all"),
-                                  box([5, 20, 4], [11, 26, 10], "#all"), box([4, 24, 3], [12, 28, 11], "#all")]}
+        elif name in ("staff_statue", "globe_statue"):
+            boxes = statue(name.split("_")[0])
+            skins = {"stone": t + "statue", "shade": t + "statue_shade", "smooth": t + "statue_smooth",
+                     "globe": t + "statue_globe", "particle": t + "statue"}
+            for part in range(3):
+                write_json(ASSETS / f"models/block/{name}_{part}.json",
+                           {"parent": "minecraft:block/block", "textures": skins, "elements": cut(boxes, 16 * part)})
+            # In the hand and in the menus all of it, at a third of the size.
+            model = {"parent": "minecraft:block/block", "textures": skins, "elements": [
+                box([round(5.33 + low[0] / 3, 2), round(low[1] / 3, 2), round(5.33 + low[2] / 3, 2)],
+                    [round(5.33 + high[0] / 3, 2), round(high[1] / 3, 2), round(5.33 + high[2] / 3, 2)], tex)
+                for low, high, tex in boxes]}
         elif name == "crystal_stand":
             model = {"parent": "minecraft:block/block", "textures": {"all": t + name, "particle": t + name},
                      "elements": [box([1, 0, 1], [15, 5, 15], "#all"), box([5, 5, 5], [11, 13, 11], "#all"),
@@ -502,9 +591,9 @@ def main():
             model = {"parent": "minecraft:block/cube_all", "textures": {"all": t + name}}
         write_json(ASSETS / f"models/block/{name}.json", model)
         variants = {"": {"model": t + name}}
-        if name == "statue":  # The model looks north.
-            variants = {f"facing={side}": {"model": t + name, **({"y": y} if y else {})}
-                        for side, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}
+        if name in ("staff_statue", "globe_statue"):  # The models look north.
+            variants = {f"facing={side},part={part}": {"model": f"{t}{name}_{part}", **({"y": y} if y else {})}
+                        for side, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for part in range(3)}
         write_json(ASSETS / f"blockstates/{name}.json", {"variants": variants})
         write_json(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": t + name}})
     (ASSETS / "textures/item").mkdir(parents=True, exist_ok=True)

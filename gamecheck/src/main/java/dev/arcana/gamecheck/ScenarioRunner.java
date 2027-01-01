@@ -246,6 +246,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 HELD.remove(args[0]);
             }
             case "camera" -> context.runOnClient(mc -> CameraWatch.start()); // says in the log what tilts it
+            case "distortion" -> context.runOnClient(mc -> mc.options.screenEffectScale().set(Double.parseDouble(args[0])));
             case "escape" -> input.pressKey(InputConstants.KEY_ESCAPE);
             case "look" -> {
                 float yaw = Float.parseFloat(args[0]);

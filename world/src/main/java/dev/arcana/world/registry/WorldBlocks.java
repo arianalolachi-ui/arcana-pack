@@ -98,10 +98,8 @@ public final class WorldBlocks {
         plain(Mat.CRYSTAL_STAND, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
         register(Mat.CHAIN, HangingBlock::new, thin(1.0F, BlockSoundSets.CHAIN));
         register(Mat.VINE, HangingBlock::new, thin(0.0F, BlockSoundSets.GRASS));
-        Block statue = register("statue", StatueBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 6.0F)
-                .sound(BlockSoundSets.STONE).noOcclusion());
-        STATES.put(Mat.STATUE_EAST, statue.defaultBlockState().setValue(StatueBlock.FACING, Direction.EAST));
-        STATES.put(Mat.STATUE_WEST, statue.defaultBlockState().setValue(StatueBlock.FACING, Direction.WEST));
+        statue("staff_statue", Direction.EAST, Mat.STAFF_STATUE_LOW, Mat.STAFF_STATUE_MIDDLE, Mat.STAFF_STATUE_TOP);
+        statue("globe_statue", Direction.WEST, Mat.GLOBE_STATUE_LOW, Mat.GLOBE_STATUE_MIDDLE, Mat.GLOBE_STATUE_TOP);
         register(Mat.WORM_CRYSTAL, WormCrystalBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 3.0F)
                 .lightLevel(state -> 13).sound(BlockSoundSets.GLASS).noOcclusion());
         register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
@@ -109,6 +107,14 @@ public final class WorldBlocks {
     }
 
     private WorldBlocks() {
+    }
+
+    private static void statue(String name, Direction facing, Mat... parts) {
+        Block block = register(name, StatueBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 6.0F)
+                .sound(BlockSoundSets.STONE).noOcclusion());
+        for (int part = 0; part < parts.length; part++) {
+            STATES.put(parts[part], block.defaultBlockState().setValue(StatueBlock.FACING, facing).setValue(StatueBlock.PART, part));
+        }
     }
 
     private static BlockBehaviour.Properties thin(float hardness, ResourceKey<BlockSoundSet> sound) {
@@ -142,8 +148,9 @@ public final class WorldBlocks {
 
     public static void init() {
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
-            // One of the statues is enough: they are the same block.
-            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA && mat != Mat.WATER && mat != Mat.STATUE_EAST) {
+            // Of a statue only the plinth: the rest comes with it.
+            boolean above = state.hasProperty(StatueBlock.PART) && state.getValue(StatueBlock.PART) > 0;
+            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA && mat != Mat.WATER && !above) {
                 output.accept(state.getBlock());
             }
         }));

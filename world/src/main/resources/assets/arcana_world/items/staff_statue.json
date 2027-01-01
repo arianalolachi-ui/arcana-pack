@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "arcana_world:block/statue"
+    "model": "arcana_world:block/staff_statue"
   }
 }
