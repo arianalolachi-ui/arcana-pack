@@ -10,7 +10,7 @@ from the files; "engine" means decided in the compiled game, so it needs a test 
 **Goal:** every Noita perk is in the game, obtained the way it is in Noita and working the same, or listed here with
 the reason it isn't.
 
-**Where it stands (2026-12-30):** 100 of the 106 are in the `perks` mod (table A). The other 6 need something the pack
+**Where it stands (2026-12-30):** 103 of the 106 are in the `perks` mod (table A). The other 3 need something the pack
 doesn't have, or something that is never at an altar in Noita either: table B says what for each.
 
 **How you get them:** the `world` mod puts an altar and a reroll stone into every rest room of the descent (`/descent new`).
@@ -19,7 +19,7 @@ Gold is one purse for everyone (2026-12-30): a nugget or kill pays into it once,
 Rerolls cost gold: 100, and twice as much after every reroll of the run.
 
 **Not checked yet:** how the numbers feel in play, alone or with two people. New Horizons and Hearty Finds work through
-the `world` mod (`run/RunPerks`), Little Helpers through one call in its `run/Runs`.
+the `world` mod (`run/RunPerks`), Quiet Heavens through its `run/Gods`, Little Helpers through one call in its `run/Runs`.
 
 **Death:** you keep your perks while you are dead and when you are woken; the next run starts without (`docs/DESIGN.md` section 7).
 Second Wind and Last Thread act before the death itself (Fabric's `ALLOW_DEATH`).
@@ -84,7 +84,7 @@ per altar.
 - **A world saved with separate perks** gets every perk that anyone had, with the most copies one player had. Nobody
   gets a one-off change again that they have already had.
 
-**Once for each player** (76): what a perk does to a body, a shot, a staff or the space around someone. Charges are
+**Once for each player** (77): what a perk does to a body, a shot, a staff or the space around someone. Charges are
 counted for each player too: everyone has their own Second Wind.
 
 Keen Strikes, Seeking Spells, Returning Spells, Forceful Spells, Steady Focus, Ricochet, Swift Spells, Echoing Spells,
@@ -95,19 +95,21 @@ Blastproof, Insulated, Pocket Bombs, Iron Hide, Unseen, Foe Sense, Bold Strikes,
 Grudge, Return to Sender, Arcane Bubble, Warding Aura, Warding Gaze, Guarded Back, Thick Air, Slipstream, Famished
 Spirit, Sidestep, Braced Stance, First Impressions, Vengeful Vermin, Restless Spores, Weaver's Company, Many Legs,
 Long Legs, Gold Lure, Shedding Cloak, Spotless Guard, Blightproof, Ooze Veins, Oil Veins, Fume Veins, Blood Drinker,
-Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Pocket Workshop, New Horizons.
+Cast-Iron Gut, Frost Step, Dustbane, Kindled Air, Harvest, Wormsong, Pocket Workshop, New
+Horizons.
 
-**Once for the run** (20): what a perk puts into the world or changes about it.
+**Once for the run** (21): what a perk puts into the world or changes about it.
 
 - the altars and the run: Wider Choice, Lucky Altars, Blind Bargain, Fuller Shelves, Hearty Finds.
 - the whole world: Orderly Staves, Endless Spells, Sown Discord, Common Cause, Lasting Gold, Blood Price, Volatile
-  Gold, Red Tide.
+  Gold, Red Tide, Quiet Heavens.
 - each nugget or kill: Golden Touch, Sly Profit, Restless Dead, Teeming Carcasses, Sprouting Dead.
 - each rest room: Little Helpers.
 - what drops when you take it: Skyfall Stone.
 
-**Both** (4): Full Belly, Queasy Vermin and Ooze Garden work for each player, but their flask drops once, where the
-perk was taken. Sealed Staves seals everyone's staves, and a kill leaves its red gold once.
+**Both** (5): Full Belly, Queasy Vermin and Ooze Garden work for each player, but their flask drops once, where the
+perk was taken. Sealed Staves seals everyone's staves, and a kill leaves its red gold once. With Wormsbane worms flee from
+each player, but none of them digs anywhere.
 
 Less clear, so chosen to be closest to playing alone:
 
@@ -130,8 +132,12 @@ give 10% speed. "Good" perks (Saving Grace, Extra Life, More Love, Peace with Go
 Corpses, More Blood, Vampirism, More Hatred) -1; at +3 or -3 you get a light or dark halo and 10% less fire and holy
 damage.
 
-Ours has them as far as they change numbers: speed for three rat or spider perks, less explosion damage for three mushroom
-perks, less fire damage for either halo. The looks (tail, hat, halo) and the faster refill of three ghost perks are missing.
+Ours has them all: speed for three rat or spider perks, less explosion damage for three mushroom perks, less fire damage for
+either halo, a faster refill in the air for three ghost perks (`arcana_staves:levitation_refill`), and the looks: tail, hat
+and halo. Perks are shared, so everyone in the run wears them. Three ghost perks also bring the Small Spirit: every 8 ticks it
+shoots at the nearest enemy it sees within 20 blocks, for free. Its shot gets better at 25, 50 and 100 health lost, then starts
+over with three at once (from 200) and six (from 1600). Noita sends a second ghost along that only follows; ours leaves it out,
+as it does nothing.
 
 **World-wide in Noita, not tied to the player** (so ours work once, however many play): gold lifetime, blood money,
 exploding gold, creature relations, peace with the gods, altar size, lottery, shop size, stronger hearts, unlimited
@@ -178,6 +184,9 @@ Enemies and their shots:
 - **A trick kill** is one where no player struck the last blow. Sly Profit counts once for
   each kill.
 
+- **Wormsong and Wormsbane:** how far they reach is ours, Noita's compiled part decides it. With both, worms flee. Noita also
+  stops its spiders from digging; ours don't dig.
+
 Materials:
 
 - **Blood Drinker:** crouch in blood, or drink it from a flask. A gulp is a block at most and heals by how full the blocks
@@ -210,7 +219,7 @@ Friends and a changed body:
 
 ## All 106 perks
 
-### A. In the `perks` mod (100)
+### A. In the `perks` mod (103)
 
 | Ours | Noita perk | What ours does | Stacks |
 |---|---|---|---|
@@ -314,14 +323,14 @@ Friends and a changed body:
 | **Skyfall Stone** | Summon beam stone (`MEGA_BEAM_STONE`) | a stone; kicked, it calls down a beam 7 blocks wide | yes, one-off |
 | **Many Legs** | Lukki Mutation (`ATTACK_FOOT`) | 25% faster, holds on to walls, legs strike the nearest enemy for 8 per copy twice a second | yes, max 3, rare |
 | **Long Legs** | Leggy Mutation (`LEGGY_FEET`) | the same; only when an altar has nothing else left. Noita's rare walking chest doesn't exist here | yes, rare, never offered |
+| **Quiet Heavens** | Peace with Gods (`PEACE_WITH_GODS`) | breaking a rest room brings no guardian and none waits in later ones; those already there change sides; counts as a "good" perk | no, everyone |
+| **Wormsong** | Worm Attractor (`WORM_ATTRACTOR`) | worms feel you from 32 blocks instead of 16, with more copies from 48 | yes, rare |
+| **Wormsbane** | Feared by Worms (`WORM_SMALLER_HOLES`) | worms within 16 blocks flee from you and never bite; none eats tunnels any more | no |
 
-### B. Not in the game, and why (6)
+### B. Not in the game, and why (3)
 
 | Noita perk | What it does | What is missing |
 |---|---|---|
 | Electricity (`ELECTRICITY`) | you carry a charge that spreads into metal and liquids | electricity that flows through materials |
-| Worm Attractor (`WORM_ATTRACTOR`) | worms come for you | worms |
-| Feared by Worms (`WORM_SMALLER_HOLES`) | worms flee and dig less | worms |
-| Peace with Gods (`PEACE_WITH_GODS`) | damaging a rest room no longer sends its guardian | the guardian; our rest rooms can't be damaged yet |
 | Moon Radar (`MOON_RADAR`) | points to the moon | never at an altar: one special room holds it, which we don't have |
-| Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we have no bosses |
+| Spatial Awareness (`MAP`) | stand still to see where you are on the world map | never at an altar: one boss drops it, and we don't have that one |

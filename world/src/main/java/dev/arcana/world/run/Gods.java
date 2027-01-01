@@ -28,7 +28,7 @@ import java.util.function.Predicate;
  */
 public final class Gods {
 
-    /** The perk with which they let everything pass, once there is one. */
+    /** The perk with which they let everything pass (Quiet Heavens). */
     public static final String PEACE = "peace_with_gods";
     /** With this many guardians killed the stronger one comes. */
     static final int ENOUGH = 3;

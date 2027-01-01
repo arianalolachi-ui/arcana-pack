@@ -17,10 +17,13 @@ public class ArcanaPerksClient implements ClientModInitializer {
                 context -> new SpiritRenderer(context, "copycat_spirit"));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.FAMISHED,
                 context -> new SpiritRenderer(context, "famished_spirit"));
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.SMALL_SPIRIT,
+                context -> new SpiritRenderer(context, "small_spirit"));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.WEAVER,
                 context -> new SpiritRenderer(context, "weaver"));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, PerkEntities.SPROUT, SproutRenderer::new);
         LegDrawing.init();
+        Looks.init();
         PerkHud.init();
         PerkNews.init();
         Radar.init();

@@ -1,5 +1,6 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.api.WormHooks;
 import dev.arcana.bestiary.combat.EnemyDamage;
 import dev.arcana.bestiary.engine.Attack;
 import dev.arcana.bestiary.engine.Burrow;
@@ -23,8 +24,6 @@ import java.util.SplittableRandom;
  */
 final class Burrowing {
 
-    /** It feels someone this close, with no need to see them. */
-    private static final double FEELS = 16.0;
     private static final double WANDERS = 8.0;
     private static final int LOOK_EVERY = 40;
     /** Circling someone this close for so long without a bite, it lets go of them for a while. */
@@ -53,6 +52,9 @@ final class Burrowing {
 
     /** Whoever hurts it is next. */
     void provoke(LivingEntity attacker) {
+        if (WormHooks.appeal(attacker) < 0) {
+            return;
+        }
         prey = attacker;
         lookIn = LOOK_EVERY;
         closeFor = 0;
@@ -61,21 +63,27 @@ final class Burrowing {
     void tick(ServerLevel level) {
         Vec3 at = worm.getBoundingBox().getCenter();
         look(level, at);
-        Vec3 to = (prey != null ? prey.getBoundingBox().getCenter() : goal).subtract(at);
+        Vec3 fear = worm.isFriend() ? null : WormHooks.fear(level, at);
+        if (fear != null) {
+            prey = null;
+            worm.setTarget(null);
+        }
+        Vec3 to = fear != null ? at.subtract(fear)
+                : (prey != null ? prey.getBoundingBox().getCenter() : goal).subtract(at);
         Vec3 v = worm.getDeltaMovement();
         Velocity next = rules.next(new Velocity(v.x, v.y, v.z), to.x, to.y, to.z, inGround(level, at), prey != null);
         v = turnedAway(level, at, new Vec3(next.x(), next.y(), next.z()));
         worm.setDeltaMovement(v);
         worm.needsSync = true;
         face(v);
-        if (rules.eats() > 0.0 && level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+        if (rules.eats() > 0.0 && WormHooks.dig(level) && level.getGameRules().get(GameRules.MOB_GRIEFING)) {
             eat(level, at.add(v));
         }
         bite(level);
     }
 
     private void look(ServerLevel level, Vec3 at) {
-        if (prey != null && (!worm.fair(prey) || prey.distanceToSqr(at) > FEELS * FEELS * 2.25)) {
+        if (prey != null && (!worm.fair(prey) || prey.distanceTo(worm) > feels(prey) * 1.5)) {
             prey = null;
             lookIn = 0;
         }
@@ -88,8 +96,8 @@ final class Burrowing {
         if (goal == null || --lookIn <= 0) {
             lookIn = LOOK_EVERY;
             goal = somewhere(at);
-            LivingEntity nearest = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(FEELS),
-                    e -> worm.hunts(level, e)).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at))).orElse(null);
+            LivingEntity nearest = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(Burrow.feels(Integer.MAX_VALUE - 1)),
+                    e -> wants(level, e) && e.getBoundingBox().intersects(new AABB(at, at).inflate(feels(e)))).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at))).orElse(null);
             if (nearest != null && nearest != prey) {
                 closeFor = 0;
                 worm.playSound(EnemySounds.notice(worm.kind()), 1.0f, worm.getVoicePitch());
@@ -97,6 +105,14 @@ final class Burrowing {
             prey = nearest != null ? nearest : prey;
         }
         worm.setTarget(prey);
+    }
+
+    private static double feels(LivingEntity who) {
+        return Burrow.feels(WormHooks.appeal(who));
+    }
+
+    private boolean wants(ServerLevel level, LivingEntity who) {
+        return worm.hunts(level, who) && WormHooks.appeal(who) >= 0;
     }
 
     private Vec3 somewhere(Vec3 at) {
@@ -180,7 +196,7 @@ final class Burrowing {
             return;
         }
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, worm.getBoundingBox().inflate(0.2),
-                e -> e == prey && worm.fair(e) || worm.hunts(level, e))) {
+                e -> e == prey && worm.fair(e) || wants(level, e))) {
             if (e.hurtServer(level, EnemyDamage.blow(level, worm), (float) bite.rollDamage(dice))) {
                 closeFor = 0;
                 biteIn = bite.cooldownTicks();

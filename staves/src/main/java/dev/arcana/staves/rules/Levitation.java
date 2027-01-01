@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * server keeps its own count from the jump key and corrects the client's ({@link FlightPayload}). Only while the
  * server's count says so does it excuse a player from the game's check for people who float in the air.
  *
- * <p>For perks: change {@link #TIME} and {@link #SPEED} with attribute modifiers, give charge back with
+ * <p>For perks: change {@link #TIME}, {@link #SPEED} and {@link #REFILL} with attribute modifiers, give charge back with
  * {@link #refill}, and ask {@link #isRising}.
  */
 public final class Levitation {
@@ -35,6 +35,9 @@ public final class Levitation {
     public static final Holder<Attribute> TIME = attribute("levitation_time", Flight.SECONDS, 600.0);
     /** Rising speed in blocks a second. */
     public static final Holder<Attribute> SPEED = attribute("levitation_speed", Flight.SPEED, 100.0);
+
+    /** How many times as fast as usual the charge comes back in the air. */
+    public static final Holder<Attribute> REFILL = attribute("levitation_refill", 1.0, 100.0);
 
     /** Not saved: who joins or respawns starts full. */
     private static final AttachmentType<Flight> FLIGHT =
@@ -55,7 +58,7 @@ public final class Levitation {
 
     public static void init() {
         FabricDefaultAttributeRegistry.MODIFY.register(context -> context.modify(EntityTypes.PLAYER,
-                (type, attributes) -> attributes.add(TIME).add(SPEED)));
+                (type, attributes) -> attributes.add(TIME).add(SPEED).add(REFILL)));
         FlightPayload.init();
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Levitation::tick));
     }
@@ -82,7 +85,7 @@ public final class Levitation {
 
     /** One tick of the charge. The server calls this for everyone, a client for its own player only. */
     public static void step(Player player, boolean jumpHeld) {
-        of(player).tick(player.getAttributeValue(TIME), jumpHeld, player.onGround(), canRise(player));
+        of(player).tick(player.getAttributeValue(TIME), player.getAttributeValue(REFILL), jumpHeld, player.onGround(), canRise(player));
     }
 
     /** False where the jump key already does something else, or nothing. */

@@ -159,7 +159,7 @@ no modifiers or multicasts. The previous one is removed first. Code: `staves/src
 ```
 Point at a perk to read what it does, right-click to take it, for everyone in the run; the others vanish. Right-click the reroll stone for other
 perks (it costs gold: 100, then double each time; `/bestiary gold 1000` gives you some). Your perks show at the top left,
-and what you just got is spelled out for a few seconds. All 100 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
+and what you just got is spelled out for a few seconds. All 103 are listed in `docs/PERKS.md`, table A. If you swapped the staff's mouse buttons so
 that left click casts, put the staff away to take a perk: right-click only aims then.
 
 `./gradlew :perks:perkSelfTest` checks the perk rules, `./gradlew :perks:runLoadCheck` altars and effects in a headless
@@ -321,7 +321,7 @@ be one: things inside the room, its own closing, a closed room, a second brick, 
 The Warcaller, Mender, Treadhulk, Torchframe and Frost Adept where they wait (scenario `descent_enemies`, 2026-12-30).
 Not tried in the game: putting a bought spell on a staff there. Never tried: two real clients in one run.
 
-The **perks mod** (100 perks on 2026-12-30, `docs/PERKS.md`) has 142 self-test checks (`:perks:perkSelfTest`) and 58
+The **perks mod** (103 perks on 2026-12-30, `docs/PERKS.md`) has 147 self-test checks (`:perks:perkSelfTest`) and 61
 in-world tests (`:perks:runLoadCheck`): altars, rerolls, saving a run; one pick for two players, also in the same tick,
 joining late, being dead when a perk is taken, gifts and ghosts coming once, worlds from when perks were separate; protections, health,
 Last Thread, Second Wind and dying for good; Startled Blink, Short Fuse, Heavy Boots, Searing Ray and the Copycat Spirit;
@@ -329,7 +329,8 @@ all staff perks; flight time, speed and weight, Battle Lift and Stinging Wake;
 Far Grasp with an item and with a bomb; the perks about gold, enemies, their shots, stains and materials; friendly rats,
 mushrooms and helpers; holding on to walls; the beam of the Skyfall Stone; bombs thrown
 by hand; lightning that does nothing to the Insulated; blood, ice and mushrooms out of thin and full puddles; what a
-player with the stomach perks feels and brings up.
+player with the stomach perks feels and brings up; worms that come from farther or flee and dig nothing; the Small Spirit and the
+faster refill of three ghost perks.
 
 **Seen in the running game on 2026-12-28** (screenshots of a real client in a flat world, `:gamecheck:runClientCheck`, scenarios
 `pack` and `staffs`): the pack starts with all three mods; the health bar above the staff's bars, with no hearts or food;
@@ -394,6 +395,14 @@ Cast-Iron Gut; only tests cover those.
 perk, then the guest takes one by hand; each time the altar is empty for both, both have the icon, and the other's notice
 says who took it. Stout Heart takes both to 150 health; the guest's Second Wind is used up and the host's isn't. One Skyfall
 Stone and one flask drop.
+**Quiet Heavens, seen on 2026-12-30** (scenario `perks_peace`): a guardian that is already there changes sides when the perk is
+taken and leaves the player alone; in the next rest room nobody waits, and a broken wall brings the mild message and no guardian.
+**Wormsong, seen on 2026-12-30** (scenario `perks_worms`): a worm too far off to notice the player stays away without the perk, and
+with it digs through the rock to the player and bites. With Wormsbane nothing came through the rock; that worms turn away from
+the player shows only in the in-world tests.
+**Looks of perk families, seen on 2026-12-30** (scenario `perks_looks`): the tail, the mushroom hat and the light halo on yourself
+and on a second player, a dark halo, all gone when the perks are; with three ghost perks the Small Spirit flies along and an enemy
+nine blocks away dies. Not looked at: the faster refill in the air, and the looks in two connected games.
 
 **Minecraft features taken out, seen the same day** (scenario `minecraft_features`): no experience bar; a right click on
 a crafting table casts the staff in your hand; the bar, the crafting screen and recipe messages back with the game rule;

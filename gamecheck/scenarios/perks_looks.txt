@@ -1,0 +1,60 @@
+# What families of perks do to your looks: tail, hat, halo, and the small spirit of three ghost perks. Ben wears them too.
+cmd gamemode survival
+cmd time set noon
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd tp @s ~ ~ ~ 0 0
+look 0 10
+friend Ben
+wait 20
+cmd execute at @s run tp Ben ~1 ~ ~3 140 0
+wait 40
+shot 01_plain
+cmd perk give vengeful_vermin
+cmd perk give teeming_carcasses 2
+cmd perk give sprouting_dead
+cmd perk give ooze_garden
+cmd perk give restless_spores
+wait 30
+cmd kill @e[type=arcana_perks:sprout]
+wait 160
+shot 02_ben_hat
+cmd execute at @s run tp Ben ~ ~ ~3 -50 0
+wait 40
+shot 03_ben_tail
+cmd perk give last_thread
+cmd perk give second_wind
+cmd perk give common_cause
+wait 160
+shot 04_hat_and_light_halo
+view third
+wait 10
+shot 05_me_from_behind
+view front
+wait 10
+shot 06_me_from_the_front
+view first
+cmd perk clear
+wait 20
+shot 07_all_gone
+cmd perk give bursting_foes
+cmd perk give red_tide
+cmd perk give blood_drinker
+cmd execute at @s run tp Ben ~ ~ ~3 160 0
+wait 160
+shot 08_dark_halo
+cmd perk clear
+cmd perk give copycat_spirit
+cmd perk give famished_spirit
+cmd perk give restless_dead
+wait 160
+look 0 -15
+wait 5
+shot 09_three_spirits
+look 0 10
+cmd summon arcana_bestiary:shambler ~ ~ ~9 {NoAI:1b}
+wait 8
+shot 10_it_shoots
+wait 6
+shot 11_it_shoots

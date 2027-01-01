@@ -12,6 +12,7 @@
   "gamerule.arcana_staves.minecraft_features.description": "Recipes, workbenches, beds, experience, advancements, placing and mining blocks in survival, hitting with what you hold, buckets, boats, gear, picking items up by touch, and Minecraft's loot. Off: as in Noita, which has none of them.",
   "attribute.name.arcana_staves.levitation_time": "Levitation Time",
   "attribute.name.arcana_staves.levitation_speed": "Levitation Speed",
+  "attribute.name.arcana_staves.levitation_refill": "Levitation Refill in the Air",
   "key.arcana_staves.kick": "Kick",
   "key.category.arcana_staves.dev": "Arcana (dev)",
   "key.arcana_staves.dev_tests": "Open test menu",

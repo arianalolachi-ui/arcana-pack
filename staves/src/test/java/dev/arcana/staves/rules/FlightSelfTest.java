@@ -122,6 +122,13 @@ public final class FlightSelfTest {
         check(near(f.secondsLeft(), S) && f.isFull(), "losing it cuts the charge to the old maximum");
 
         f = new Flight();
+        hold(f, S, 60);
+        for (int i = 0; i < Flight.AIR_WAIT + 50; i++) {
+            f.tick(S, 1.15, false, false, true);
+        }
+        check(near(f.secondsLeft(), 1.15), "it can come back faster in the air");
+
+        f = new Flight();
         check(hold(f, 0, 20) == 0 && near(f.share(), 0) , "no flight at all with a time of 0");
 
         f = new Flight();

@@ -1330,6 +1330,7 @@ place. This is what the engine and item now do (section 3).
   Worms look for someone in a box of 256 px every two seconds, walls or not, and give up after four seconds near them without
   a bite. Drills do 0.4 of their damage to them; holy mountains have a crystal that turns them away. Nearly every herd is
   at war with them except slimes, robots, spiders and bats.
+  Ours obey the crystal of a rest room as well, and two perks change whom they come for (`bestiary/api/WormHooks`).
   **Different in ours:** worms are about half as fast; no drill resistance (we have no such kind of damage); bottles and
   flasks don't stop being thrown when 15 lie around. The big worm of the snowy depths (3500 health) isn't built. **Needs an
   in-game test:** whether a worm's body can be hit, or only its head (the engine decides; ours: the head).

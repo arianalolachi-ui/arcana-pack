@@ -731,6 +731,8 @@ public final class BestiarySelfTest {
         check(Herd.WORMS.attacks(Herd.RAIDERS) && Herd.RAIDERS.attacks(Herd.WORMS) && !Herd.WORMS.attacks(Herd.CASTERS)
                 && Herd.CASTERS.attacks(Herd.WORMS) && !Herd.BLOATS.attacks(Herd.WORMS) && Herd.WORMS.attacks(Herd.BLOATS),
                 "herds: a worm eats nearly everyone but mages");
+        check(Burrow.feels(0) == 16 && Burrow.feels(-1) == 16 && Burrow.feels(1) == 32 && Burrow.feels(9) == 48,
+                "worms feel who draws them from farther, up to three times as far");
         check(!Burrow.stoppedBy(0.5) && !Burrow.stoppedBy(6.0) && Burrow.stoppedBy(30) && Burrow.stoppedBy(-1),
                 "worms: through all rock, but not into a rest room");
         for (EnemyType t : EnemyType.values()) {

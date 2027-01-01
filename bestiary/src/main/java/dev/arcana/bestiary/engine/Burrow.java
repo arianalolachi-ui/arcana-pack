@@ -20,9 +20,18 @@ public record Burrow(double cruise, double hunt, double turnDeg, double huntTurn
     /** Hardest block a worm gets through, on Minecraft's scale. Rest rooms are far harder: they turn it away. */
     public static final double HARDEST = 6.0;
 
+    /** It feels someone this close, with no need to see them. */
+    public static final double FEELS = 16.0;
+    private static final double FEELS_AT_MOST = 48.0;
+
     private static final double GAIN = 0.02;
     private static final double GRAVITY = 0.02;
     private static final double FASTEST_FALL = 0.8;
+
+    /** From how far it feels someone who draws worms so much: 0 like anyone, 1 twice as far, and so on. */
+    public static double feels(int appeal) {
+        return Math.min(FEELS_AT_MOST, FEELS * (1 + Math.max(0, appeal)));
+    }
 
     /** Whether a block this hard turns it away; less than 0 is what nothing breaks. */
     public static boolean stoppedBy(double hardness) {
