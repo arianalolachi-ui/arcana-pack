@@ -1,6 +1,6 @@
 # Storm Within: the charge runs from the player through a pool and a strip of iron to the enemies in and on them.
 cmd gamemode survival
-cmd time set midnight
+cmd time set noon
 cmd gamerule advance_time false
 cmd weather clear
 cmd perk newrun
@@ -24,8 +24,16 @@ shot 04_charged
 wait 120
 shot 05_later
 check execute unless entity @e[tag=b,nbt={Health:20.0f}]
-check execute unless entity @e[tag=a,nbt={Health:20.0f}]
-# Standing in it does nothing to you.
+# The pool was out of reach. Standing in it charges the water too, and does nothing to you.
+check execute if entity @e[tag=a,nbt={Health:20.0f}]
 cmd tp @s ~ ~-1 ~4
-wait 60
+look 30 10
+wait 14
 shot 06_in_the_pool
+wait 4
+shot 07_in_the_pool
+wait 4
+shot 08_in_the_pool
+check execute unless entity @e[tag=a,nbt={Health:20.0f}]
+wait 60
+shot 09_later

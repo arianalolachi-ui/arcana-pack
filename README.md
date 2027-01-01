@@ -402,6 +402,8 @@ taken and leaves the player alone; in the next rest room nobody waits, and a bro
 **Wormsong, seen on 2026-12-30** (scenario `perks_worms`): a worm too far off to notice the player stays away without the perk, and
 with it digs through the rock to the player and bites. With Wormsbane nothing came through the rock; that worms turn away from
 the player shows only in the in-world tests.
+**Storm Within, seen on 2026-12-31** (scenario `perks_storm`): a strip of iron carries the charge to an enemy five blocks past the
+player until it dies; a pool out of reach does nothing until the player stands in it, then it shocks the enemy in it, not the player.
 **Looks of perk families, seen on 2026-12-30** (scenario `perks_looks`): the tail, the mushroom hat and the light halo on yourself
 and on a second player, a dark halo, all gone when the perks are; with three ghost perks the Small Spirit flies along and an enemy
 nine blocks away dies. Not looked at: the faster refill in the air, and the looks in two connected games.
