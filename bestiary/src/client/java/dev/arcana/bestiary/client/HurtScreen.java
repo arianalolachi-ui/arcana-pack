@@ -1,8 +1,10 @@
 package dev.arcana.bestiary.client;
 
 import dev.arcana.bestiary.ArcanaBestiary;
+import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.HurtLook;
 import dev.arcana.bestiary.health.PlayerHealth;
+import dev.arcana.bestiary.health.PlayerShape;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -26,8 +28,7 @@ final class HurtScreen {
     private static final int LOW_COLOUR = 0xC02A08;
 
     private static LocalPlayer whose;
-    private static double health;
-    private static double red;
+    private static HurtLook.Eye eye;
     private static long lastDraw;
 
     private HurtScreen() {
@@ -66,16 +67,15 @@ final class HurtScreen {
             return;
         }
         long now = Util.getMillis();
+        EnemyType kind = PlayerShape.of(player);
+        String shape = kind == null ? null : kind.id();
         if (player != whose) { // a new life or another world: nothing has hit this one yet
             whose = player;
-            health = player.getHealth();
-            red = 0.0;
-        } else {
-            red = HurtLook.hit(HurtLook.fade(red, (now - lastDraw) / 1000.0), health - player.getHealth());
-            health = player.getHealth();
+            eye = new HurtLook.Eye(player.getHealth(), shape);
         }
+        double red = eye.see(player.getHealth(), shape, (now - lastDraw) / 1000.0);
         lastDraw = now;
-        cover(g, LOW, LOW_COLOUR, player.isAlive() ? HurtLook.low(health) : 0.0);
+        cover(g, LOW, LOW_COLOUR, player.isAlive() ? HurtLook.low(player.getHealth()) : 0.0);
         cover(g, HIT, HIT_COLOUR, red);
     }
 

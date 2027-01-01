@@ -956,6 +956,21 @@ public final class BestiarySelfTest {
         check(HurtLook.fade(1, HurtLook.FADE_SECONDS) == 0 && HurtLook.fade(1, 0.1) > 0.5 && HurtLook.fade(0.1, 9) == 0, "hurt: gone in a moment");
         check(HurtLook.low(PlayerRules.LOW_HEALTH + 0.1) == 0 && HurtLook.low(PlayerRules.LOW_HEALTH) == HurtLook.LOW_FROM, "hurt: glows where the bar warns");
         check(HurtLook.low(10) > HurtLook.low(30) && HurtLook.low(0) == 1 && HurtLook.low(-3) == 1, "hurt: more with less left");
+        HurtLook.Eye eye = new HurtLook.Eye(100, null);
+        check(eye.see(100, null, 0.02) == 0 && eye.see(60, null, 0.02) == 1, "hurt: a hit shows");
+        check(eye.see(60, null, 1) == 0, "hurt: and is over");
+        check(eye.see(8, "sheep", 0.02) == 0, "hurt: becoming a sheep is no hit");
+        check(eye.see(3, "sheep", 0.02) > 0, "hurt: a hit on the sheep is, even right after");
+        eye.see(3, "sheep", 1);
+        check(eye.see(60, null, 0.02) == 0 && eye.see(40, null, 0.02) > 0.5, "hurt: back again, and hit");
+        eye = new HurtLook.Eye(100, null);
+        check(eye.see(100, "sheep", 0.02) == 0 && eye.see(8, "sheep", 0.1) == 0, "hurt: the sheep's health may come a little later");
+        eye.see(8, null, 0.02);
+        check(eye.see(5, null, 0.05) == 0, "hurt: and so may their own, even if it is less");
+        for (int i = 0; i < 10; i++) {
+            eye.see(5, null, 0.1);
+        }
+        check(eye.see(2, null, 0.02) > 0, "hurt: but not for long");
     }
 
     private static void toughness() {
