@@ -797,8 +797,8 @@ One block is ten of Noita's pixels; the room is 100 blocks long and 22 wide. Wha
 - **The way up** works for everyone: a full flight carries 30 blocks and comes back within half a second on the ground.
 - **The water** is the materials mod's: it puts out fire, washes stains off and fills flasks.
 - **The worm crystal** stands in a closed chamber under the shop, behind loose bricks that a digging spell opens from the second
-  pool. It reaches 58 blocks (`WormCrystals.near`). Broken, it says so if a player is within 24 blocks. Rest room bricks still
-  turn worms away by themselves; that worms eat them once the crystal is gone is up to the bestiary.
+  pool. It reaches 58 blocks (`WormCrystals.near`). Broken, it says so if a player is within 24 blocks. While it is
+  whole, worms turn away from it (`WormHooks.addHaven`). That they eat the bricks once it is gone isn't built: blocks that hard still stop them.
 - **What breaks the building:** Light Chisel, Last Dawn and Hallowed Colossus (block tag `hard_rock`), acid, and the Wroth
   Keeper. The altar, the reroll stone, the Waking Stone, the pedestal and the bottom three layers of blocks hold
   against everything, so nobody skips a layer or loses what the room is for.
@@ -813,7 +813,7 @@ One block is ten of Noita's pixels; the room is 100 blocks long and 22 wide. Wha
     Minecraft's option "Distortion Effects" turns it down or off.
   - Once per rest room. After three dead Keepers the harsher message, and the Wroth Keeper comes instead. At the third death and
     each later one "The Gods are enraged". The Wroth Keeper's own death isn't counted.
-  - With Peace with Gods (perk id `peace_with_gods`, `Gods.PEACE`; not built yet): the mild message, nobody comes, nobody waits,
+  - With Peace with Gods (perk id `peace_with_gods`, `Gods.PEACE`; ours is called Quiet Heavens): the mild message, nobody comes, nobody waits,
     and those that are here change sides.
   - All of it is saved with the run and gone with the next.
 - **Statues:** two hooded figures of our own, three blocks high, one with a staff near the entrance, one with a globe before the

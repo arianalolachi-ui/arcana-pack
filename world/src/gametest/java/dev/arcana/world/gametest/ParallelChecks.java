@@ -182,8 +182,8 @@ final class ParallelChecks {
     private void dug() {
         for (int i = 0; i < DIGGERS.size(); i++) {
             BlockPos wall = wall(i);
-            // Failed twice in some fifty runs on 2026-12-30, never explained: this says what there is to know.
-            t.assertTrue(level.getBlockState(wall).isAir() == (DIGGERS.get(i) == Spells.LIGHT_CHISEL),
+            // Not "is it air": now and then digging leaves rubble behind (materials/world/Loose).
+            t.assertTrue(level.getBlockState(wall).is(WorldBlocks.state(Mat.CURSED).getBlock()) == (DIGGERS.get(i) != Spells.LIGHT_CHISEL),
                     DIGGERS.get(i).displayName() + " on cursed rock leaves " + level.getBlockState(wall) + "; Ann at "
                             + ann.position() + " with " + ann.getHealth() + " health and " + PerkManager.run(server).perksOf(ann.getUUID())
                             + "; near it " + level.getEntities((Entity) null, new AABB(wall).inflate(8), e -> true));

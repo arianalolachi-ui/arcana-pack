@@ -19,7 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 
 /**
  * What comes of breaking a rest room, as in Noita (docs/DESIGN.md section 9). Some of its bricks are watched, wherever the
@@ -46,7 +45,6 @@ public final class Gods {
     /** By layer. They are the same in every run. */
     private static final Map<Integer, List<int[]>> WATCHED = new HashMap<>();
 
-    private static Predicate<ServerPlayer> peace = player -> PerkManager.taken(player).contains(PEACE);
     private static String lastSaid = "";
 
     private Gods() {
@@ -68,11 +66,6 @@ public final class Gods {
         return said;
     }
 
-    /** How to know who has the perk with which they let everything pass. */
-    public static void peace(Predicate<ServerPlayer> has) {
-        peace = has;
-    }
-
     static void tick(MinecraftServer server, List<ServerPlayer> players) {
         int now = server.getTickCount();
         if (Runs.state(server).isAngry() && atPeace(players)) {
@@ -92,7 +85,7 @@ public final class Gods {
     }
 
     private static boolean atPeace(List<ServerPlayer> players) {
-        return players.stream().anyMatch(peace);
+        return players.stream().anyMatch(player -> PerkManager.taken(player).contains(PEACE));
     }
 
     /** A watched brick that is no longer one, or null. */

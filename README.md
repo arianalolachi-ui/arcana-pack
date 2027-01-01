@@ -504,7 +504,7 @@ Still unverified (needs a game run):
 - "The Gods are very impressed with you" on the screen, and an endless shot in play (both pass as in-world tests; the other
   three messages and a long Nowhere were seen in the scenario `gods`).
 - The guardians: a whole fight played by a person, alone and with two; whether shields and orbs are fair.
-- Rest rooms: digging through their walls by hand, acid on them, and the mild message on screen (it passes as an in-world test).
+- Rest rooms: digging through their walls by hand, and acid on them.
 - The Deepwright: a whole fight played by a person, and whether it is too hard or too easy; two real players on two computers; its digging, how long its orbs stay fair.
 - Materials: the frame rate in normal play with many changing sections, two players, walking through materials
 - Enemies 16 to 35 met in a run, and how the tougher ones of the deep layers play.
