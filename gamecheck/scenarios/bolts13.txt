@@ -1,0 +1,66 @@
+# The thirteenth batch: foes that become sheep or anything, shots that become animals, by day. And the great worm.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd item replace entity @s weapon.mainhand with arcana_staves:celestial_staff
+cmd staff stat mana_max 5000
+cmd staff stat mana_charge 5000
+cmd staff stat spread 0
+cmd gamemode creative
+look 0 15
+cmd summon arcana_bestiary:fleeceling ~-2 ~ ~4 {NoAI:1b,Rotation:[150f,0f]}
+cmd summon arcana_bestiary:flitterfleece ~-0.7 ~0.6 ~4 {NoAI:1b,Rotation:[150f,0f]}
+cmd summon arcana_bestiary:buzzfleece ~0.7 ~0.6 ~4 {NoAI:1b,Rotation:[150f,0f]}
+cmd summon arcana_bestiary:paddler ~1.7 ~ ~3.5 {NoAI:1b,Rotation:[120f,0f]}
+wait 20
+shot 01_animals
+wait 5
+cmd tp @s ~60 ~ ~ 0 5
+wait 20
+cmd summon arcana_bestiary:shambler ~-1.5 ~ ~5 {NoAI:1b}
+cmd summon arcana_bestiary:cragback ~1.5 ~ ~7 {NoAI:1b}
+cmd staff clear
+cmd staff set 1 great_flock
+wait 25
+key use 1
+wait 20
+shot 02_great_flock
+wait 230
+shot 03_themselves_again
+wait 5
+cmd tp @s ~60 ~ ~ 0 5
+wait 20
+cmd summon arcana_bestiary:shambler ~ ~ ~3 {NoAI:1b}
+cmd staff clear
+cmd staff set 1 shifting_field
+wait 25
+key use 1
+wait 25
+cmd tp @s ~ ~ ~-4 0 5
+wait 10
+shot 04_shifting_field
+wait 5
+cmd tp @s ~60 ~ ~ 0 0
+wait 20
+cmd staff clear
+cmd staff set 1 menagerie
+wait 25
+key use 1
+cmd tp @s ~ ~ ~-9 0 0
+wait 15
+cmd staff clear
+cmd staff set 1 spark_bolt
+wait 25
+key use 1
+wait 20
+key use 1
+wait 20
+key use 1
+wait 15
+shot 05_menagerie
+wait 5
+cmd tp @s ~100 ~ ~ 0 -5
+wait 30
+cmd summon arcana_bestiary:gorgeworm ~3 ~3 ~14 {NoAI:1b,Rotation:[60f,0f]}
+wait 20
+shot 06_gorgeworm
+wait 10

@@ -2,6 +2,7 @@ package dev.arcana.world.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
+import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.entity.Deepwright;
 import dev.arcana.world.engine.Area;
 import dev.arcana.world.engine.Bottom;
@@ -76,13 +77,13 @@ final class EndingChecks {
             Spot pool = Runs.plan(server).layer(layer).portals().get(layer % 2);
             t.assertTrue(cat.getY() > Descent.layerBottom(layer), "still above the way down of layer " + layer);
             Runs.move(cat, pool.x(), pool.y(), pool.z());
-        }).thenWaitUntil(() -> t.assertTrue(near(cat, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z), "in rest room " + layer))
+        }).thenWaitUntil(() -> t.assertTrue(near(cat, RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z), "in rest room " + layer))
                 .thenExecute(() -> {
                     if (layer == 2) {
                         dan = DescentGameTest.player(t, new GameProfile(UUID.randomUUID(), "Dan"));
                         Runs.join(dan, true);
                         dan.getAbilities().invulnerable = true;
-                        t.assertTrue(near(dan, RestRoom.ARRIVE_X, rest.floor(), RestRoom.MID_Z), "who joins late starts where the others are");
+                        t.assertTrue(near(dan, RestRoom.ARRIVE_X, rest.arriveY(), RestRoom.MID_Z), "who joins late starts where the others are");
                         t.assertTrue(dan.getInventory().getItem(1).getItem() == cat.getInventory().getItem(1).getItem(), "with the two staffs");
                     } else if (layer == 3) {
                         Runs.toRest(dan, layer);
@@ -163,12 +164,15 @@ final class EndingChecks {
                 .thenExecute(() -> {
                     t.assertTrue(!state().isWon(), "nothing happens without it");
                     take(dan);
+                    Gold.add(dan, 35);
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isWon(), "brought to the machine"))
                 .thenExecute(() -> t.assertTrue(!state().isOver() && !Ending.carries(dan), "first there is something to see"))
                 .thenWaitUntil(() -> t.assertTrue(state().isOver(), "then the run is over"))
                 .thenExecute(() -> {
                     t.assertTrue(state().isWon() && cat.isSpectator() && dan.isSpectator(), "won, for the living and the dead");
+                    t.assertTrue(state().tally().gold() >= 35 && state().tally().gold() == Gold.get(server),
+                            "the gold of both is one sum: " + state().tally().gold());
                     t.assertTrue(level.getBlockState(Runs.block(server, Bottom.MACHINE_X - 10,
                             Bottom.vaultFloor(Bottom.MACHINE_X - 10, Bottom.MID_Z) - 1, Bottom.MID_Z))
                             .equals(WorldBlocks.state(Mat.WORK_GOLD)), "all in gold");

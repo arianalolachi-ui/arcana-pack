@@ -49,6 +49,12 @@ public final class Powers {
     /** Game time of the next jump of whoever wears or has drunk {@link Power#BLINK}. */
     private static final Map<LivingEntity, Long> JUMPS = new WeakHashMap<>();
 
+    /** A power given by a spell, and the game time it lasts until. One at a time is all there is so far. */
+    private record Gift(Power power, long until) {
+    }
+
+    private static final Map<LivingEntity, Gift> GIFTS = new WeakHashMap<>();
+
     private Powers() {
     }
 
@@ -59,7 +65,18 @@ public final class Powers {
 
     /** All a creature has now, as {@link Power#bit}s. On the client only right for itself and for stains. */
     public static int of(LivingEntity creature) {
-        return Power.of(StainEffects.of(creature)) | Drinking.of(creature).powers();
+        int own = Power.of(StainEffects.of(creature)) | Drinking.of(creature).powers();
+        if (GIFTS.isEmpty() || creature.level().isClientSide()) {
+            return own;
+        }
+        Gift gift = GIFTS.get(creature);
+        return gift != null && creature.level().getGameTime() < gift.until() ? own | gift.power().bit() : own;
+    }
+
+    /** For this many ticks a creature has a power without a liquid. */
+    public static void grant(LivingEntity creature, Power power, int ticks) {
+        GIFTS.values().removeIf(g -> g.until() <= creature.level().getGameTime());
+        GIFTS.put(creature, new Gift(power, creature.level().getGameTime() + ticks));
     }
 
     public static boolean has(LivingEntity creature, Power power) {

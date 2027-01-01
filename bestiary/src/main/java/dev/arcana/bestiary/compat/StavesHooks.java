@@ -4,14 +4,17 @@ import dev.arcana.bestiary.api.EnemyHooks;
 import dev.arcana.bestiary.api.AirShot;
 import dev.arcana.bestiary.api.Gold;
 import dev.arcana.bestiary.engine.EnemyShot;
+import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.combat.Hatchlings;
 import dev.arcana.bestiary.combat.Incoming;
+import dev.arcana.bestiary.combat.Polymorph;
 import dev.arcana.bestiary.combat.Shots;
 import dev.arcana.bestiary.combat.Staffs;
 import dev.arcana.bestiary.entity.ArcanaEnemy;
 import dev.arcana.bestiary.entity.Risen;
 import dev.arcana.bestiary.gold.GoldNugget;
 import dev.arcana.bestiary.health.HitRules;
+import dev.arcana.bestiary.health.PlayerShape;
 import dev.arcana.staves.cast.Absence;
 import dev.arcana.staves.cast.BoltHit;
 import dev.arcana.staves.cast.CastManager;
@@ -56,10 +59,16 @@ public final class StavesHooks {
             public boolean fire(ArcanaEnemy caster, ItemStack staff, Vec3 from, Vec3 at) {
                 return CastManager.tryFire(caster, staff, from, at);
             }
+
+            @Override
+            public ItemStack found(long seed, int level) {
+                return StaffStack.found(seed, level, false);
+            }
         });
         EnemyHooks.setAway(Absence::isAway);
         // A kick sends an enemy's bomb back.
         Kick.EXTRAS.add(Shots::kick);
+        Kick.holdsTight = mob -> mob instanceof ArcanaEnemy enemy && enemy.kind().bringsStaff();
         // Enemies fire staffs, and bolts pass their caster's own side: a herd's, or the players' friends. Player against player is up to staves.
         CasterRules.sparing((caster, target) -> !(caster instanceof Player && target instanceof Player)
                 && Shots.sameSide(caster, target));
@@ -85,8 +94,30 @@ public final class StavesHooks {
             }
 
             @Override
-            public void hatch(ServerLevel level, Vec3 at) {
-                Hatchlings.friend(level, at);
+            public void call(ServerLevel level, Vec3 at, Thralls.Who who) {
+                switch (who) {
+                    case HATCHLING -> Hatchlings.friend(level, at);
+                    case COBBLING -> Hatchlings.friend(level, EnemyType.COBBLING, at);
+                    case WRAITH -> Hatchlings.friend(level, EnemyType.STAFFWRAITH, at);
+                    case GREAT_WORM -> Hatchlings.greatWorm(level, at);
+                    case ANIMAL -> Hatchlings.animal(level, at);
+                }
+            }
+
+            @Override
+            public void change(LivingEntity who, Thralls.Shape into, int ticks) {
+                EnemyType shape = into == Thralls.Shape.SHEEP ? Polymorph.sheep(who.level().getRandom())
+                        : Polymorph.anything(who.level().getRandom());
+                if (!(who instanceof ServerPlayer player)) {
+                    Polymorph.change(who, shape, ticks);
+                } else if (!Absence.isAway(player)) {
+                    PlayerShape.change(player, shape, ticks);
+                }
+            }
+
+            @Override
+            public boolean isChanged(Player who) {
+                return PlayerShape.isChanged(who);
             }
         });
         // Some spells turn gold into damage.
@@ -129,6 +160,11 @@ public final class StavesHooks {
             @Override
             public boolean by(UUID shooter) {
                 return shot.shooter() != null && shot.shooter().getUUID().equals(shooter);
+            }
+
+            @Override
+            public Entity shooter() {
+                return shot.shooter();
             }
 
             @Override

@@ -122,6 +122,21 @@ public class ModifierGameTest {
         });
     }
 
+    /** High above the others, whose creatures would draw it too. */
+    @GameTest(maxTicks = 40)
+    public void aLodestoneShotTurnsBackToAFoeBehindIt(GameTestHelper t) {
+        ServerPlayer player = SpellGameTest.join(t);
+        Husk husk = t.spawnWithNoFreeWill(EntityTypes.HUSK, new Vec3(3.5, 250.0, 1.5));
+        husk.setNoGravity(true);
+        CastManager.fireFrom(player, husk.getBoundingBox().getCenter().add(0.0, 0.0, 3.0), AHEAD, Spells.SPARK_BOLT,
+                Mods.NONE.addPath(Path.PULLED).scaleSpeed(0.5));
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(lost(husk) > 2.0f, "hit from behind: " + lost(husk));
+            husk.discard();
+            SpellGameTest.leave(t, player);
+        });
+    }
+
     @GameTest(maxTicks = 40)
     public void devouringTakesInTheOthers(GameTestHelper t) {
         ServerPlayer player = SpellGameTest.join(t);

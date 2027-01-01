@@ -1,5 +1,6 @@
 package dev.arcana.perks.engine;
 
+import java.util.Map;
 import dev.arcana.materials.sim.Material;
 import dev.arcana.materials.sim.Stomach;
 import dev.arcana.staves.engine.SpellKind;
@@ -61,6 +62,7 @@ public final class PerkSelfTest {
         offerList();
         altars();
         coop();
+        separate();
         rerolls();
         bargain();
         saving();
@@ -114,20 +116,20 @@ public final class PerkSelfTest {
         check(first.equals(run.offers().subList(0, 3)) && second.equals(run.offers().subList(3, 6)),
                 "b1: altars show three perks each, in list order");
 
-        run.take(ANN, Perks.WIDER_CHOICE);
+        run.take("Ann", Perks.WIDER_CHOICE);
         check(run.offerSize() == 4 && run.altarOffer().size() == 4, "b2: Wider Choice adds one");
         for (int i = 0; i < 10; i++) {
-            run.take(ANN, Perks.WIDER_CHOICE);
+            run.take("Ann", Perks.WIDER_CHOICE);
         }
-        check(run.count(ANN, Perks.WIDER_CHOICE) == 5 && run.offerSize() == 8, "b2: five times at most");
+        check(run.count(Perks.WIDER_CHOICE) == 5 && run.offerSize() == 8, "b2: five times at most");
 
         check(run.vanishChance() == 1.0, "b3: the others always vanish");
-        run.take(ANN, Perks.LUCKY_ALTARS);
+        run.take("Ann", Perks.LUCKY_ALTARS);
         check(run.vanishChance() == 0.5, "b3: half the time with one Lucky Altars");
-        run.take(ANN, Perks.LUCKY_ALTARS);
+        run.take("Ann", Perks.LUCKY_ALTARS);
         check(run.vanishChance() == 0.25, "b3: a quarter with two");
 
-        check(run.take(ANN, Perks.RICOCHET).equals(List.of(Perks.RICOCHET)) && run.take(ANN, Perks.RICOCHET).isEmpty(),
+        check(run.take("Ann", Perks.RICOCHET).equals(List.of(Perks.RICOCHET)) && run.take("Ann", Perks.RICOCHET).isEmpty(),
                 "b4: a perk that doesn't stack can be taken once");
         boolean shown = false;
         for (int i = 0; i < 40; i++) {
@@ -144,27 +146,60 @@ public final class PerkSelfTest {
         check(seen.get(wrap.offers().size()).equals(wrap.offers().getFirst()), "b5: after the last perk comes the first");
 
         // Giving perks back.
-        check(run.remove(ANN, Perks.WIDER_CHOICE) == 5 && run.offerSize() == 3, "b6: without Wider Choice, three again");
-        run.clear(ANN);
+        check(run.remove(Perks.WIDER_CHOICE) == 5 && run.offerSize() == 3, "b6: without Wider Choice, three again");
+        run.clear();
         check(run.perksOf(ANN).isEmpty() && run.vanishChance() == 1.0 && run.isMember(ANN), "b6: clear takes all of them");
     }
 
     private static void coop() {
         PerkRun run = run(5, ANN, BEN);
-        run.take(ANN, Perks.UNSHAKEN);
-        check(!run.canTake(ANN, Perks.UNSHAKEN) && run.canTake(BEN, Perks.UNSHAKEN), "c1: each player has their own perks");
-        check(offered(run, Perks.UNSHAKEN), "c1: offered while someone can still take it");
-        run.take(BEN, Perks.UNSHAKEN);
-        check(!offered(run, Perks.UNSHAKEN), "c1: passed over once nobody can");
+        run.take("Ann", Perks.UNSHAKEN);
+        check(run.perksOf(ANN).equals(run.perksOf(BEN)) && run.perksOf(BEN).equals(List.of(Perks.UNSHAKEN.id())),
+                "c1: what one takes, everyone has");
+        check(!run.canTake(Perks.UNSHAKEN) && !offered(run, Perks.UNSHAKEN), "c1: so nobody is offered it again");
+        check(run.picks().equals(List.of(new PerkRun.Pick(Perks.UNSHAKEN.id(), "Ann"))), "c1: and it is known who took it");
+        run.take("Ann", Perks.WIDER_CHOICE);
+        run.take("Ben", Perks.WIDER_CHOICE);
+        check(run.offerSize() == 5 && run.count(Perks.WIDER_CHOICE) == 2, "c2: copies add up, whoever takes them");
+        check(!run.join(ANN) && run.perksOf(ANN).size() == 3, "c3: joining again changes nothing");
 
-        run.take(ANN, Perks.WIDER_CHOICE);
-        run.take(BEN, Perks.WIDER_CHOICE);
-        check(run.offerSize() == 5, "c2: altar perks of both players count");
-        run.take(ANN, Perks.WIDER_CHOICE);
-        run.take(BEN, Perks.WIDER_CHOICE);
-        run.take(ANN, Perks.WIDER_CHOICE);
-        check(!run.canTake(BEN, Perks.WIDER_CHOICE), "c2: and share one maximum");
-        check(!run.join(ANN) && run.count(ANN, Perks.UNSHAKEN) == 1, "c3: joining again changes nothing");
+        // One-off changes: once for everyone, however late they come.
+        run.take("Ann", Perks.STOUT_HEART);
+        run.take("Ben", Perks.BRITTLE_FURY);
+        run.take("Ann", Perks.STOUT_HEART);
+        List<Perk> all = List.of(Perks.STOUT_HEART, Perks.BRITTLE_FURY, Perks.STOUT_HEART);
+        check(run.owed(ANN).equals(all) && run.owed(BEN).equals(all), "c4: a change is owed to everyone, in order");
+        check(!run.before(ANN, Perks.STOUT_HEART).contains(Perks.BRITTLE_FURY.id()), "c4: the first came before Brittle Fury");
+        run.settle(ANN, Perks.STOUT_HEART);
+        check(run.owed(ANN).equals(List.of(Perks.BRITTLE_FURY, Perks.STOUT_HEART)) && run.owed(BEN).equals(all),
+                "c4: and settled for each on their own");
+        check(run.before(ANN, Perks.STOUT_HEART).contains(Perks.BRITTLE_FURY.id()), "c4: the second came after it");
+        UUID late = new UUID(0, 3);
+        check(run.join(late) && run.perksOf(late).size() == 6 && run.owed(late).equals(all), "c5: who joins late gets everything");
+        run.gainHealth(ANN, 0.5);
+        run.remove(Perks.STOUT_HEART);
+        check(run.owed(ANN).equals(List.of(Perks.BRITTLE_FURY)) && run.healthGained(ANN) == 0.0, "c6: taken away from everyone");
+        run.clear();
+        check(run.perksOf(late).isEmpty() && run.owed(BEN).isEmpty() && run.isMember(late), "c6: clear too");
+        run.take("Ben", Perks.STOUT_HEART);
+        check(run.owed(ANN).size() == 1, "c6: and it can be had again");
+    }
+
+    /** Worlds from before 2026-12-30, when everyone had perks of their own. */
+    private static void separate() {
+        String keen = Perks.KEEN_STRIKES.id();
+        String heart = Perks.STOUT_HEART.id();
+        String wind = Perks.SECOND_WIND.id();
+        PerkRun run = PerkRun.fromSeparate(4, 9, 2, 1, new java.util.LinkedHashMap<>(Map.of(
+                ANN, List.of(keen, heart, keen, PerkRun.SPENT_WIND, wind), BEN, List.of(Perks.UNSHAKEN.id(), keen, heart, heart))),
+                Map.of(ANN, 0.5, BEN, 1.25));
+        check(run.count(Perks.KEEN_STRIKES) == 2 && run.count(Perks.STOUT_HEART) == 2 && run.count(Perks.SECOND_WIND) == 2
+                && run.count(Perks.UNSHAKEN) == 1 && run.picks().size() == 7, "f3: the most copies anyone had, not the sum");
+        check(run.owed(ANN).equals(List.of(Perks.STOUT_HEART)) && run.owed(BEN).isEmpty(), "f3: only what someone lacks is owed");
+        check(run.healthGained(ANN) == 0.5 && run.healthGained(BEN) == 1.25, "f3: health gained stays");
+        check(run.perksOf(ANN).contains(PerkRun.SPENT_WIND) && !run.perksOf(BEN).contains(PerkRun.SPENT_WIND)
+                && run.useSecondWind(ANN) && !run.useSecondWind(ANN), "f3: a used Second Wind stays used");
+        check(run.altarNext() == 9 && run.rerollNext() == 2 && run.rerollPrice() == 200, "f3: and the altars go on");
     }
 
     private static boolean offered(PerkRun run, Perk perk) {
@@ -196,7 +231,7 @@ public final class PerkSelfTest {
     private static void bargain() {
         PerkRun run = run(11, ANN);
         List<Perk> expected = run.offers().stream().filter(p -> p != Perks.BLIND_BARGAIN).limit(2).toList();
-        List<Perk> got = run.take(ANN, Perks.BLIND_BARGAIN);
+        List<Perk> got = run.take("Ann", Perks.BLIND_BARGAIN);
         check(got.equals(Stream.concat(Stream.of(Perks.BLIND_BARGAIN), expected.stream()).toList()),
                 "e1: Blind Bargain gives the next two perks of the list");
         check(run.perksOf(ANN).equals(got.stream().map(Perk::id).toList()), "e1: all three are kept");
@@ -205,11 +240,11 @@ public final class PerkSelfTest {
         for (long seed = 0; seed < SEEDS; seed++) {
             PerkRun r = run(seed, ANN);
             for (int i = 0; i < 12; i++) {
-                List<Perk> more = r.take(ANN, Perks.BLIND_BARGAIN);
+                List<Perk> more = r.take("Ann", Perks.BLIND_BARGAIN);
                 never &= more.size() == 3 && !more.subList(1, 3).contains(Perks.BLIND_BARGAIN);
             }
             for (Perk p : Perks.all()) {
-                fits &= r.count(ANN, p) <= p.max();
+                fits &= r.count(p) <= p.max();
             }
         }
         check(never, "e2: it never gives another Blind Bargain");
@@ -220,15 +255,15 @@ public final class PerkSelfTest {
         PerkRun run = run(13, ANN, BEN);
         run.altarOffer();
         run.reroll(2);
-        run.take(ANN, Perks.BLIND_BARGAIN);
-        run.take(BEN, Perks.KEEN_STRIKES);
-        PerkRun back = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.taken(),
-                run.healthGained());
-        check(back.taken().equals(run.taken()) && back.rerollPrice() == run.rerollPrice()
+        run.take("Ann", Perks.BLIND_BARGAIN);
+        run.take("Ben", Perks.KEEN_STRIKES);
+        PerkRun back = new PerkRun(run.seed(), run.altarNext(), run.rerollNext(), run.rerolls(), run.picks(),
+                run.members());
+        check(back.picks().equals(run.picks()) && back.members().equals(run.members()) && back.rerollPrice() == run.rerollPrice()
                 && back.altarOffer().equals(run.altarOffer()) && back.reroll(3).equals(run.reroll(3)),
                 "f1: a saved run goes on where it was");
-        PerkRun old = new PerkRun(13, 5000, -3, 0, java.util.Map.of(ANN, List.of("no_longer_there")),
-                java.util.Map.of());
+        PerkRun old = new PerkRun(13, 5000, -3, 0, List.of(new PerkRun.Pick("no_longer_there", "Ann")),
+                Map.of());
         check(old.altarOffer().size() == 3 && old.perksOf(ANN).size() == 1, "f2: an older list or an unknown perk is fine");
     }
 
@@ -322,9 +357,8 @@ public final class PerkSelfTest {
                 "l1: Barbed Aura stings more the worse you are off");
         check(FoeRules.mood(2, 0) == -2 && FoeRules.mood(1, 1) == 0, "l2: discord and love cancel out");
         PerkRun run = new PerkRun(3);
-        run.take(ANN, Perks.BURSTING_FOES);
-        check(!run.canTake(ANN, Perks.BLASTPROOF) && run.canTake(UUID.randomUUID(), Perks.BLASTPROOF),
-                "l3: Bursting Foes makes Blastproof pointless, for that player");
+        run.take("Ann", Perks.BURSTING_FOES);
+        check(!run.canTake(Perks.BLASTPROOF), "l3: Bursting Foes makes Blastproof pointless");
         PerkShots.Moment close = new PerkShots.Moment(false, true, false, 0.0);
         String bold = Perks.BOLD_STRIKES.id();
         check(near(fire(PerkShots.rules(List.of(bold, bold), false, close), "spark_bolt").emissions().getFirst().mods().critChance(), 0.8)
@@ -354,9 +388,9 @@ public final class PerkSelfTest {
                 "n5: Fume Veins fall softly");
         check(near(MatterRules.harvest(100), 150.0), "n6: Harvest gives three times the charge on top");
         PerkRun run = new PerkRun(5);
-        run.take(ANN, Perks.OIL_VEINS);
-        run.take(ANN, Perks.FUME_VEINS);
-        check(!run.canTake(ANN, Perks.FIREPROOF) && !run.canTake(ANN, Perks.BLIGHTPROOF) && run.canTake(ANN, Perks.BLASTPROOF),
+        run.take("Ann", Perks.OIL_VEINS);
+        run.take("Ann", Perks.FUME_VEINS);
+        check(!run.canTake(Perks.FIREPROOF) && !run.canTake(Perks.BLIGHTPROOF) && run.canTake(Perks.BLASTPROOF),
                 "n7: a protection that came with another perk isn't offered");
         check(near(fire(PerkShots.rules(List.of(), false, new PerkShots.Moment(false, false, false, 0.05)), "spark_bolt")
                 .emissions().getFirst().mods().critChance(), 0.05), "n8: blood on the caster");
@@ -436,13 +470,6 @@ public final class PerkSelfTest {
         check(favourites > 2000 && projectiles > 120 && projectiles < 400,
                 "i4: Constant Spell is mostly a modifier that suits any staff: " + favourites + ", " + projectiles);
         check(plain, "i4: never a multicast or an added trigger");
-
-        PerkRun run = run(8, ANN, BEN);
-        run.take(ANN, Perks.KEEN_STRIKES);
-        check(run.shared().isEmpty(), "i5: your own perks are not shared");
-        run.take(ANN, Perks.ENDLESS_SPELLS);
-        check(run.shared().equals(List.of(Perks.ENDLESS_SPELLS.id())) && !run.canTake(BEN, Perks.ENDLESS_SPELLS),
-                "i5: Endless Spells holds for everyone, so one is enough");
     }
 
     private static void allies() {
@@ -466,6 +493,19 @@ public final class PerkSelfTest {
         List<String> bad = List.of(Perks.RED_TIDE.id(), Perks.BLOOD_DRINKER.id(), Perks.SOWN_DISCORD.id());
         check(AllyRules.halo(good) == 1 && AllyRules.halo(bad) == -1 && AllyRules.halo(List.of()) == 0
                 && AllyRules.halo(List.of(good.get(0), good.get(1), good.get(2), bad.get(0))) == 0, "o5: three good or three cruel ones");
+        check(AllyRules.halo(List.of(good.get(0), good.get(1), Perks.QUIET_HEAVENS.id())) == 1 && Perks.QUIET_HEAVENS.worldwide(),
+                "o5: peace with the gods is a good one, and holds for the run");
+        List<String> ghosts = List.of(Perks.COPYCAT_SPIRIT.id(), Perks.FAMISHED_SPIRIT.id(), Perks.RESTLESS_DEAD.id());
+        String copycat = Perks.COPYCAT_SPIRIT.id();
+        check(AllyRules.haunted(ghosts) && !AllyRules.haunted(List.of(copycat, copycat, copycat))
+                && near(AllyRules.flightRefill(ghosts), 1.15) && AllyRules.flightRefill(List.of()) == 1.0, "o5: three different ghosts");
+        check(AllyRules.smallShot(0) == 0 && AllyRules.smallShot(25) == 1 && AllyRules.smallShot(100) == 3 && AllyRules.smallShots(199) == 1
+                && AllyRules.smallShot(200) == 1 && AllyRules.smallShots(200) == 3 && AllyRules.smallShots(1600) == 6
+                && AllyRules.smallShot(1.0e9) == 3, "o5: the small spirit gets angrier the more health is gone");
+        check(AllyRules.hasTail(List.of(Perks.VENGEFUL_VERMIN.id(), Perks.TEEMING_CARCASSES.id(), Perks.TEEMING_CARCASSES.id()))
+                && !AllyRules.hasTail(List.of(Perks.VENGEFUL_VERMIN.id())), "o5: a tail for three rat perks, copies too");
+        check(AllyRules.hasHat(List.of(Perks.SPROUTING_DEAD.id(), Perks.OOZE_GARDEN.id(), Perks.RESTLESS_SPORES.id()))
+                && !AllyRules.hasHat(ghosts), "o5: a hat for three different sprout perks");
         check(AllyRules.fire(good) == 0.9 && AllyRules.fire(bad) == 0.9 && AllyRules.fire(List.of()) == 1.0, "o5: take a tenth off fire");
         boolean falls = true;
         for (int i = 1; i < 7; i++) {
@@ -485,13 +525,13 @@ public final class PerkSelfTest {
         PerkRun run = run(5, ANN);
         for (Perk p : Perks.all()) {
             if (p != Perks.LONG_LEGS && p != Perks.WIDER_CHOICE && p != Perks.BLIND_BARGAIN && p.max() < Perk.NO_MAX) {
-                while (run.canTake(ANN, p)) {
-                    run.take(ANN, p);
+                while (run.canTake(p)) {
+                    run.take("Ann", p);
                 }
             }
         }
         check(run.altarOffer().stream().noneMatch(p -> p == Perks.LONG_LEGS), "o8: no Long Legs while something else is left");
-        check(run.take(ANN, Perks.LONG_LEGS).size() == 1, "o8: but they can be taken");
+        check(run.take("Ann", Perks.LONG_LEGS).size() == 1, "o8: but they can be taken");
     }
 
     private static void flight() {
@@ -523,18 +563,19 @@ public final class PerkSelfTest {
                 "h5: more Searing Rays reach further and burn hotter");
 
         PerkRun run = run(21, ANN, BEN);
-        run.take(ANN, Perks.SECOND_WIND);
-        run.take(ANN, Perks.SECOND_WIND);
-        check(run.useSecondWind(ANN) && run.count(ANN, Perks.SECOND_WIND) == 1 && run.perksOf(ANN).size() == 2,
+        run.take("Ann", Perks.SECOND_WIND);
+        run.take("Ann", Perks.SECOND_WIND);
+        check(run.useSecondWind(ANN) && run.perksOf(ANN).equals(List.of(PerkRun.SPENT_WIND, Perks.SECOND_WIND.id())),
                 "h6: a used Second Wind stays in the list, spent");
-        check(run.useSecondWind(ANN) && !run.useSecondWind(ANN) && !run.useSecondWind(BEN), "h6: one life per copy");
-        run.take(ANN, Perks.STOUT_HEART);
+        check(run.useSecondWind(ANN) && !run.useSecondWind(ANN), "h6: one life per copy");
+        check(run.useSecondWind(BEN) && run.useSecondWind(BEN) && !run.useSecondWind(BEN), "h6: for each player");
+        run.take("Ann", Perks.STOUT_HEART);
         run.gainHealth(ANN, 0.5);
         run.gainHealth(ANN, 0.75);
         check(run.healthGained(ANN) == 1.25 && run.healthGained(BEN) == 0.0, "h7: health gained adds up per player");
-        PerkRun back = new PerkRun(run.seed(), 0, 0, 0, run.taken(), run.healthGained());
+        PerkRun back = new PerkRun(run.seed(), 0, 0, 0, run.picks(), run.members());
         check(back.healthGained(ANN) == 1.25, "h7: and is saved");
-        run.remove(ANN, Perks.STOUT_HEART);
+        run.remove(Perks.STOUT_HEART);
         check(run.healthGained(ANN) == 0.0, "h7: and goes with the perk");
     }
 }

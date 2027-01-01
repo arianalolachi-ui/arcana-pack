@@ -4,11 +4,14 @@ cmd descent new
 wait 60
 cmd descent rest 1
 wait 60
-# From where you arrive to just before the altar (the room runs east)
-cmd tp @s ~49 ~ ~ -90 10
-wait 30
+cmd descent rest 1 altar
+wait 10
+look -90 0
+wait 20
 shot 01_altar_in_the_rest_room
-cmd tp @s ~1.2 ~ ~ -90 8
+cmd descent rest 1 perks
+wait 3
+look -90 8
 wait 10
 shot 02_aimed_at_a_perk
 key use

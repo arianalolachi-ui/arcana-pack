@@ -1,10 +1,14 @@
 package dev.arcana.world.registry;
 
+import dev.arcana.materials.registry.ModBlocks;
+import dev.arcana.materials.sim.Material;
 import dev.arcana.world.ArcanaWorld;
 import dev.arcana.world.engine.Mat;
 import dev.arcana.world.gen.CursedRockBlock;
 import dev.arcana.world.rest.WakingStoneBlock;
+import dev.arcana.world.rest.WormCrystalBlock;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -41,6 +45,8 @@ public final class WorldBlocks {
         STATES.put(Mat.AIR, Blocks.AIR.defaultBlockState());
         STATES.put(Mat.LID, Blocks.BARRIER.defaultBlockState());
         STATES.put(Mat.LAVA, Blocks.LAVA.defaultBlockState());
+        // The one that puts out fire, washes stains off and fills flasks.
+        STATES.put(Mat.WATER, ModBlocks.state(Material.WATER.id()));
         plain(Mat.DENSE, UNBREAKABLE, NEVER, 0, BlockSoundSets.DEEPSLATE);
         // Harder than anything digs, but for the spells that get through hard_rock. No blast opens it.
         register(Mat.CURSED, CursedRockBlock::new, BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
@@ -79,16 +85,34 @@ public final class WorldBlocks {
         plain(Mat.BEAM, 1.5F, 1.5F, 0, BlockSoundSets.WOOD);
         plain(Mat.LAMP, 0.8F, 0.5F, 15, BlockSoundSets.LANTERN);
         plain(Mat.PEDESTAL, 2.0F, 6.0F, 7, BlockSoundSets.STONE);
+        // Only what gets through hard_rock breaks a rest room, and acid, and the stronger guardian: the gods notice.
         plain(Mat.BRICK, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.TILE, 30.0F, 1200.0F, 0, BlockSoundSets.DEEPSLATE);
         plain(Mat.REST_LAMP, 30.0F, 1200.0F, 15, BlockSoundSets.GLASS);
-        register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(30.0F, 1200.0F)
+        register(Mat.WAKING_STONE, WakingStoneBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
                 .lightLevel(state -> 12).sound(BlockSoundSets.DEEPSLATE).noOcclusion());
+        plain(Mat.LOOSE_BRICK, 2.5F, 5.0F, 0, BlockSoundSets.DEEPSLATE);
+        plain(Mat.GOLD_GLYPH, UNBREAKABLE, NEVER, 9, BlockSoundSets.DEEPSLATE);
+        plain(Mat.GREEN_GLYPH, UNBREAKABLE, NEVER, 9, BlockSoundSets.DEEPSLATE);
+        plain(Mat.SILT, 0.5F, 0.5F, 0, BlockSoundSets.GRAVEL);
+        plain(Mat.CRYSTAL_STAND, 3.0F, 6.0F, 0, BlockSoundSets.METAL);
+        register(Mat.CHAIN, HangingBlock::new, thin(1.0F, BlockSoundSets.CHAIN));
+        register(Mat.VINE, HangingBlock::new, thin(0.0F, BlockSoundSets.GRASS));
+        Block statue = register("statue", StatueBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 6.0F)
+                .sound(BlockSoundSets.STONE).noOcclusion());
+        STATES.put(Mat.STATUE_EAST, statue.defaultBlockState().setValue(StatueBlock.FACING, Direction.EAST));
+        STATES.put(Mat.STATUE_WEST, statue.defaultBlockState().setValue(StatueBlock.FACING, Direction.WEST));
+        register(Mat.WORM_CRYSTAL, WormCrystalBlock::new, BlockBehaviour.Properties.of().strength(3.0F, 3.0F)
+                .lightLevel(state -> 13).sound(BlockSoundSets.GLASS).noOcclusion());
         register(Mat.PORTAL, PortalBlock::new, BlockBehaviour.Properties.of().strength(UNBREAKABLE, NEVER)
                 .lightLevel(state -> 13).noCollision());
     }
 
     private WorldBlocks() {
+    }
+
+    private static BlockBehaviour.Properties thin(float hardness, ResourceKey<BlockSoundSet> sound) {
+        return BlockBehaviour.Properties.of().strength(hardness).sound(sound).noCollision().noOcclusion();
     }
 
     private static void plain(Mat mat, float hardness, float blast, int light, ResourceKey<BlockSoundSet> sound) {
@@ -98,14 +122,18 @@ public final class WorldBlocks {
 
     private static void register(Mat mat, Function<BlockBehaviour.Properties, Block> factory,
                                  BlockBehaviour.Properties properties) {
-        String name = mat.name().toLowerCase(Locale.ROOT);
+        STATES.put(mat, register(mat.name().toLowerCase(Locale.ROOT), factory, properties).defaultBlockState());
+    }
+
+    private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory,
+                                  BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ArcanaWorld.id(name));
         Block block = Registry.register(BuiltInRegistries.BLOCK, key,
                 factory.apply(properties.setId(key).noLootTable()));
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, ArcanaWorld.id(name));
         Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)
                 .useBlockDescriptionPrefix()));
-        STATES.put(mat, block.defaultBlockState());
+        return block;
     }
 
     public static BlockState state(Mat mat) {
@@ -114,7 +142,8 @@ public final class WorldBlocks {
 
     public static void init() {
         CreativeModeTabEvents.modifyOutputEvent(TAB).register(output -> STATES.forEach((mat, state) -> {
-            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA) {
+            // One of the statues is enough: they are the same block.
+            if (mat != Mat.AIR && mat != Mat.LID && mat != Mat.LAVA && mat != Mat.WATER && mat != Mat.STATUE_EAST) {
                 output.accept(state.getBlock());
             }
         }));

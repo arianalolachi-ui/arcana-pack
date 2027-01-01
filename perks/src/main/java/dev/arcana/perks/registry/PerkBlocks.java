@@ -32,7 +32,7 @@ public final class PerkBlocks {
     private static <B extends Block> B register(String name, Function<BlockBehaviour.Properties, B> factory) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ArcanaPerks.id(name));
         B block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(BlockBehaviour.Properties.of()
-                .setId(key).strength(2.0F, 1200.0F).noLootTable().lightLevel(state -> 9)));
+                .setId(key).strength(-1.0F, 3_600_000.0F).noLootTable().lightLevel(state -> 9)));
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, ArcanaPerks.id(name));
         Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)
                 .useBlockDescriptionPrefix()));

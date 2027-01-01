@@ -120,6 +120,41 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                             PartPose.offsetAndRotation(Mth.sin(turn) * 3, -4, Mth.cos(turn) * 3, -0.35f * Mth.cos(turn), 0, 0.35f * Mth.sin(turn)));
                 }
             }
+            case COBBLING -> root.addOrReplaceChild("body", box(0, 0, -3, -3, -3, 6, 6, 6)
+                    .texOffs(24, 0).addBox(-4, -2, -2, 1, 4, 4).texOffs(24, 0).addBox(3, -1, -2, 1, 4, 4)
+                    .texOffs(0, 12).addBox(-2, -4, -2, 4, 1, 4), PartPose.offset(0, 20, 0));
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE -> {
+                PartDefinition wool = root.addOrReplaceChild("body", box(0, 0, -4, -4, -5, 8, 7, 10), PartPose.offset(0, 15, 0));
+                wool.addOrReplaceChild("head", box(36, 0, -2.5f, -3, -4, 5, 5, 5), PartPose.offset(0, -2, -5));
+                for (int i = 0; i < 4; i++) {
+                    wool.addOrReplaceChild("limb" + i, box(36, 10, -1, 0, -1, 2, 6, 2),
+                            PartPose.offset(i % 2 == 0 ? -2.5f : 2.5f, 3, i < 2 ? -3 : 3));
+                }
+                if (kind != EnemyType.FLEECELING) {
+                    int wide = kind == EnemyType.FLITTERFLEECE ? 10 : 7;
+                    wool.addOrReplaceChild("right_wing", box(0, 18, -wide, 0, -3, wide, 0, 7), PartPose.offset(-3, -4, 0));
+                    wool.addOrReplaceChild("left_wing", mirrored(0, 18, 0, 0, -3, wide, 0, 7), PartPose.offset(3, -4, 0));
+                }
+            }
+            case PADDLER -> {
+                PartDefinition duck = root.addOrReplaceChild("body", box(0, 0, -2.5f, -2, -4, 5, 4, 8), PartPose.offset(0, 19, 0));
+                duck.addOrReplaceChild("head", box(28, 0, -1.5f, -5, -1.5f, 3, 6, 3).texOffs(28, 10).addBox(-1.5f, -3, -3.5f, 3, 1, 2),
+                        PartPose.offset(0, -1, -3));
+                duck.addOrReplaceChild("tail", box(40, 0, -1, -1, 0, 2, 1, 3), PartPose.offsetAndRotation(0, -1, 4, 0.5f, 0, 0));
+                for (int i = 0; i < 2; i++) {
+                    duck.addOrReplaceChild("limb" + i, box(40, 6, -0.5f, 0, -0.5f, 1, 3, 1).texOffs(40, 11).addBox(-1, 3, -2, 2, 0, 2),
+                            PartPose.offset(i == 0 ? -1.2f : 1.2f, 2, 0));
+                }
+            }
+            case STAFFWRAITH -> {
+                // A hood with nothing in it but two lights, and a rag that hangs from it.
+                PartDefinition hood = root.addOrReplaceChild("body", box(0, 0, -3, -3, -3, 6, 6, 6), PartPose.offset(0, 14, 0));
+                for (int i = 0; i < 4; i++) {
+                    float turn = i * Mth.HALF_PI;
+                    hood.addOrReplaceChild("limb" + i, box(24, 0, -2.5f, 0, 0, 5, 7, 0),
+                            PartPose.offsetAndRotation(Mth.sin(turn) * 2.5f, 3, Mth.cos(turn) * 2.5f, 0.15f, turn, 0));
+                }
+            }
             case THORNBELL -> {
                 PartDefinition bulb = root.addOrReplaceChild("body", box(0, 0, -4, -8, -4, 8, 8, 8), PartPose.offset(0, 15, 0));
                 for (int i = 0; i < 4; i++) {
@@ -150,7 +185,7 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
                 hull.addOrReplaceChild("head", box(0, 49, -4, -5, -4, 8, 5, 8), PartPose.offset(0, -3, 0))
                         .addOrReplaceChild("barrel", box(32, 49, -1, -3.5f, -14, 2, 2, 10), PartPose.ZERO);
             }
-            case GRITWORM, DELVEWORM -> {
+            case GRITWORM, DELVEWORM, GORGEWORM -> {
                 PartDefinition head = root.addOrReplaceChild("body", box(0, 0, -7, -7, -6, 14, 14, 12), PartPose.ZERO);
                 CubeListBuilder jaw = box(52, 0, -1.5f, -3, -7, 3, 6, 2).texOffs(52, 10).addBox(-1, -2, -9, 2, 4, 2);
                 for (int i = 0; i < 4; i++) {
@@ -185,7 +220,10 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
             case THORNBELL -> bloom(s);
             case GRAVEGNAW -> writhe(s);
             case TREADHULK -> roll(s);
-            case GRITWORM, DELVEWORM -> crawl(s);
+            case GRITWORM, DELVEWORM, GORGEWORM -> crawl(s);
+            case COBBLING -> tumble(s);
+            case STAFFWRAITH -> haunt(s);
+            case FLEECELING, FLITTERFLEECE, BUZZFLEECE, PADDLER -> graze(s);
             case SCORCHSKULL, RIMESKULL -> hover(s);
             case WRIGHTLING -> tinker(s);
             default -> drift(s);
@@ -248,6 +286,39 @@ public final class CritterModel extends EntityModel<EnemyRenderState> {
         body.getChild("jaw").xRot = 0.12f + 0.06f * Mth.sin(s.ageInTicks * 0.4f) + 0.7f * bite(s);
         for (int i = 0; i < 2 && s.kind == EnemyType.SCORCHSKULL; i++) {
             body.getChild("flame" + i).yScale = 1.0f + 0.22f * Mth.sin(s.ageInTicks * 0.9f + i * 2.0f);
+        }
+    }
+
+    /** A stone rolling through the air. */
+    private void tumble(EnemyRenderState s) {
+        float faster = s.attack == null ? 0.0f : 0.5f * s.windup();
+        body.xRot = s.ageInTicks * 0.13f + s.walkAnimationPos * 0.4f + faster;
+        body.zRot = s.ageInTicks * 0.05f;
+        body.y += Mth.sin(s.ageInTicks * 0.17f) * 0.8f;
+    }
+
+    /** Legs that walk, or hang down in the air, and wings if it has any. */
+    private void graze(EnemyRenderState s) {
+        look(s);
+        for (int i = 0; i < limbs.size(); i++) {
+            float phase = i == 0 || i == 3 ? 0.0f : (float) Math.PI;
+            limbs.get(i).xRot = s.kind.flies() ? 0.35f + Mth.sin(s.ageInTicks * 0.15f + i) * 0.15f
+                    : Mth.cos(s.walkAnimationPos * 1.3f + phase) * 1.1f * s.walkAnimationSpeed;
+        }
+        if (s.kind.flies()) {
+            float beat = s.kind == EnemyType.BUZZFLEECE ? Mth.sin(s.ageInTicks * 2.6f) * 0.6f : Mth.cos(s.ageInTicks * 0.9f) * 0.7f;
+            rightWing.zRot = 0.2f + beat;
+            leftWing.zRot = -0.2f - beat;
+        }
+    }
+
+    /** The hood looks your way and its rags never hang still. */
+    private void haunt(EnemyRenderState s) {
+        body.yRot = Math.clamp(s.yRot, -50.0f, 50.0f) * DOWN;
+        body.xRot = Math.clamp(s.xRot, -40.0f, 40.0f) * DOWN;
+        body.y += Mth.sin(s.ageInTicks * 0.12f) * 1.2f;
+        for (int i = 0; i < limbs.size(); i++) {
+            limbs.get(i).xRot = 0.2f + Mth.sin(s.ageInTicks * 0.15f + i * 1.9f) * 0.18f + 0.3f * s.walkAnimationSpeed;
         }
     }
 

@@ -8,7 +8,7 @@ import java.util.Locale;
  * @param ticks  how long somebody in it was alive
  * @param kills  enemies the players killed, together
  * @param lowest the lowest height anyone got to
- * @param gold   what everyone had left, counted when it ended
+ * @param gold   what was left when it ended; everybody shares one purse
  */
 public record Tally(int ticks, int kills, int lowest, int gold) {
 

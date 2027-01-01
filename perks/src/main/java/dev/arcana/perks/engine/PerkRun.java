@@ -1,5 +1,8 @@
 package dev.arcana.perks.engine;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,7 +23,8 @@ import java.util.function.Predicate;
  *   <li>taking one makes the others vanish, with a chance that each Lucky Altars halves;</li>
  *   <li>the reroll price doubles with every reroll of the run.</li>
  * </ul>
- * Ours, for co-op: every player keeps their own perks, and a perk is only passed over once nobody can take it.
+ * Ours, for co-op: a perk belongs to everyone in the run, whoever took it, so an altar gives one pick for all. Of each
+ * player the run only keeps what differs between them: see {@link Member}.
  */
 public final class PerkRun {
 
@@ -33,16 +37,39 @@ public final class PerkRun {
     /** Stands in a player's perks for a {@link Perks#SECOND_WIND} that has been used: its icon stays, as in Noita. */
     public static final String SPENT_WIND = Perks.SECOND_WIND.id() + "_spent";
 
+    /** These change every player once, at the moment it is taken or as soon as they can have it. */
+    private static final Set<Perk> ONCE_EACH = Set.of(Perks.STOUT_HEART, Perks.BRITTLE_FURY, Perks.FULL_BELLY, Perks.DEEP_WELL,
+            Perks.CONSTANT_SPELL, Perks.BRISK_STAVES, Perks.ROOMY_STAVES);
+
+    /** One copy of a perk, and the name of the player who took it. */
+    public record Pick(String perk, String by) {
+    }
+
+    /**
+     * What a player has had from the perks so far.
+     *
+     * @param healthGained see {@link PerkRun#healthGained(UUID)}
+     * @param windsSpent   how many Second Winds they used up
+     * @param had          how many copies of each perk of {@link #ONCE_EACH} have changed them
+     */
+    public record Member(double healthGained, int windsSpent, Map<String, Integer> had) {
+        static final Member NEW = new Member(0.0, 0, Map.of());
+
+        public Member {
+            had = Map.copyOf(had);
+        }
+    }
+
     private final long seed;
     private final List<Perk> offers;
     private int altarNext;
     private int rerollNext;
     private int rerolls;
-    private final Map<UUID, List<String>> taken = new LinkedHashMap<>();
-    private final Map<UUID, Double> healthGained = new LinkedHashMap<>();
+    private final List<Pick> picks = new ArrayList<>();
+    private final Map<UUID, Member> members = new LinkedHashMap<>();
 
     public PerkRun(long seed) {
-        this(seed, 0, 0, 0, Map.of(), Map.of());
+        this(seed, 0, 0, 0, List.of(), Map.of());
     }
 
     /**
@@ -50,19 +77,37 @@ public final class PerkRun {
      *
      * @param altarNext  place in the offer list the next altar perk comes from, counted from the front
      * @param rerollNext place the next rerolled perk comes from, counted from the back
-     * @param taken      perk ids per player, in the order they were taken, one entry per copy
-     * @param healthGained see {@link #healthGained(UUID)}
+     * @param picks      the perks in the order they were taken, one entry per copy
      */
-    public PerkRun(long seed, int altarNext, int rerollNext, int rerolls, Map<UUID, List<String>> taken,
-                   Map<UUID, Double> healthGained) {
+    public PerkRun(long seed, int altarNext, int rerollNext, int rerolls, List<Pick> picks, Map<UUID, Member> members) {
         this.seed = seed;
         this.offers = OfferList.build(seed, Perks.all());
         // A newer version of the mod may have a list of another length.
         this.altarNext = Math.floorMod(altarNext, offers.size());
         this.rerollNext = Math.floorMod(rerollNext, offers.size());
         this.rerolls = Math.max(0, rerolls);
-        taken.forEach((player, ids) -> this.taken.put(player, new ArrayList<>(ids)));
-        this.healthGained.putAll(healthGained);
+        this.picks.addAll(picks);
+        this.members.putAll(members);
+    }
+
+    /**
+     * A run saved before 2026-12-30, when every player had perks of their own: now everyone has every perk that anyone had,
+     * as many copies as the player with the most. What someone gets by that is owed to them ({@link #owed}).
+     */
+    public static PerkRun fromSeparate(long seed, int altarNext, int rerollNext, int rerolls, Map<UUID, List<String>> taken,
+                                       Map<UUID, Double> healthGained) {
+        List<String> all = new ArrayList<>();
+        Map<UUID, Member> members = new LinkedHashMap<>();
+        taken.forEach((player, ids) -> {
+            List<String> own = ids.stream().map(id -> id.equals(SPENT_WIND) ? Perks.SECOND_WIND.id() : id).toList();
+            List<String> more = new ArrayList<>(own);
+            all.forEach(more::remove);
+            all.addAll(more);
+            Map<String, Integer> had = new HashMap<>();
+            ONCE_EACH.stream().filter(p -> own.contains(p.id())).forEach(p -> had.put(p.id(), count(own, p)));
+            members.put(player, new Member(healthGained.getOrDefault(player, 0.0), Collections.frequency(ids, SPENT_WIND), had));
+        });
+        return new PerkRun(seed, altarNext, rerollNext, rerolls, all.stream().map(id -> new Pick(id, "")).toList(), members);
     }
 
     public long seed() {
@@ -81,49 +126,88 @@ public final class PerkRun {
         return rerolls;
     }
 
-    public Map<UUID, List<String>> taken() {
-        Map<UUID, List<String>> copy = new LinkedHashMap<>();
-        taken.forEach((player, ids) -> copy.put(player, List.copyOf(ids)));
-        return copy;
+    /** Every copy anyone took, in order. */
+    public List<Pick> picks() {
+        return List.copyOf(picks);
     }
 
-    public Map<UUID, Double> healthGained() {
-        return Map.copyOf(healthGained);
+    public Map<UUID, Member> members() {
+        return Collections.unmodifiableMap(members);
     }
 
     // ---- Players ----
 
     /** Makes a player part of the run (as soon as they join the world). Returns false if they already were. */
     public boolean join(UUID player) {
-        return taken.putIfAbsent(player, new ArrayList<>()) == null;
+        return members.putIfAbsent(player, Member.NEW) == null;
     }
 
     public boolean isMember(UUID player) {
-        return taken.containsKey(player);
+        return members.containsKey(player);
     }
 
-    /** Everyone who ever joined this run, whether they are online or not. */
-    public List<UUID> members() {
-        return List.copyOf(taken.keySet());
+    private Member member(UUID player) {
+        return members.getOrDefault(player, Member.NEW);
     }
 
-    /** The player's perks in the order they were taken, one entry per copy. */
+    private List<String> ids() {
+        return picks.stream().map(Pick::perk).toList();
+    }
+
+    /**
+     * The perks as this player has them, in the order they were taken, one entry per copy. The same for everyone, except
+     * that Second Winds a player used up are {@link #SPENT_WIND} for them.
+     */
     public List<String> perksOf(UUID player) {
-        return List.copyOf(taken.getOrDefault(player, List.of()));
+        List<String> ids = new ArrayList<>(ids());
+        int spent = member(player).windsSpent;
+        for (int i = 0; i < ids.size() && spent > 0; i++) {
+            if (ids.get(i).equals(Perks.SECOND_WIND.id())) {
+                ids.set(i, SPENT_WIND);
+                spent--;
+            }
+        }
+        return List.copyOf(ids);
     }
 
-    public int count(UUID player, Perk perk) {
-        return count(taken.getOrDefault(player, List.of()), perk);
+    /** How many copies the run has. */
+    public int count(Perk perk) {
+        return count(ids(), perk);
     }
 
-    /** Copies over all players together. */
-    public int countAll(Perk perk) {
-        return taken.values().stream().mapToInt(ids -> count(ids, perk)).sum();
+    // ---- What changes every player once ----
+
+    /** Copies that still have to change this player, in the order they were taken: they were away, dead, or had no staff. */
+    public List<Perk> owed(UUID player) {
+        Map<String, Integer> left = new HashMap<>(member(player).had);
+        List<Perk> owed = new ArrayList<>();
+        for (Pick pick : picks) {
+            Perk perk = Perks.get(pick.perk);
+            if (perk != null && ONCE_EACH.contains(perk) && left.merge(pick.perk, -1, Integer::sum) < 0) {
+                owed.add(perk);
+            }
+        }
+        return owed;
     }
 
-    /** Ids of the world-wide perks that anyone has. */
-    public List<String> shared() {
-        return Perks.all().stream().filter(p -> p.worldwide() && countAll(p) > 0).map(Perk::id).toList();
+    /** What had been taken before the copy that this player is owed next: a late one works as it would have then. */
+    public List<String> before(UUID player, Perk perk) {
+        List<String> ids = ids();
+        int skip = member(player).had.getOrDefault(perk.id(), 0);
+        for (int i = 0; i < ids.size(); i++) {
+            if (ids.get(i).equals(perk.id()) && skip-- == 0) {
+                return ids.subList(0, i);
+            }
+        }
+        return ids;
+    }
+
+    /** The next copy of this perk has changed the player. */
+    public void settle(UUID player, Perk perk) {
+        Member m = member(player);
+        Map<String, Integer> had = new HashMap<>(m.had);
+        had.merge(perk.id(), 1, Integer::sum);
+        members.put(player, new Member(m.healthGained, m.windsSpent, had));
     }
 
     static int count(List<String> ids, Perk perk) {
@@ -136,39 +220,37 @@ public final class PerkRun {
         return n;
     }
 
-    /** Whether another perk the player has already does all this one would. As in Noita it isn't offered then. */
+    /** Whether another perk that was taken already does all this one would. As in Noita it isn't offered then. */
     private static boolean comesWithAnother(List<String> ids, Perk perk) {
         return perk == Perks.BLASTPROOF && ids.contains(Perks.BURSTING_FOES.id())
                 || perk == Perks.FIREPROOF && ids.contains(Perks.OIL_VEINS.id())
                 || perk == Perks.BLIGHTPROOF && ids.contains(Perks.FUME_VEINS.id());
     }
 
-    public boolean canTake(UUID player, Perk perk) {
-        if (comesWithAnother(taken.getOrDefault(player, List.of()), perk)) {
-            return false;
-        }
-        return (perk.worldwide() ? countAll(perk) : count(player, perk)) < perk.max();
+    public boolean canTake(Perk perk) {
+        List<String> ids = ids();
+        return !comesWithAnother(ids, perk) && count(ids, perk) < perk.max();
     }
 
     /**
-     * Gives a player a perk. A Blind Bargain at once also gives the next perks of the altar list, passing over other
-     * Blind Bargains and perks this player can't take.
+     * Someone takes a perk, for everyone. A Blind Bargain at once also gives the next perks of the altar list, passing over
+     * other Blind Bargains and perks that can't be taken.
      *
-     * @return all perks the player got, the taken one first; empty if they can't take it
+     * @param by the name of whoever took it
+     * @return all perks that came of it, the taken one first; empty if it can't be taken
      */
-    public List<Perk> take(UUID player, Perk perk) {
-        if (!canTake(player, perk)) {
+    public List<Perk> take(String by, Perk perk) {
+        if (!canTake(perk)) {
             return List.of();
         }
-        join(player);
         List<Perk> got = new ArrayList<>();
-        taken.get(player).add(perk.id());
+        picks.add(new Pick(perk.id(), by));
         got.add(perk);
         if (perk == Perks.BLIND_BARGAIN) {
             for (int i = 0; i < BARGAIN_PERKS; i++) {
-                Perk extra = nextFromAltarList(p -> p != Perks.BLIND_BARGAIN && canTake(player, p));
+                Perk extra = nextFromAltarList(p -> p != Perks.BLIND_BARGAIN && canTake(p));
                 if (extra != null) {
-                    taken.get(player).add(extra.id());
+                    picks.add(new Pick(extra.id(), by));
                     got.add(extra);
                 }
             }
@@ -176,15 +258,15 @@ public final class PerkRun {
         return got;
     }
 
-    /** Takes all copies of a perk away. Returns how many there were. */
-    public int remove(UUID player, Perk perk) {
-        int n = count(player, perk);
-        if (n > 0) {
-            taken.get(player).removeIf(perk.id()::equals);
-        }
-        if (perk == Perks.STOUT_HEART) {
-            healthGained.remove(player);
-        }
+    /** Takes all copies of a perk away from everyone. Returns how many there were. */
+    public int remove(Perk perk) {
+        int n = count(perk);
+        picks.removeIf(p -> p.perk.equals(perk.id()));
+        members.replaceAll((player, m) -> {
+            Map<String, Integer> had = new HashMap<>(m.had);
+            had.remove(perk.id());
+            return new Member(perk == Perks.STOUT_HEART ? 0.0 : m.healthGained, perk == Perks.SECOND_WIND ? 0 : m.windsSpent, had);
+        });
         return n;
     }
 
@@ -193,42 +275,40 @@ public final class PerkRun {
      * Kept as a number because a copy adds half of the maximum at that moment: hearts found later don't count.
      */
     public double healthGained(UUID player) {
-        return healthGained.getOrDefault(player, 0.0);
+        return member(player).healthGained;
     }
 
     public void gainHealth(UUID player, double share) {
-        healthGained.merge(player, share, Double::sum);
+        Member m = member(player);
+        members.put(player, new Member(m.healthGained + share, m.windsSpent, m.had));
     }
 
-    /** Uses up one Second Wind. Returns false if the player has none left. */
+    /** Uses up one Second Wind of this player; the others keep theirs. Returns false if they have none left. */
     public boolean useSecondWind(UUID player) {
-        List<String> ids = taken.getOrDefault(player, List.of());
-        int i = ids.indexOf(Perks.SECOND_WIND.id());
-        if (i < 0) {
+        Member m = member(player);
+        if (m.windsSpent >= count(Perks.SECOND_WIND)) {
             return false;
         }
-        ids.set(i, SPENT_WIND);
+        members.put(player, new Member(m.healthGained, m.windsSpent + 1, m.had));
         return true;
     }
 
-    /** Takes all of a player's perks away. */
-    public void clear(UUID player) {
-        if (taken.containsKey(player)) {
-            taken.get(player).clear();
-        }
-        healthGained.remove(player);
+    /** Takes all perks away from everyone. */
+    public void clear() {
+        picks.clear();
+        members.replaceAll((player, m) -> Member.NEW);
     }
 
     // ---- Altars ----
 
     /** How many perks an altar shows now. */
     public int offerSize() {
-        return BASE_OFFER + countAll(Perks.WIDER_CHOICE);
+        return BASE_OFFER + count(Perks.WIDER_CHOICE);
     }
 
     /** The chance (0..1) that the other perks of an altar vanish when one is taken. */
     public double vanishChance() {
-        return Math.pow(0.5, countAll(Perks.LUCKY_ALTARS));
+        return Math.pow(0.5, count(Perks.LUCKY_ALTARS));
     }
 
     /** The perks for a new altar. Uses up that part of the list. */
@@ -236,7 +316,7 @@ public final class PerkRun {
         List<Perk> out = new ArrayList<>();
         for (int i = offerSize(); i > 0; i--) {
             // Once everything has been taken, Long Legs are left (as in Noita).
-            Perk p = nextFromAltarList(this::anyoneCanTake);
+            Perk p = nextFromAltarList(this::canTake);
             out.add(p == null ? Perks.LONG_LEGS : p);
         }
         return out;
@@ -255,17 +335,13 @@ public final class PerkRun {
             for (int tries = 0; tries < offers.size(); tries++) {
                 Perk p = offers.get(offers.size() - 1 - rerollNext);
                 rerollNext = (rerollNext + 1) % offers.size();
-                if (anyoneCanTake(p)) {
+                if (canTake(p)) {
                     out.add(p);
                     break;
                 }
             }
         }
         return out;
-    }
-
-    private boolean anyoneCanTake(Perk p) {
-        return taken.isEmpty() ? p.max() > 0 : taken.keySet().stream().anyMatch(player -> canTake(player, p));
     }
 
     private Perk nextFromAltarList(Predicate<Perk> wanted) {

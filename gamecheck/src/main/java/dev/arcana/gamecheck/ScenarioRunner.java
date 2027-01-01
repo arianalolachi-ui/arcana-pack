@@ -52,7 +52,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 List<Step> steps = unroll(Files.readAllLines(file), 0);
                 boolean guest = steps.getFirst().text().startsWith("guest ");
                 if (guest) {
-                    TwoGames.join(context, Integer.parseInt(steps.removeFirst().text().split("\\s+")[1]));
+                    TwoGames.join(context, Ports.ofThisCheckout(steps.removeFirst().text().split("\\s+")[1]));
                 } else {
                     world = context.worldBuilder().create();
                 }
@@ -108,6 +108,8 @@ public final class ScenarioRunner implements FabricClientGameTest {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.mainHand().set(HumanoidArm.RIGHT);
             mc.options.guiScale().set(0);
+            // The test tool puts every option back to Minecraft's own after the start. Ours is no tilt (bestiary, HurtScreen).
+            mc.options.damageTiltStrength().set(0.0);
             // With two games open, one of them is always in the background.
             mc.options.pauseOnLostFocus = false;
         });
@@ -222,7 +224,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
             }
             case "dying" -> { // "dying allowed": this scenario is about it
             }
-            case "host" -> world.getServer().runOnServer(server -> TwoGames.host(server, Integer.parseInt(args[0])));
+            case "host" -> world.getServer().runOnServer(server -> TwoGames.host(server, Ports.ofThisCheckout(args[0])));
             case "await" -> TwoGames.await(context, () -> world.getServer().computeOnServer(
                     server -> server.getPlayerList().getPlayerByName(args[0]) != null), args[0]);
             case "friend" -> world.getServer().runOnServer(server -> Friend.join(server, args[0]));
@@ -243,6 +245,7 @@ public final class ScenarioRunner implements FabricClientGameTest {
                 input.releaseKey(key(context, args[0]));
                 HELD.remove(args[0]);
             }
+            case "camera" -> context.runOnClient(mc -> CameraWatch.start()); // says in the log what tilts it
             case "escape" -> input.pressKey(InputConstants.KEY_ESCAPE);
             case "look" -> {
                 float yaw = Float.parseFloat(args[0]);

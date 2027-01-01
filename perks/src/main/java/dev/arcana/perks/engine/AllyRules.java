@@ -59,8 +59,18 @@ public final class AllyRules {
     private static final List<Perk> RATS = List.of(Perks.VENGEFUL_VERMIN, Perks.TEEMING_CARCASSES,
             Perks.QUEASY_VERMIN);
     private static final List<Perk> SPROUTS = List.of(Perks.SPROUTING_DEAD, Perks.OOZE_GARDEN, Perks.RESTLESS_SPORES);
+    private static final List<Perk> GHOSTS = List.of(Perks.COPYCAT_SPIRIT, Perks.FAMISHED_SPIRIT, Perks.RESTLESS_DEAD);
+    private static final double GHOST_REFILL = 1.15;
+
+    /** The small spirit that comes with a family of ghosts: how often it shoots, and how far it sees. */
+    public static final int SMALL_SPIRIT_TICKS = 8;
+    public static final double SMALL_SPIRIT_SIGHT = 20.0;
+    /** Health its player must have lost for its first better shot; each further step takes twice as much. */
+    private static final double SMALL_SPIRIT_STEP = 25.0;
+    private static final int SHOT_KINDS = 3;
+
     private static final Set<String> KIND = Set.of(Perks.LAST_THREAD.id(), Perks.SECOND_WIND.id(), PerkRun.SPENT_WIND,
-            Perks.COMMON_CAUSE.id());
+            Perks.COMMON_CAUSE.id(), Perks.QUIET_HEAVENS.id());
     private static final Set<String> CRUEL = Set.of(Perks.BURSTING_FOES.id(), Perks.RED_TIDE.id(), Perks.BLOOD_DRINKER.id(),
             Perks.SOWN_DISCORD.id());
 
@@ -114,6 +124,46 @@ public final class AllyRules {
     /** What share of an explosion gets through a family of sprouts. */
     static double explosion(List<String> taken) {
         return sprouts(taken) >= FAMILY ? 0.9 : 1.0;
+    }
+
+    /** Whether all three ghost perks are there: a small spirit joins, and flight comes back faster in the air. */
+    public static boolean haunted(List<String> taken) {
+        return GHOSTS.stream().allMatch(p -> taken.contains(p.id()));
+    }
+
+    /** How many times as fast flight comes back in the air. */
+    public static double flightRefill(List<String> taken) {
+        return haunted(taken) ? GHOST_REFILL : 1.0;
+    }
+
+    /** What the small spirit shoots: 0 is its plain shot, 1 to 3 are better ones. It gets angrier the more its player bleeds. */
+    public static int smallShot(double healthLost) {
+        int step = smallStep(healthLost);
+        return step == 0 ? 0 : (step - 1) % SHOT_KINDS + 1;
+    }
+
+    /** How many at once: 1, then 3, then 6. */
+    public static int smallShots(double healthLost) {
+        int step = smallStep(healthLost);
+        return step <= SHOT_KINDS ? 1 : step <= 2 * SHOT_KINDS ? 3 : 6;
+    }
+
+    private static int smallStep(double healthLost) {
+        int step = 0;
+        while (step < 3 * SHOT_KINDS && healthLost >= SMALL_SPIRIT_STEP * (1 << step)) {
+            step++;
+        }
+        return step;
+    }
+
+    /** A family of rats gives a tail. */
+    public static boolean hasTail(List<String> taken) {
+        return rats(taken) >= FAMILY;
+    }
+
+    /** A family of sprouts gives a hat. */
+    public static boolean hasHat(List<String> taken) {
+        return sprouts(taken) >= FAMILY;
     }
 
     /** 1 for a light halo, -1 for a dark one, 0 for none. */

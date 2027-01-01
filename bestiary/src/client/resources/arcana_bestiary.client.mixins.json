@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.arcana.bestiary.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerShapeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -657,6 +657,31 @@ public final class Spells {
     public static final SpellDef STRANGE_EGG = reg(SpellDef.bolt("strange_egg", "Strange Egg", 100,
             new BoltParams(0.6, 60, 0.0, 0.04, 0, "egg").effect(BoltParams.Effect.HATCH, 0.0).flight(f -> f.size(0.1)))
             .uses(2).desc("Whatever is in it will like you"));
+    public static final SpellDef STONE_FRIEND = reg(SpellDef.bolt("stone_friend", "Stone Friend", 120,
+            new BoltParams(1.28, 20, 0.0, 0.0, 0, "rock").effect(BoltParams.Effect.COBBLING, 0.0).flight(f -> f.size(0.15)))
+            .as(SpellKind.SUMMON).delays(27, 0).uses(10).desc("A pebble with a mind of its own, and it likes you"));
+    public static final SpellDef ARMED_WRAITH = reg(SpellDef.bolt("armed_wraith", "Armed Wraith", 300,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "passing").effect(BoltParams.Effect.WRAITH, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.UTILITY).uses(1).alwaysLimited().desc("A ghost that brings its own staff, and fights for you"));
+    public static final SpellDef FURY_FIELD = reg(SpellDef.bolt("fury_field", "Fury Field", 30,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "grave").area(Area.Kind.RAGE, 3.2, 5, 240.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(15).desc("Everyone inside hits twice as hard, foes too"));
+    public static final SpellDef WORMFALL = reg(SpellDef.bolt("wormfall", "Wormfall", 225,
+            new BoltParams(0.0, 133, 0.0, 0.0, 0, "earth").area(Area.Kind.WORMS, 22.0, 13, 33.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(33, 20).uses(2).alwaysLimited()
+            .desc("The ground is gone, and they are coming down. Run"));
+    public static final SpellDef FLEECE_FIELD = reg(SpellDef.bolt("fleece_field", "Fleece Field", 50,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "hex").area(Area.Kind.SHEEP, 3.2, 5, 200.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(5).desc("Foes that step in are sheep for a while"));
+    public static final SpellDef SHIFTING_FIELD = reg(SpellDef.bolt("shifting_field", "Shifting Field", 20,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "hex").area(Area.Kind.CHANGE, 3.2, 5, 200.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(10).desc("Foes that step in are something else for a while. Anything"));
+    public static final SpellDef GREAT_FLOCK = reg(SpellDef.bolt("great_flock", "Great Flock", 220,
+            new BoltParams(0.0, 1, 0.0, 0.0, 0, "hex").effect(BoltParams.Effect.SHEEP, 22.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(47, 80).uses(3).desc("Everyone around is a sheep. Everyone"));
+    public static final SpellDef MENAGERIE = reg(SpellDef.bolt("menagerie", "Menagerie", 120,
+            new BoltParams(0.0, 200, 0.0, 0.0, 0, "passing").area(Area.Kind.ANIMALS, 5.3, 1, 0.0).flight(Flight::ghostly))
+            .as(SpellKind.AREA).delays(5, 0).uses(6).desc("Any shot in it becomes something that bleats or quacks"));
 
     // ---- Modifiers (draw the next spell and apply to every projectile of the shot) ----
     public static final SpellDef SPEED_UP = reg(SpellDef.modifier("speed_up", "Speed Up", 3,
@@ -777,6 +802,9 @@ public final class Spells {
     public static final SpellDef HOMING_CLOSE = reg(SpellDef.modifier("homing_close", "Bloodhound", 30,
             m -> m.addPath(Path.SEEK_CLOSE))
             .desc("Projectiles turn sharply toward foes close by"));
+    public static final SpellDef HOMING_PULL = reg(SpellDef.modifier("homing_pull", "Lodestone", 60,
+            m -> m.addPath(Path.PULLED))
+            .desc("Foes draw projectiles in, even from behind; slow ones speed up"));
     public static final SpellDef HOMING_HARDER = reg(SpellDef.modifier("homing_harder", "Growing Hunger", 45,
             m -> m.addPath(Path.SEEK_HARDER))
             .desc("Projectiles seek foes, slowly at first, then ever faster"));
@@ -996,6 +1024,12 @@ public final class Spells {
     public static final SpellDef OOZE_BLAST_GREAT = reg(SpellDef.modifier("ooze_blast_great", "Bursting Ooze", 200,
             m -> m.addExtra(Extra.OOZE_BLAST_GREAT)).uses(20)
             .desc("Creatures covered in ooze explode when hit, and how"));
+    public static final SpellDef SPIRIT_BLAST = reg(SpellDef.modifier("spirit_blast", "Strong Drink", 20,
+            m -> m.addExtra(Extra.SPIRIT_BLAST))
+            .desc("Creatures covered in spirits explode when hit"));
+    public static final SpellDef SPIRIT_BLAST_GREAT = reg(SpellDef.modifier("spirit_blast_great", "Last Round", 200,
+            m -> m.addExtra(Extra.SPIRIT_BLAST_GREAT)).uses(20)
+            .desc("Creatures covered in spirits explode when hit, and how"));
     public static final SpellDef TURN_ACID = reg(turn("turn_acid", "All to Acid", 200, ACID_BALL).delays(33, 33)
             .desc("Every projectile in the air becomes an Acid Ball"));
 

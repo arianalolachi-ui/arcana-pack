@@ -1,5 +1,6 @@
 package dev.arcana.perks.state;
 
+import java.util.Comparator;
 import dev.arcana.perks.engine.FoeRules;
 import dev.arcana.perks.engine.Perk;
 import dev.arcana.perks.engine.Perks;
@@ -44,7 +45,7 @@ public final class FoePerks {
     /** How the herds of this world feel about each other. */
     public static int mood(ServerLevel level) {
         var run = PerkManager.run(level.getServer());
-        return FoeRules.mood(run.countAll(Perks.SOWN_DISCORD), run.countAll(Perks.COMMON_CAUSE));
+        return FoeRules.mood(run.count(Perks.SOWN_DISCORD), run.count(Perks.COMMON_CAUSE));
     }
 
     /** Whether an enemy is close enough for Bold Strikes. */
@@ -120,19 +121,27 @@ public final class FoePerks {
         if (source.getEntity() instanceof ServerPlayer killer && PerkManager.has(killer, Perks.BURSTING_FOES)) {
             PerkBlasts.add(level, killer, at, FoeRules.BURST_RADIUS, FoeRules.BURST_DAMAGE);
         }
-        for (ServerPlayer player : level.players()) {
-            int copies = count(player, Perks.RESTLESS_DEAD);
-            if (copies > 0 && GHOSTS.size() < FoeRules.MOST_GHOSTS
-                    && player.distanceToSqr(foe) <= FoeRules.GHOST_RANGE * FoeRules.GHOST_RANGE) {
-                GHOSTS.add(new Ghost(player, level, at, level.getServer().getTickCount(),
-                        (float) FoeRules.ghostDamage(copies)));
-            }
+        // One ghost, the nearest player's.
+        ServerPlayer near = level.players().stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(foe))).orElse(null);
+        int copies = near == null ? 0 : count(near, Perks.RESTLESS_DEAD);
+        if (copies > 0 && GHOSTS.size() < FoeRules.MOST_GHOSTS
+                && near.distanceToSqr(foe) <= FoeRules.GHOST_RANGE * FoeRules.GHOST_RANGE) {
+            GHOSTS.add(new Ghost(near, level, at, level.getServer().getTickCount(), (float) FoeRules.ghostDamage(copies)));
         }
     }
 
     /** An enemy that is alive and doesn't fight for the players. Works on both sides. */
     public static boolean isFoe(Entity e) {
         return e instanceof Enemy && e instanceof LivingEntity && e.isAlive() && !Allies.isFriend(e);
+    }
+
+    /** Wormsong and Wormsbane. With both, worms flee. */
+    public static int wormAppeal(ServerPlayer player) {
+        return PerkManager.has(player, Perks.WORMSBANE) ? -1 : count(player, Perks.WORMSONG);
+    }
+
+    public static boolean wormsDig(ServerLevel level) {
+        return PerkManager.run(level.getServer()).count(Perks.WORMSBANE) == 0;
     }
 
     private static int count(ServerPlayer player, Perk perk) {

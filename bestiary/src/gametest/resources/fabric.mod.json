@@ -13,6 +13,7 @@
     "fabric-gametest": [
       "dev.arcana.bestiary.gametest.BossGameTest",
       "dev.arcana.bestiary.gametest.GuardianGameTest",
+      "dev.arcana.bestiary.gametest.EnemyHealthGameTest",
       "dev.arcana.bestiary.gametest.EnemiesGameTest",
       "dev.arcana.bestiary.gametest.EnemyStaffGameTest",
       "dev.arcana.bestiary.gametest.GoldGameTest",

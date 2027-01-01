@@ -1,0 +1,29 @@
+# Quiet Heavens: a guardian that is here changes sides, and breaking the next rest room brings none.
+cmd gamemode survival
+cmd descent new
+wait 60
+cmd descent rest 1 altar
+wait 20
+look -90 -10
+cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
+wait 65
+shot 01_guardian_comes
+cmd perk give peace_with_gods
+wait 20
+shot 02_changes_sides
+wait 60
+shot 03_leaves_you_alone
+check execute if entity @e[type=arcana_bestiary:keeper]
+cmd kill @e[type=arcana_bestiary:keeper]
+cmd descent rest 2 altar
+wait 75
+look -90 -10
+wait 5
+shot 04_nobody_waits
+check execute unless entity @e[type=arcana_bestiary:keeper]
+cmd execute at @s run fill ~5 ~3 ~-16 ~7 ~5 ~-10 air destroy
+wait 20
+shot 05_they_look_away
+wait 60
+shot 06_nobody_came
+check execute unless entity @e[type=arcana_bestiary:keeper]

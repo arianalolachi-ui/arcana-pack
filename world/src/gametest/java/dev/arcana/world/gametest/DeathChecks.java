@@ -100,12 +100,14 @@ final class DeathChecks {
                     enemy.hurtServer(level, level.damageSources().playerAttack(ben), 1000);
                     t.assertValueEqual(state().tally().kills(), copy.tally().kills() + 1, "enemies killed");
                     kill(ben);
+                    t.assertTrue(!dead(ben), "Ben has a Second Wind of his own from the perk that Ann took");
+                    kill(ben);
                     kill(ann);
                     t.assertTrue(dead(ann) && dead(ben), "now both are dead");
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isOver(), "the run is over"))
                 .thenExecute(() -> {
-                    t.assertValueEqual(state().tally().gold(), 70, "gold at the end");
+                    t.assertValueEqual(state().tally().gold(), 70, "gold at the end, once for the two of them");
                     t.assertTrue(state().tally().depth() > 80, "and how deep they were");
                     t.assertValueEqual(Fallen.wakeAll(ben, stone()), 0, "nobody can be woken now");
                     Fallen.askForNewRun(ben);
@@ -129,7 +131,10 @@ final class DeathChecks {
                 .thenExecute(() -> {
                     Fallen.askForNewRun(ann);
                     fresh(ann, 2);
+                    Gold.add(ann, 15);
                     ben = DescentGameTest.player(t, ben.getGameProfile());
+                    t.assertTrue(Gold.get(ann) == 15 && Gold.get(ben) == 15, "who comes into a run leaves its gold alone");
+                    Gold.spend(ben, 15);
                     fresh(ben, 2);
                     kill(ben);
                     DescentGameTest.leave(ann);
@@ -166,7 +171,7 @@ final class DeathChecks {
     }
 
     private BlockPos stone() {
-        return Runs.block(server, RestRoom.WAKE_X, new RestRoom(0).floor(), RestRoom.WAKE_Z);
+        return Runs.block(server, RestRoom.WAKE_X, new RestRoom(0).pedestalY(), RestRoom.WAKE_Z);
     }
 
     private void useStone() {

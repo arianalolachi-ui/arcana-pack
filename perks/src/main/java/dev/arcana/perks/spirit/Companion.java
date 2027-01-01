@@ -48,8 +48,12 @@ public abstract class Companion extends Entity {
     /** Makes sure a player has as many of these around them as copies of the perk. */
     static <T extends Companion> void keep(Map<ServerPlayer, List<T>> all, ServerPlayer player, Perk perk,
                                            Function<Level, T> make) {
-        int wanted = player.isSpectator() || !player.isAlive() ? 0
-                : Collections.frequency(PerkManager.taken(player), perk.id());
+        keep(all, player, Collections.frequency(PerkManager.taken(player), perk.id()), make);
+    }
+
+    static <T extends Companion> void keep(Map<ServerPlayer, List<T>> all, ServerPlayer player, int count,
+                                           Function<Level, T> make) {
+        int wanted = player.isSpectator() || !player.isAlive() ? 0 : count;
         List<T> have = all.get(player);
         if (wanted == 0 && have == null) {
             return;

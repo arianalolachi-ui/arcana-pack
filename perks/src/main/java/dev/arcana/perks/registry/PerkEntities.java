@@ -4,6 +4,7 @@ import dev.arcana.perks.ArcanaPerks;
 import dev.arcana.perks.altar.PerkPickup;
 import dev.arcana.perks.spirit.CopycatSpirit;
 import dev.arcana.perks.spirit.FamishedSpirit;
+import dev.arcana.perks.spirit.SmallSpirit;
 import dev.arcana.perks.spirit.Sprout;
 import dev.arcana.perks.spirit.Weaver;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -42,6 +43,15 @@ public final class PerkEntities {
             EntityType.Builder.<FamishedSpirit>of(FamishedSpirit::new, MobCategory.MISC)
                     .sized(FamishedSpirit.SIZE, FamishedSpirit.SIZE).fireImmune().noLootTable().noSave().noSummon()
                     .clientTrackingRange(5).updateInterval(2).build(FAMISHED_KEY));
+
+    private static final ResourceKey<EntityType<?>> SMALL_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, ArcanaPerks.id("small_spirit"));
+
+    /** Comes with all three ghost perks. */
+    public static final EntityType<SmallSpirit> SMALL_SPIRIT = Registry.register(BuiltInRegistries.ENTITY_TYPE, SMALL_KEY,
+            EntityType.Builder.<SmallSpirit>of(SmallSpirit::new, MobCategory.MISC)
+                    .sized(SmallSpirit.SIZE, SmallSpirit.SIZE).fireImmune().noLootTable().noSave().noSummon()
+                    .clientTrackingRange(5).updateInterval(2).build(SMALL_KEY));
 
     private static final ResourceKey<EntityType<?>> WEAVER_KEY =
             ResourceKey.create(Registries.ENTITY_TYPE, ArcanaPerks.id("weaver"));

@@ -193,7 +193,7 @@ public final class BestiarySelfTest {
     }
 
     private static void statBlocks() {
-        check(EnemyType.values().length == 38, "stats: thirty-five enemies, the Deepwright's helper and two guardians");
+        check(EnemyType.values().length == 45, "stats: thirty-six enemies, two friends, four animals, the Deepwright's helper and two guardians");
         for (EnemyType t : EnemyType.values()) {
             EnemyStats s = t.stats();
             check(attack(t, Attack.Kind.MELEE) == null || s.attacks().get(0).kind() == Attack.Kind.MELEE, "stats: " + t + " prefers a blow when it can land one");
@@ -207,7 +207,7 @@ public final class BestiarySelfTest {
         }
         // Spark Bolts to kill: the same count as Noita's plain bolt needs on its versions of them.
         int[] hits = {2, 1, 4, 3, 25, 3, 4, 2, 5, 2, 17, 12, 29, 9, 9, 13, 15, 9, 9, 42, 50, 25, 84, 84, 110,
-                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750};
+                34, 6, 75, 34, 47, 25, 167, 42, 17, 25, 223, 200, 750, 1167, 1, 13, 1, 3, 2, 1};
         for (EnemyType t : EnemyType.values()) {
             Health h = t.stats().fullHealth();
             int n = 0;
@@ -485,7 +485,7 @@ public final class BestiarySelfTest {
                     sane &= x.strike() != null || !x.inReach();
                     sane &= strikes <= starts;
                 }
-                sane &= starts > 0;
+                sane &= starts > 0 == !t.stats().attacks().isEmpty();
             }
         }
         check(same, "repeatable: the same seed gives the same run");
@@ -633,6 +633,7 @@ public final class BestiarySelfTest {
                 case STORM_ADEPT, FROST_ADEPT, HEXER -> 50;
                 case GRITWORM, BREWER -> 30;
                 case DELVEWORM -> 200;
+                case GORGEWORM -> 1400;
                 case STOKER -> 20;
                 case WRIGHTLING -> 80;
                 case WARCALLER, TREADHULK, TORCHFRAME -> 40;
@@ -690,7 +691,7 @@ public final class BestiarySelfTest {
         check(Herd.RAIDERS.attacks(Herd.RODENTS) && Herd.RODENTS.attacks(Herd.BATS) && Herd.RODENTS.attacks(Herd.FLIES)
                 && !Herd.BATS.attacks(Herd.RODENTS), "herds: raiders hunt rats, rats hunt what flutters");
         check(EnemyType.BLIGHT_BLOAT.herd() == EnemyType.CAUSTIC_BLOAT.herd(), "herds: bloats don't mind each other's spit");
-        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 14, "herds: fourteen of them fly");
+        check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::flies).count() == 18, "herds: eighteen of them fly");
         check(java.util.Arrays.stream(EnemyType.values()).noneMatch(t -> t.flies() && t.jets()), "herds: whoever has wings needs no jetpack");
         check(Herd.FROST.attacks(Herd.FLAMES) && Herd.FLAMES.attacks(Herd.FROST) && Herd.FROST.attacks(Herd.BLOATS)
                 && !Herd.BLOATS.attacks(Herd.FROST) && !Herd.FROST.attacks(Herd.RAIDERS), "herds: ice and fire are at war");
@@ -702,6 +703,12 @@ public final class BestiarySelfTest {
                 "herds: friends of the players are everyone's enemy, however much love there is");
         check(java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::takesStaffs).noneMatch(EnemyType::flies)
                 && !EnemyType.SHAMBLER.takesStaffs() && !EnemyType.SQUIB.takesStaffs(), "staffs: only those with a trade take them");
+
+        check(java.util.Arrays.stream(Herd.values()).noneMatch(h -> Herd.HELPLESS.attacks(h, -9)) && Herd.CASTERS.attacks(Herd.HELPLESS)
+                && Herd.DEAD.attacks(Herd.HELPLESS) && !Herd.RAIDERS.attacks(Herd.HELPLESS) && !Herd.FRIENDS.attacks(Herd.HELPLESS),
+                "herds: a sheep hurts nobody, and most eat it");
+        check(EnemyType.PADDLER.isShape() && EnemyType.SHAMBLER.isShape() && !EnemyType.KEEPER.isShape()
+                && !EnemyType.WRIGHTLING.isShape() && !EnemyType.COBBLING.isShape(), "shapes: nearly anything");
 
         // Who a Mender looks after, and who would touch one.
         check(EnemyType.MENDER.mends(Herd.RAIDERS) && EnemyType.MENDER.mends(Herd.MENDERS) && !EnemyType.MENDER.mends(Herd.DEAD)
@@ -731,6 +738,8 @@ public final class BestiarySelfTest {
         check(Herd.WORMS.attacks(Herd.RAIDERS) && Herd.RAIDERS.attacks(Herd.WORMS) && !Herd.WORMS.attacks(Herd.CASTERS)
                 && Herd.CASTERS.attacks(Herd.WORMS) && !Herd.BLOATS.attacks(Herd.WORMS) && Herd.WORMS.attacks(Herd.BLOATS),
                 "herds: a worm eats nearly everyone but mages");
+        check(Burrow.feels(0) == 16 && Burrow.feels(-1) == 16 && Burrow.feels(1) == 32 && Burrow.feels(9) == 48,
+                "worms feel who draws them from farther, up to three times as far");
         check(!Burrow.stoppedBy(0.5) && !Burrow.stoppedBy(6.0) && Burrow.stoppedBy(30) && Burrow.stoppedBy(-1),
                 "worms: through all rock, but not into a rest room");
         for (EnemyType t : EnemyType.values()) {
@@ -771,10 +780,14 @@ public final class BestiarySelfTest {
             EnemyShot.Velocity behind = b.next(new EnemyShot.Velocity(b.hunt(), 0, 0), -5, 0, 0, true, true);
             check(behind.x() > 0 && Math.abs(behind.z()) + Math.abs(behind.y()) > 0, "worms: it can turn round for what is right behind it");
         }
-        check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1, "worms: only the big one digs");
+        check(EnemyType.GRITWORM.burrow().eats() == 0 && EnemyType.DELVEWORM.burrow().eats() > 1
+                && EnemyType.GORGEWORM.burrow().eats() > EnemyType.DELVEWORM.burrow().eats(), "worms: the bigger, the wider the tunnel");
 
         boss();
         guardians();
+        sharedPurse();
+        toughness();
+        hurtLook();
 
         // Health by layer.
         for (EnemyType t : EnemyType.values()) {
@@ -932,8 +945,64 @@ public final class BestiarySelfTest {
         check(!BossRules.entersShield(1, 0, 0, -1, 0, 0), "shield: whoever is inside can shoot");
         check(EnemyShot.ORB.ghostly() && !EnemyShot.PELLET.ghostly() && !EnemyShot.SLAM.touches() && EnemyShot.ORB.touches(),
                 "boss: orbs pass walls");
-        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 1,
-                "boss: only its helper comes from nowhere");
+        check(EnemyType.WRIGHTLING.summoned() && java.util.Arrays.stream(EnemyType.values()).filter(EnemyType::summoned).count() == 7,
+                "boss: only its helper and what spells call come from nowhere");
+    }
+
+    private static void hurtLook() {
+        check(HurtLook.hit(0, 0) == 0 && HurtLook.hit(0, -5) == 0, "hurt: healing shows nothing");
+        check(HurtLook.hit(0, 1) == HurtLook.LEAST && HurtLook.hit(0, 500) == 1, "hurt: from faint to full");
+        check(HurtLook.hit(0.8, 2) == 0.8 && HurtLook.hit(0.2, 25) > 0.8, "hurt: the stronger one shows");
+        check(HurtLook.fade(1, HurtLook.FADE_SECONDS) == 0 && HurtLook.fade(1, 0.1) > 0.5 && HurtLook.fade(0.1, 9) == 0, "hurt: gone in a moment");
+        check(HurtLook.low(PlayerRules.LOW_HEALTH + 0.1) == 0 && HurtLook.low(PlayerRules.LOW_HEALTH) == HurtLook.LOW_FROM, "hurt: glows where the bar warns");
+        check(HurtLook.low(10) > HurtLook.low(30) && HurtLook.low(0) == 1 && HurtLook.low(-3) == 1, "hurt: more with less left");
+    }
+
+    private static void toughness() {
+        check(Toughness.times(Toughness.NORMAL) == 1.0 && Toughness.times(Toughness.MOST) == 3.0, "toughness: from 1 to 3");
+        check(Toughness.times(0) == 1.0 && Toughness.times(99) == 3.0, "toughness: never beyond");
+        for (int q = Toughness.NORMAL; q <= Toughness.MOST; q++) {
+            check(Toughness.quarters(q / 4.0) == q, "toughness: every quarter is a step: " + q);
+        }
+        check(Toughness.quarters(1.3) < 0 && Toughness.quarters(0.75) < 0 && Toughness.quarters(3.25) < 0
+                && Toughness.quarters(Double.NaN) < 0, "toughness: and nothing else is");
+        check(Toughness.label(4).equals("1x") && Toughness.label(7).equals("1.75x") && Toughness.label(10).equals("2.5x"), "toughness: labels");
+        check(Toughness.divisor(100, 100, 3) == 3 && Toughness.divisor(50, 60, 1) == 1, "toughness: what a point is divided by");
+        for (EnemyType t : EnemyType.values()) {
+            check(Toughness.Whose.of(t) == (t.boss() ? Toughness.Whose.BOSSES : Toughness.Whose.ENEMIES), "toughness: whose setting for " + t);
+        }
+        for (EnemyType t : new EnemyType[] {EnemyType.WRIGHTLING, EnemyType.KEEPER, EnemyType.WROTH_KEEPER}) {
+            check(Toughness.Whose.of(t) == Toughness.Whose.ENEMIES, "toughness: no boss: " + t);
+        }
+        for (EnemyType t : EnemyType.values()) {
+            for (int layer = 0; layer < Depth.LAYERS; layer++) {
+                double full = Depth.health(t, layer);
+                double holds = Math.min(1024, full);
+                check(near(holds * Toughness.divisor(full, holds, 3), full * 3), "toughness: " + t + " stands three times its health, "
+                        + "though Minecraft holds 1024 at most");
+            }
+        }
+    }
+
+    private static void sharedPurse() {
+        SharedPurse purse = new SharedPurse();
+        purse.adopt(30);
+        purse.adopt(45);
+        check(purse.gold() == 75, "purse: the old ones are added together");
+        purse.add(25);
+        check(!purse.spend(101) && purse.gold() == 100, "purse: all or nothing");
+        check(purse.spend(60) && !purse.spend(60) && purse.gold() == 40, "purse: two can't both spend the same gold");
+        SharedPurse saved = new SharedPurse(purse.gold(), purse.settled());
+        saved.adopt(5);
+        check(saved.gold() == 45, "purse: someone from before may come back later");
+        purse.empty();
+        check(purse.gold() == 0 && purse.settled(), "purse: a new run starts with none");
+        purse.add(10);
+        purse.adopt(500);
+        check(purse.gold() == 10, "purse: gold from before that run stays gone");
+        purse.add(Integer.MAX_VALUE);
+        check(purse.gold() == Integer.MAX_VALUE && purse.spend(Integer.MAX_VALUE) && purse.gold() == 0, "purse: it never runs over");
+        check(new SharedPurse(-5, false).gold() == 0, "purse: never below nothing");
     }
 
     private static void guardians() {

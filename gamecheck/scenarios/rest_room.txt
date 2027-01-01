@@ -1,0 +1,128 @@
+# The first rest room, from the dip you land in to the drop into the next layer, on foot where it matters.
+cmd gamemode survival
+cmd descent new
+wait 60
+cmd gamerule sendCommandFeedback false
+cmd perk clear
+cmd descent rest 1
+wait 60
+look -90 -5
+wait 5
+shot 01_arrival
+look 117 5
+wait 5
+shot 02_arrival_ruins
+# The statue at the entrance looks into the room, the one before the exit towards whoever comes.
+cmd tp @s 41 ~2 28.5 90 5
+wait 5
+hold forward
+wait 8
+release forward
+wait 10
+shot 02b_statue_at_the_entrance
+cmd descent rest 1 pools
+wait 5
+look -90 10
+wait 5
+shot 03_pools
+# Alight, into the first pool: its water puts that out.
+cmd setblock ~ ~ ~ minecraft:fire
+wait 35
+check execute if predicate {"type":"minecraft:entity_properties","entity":"this","predicate":{"minecraft:flags":{"is_on_fire":true}}}
+cmd tp @s ~5 ~ ~-3 -90 20
+wait 25
+check execute unless predicate {"type":"minecraft:entity_properties","entity":"this","predicate":{"minecraft:flags":{"is_on_fire":true}}}
+shot 04_in_the_pool
+# Out of it on the far side, up on the pedestal (beside the heart, so that it stays for the next picture).
+hold jump
+hold forward
+wait 27
+release jump
+wait 5
+release forward
+wait 15
+check execute if block ~ ~-1 ~ arcana_world:gold_glyph
+shot 05_out_of_the_pool
+# And back to the shore.
+cmd descent rest 1 pools
+cmd tp @s ~5 ~ ~ 90 20
+wait 30
+hold jump
+hold forward
+wait 35
+release jump
+wait 3
+release forward
+wait 15
+check execute if block ~ ~-1 ~ arcana_world:tile
+cmd descent rest 1 pedestal
+wait 5
+look -115 15
+wait 5
+shot 06_pedestal
+cmd descent rest 1 shop
+wait 5
+look 180 -8
+wait 5
+shot 07_shop
+look -110 0
+wait 5
+shot 08_shop_to_the_slope
+cmd descent rest 1 altar
+wait 5
+look -90 -8
+wait 5
+shot 09_altar
+cmd descent rest 1 reroll
+wait 5
+look 150 25
+wait 5
+shot 10_reroll_stone
+cmd descent rest 1 foot
+cmd tp @s ~-5 ~ ~ -90 5
+wait 5
+hold forward
+wait 8
+release forward
+wait 10
+shot 10b_statue_before_the_exit
+# From the foot of the way out up to the ledge, and over it, with the flight everybody has.
+cmd descent rest 1 foot
+wait 25
+look -90 -60
+wait 5
+shot 11_way_out
+look -90 0
+hold jump
+wait 26
+hold forward
+wait 8
+release jump
+release forward
+wait 15
+look -90 25
+wait 5
+shot 12_ledge
+hold forward
+wait 24
+release forward
+look -90 60
+shot 13_drop
+wait 60
+shot 14_next_layer
+# From below the shop: the closed chamber.
+cmd descent new
+wait 60
+cmd descent rest 1 chamber
+wait 20
+look -90 10
+wait 5
+shot 15_worm_crystal
+hold attack
+wait 1
+release attack
+cmd execute at @s run fill ~-2 ~ ~-2 ~4 ~2 ~2 air destroy
+wait 25
+shot 16_shattered
+wait 65
+shot 17_less_safe

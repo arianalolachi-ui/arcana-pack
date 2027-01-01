@@ -1,5 +1,8 @@
 package dev.arcana.bestiary.entity;
 
+import dev.arcana.bestiary.combat.Polymorph;
+import dev.arcana.bestiary.health.PlayerShape;
+import net.minecraft.nbt.CompoundTag;
 import dev.arcana.bestiary.engine.Burrow;
 import dev.arcana.bestiary.engine.Depth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -21,7 +24,9 @@ import dev.arcana.bestiary.engine.EnemyType;
 import dev.arcana.bestiary.engine.GoldRules;
 import dev.arcana.bestiary.engine.Herd;
 import dev.arcana.bestiary.engine.PlayerRules;
+import dev.arcana.bestiary.engine.Toughness;
 import dev.arcana.bestiary.gold.GoldNugget;
+import dev.arcana.bestiary.health.EnemyHealth;
 import dev.arcana.bestiary.health.HitRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -159,6 +164,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private int lungeLeft;
     /** Ticks left of the attack it fires a staff in: the staff itself knows how often it can. */
     private int staffTicks;
+    private CompoundTag was;
+    private int changedFor;
+    /** The layer the staff of one that brings its own is from. */
+    private static final int OWN_STAFF = 3;
     private boolean hadStaff;
     private int noStaffFor;
     private int nextRing;
@@ -189,6 +198,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
             setPathfindingMalus(PathType.WATER, -1.0f);
             setPathfindingMalus(PathType.WATER_BORDER, 16.0f);
         }
+        if (kind.herd() == Herd.FRIENDS) {
+            befriend(0);
+        }
         if (type.fireImmune()) {
             setPathfindingMalus(PathType.FIRE, 0.0f);
             setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0f);
@@ -216,6 +228,21 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         AttributeInstance full = getAttribute(Attributes.MAX_HEALTH);
         full.setBaseValue(Depth.health(kind, layer));
         setHealth(getMaxHealth());
+    }
+
+    /**
+     * What each point of damage and healing is divided by, see {@link Toughness}. Whoever is on the players' side for good
+     * gets nothing from the host's setting; someone charmed for a while does, or that would be the way to kill them.
+     */
+    public double toughness() {
+        boolean ally = isFriend() && charmedFor == 0;
+        return level() instanceof ServerLevel level ? Toughness.divisor(getAttributeBaseValue(Attributes.MAX_HEALTH), getMaxHealth(),
+                ally ? 1.0 : Toughness.times(EnemyHealth.get(level.getServer(), Toughness.Whose.of(kind)))) : 1.0;
+    }
+
+    @Override
+    public void heal(float amount) {
+        super.heal((float) (amount / toughness()));
     }
 
     /** For a guardian: it isn't there yet, only the light it comes out of. */
@@ -268,6 +295,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         output.putInt("friend_for", isFriend() && charmedFor == 0 ? friendFor : -1);
         output.putInt("charmed_for", charmedFor);
         output.putInt("layer", layer);
+        if (was != null) {
+            output.store("was", CompoundTag.CODEC, was);
+            output.putInt("changed_for", changedFor);
+        }
         if (guarding != null) {
             guarding.save(output);
         }
@@ -280,6 +311,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (guarding != null) {
             guarding.load(input);
         }
+        input.read("was", CompoundTag.CODEC).ifPresent(who -> wasOnce(who, input.getIntOr("changed_for", 1)));
         int ticks = input.getIntOr("friend_for", -1);
         if (ticks >= 0) {
             befriend(ticks);
@@ -288,6 +320,16 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (charm > 0) {
             charm(charm);
         }
+    }
+
+    /** It is only what someone has been turned into ({@link Polymorph}): this one, for so many more ticks. */
+    public void wasOnce(CompoundTag who, int ticks) {
+        was = who;
+        changedFor = ticks;
+    }
+
+    public boolean isChanged() {
+        return was != null;
     }
 
     /** What it is doing, for tests and the command. */
@@ -308,6 +350,10 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        if (was != null && --changedFor <= 0) {
+            Polymorph.back(level, this, was);
+            return;
+        }
         if (burrowing != null) {
             burrowing.tick(level);
             return;
@@ -348,7 +394,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         takeAim(action.state());
         flyAtPrey(level);
         handleStaff(level);
-        go(action.move());
+        go(kind.helpless() && action.move() != Brain.Move.WANDER ? Brain.Move.AWAY : action.move());
         if (prey != null && action.state() != Brain.State.IDLE && action.state() != Brain.State.FLEE) {
             getLookControl().setLookAt(prey, 40.0f, 60.0f);
             if (action.state() == Brain.State.ATTACK) {
@@ -376,7 +422,7 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     private boolean lookAround(ServerLevel level) {
         double range = kind.stats().sightRange();
         List<LivingEntity> near = new ArrayList<>();
-        boolean tame = isFriend() || EnemyHooks.isTame(level, herd());
+        boolean tame = isFriend() || kind.helpless() || EnemyHooks.isTame(level, herd());
         if (kind.mends()) {
             near.addAll(level.getEntitiesOfClass(ArcanaEnemy.class, getBoundingBox().inflate(range, 8.0, range), this::canMend));
         }
@@ -413,8 +459,12 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         if (!fair(other)) {
             return false;
         }
-        if (other instanceof Player) {
-            return !isFriend() && !EnemyHooks.isTame(level, herd());
+        if (other instanceof Player player) {
+            EnemyType shape = PlayerShape.of(player);
+            if (shape != null && !herd().attacks(shape.herd(), EnemyHooks.mood(level))) {
+                return false; // raiders don't care for sheep, whoever it is
+            }
+            return !isFriend() && !kind.helpless() && !EnemyHooks.isTame(level, herd());
         }
         return other instanceof ArcanaEnemy enemy && herd().attacks(enemy.herd(), EnemyHooks.mood(level));
     }
@@ -604,6 +654,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
                     staffTicks = attack.holdTicks() - attack.windupTicks();
                     return;
                 }
+                if (kind.bringsStaff()) {
+                    return; // it has nothing else
+                }
                 Vec3 from = muzzle(level);
                 Vec3 at = prey == null ? from.add(getLookAngle().scale(8.0))
                         : attack.shot().rolls() ? beforeFeet(prey) : aim != null ? aim : middle(prey);
@@ -654,8 +707,17 @@ public class ArcanaEnemy extends Monster implements HerdMember {
 
     /** Picks up a staff it walks over, and keeps firing the one it holds while it is at it. */
     private void handleStaff(ServerLevel level) {
-        if (!kind.takesStaffs() || isFriend()) {
+        if (!kind.bringsStaff() && (!kind.takesStaffs() || isFriend())) {
             return;
+        }
+        if (kind.bringsStaff() && !Staffs.get().isStaff(getMainHandItem())) {
+            ItemStack own = hadStaff ? ItemStack.EMPTY : Staffs.get().found(random.nextLong(), OWN_STAFF);
+            if (own.isEmpty()) {
+                level.sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 8, 0.2, 0.2, 0.2, 0.02);
+                discard();
+                return;
+            }
+            setItemSlot(EquipmentSlot.MAINHAND, own);
         }
         boolean has = Staffs.get().isStaff(getMainHandItem());
         if (hadStaff && !has) {
@@ -757,6 +819,9 @@ public class ArcanaEnemy extends Monster implements HerdMember {
         Vec3 at = HitRules.hitPoint(source);
         boolean head = at != null && at.y >= getY() + getBbHeight() * (1.0 - HEAD_PART);
         float taken = (float) kind.stats().damageTaken(HitRules.typeOf(source), points, head);
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            taken /= (float) toughness();
+        }
         if (amount > 0.0f && taken <= 0.0f) {
             return false;
         }
@@ -950,13 +1015,20 @@ public class ArcanaEnemy extends Monster implements HerdMember {
     /** Every kill pays, whoever made it. */
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+        if (kind.bringsStaff()) {
+            dropStaff(level);
+        }
         if (isFriend() && charmedFor == 0 || kind.summoned()) {
             return;
         }
         boolean trick = GoldHooks.isTrick(source);
         GoldNugget.drop(level, middle(this), GoldRules.worth(getAttributeBaseValue(Attributes.MAX_HEALTH))
                 * Gold.hooks().killFactor(level, trick), Gold.hooks().bloodMoney(level, trick));
-        // Its staff is anyone's again.
+        dropStaff(level);
+    }
+
+    /** Its staff is anyone's again. */
+    private void dropStaff(ServerLevel level) {
         ItemStack held = getMainHandItem();
         if (!held.isEmpty()) {
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);

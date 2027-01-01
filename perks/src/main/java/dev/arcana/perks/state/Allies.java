@@ -32,10 +32,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Creatures that perks bring to the players' side: rats, sprouts and helpers. They are the bestiary's enemies, befriended
@@ -50,7 +47,7 @@ public final class Allies {
 
     private static final List<ArcanaEnemy> RATS = new ArrayList<>();
     private static final List<ArcanaEnemy> SPROUTS = new ArrayList<>();
-    private static final Map<UUID, List<ArcanaEnemy>> OF_PLAYER = new HashMap<>();
+    private static final List<ArcanaEnemy> HELPING = new ArrayList<>();
 
     private Allies() {
     }
@@ -58,7 +55,7 @@ public final class Allies {
     static void clear() {
         RATS.clear();
         SPROUTS.clear();
-        OF_PLAYER.clear();
+        HELPING.clear();
     }
 
     /** One of the players' own creatures, not an enemy. */
@@ -74,8 +71,8 @@ public final class Allies {
         return alive(SPROUTS).size();
     }
 
-    public static List<ArcanaEnemy> helpersOf(ServerPlayer player) {
-        return List.copyOf(alive(OF_PLAYER.computeIfAbsent(player.getUUID(), id -> new ArrayList<>())));
+    public static List<ArcanaEnemy> helpers() {
+        return List.copyOf(alive(HELPING));
     }
 
     private static List<ArcanaEnemy> alive(List<ArcanaEnemy> list) {
@@ -96,7 +93,7 @@ public final class Allies {
         rats(player.level(), at, AllyRules.rolls(AllyRules.rats(PerkManager.taken(player))), BellyRules.BOUT_CHANCE);
     }
 
-    /** Teeming Carcasses and Sprouting Dead. */
+    /** Teeming Carcasses and Sprouting Dead: once for each enemy, however many players are near. */
     static void died(ServerLevel level, LivingEntity foe) {
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(foe) > AllyRules.RANGE * AllyRules.RANGE) {
@@ -113,6 +110,7 @@ public final class Allies {
                     }
                 }
             }
+            return;
         }
     }
 
@@ -144,8 +142,8 @@ public final class Allies {
             return false;
         }
         var run = PerkManager.run(level.getServer());
-        return run.countAll(Perks.VENGEFUL_VERMIN) + run.countAll(Perks.TEEMING_CARCASSES)
-                + run.countAll(Perks.QUEASY_VERMIN) > 0;
+        return run.count(Perks.VENGEFUL_VERMIN) + run.count(Perks.TEEMING_CARCASSES)
+                + run.count(Perks.QUEASY_VERMIN) > 0;
     }
 
     /** First Impressions: a staff nobody has changed heals whoever fires its first shots. */
@@ -181,19 +179,23 @@ public final class Allies {
     }
 
     /**
-     * Little Helpers: call it once whenever a player walks out of a rest room into the next area (the world mod does).
-     * Another helper joins them, up to a limit that grows with every copy.
+     * Little Helpers: call it once whenever a rest room is behind the players (the world mod does). Another helper joins
+     * one of them, up to a limit for all together that grows with every copy.
      */
-    public static void leftRestRoom(ServerPlayer player) {
+    public static void leftRestRoom(List<ServerPlayer> players) {
+        if (players.isEmpty()) {
+            return;
+        }
+        ServerPlayer player = players.get(players.getFirst().getRandom().nextInt(players.size()));
         int copies = Collections.frequency(PerkManager.taken(player), Perks.LITTLE_HELPERS.id());
-        if (copies == 0 || helpersOf(player).size() >= AllyRules.mostHelpers(copies)) {
+        if (copies == 0 || helpers().size() >= AllyRules.mostHelpers(copies)) {
             return;
         }
         EnemyType kind = HELPERS[player.getRandom().nextInt(HELPERS.length)];
         ArcanaEnemy helper = call(player.level(), BestiaryEntities.of(kind), player.position().add(0.0, 0.5, 0.0), 0,
                 AllyRules.HELPER_SIZE, player.getMaxHealth() * AllyRules.HELPER_HEALTH);
         if (helper != null) {
-            OF_PLAYER.get(player.getUUID()).add(helper);
+            HELPING.add(helper);
             player.sendOverlayMessage(Component.literal("A little helper joins you."));
         }
     }

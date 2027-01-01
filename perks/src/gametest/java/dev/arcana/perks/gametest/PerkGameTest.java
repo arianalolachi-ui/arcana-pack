@@ -1,5 +1,11 @@
 package dev.arcana.perks.gametest;
 
+import dev.arcana.perks.spirit.SmallSpirit;
+import net.minecraft.world.entity.LivingEntity;
+import dev.arcana.bestiary.registry.BestiaryEntities;
+import dev.arcana.bestiary.engine.EnemyType;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import dev.arcana.materials.flask.Flasks;
 import dev.arcana.materials.flask.Drinking;
 import dev.arcana.materials.sim.Cells;
@@ -130,8 +136,25 @@ public class PerkGameTest {
             body.run(server, players);
         } finally {
             players.forEach(server.getPlayerList()::remove);
+            PerkManager.newRun(server, 42); // or the next test's players would have these perks
         }
         t.succeed();
+    }
+
+    /**
+     * For a test that goes on over several ticks, in an environment of its own: a player in a fresh run. Perks belong to the
+     * run, which is saved in the test world, so without this they would come from another test or even from the last check.
+     */
+    private static ServerPlayer alone(GameTestHelper t) {
+        PerkManager.newRun(t.getLevel().getServer(), 42);
+        return t.makeMockServerPlayerInLevel();
+    }
+
+    /** The end of such a test: the players go, and so do the perks. */
+    private static void leave(GameTestHelper t, ServerPlayer... players) {
+        MinecraftServer server = t.getLevel().getServer();
+        List.of(players).forEach(server.getPlayerList()::remove);
+        PerkManager.newRun(server, 42);
     }
 
     private static void rightClick(PerkPickup pickup, ServerPlayer player) {
@@ -142,8 +165,8 @@ public class PerkGameTest {
         return PerkAltars.fill(t.getLevel(), t.absolutePos(ALTAR), Direction.NORTH);
     }
 
-    private static List<PerkPickup> left(GameTestHelper t, ServerPlayer player) {
-        return PerkAltars.perksAt(t.getLevel(), t.absolutePos(ALTAR)).stream().filter(p -> !p.isGoneFor(player)).toList();
+    private static List<PerkPickup> left(GameTestHelper t) {
+        return PerkAltars.perksAt(t.getLevel(), t.absolutePos(ALTAR));
     }
 
     @GameTest
@@ -159,25 +182,146 @@ public class PerkGameTest {
             Perk perk = pick.perk();
             rightClick(pick, ann);
             t.assertValueEqual(PerkManager.taken(ann), List.of(perk.id()), "the player's perks");
-            t.assertTrue(left(t, ann).isEmpty() && row.stream().allMatch(PerkPickup::isRemoved), "the others vanish");
+            t.assertTrue(left(t).isEmpty() && row.stream().allMatch(PerkPickup::isRemoved), "the others vanish");
             rightClick(pick, ann);
             t.assertValueEqual(PerkManager.taken(ann).size(), 1, "a taken perk can't be taken again");
         });
     }
 
     @GameTest
-    public void eachPlayerPicksForThemselves(GameTestHelper t) {
+    public void onePickForEveryone(GameTestHelper t) {
         with(t, 2, (server, players) -> {
             ServerPlayer ann = players.get(0);
             ServerPlayer ben = players.get(1);
             List<PerkPickup> row = altar(t);
-            PerkPickup pick = row.stream().filter(p -> !p.perk().worldwide() && !p.perk().oneOff()).findFirst().orElseThrow();
+            List<PerkPickup> plain = row.stream().filter(p -> !p.perk().worldwide() && !p.perk().oneOff()).toList();
+            PerkPickup pick = plain.getFirst();
+            String id = pick.perk().id();
+            // Both in the same tick, Ben for another one.
             rightClick(pick, ann);
-            t.assertTrue(left(t, ann).isEmpty(), "gone for the first player");
-            t.assertValueEqual(left(t, ben).size(), 3, "still all there for the second");
-            rightClick(pick, ben);
-            t.assertValueEqual(PerkManager.taken(ben), PerkManager.taken(ann), "both have it");
-            t.assertTrue(row.stream().allMatch(PerkPickup::isRemoved), "then it is gone for good");
+            row.stream().filter(p -> p != pick).forEach(p -> rightClick(p, ben));
+            t.assertValueEqual(PerkManager.taken(ann), List.of(id), "Ann's perks");
+            t.assertValueEqual(PerkManager.taken(ben), List.of(id), "Ben's perks");
+            t.assertValueEqual(PerkManager.takenBy(ben), List.of(ann.getName().getString()), "who took it");
+            t.assertTrue(left(t).isEmpty(), "the altar is finished for both");
+            t.assertValueEqual(PerkAltars.reroll(ben, t.absolutePos(ALTAR)), 0, "and can't be rerolled by the other");
+        });
+    }
+
+    @GameTest
+    public void oneOffChangesReachEachPlayerOnce(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.get(0);
+            ServerPlayer ben = players.get(1);
+            ann.snapTo(aloft(t, 180), 0, 0);
+            ben.snapTo(aloft(t, 180).add(12, 0, 0), 0, 0);
+            ItemStack hers = staff("spark_bolt");
+            ItemStack his = staff("spark_bolt");
+            players.forEach(p -> p.getInventory().clearContent());
+            ann.setItemInHand(InteractionHand.MAIN_HAND, hers);
+            int slots = StaffStack.stats(hers).capacity();
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            near(t, ann.getMaxHealth(), 150, "Ann's maximum");
+            near(t, ben.getMaxHealth(), 150, "Ben's maximum");
+            PerkManager.take(ann, Perks.ROOMY_STAVES);
+            int more = StaffStack.stats(hers).capacity();
+            t.assertTrue(more > slots, "Ann's staff has more slots");
+            ben.setItemInHand(InteractionHand.MAIN_HAND, his);
+            PerkManager.changed(server);
+            int late = StaffStack.stats(his).capacity();
+            t.assertTrue(late > slots, "Ben's too, once he carries one");
+            PerkManager.changed(server);
+            PerkManager.changed(server);
+            t.assertTrue(StaffStack.stats(hers).capacity() == more && StaffStack.stats(his).capacity() == late, "only once");
+            near(t, ben.getMaxHealth(), 150, "and so is the health");
+
+            // Who takes a staff perk with an empty hand wastes it, as in Noita; the other one doesn't.
+            ann.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            double mana = StaffStack.stats(his).manaMax();
+            PerkManager.take(ann, Perks.DEEP_WELL);
+            t.assertTrue(StaffStack.stats(his).manaMax() > mana, "Deep Well in Ben's staff");
+            ann.setItemInHand(InteractionHand.MAIN_HAND, hers);
+            PerkManager.changed(server);
+            t.assertValueEqual(StaffStack.stats(hers).capacity(), more, "wasted for Ann");
+            t.getLevel().getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(20)).forEach(Entity::discard);
+        });
+    }
+
+    @GameTest
+    public void giftsComeOncePerPick(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.get(0);
+            ann.snapTo(aloft(t, 190), 0, 0);
+            players.get(1).snapTo(aloft(t, 190).add(3, 0, 0), 0, 0);
+            for (Perk perk : List.of(Perks.SKYFALL_STONE, Perks.OOZE_GARDEN, Perks.QUEASY_VERMIN, Perks.FULL_BELLY)) {
+                PerkManager.take(ann, perk);
+                PerkManager.changed(server);
+                List<ItemEntity> items = t.getLevel().getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(8));
+                t.assertValueEqual(items.size(), 1, "things that " + perk.name() + " gives");
+                items.forEach(Entity::discard);
+            }
+            t.assertTrue(players.stream().allMatch(p -> Drinking.of(p).fullness() >= 0.75), "but both are well fed");
+            // The same for what comes out of a kill beside both.
+            PerkManager.clear(server);
+            PerkManager.take(ann, Perks.RESTLESS_DEAD);
+            int ghosts = FoePerks.ghosts();
+            Zombie foe = enemy(t, ann.position().add(0, 0, 3));
+            foe.hurtServer(t.getLevel(), t.getLevel().damageSources().generic(), 5000);
+            t.assertValueEqual(FoePerks.ghosts(), ghosts + 1, "ghosts after a kill near both");
+            foe.discard();
+        });
+    }
+
+    @GameTest
+    public void joiningLateAndLeaving(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            PerkManager.take(ann, Perks.SECOND_WIND);
+            PerkManager.take(ann, Perks.BRITTLE_FURY);
+            ServerPlayer cat = t.makeMockServerPlayerInLevel();
+            players.add(cat);
+            t.assertValueEqual(PerkManager.taken(cat), PerkManager.taken(ann), "the perks of who comes late");
+            double gained = PerkManager.run(server).healthGained(ann.getUUID());
+            near(t, PerkManager.run(server).healthGained(cat.getUUID()), gained, "health gained, as if there from the start");
+            near(t, cat.getMaxHealth(), 50, "but Brittle Fury holds for both");
+            t.assertTrue(PerkManager.run(server).useSecondWind(cat.getUUID()), "a Second Wind of their own");
+            PerkManager.changed(server);
+            t.assertTrue(PerkManager.has(ann, Perks.SECOND_WIND) && !PerkManager.has(cat, Perks.SECOND_WIND), "Ann keeps hers");
+
+            // Saved, loaded, and back: nothing lost, nothing doubled.
+            Tag saved = RunData.RUN_CODEC.encodeStart(NbtOps.INSTANCE, PerkManager.run(server)).getOrThrow();
+            PerkRun back = RunData.RUN_CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+            t.assertTrue(back.owed(cat.getUUID()).isEmpty() && back.owed(ann.getUUID()).isEmpty(), "nothing is owed twice");
+            t.assertValueEqual(back.perksOf(cat.getUUID()), PerkManager.taken(cat), "her perks after loading");
+            t.assertFalse(PerkManager.run(server).join(cat.getUUID()), "she is part of the run when she comes back");
+
+            // The dead wait for theirs.
+            cat.setHealth(0);
+            PerkManager.take(ann, Perks.STOUT_HEART);
+            t.assertTrue(PerkManager.has(cat, Perks.STOUT_HEART) && PerkManager.run(server).owed(cat.getUUID()).size() == 1,
+                    "a perk taken while she is dead");
+            cat.setHealth(10);
+            PerkManager.changed(server);
+            t.assertTrue(PerkManager.run(server).owed(cat.getUUID()).isEmpty(), "comes when she is back");
+        });
+    }
+
+    @GameTest
+    public void aWorldWithSeparatePerksBecomesShared(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            String ann = players.get(0).getUUID().toString();
+            String ben = players.get(1).getUUID().toString();
+            String old = "{'seed':5,'altar_next':6,'rerolls':1,'taken':{'" + ann + "':['keen_strikes','keen_strikes'],'" + ben
+                    + "':['keen_strikes','stout_heart']},'health_gained':{'" + ben + "':0.5}}";
+            PerkRun run = RunData.RUN_CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(old.replace('\'', '"'))).getOrThrow();
+            t.assertValueEqual(run.count(Perks.KEEN_STRIKES) + " " + run.count(Perks.STOUT_HEART), "2 1", "copies");
+            t.assertTrue(run.owed(players.get(0).getUUID()).equals(List.of(Perks.STOUT_HEART))
+                    && run.owed(players.get(1).getUUID()).isEmpty(), "Ann is owed what only Ben had");
+            Tag saved = RunData.RUN_CODEC.encodeStart(NbtOps.INSTANCE, run).getOrThrow();
+            PerkRun again = RunData.RUN_CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+            t.assertTrue(again.picks().equals(run.picks()) && again.members().equals(run.members()), "and saved in the new way");
         });
     }
 
@@ -192,7 +336,7 @@ public class PerkGameTest {
             for (int i = 0; i < 40; i++) {
                 PerkPickup pick = altar(t).getFirst();
                 rightClick(pick, ann);
-                stayed += left(t, ann).isEmpty() ? 0 : 1;
+                stayed += left(t).isEmpty() ? 0 : 1;
             }
             t.assertTrue(stayed >= 30, "with six Lucky Altars the others nearly always stay: " + stayed + " of 40");
         });
@@ -275,10 +419,9 @@ public class PerkGameTest {
         });
     }
 
-    @GameTest(environment = "arcana_perks_gametest:alone")
+    @GameTest(environment = "arcana_perks_gametest:alone_1")
     public void bombsAreThrownByHand(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
-        MinecraftServer server = t.getLevel().getServer();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 30), 0, 0);
         ItemStack bomb = SpellStack.of(Spells.BOMB.id());
         int full = SpellStack.uses(bomb);
@@ -292,7 +435,7 @@ public class PerkGameTest {
         none.set(ModComponents.SPELL_USES, 0);
         ann.getCooldowns().removeCooldown(ann.getCooldowns().getCooldownGroup(none));
         t.assertTrue(!BombThrows.toss(ann, none) && !none.isEmpty(), "an empty one stays, but does nothing");
-        server.getPlayerList().remove(ann);
+        leave(t, ann);
         t.succeed();
     }
 
@@ -321,7 +464,7 @@ public class PerkGameTest {
             ann.setDeltaMovement(Vec3.ZERO);
             ann.knockback(1.0, 1.0, 0.0, t.getLevel().damageSources().generic(), 1.0F);
             t.assertValueEqual(ann.getDeltaMovement(), Vec3.ZERO, "movement after a push");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             t.assertTrue(Math.abs(ann.getAttributeValue(Attributes.MOVEMENT_SPEED) - walk) < 1e-6, "normal speed again");
             t.assertValueEqual(ann.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, "and no resistance");
         });
@@ -398,7 +541,7 @@ public class PerkGameTest {
             near(t, ann.getHealth(), 50, "health with Brittle Fury");
             PerkManager.take(ann, Perks.STOUT_HEART);
             near(t, ann.getMaxHealth(), 50, "nothing raises it past that");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             near(t, ann.getMaxHealth(), 100, "maximum without perks");
         });
     }
@@ -543,7 +686,7 @@ public class PerkGameTest {
             t.assertValueEqual(spirit.memory(), Spells.SPARK_BOLT, "it starts with a Spark Bolt");
             t.assertTrue(CastManager.tryFire(ann, staff("magic_arrow")), "the staff fires");
             t.assertValueEqual(spirit.memory(), Spells.MAGIC_ARROW, "then it knows your spell");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             CopycatSpirit.keepCompany(ann);
             t.assertTrue(spirit.isRemoved() && CopycatSpirit.of(ann).isEmpty(), "gone without the perk");
         });
@@ -553,9 +696,9 @@ public class PerkGameTest {
      * The plain spell a spirit fires really flies and hurts. Takes several ticks, so it has an environment of its own:
      * tests in another one don't run at the same time, and their runs don't get this player as a member.
      */
-    @GameTest(environment = "arcana_perks_gametest:alone")
+    @GameTest(environment = "arcana_perks_gametest:alone_2")
     public void aSpellFiredFromElsewhereHits(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 30));
         Vec3 from = aloft(t, 32);
         Zombie enemy = enemy(t, aloft(t, 31).add(0, 0, 5));
@@ -564,7 +707,7 @@ public class PerkGameTest {
         t.runAfterDelay(8, () -> {
             near(t, enemy.getHealth(), 197, "a Spark Bolt's damage");
             enemy.discard();
-            t.getLevel().getServer().getPlayerList().remove(ann);
+            leave(t, ann);
             t.succeed();
         });
     }
@@ -577,7 +720,7 @@ public class PerkGameTest {
             PerkManager.take(ann, Perks.DEEP_BREATH);
             PerkManager.take(ann, Perks.OWL_EYES);
             t.assertTrue(ann.canBreatheUnderwater() && ann.hasEffect(MobEffects.NIGHT_VISION), "both work");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             t.assertFalse(ann.canBreatheUnderwater() || ann.hasEffect(MobEffects.NIGHT_VISION), "and end with the perks");
         });
     }
@@ -646,7 +789,7 @@ public class PerkGameTest {
             t.assertFalse(StaffStack.stats(shuffles).shuffle(), "the other player's staff stops shuffling");
             t.assertTrue(CasterRules.of(ben, true).unlimitedUses() && CasterRules.of(ann, false).unlimitedUses(),
                     "no limits for either");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             t.assertFalse(CasterRules.of(ben, true).unlimitedUses(), "gone with the perk");
         });
     }
@@ -677,7 +820,7 @@ public class PerkGameTest {
             near(t, Levitation.of(ann).secondsLeft(), 2, "a death far away gives nothing");
             near.kill(t.getLevel());
             near(t, Levitation.of(ann).secondsLeft(), 3, "one near you gives a second back");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             near(t, ann.getAttributeValue(Levitation.TIME), time, "all gone with the perks");
         });
     }
@@ -739,7 +882,7 @@ public class PerkGameTest {
             t.assertTrue(CastManager.tryFire(ann, staff("bomb")), "a bomb flies");
             Kick.land(ann);
             t.assertTrue(FarGrasp.holds(ann), "a staff's bomb can be held as well");
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             FarGrasp.tick(2);
             t.assertFalse(FarGrasp.holds(ann), "it slips away without the perk");
             CastManager.kickBombs(t.getLevel(), ann.position(), 5, new Vec3(0, 3, 0)); // off it goes, away from the tests
@@ -747,9 +890,9 @@ public class PerkGameTest {
     }
 
     /** Seeking Spells: shots that pass 2.3 blocks beside an enemy 14 blocks away. */
-    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 140)
+    @GameTest(environment = "arcana_perks_gametest:alone_3", maxTicks = 140)
     public void seekingSpellsFindTheirWay(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         Vec3 from = aloft(t, 120);
         for (int z = 0; z <= 16; z += 16) {
             BlockPos at = BlockPos.containing(from.add(0, 0, z));
@@ -763,16 +906,16 @@ public class PerkGameTest {
                     ann.snapTo(from.add(0, 15 * i++, 0), 0, 0);
                     ann.setYHeadRot(0);
                     targets.add(enemy(t, ann.position().add(2.3, 0, 14)));
-                    PerkManager.clear(ann);
+                    PerkManager.clear(ann.level().getServer());
                     perks.forEach(p -> PerkManager.take(ann, p));
                     CastManager.tryFire(ann, staff(spell));
                 }
             }
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             t.runAfterDelay(80, () -> {
                 List<Boolean> hit = targets.stream().map(e -> e.getHealth() < 200).toList();
                 targets.forEach(Entity::discard);
-                t.getLevel().getServer().getPlayerList().remove(ann);
+                leave(t, ann);
                 t.assertValueEqual(hit, List.of(false, true, false, true, false, true),
                         "orb, spark and arrow, each without the perk and with it");
                 t.succeed();
@@ -815,7 +958,7 @@ public class PerkGameTest {
             Wards.tick(ann, now);
             t.assertValueEqual(four.stream().filter(f -> flies(ann, f)).count(), 1L, "shots that got past the bubble");
             four.forEach(AirShot::stop);
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
 
             PerkManager.take(ann, Perks.GUARDED_BACK);
             shot = pellet(ann, enemy, front);
@@ -823,14 +966,14 @@ public class PerkGameTest {
             Wards.tick(ann, now);
             t.assertTrue(flies(ann, shot) && !flies(ann, behind), "Guarded Back only guards the back");
             shot.stop();
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
 
             PerkManager.take(ann, Perks.THICK_AIR);
             shot = pellet(ann, enemy, front);
             Wards.tick(ann, now);
             t.assertTrue(shot.velocity().length() < plain.length() * 0.9, "Thick Air slows: " + shot.velocity().length());
             shot.stop();
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
 
             PerkManager.take(ann, Perks.WARDING_GAZE);
             shot = pellet(ann, enemy, front);
@@ -840,7 +983,7 @@ public class PerkGameTest {
             t.assertTrue(shot.velocity().z > plain.z + 0.5 && behind.velocity().z == before, "Warding Gaze pushes what is ahead");
             shot.stop();
             behind.stop();
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
 
             PerkManager.take(ann, Perks.WARDING_AURA);
             // One push goes a random way to the side as well, so it takes the average of some.
@@ -853,7 +996,7 @@ public class PerkGameTest {
                 behind.stop();
             }
             t.assertTrue(pushed / 20 > 0.1, "Warding Aura pushes on every side: " + pushed / 20);
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
 
             for (int i = 0; i < 5; i++) {
                 PerkManager.take(ann, Perks.SLIPSTREAM);
@@ -862,7 +1005,7 @@ public class PerkGameTest {
             Wards.tick(ann, now);
             t.assertTrue(shot.pos().z < ann.getZ() - 2, "Slipstream: the shot goes on behind the player");
             shot.stop();
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
 
             PerkManager.take(ann, Perks.FAMISHED_SPIRIT);
             FamishedSpirit.keepCompany(ann);
@@ -874,7 +1017,7 @@ public class PerkGameTest {
             Wards.tick(ann, now + 1);
             t.assertTrue(flies(ann, shot), "but not two at once");
             shot.stop();
-            PerkManager.clear(ann);
+            PerkManager.clear(ann.level().getServer());
             FamishedSpirit.keepCompany(ann);
             t.assertTrue(FamishedSpirit.of(ann).isEmpty(), "gone without the perk");
 
@@ -963,9 +1106,9 @@ public class PerkGameTest {
     }
 
     /** Unseen, once the time since they gave themselves away is over. */
-    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 100)
+    @GameTest(environment = "arcana_perks_gametest:alone_4", maxTicks = 100)
     public void unseenComesBack(GameTestHelper t) {
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 60), 0, 0);
         PerkManager.take(ann, Perks.UNSEEN);
         FoePerks.giveAway(ann);
@@ -973,10 +1116,105 @@ public class PerkGameTest {
             boolean unseen = FoePerks.isUnseen(ann);
             FoePerks.giveAway(ann);
             boolean seen = !FoePerks.isUnseen(ann);
-            t.getLevel().getServer().getPlayerList().remove(ann);
+            leave(t, ann);
             t.assertTrue(unseen, "nobody sees them after three quiet seconds");
             t.assertTrue(seen, "until they act");
             t.succeed();
+        });
+    }
+
+    @GameTest
+    public void wormsHearFromFarther(GameTestHelper t) {
+        with(t, 1, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            ann.snapTo(aloft(t, 200), 0, 0);
+            Vec3 there = ann.position().add(0, 0, 25);
+            t.assertTrue(wormAfter(t, there) == null, "25 blocks are too far for a worm");
+            PerkManager.take(ann, Perks.WORMSONG);
+            t.assertTrue(wormAfter(t, there) == ann, "but not with Wormsong");
+            t.assertTrue(wormAfter(t, ann.position().add(0, 0, 40)) == null, "one copy reaches 32");
+            PerkManager.take(ann, Perks.WORMSONG);
+            t.assertTrue(wormAfter(t, ann.position().add(0, 0, 40)) == ann, "two reach 48");
+            PerkManager.take(ann, Perks.WORMSBANE);
+            t.assertTrue(wormAfter(t, ann.position().add(0, 0, 5)) == null, "with Wormsbane too, none comes");
+        });
+    }
+
+    /** Whom a new worm at this place goes for at once. */
+    private static LivingEntity wormAfter(GameTestHelper t, Vec3 at) {
+        ArcanaEnemy worm = worm(t, at);
+        worm.tick();
+        LivingEntity prey = worm.getTarget();
+        worm.discard();
+        return prey;
+    }
+
+    private static ArcanaEnemy worm(GameTestHelper t, Vec3 at) {
+        ArcanaEnemy worm = BestiaryEntities.of(EnemyType.DELVEWORM).create(t.getLevel(), EntitySpawnReason.COMMAND);
+        worm.snapTo(at.x, at.y, at.z, 0, 0);
+        t.getLevel().addFreshEntity(worm);
+        return worm;
+    }
+
+    /** In a box of stone, walled in with obsidian: she sits in a corner of it, the worm in the middle. */
+    @GameTest(environment = "arcana_perks_gametest:alone_8", maxTicks = 200)
+    public void wormsFleeAndDigNothing(GameTestHelper t) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 7, 7, 7)) {
+            boolean shell = p.getX() % 7 == 0 || p.getZ() % 7 == 0 || p.getY() == 1 || p.getY() == 7;
+            boolean cave = p.getX() == 6 && p.getZ() == 6 && (p.getY() == 2 || p.getY() == 3);
+            t.setBlock(p, shell ? Blocks.OBSIDIAN : cave ? Blocks.AIR : Blocks.STONE);
+        }
+        ServerPlayer ann = alone(t);
+        ann.getAbilities().invulnerable = false;
+        ann.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        ann.snapTo(t.absoluteVec(new Vec3(6.5, 2, 6.5)), 0, 0);
+        PerkManager.take(ann, Perks.WORMSBANE);
+        ArcanaEnemy worm = worm(t, t.absoluteVec(new Vec3(4.0, 4, 4.0)));
+        double before = worm.distanceTo(ann);
+        t.runAfterDelay(120, () -> {
+            t.assertTrue(worm.isAlive() && worm.distanceTo(ann) > before, "it keeps away: " + worm.distanceTo(ann));
+            t.assertTrue(worm.getTarget() == null && ann.getHealth() == ann.getMaxHealth(), "and doesn't bite");
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 6, 6, 6)) {
+                t.assertTrue(t.getBlockState(p).is(Blocks.STONE) || p.getX() == 6 && p.getZ() == 6, "no hole at " + p);
+            }
+            worm.discard();
+            leave(t, ann);
+            t.succeed();
+        });
+    }
+
+    @GameTest
+    public void threeGhostsBringAFourth(GameTestHelper t) {
+        with(t, 2, (server, players) -> {
+            ServerPlayer ann = players.getFirst();
+            players.forEach(p -> p.snapTo(aloft(t, 210), 0, 0));
+            PerkManager.take(ann, Perks.COPYCAT_SPIRIT);
+            PerkManager.take(ann, Perks.FAMISHED_SPIRIT);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(SmallSpirit.of(ann).isEmpty(), "two are not enough");
+            near(t, ann.getAttributeValue(Levitation.REFILL), 1.0, "flight comes back as usual");
+            PerkManager.take(ann, Perks.RESTLESS_DEAD);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(players.stream().allMatch(p -> SmallSpirit.of(p).size() == 1), "a small spirit for each player");
+            t.assertTrue(players.stream().allMatch(p -> Math.abs(p.getAttributeValue(Levitation.REFILL) - 1.15) < 1.0e-6),
+                    "and flight comes back faster in the air");
+            SmallSpirit spirit = SmallSpirit.of(ann).getFirst();
+            int before = CastManager.countOf(ann);
+            t.assertFalse(spirit.shoot(t.getLevel()), "nobody there");
+            Zombie foe = enemy(t, ann.position().add(0, 1, 6));
+            t.assertTrue(spirit.shoot(t.getLevel()) && CastManager.countOf(ann) == before + 1, "one shot at an enemy in sight");
+            ann.setHealth(ann.getMaxHealth() - 60);
+            spirit.shoot(t.getLevel());
+            t.assertValueEqual(CastManager.countOf(ann), before + 2, "a better one when she bleeds, but still one");
+            BlockPos wall = BlockPos.containing(ann.position().add(0, 0, 3));
+            BlockPos.betweenClosed(wall.offset(-5, -4, 0), wall.offset(5, 6, 0)).forEach(p ->
+                    t.getLevel().setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+            t.assertFalse(spirit.shoot(t.getLevel()), "not through a wall");
+            BlockPos.betweenClosed(wall.offset(-5, -4, 0), wall.offset(5, 6, 0)).forEach(p -> t.getLevel().removeBlock(p, false));
+            foe.discard();
+            PerkManager.clear(server);
+            players.forEach(SmallSpirit::keepCompany);
+            t.assertTrue(SmallSpirit.of(ann).isEmpty(), "gone with the perks");
         });
     }
 
@@ -985,6 +1223,7 @@ public class PerkGameTest {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
             BlockPos at = t.absolutePos(ALTAR);
+            Gold.clear(server); // one purse for all tests
             Gold.add(ann, 250);
             t.assertValueEqual(PerkAltars.buyReroll(ann, at), 0, "without an altar nothing happens");
             t.assertValueEqual(Gold.get(ann), 250, "and nothing is paid");
@@ -999,21 +1238,26 @@ public class PerkGameTest {
     }
 
     /** Who picks up what: Golden Touch doubles it, and red gold heals. */
-    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 60)
+    @GameTest(environment = "arcana_perks_gametest:alone_5", maxTicks = 60)
     public void goldPerksPayAndHeal(GameTestHelper t) {
-        MinecraftServer server = t.getLevel().getServer();
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(t.absoluteVec(new Vec3(3.5, 2, 3.5)), 0, 0);
         PerkManager.take(ann, Perks.GOLDEN_TOUCH);
         PerkManager.take(ann, Perks.GOLDEN_TOUCH);
         ann.setHealth(50);
         t.assertValueEqual(new GoldPerks().value(ann, 10), 40, "two Golden Touches");
-        PerkManager.clear(ann);
+        MinecraftServer server = ann.level().getServer();
+        ServerPlayer ben = t.makeMockServerPlayerInLevel();
+        ben.snapTo(t.absoluteVec(new Vec3(3.5, 2, 40)), 0, 0);
+        t.assertValueEqual(new GoldPerks().value(ben, 10), 40, "whoever takes it: counted by the run's perks, and not once for each player");
+        server.getPlayerList().remove(ben);
+        PerkManager.clear(ann.level().getServer());
+        Gold.clear(server);
         GoldNugget.drop(t.getLevel(), ann.position(), 10, true);
         t.runAfterDelay(30, () -> {
             float health = ann.getHealth();
             int gold = Gold.get(ann);
-            server.getPlayerList().remove(ann);
+            leave(t, ann);
             t.assertValueEqual(gold, 10, "red gold is gold");
             t.assertTrue(health > 51.9F && health < 52.1F, "and heals 2: " + health);
             t.succeed();
@@ -1148,15 +1392,16 @@ public class PerkGameTest {
         });
     }
 
-    @GameTest(environment = "arcana_perks_gametest:alone", maxTicks = 100)
+    @GameTest(environment = "arcana_perks_gametest:alone_6", maxTicks = 100)
     public void whatYouDrinkCounts(GameTestHelper t) {
         ServerLevel level = t.getLevel();
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ServerPlayer bob = t.makeMockServerPlayerInLevel();
         ann.snapTo(aloft(t, 60), 0, 0);
         bob.snapTo(aloft(t, 60).add(4, 0, 0), 0, 0);
         Drinking.swallow(level, ann, Material.VENOM, 5);
         Drinking.swallow(level, bob, Material.VENOM, 5);
+        t.assertTrue(Drinking.of(ann).left(Stomach.Effect.POISONED) > 0, "venom without the perk");
         PerkManager.take(ann, Perks.CAST_IRON_GUT);
         PerkManager.take(ann, Perks.FULL_BELLY);
         t.assertTrue(Drinking.of(ann).fullness() >= 0.75, "Full Belly starts well fed");
@@ -1167,10 +1412,9 @@ public class PerkGameTest {
         t.assertTrue(Drinking.of(ann).fullness() > full, "blood is");
         t.runAfterDelay(30, () -> {
             t.assertValueEqual(Drinking.of(ann).left(Stomach.Effect.POISONED), 0.0, "venom in a Cast-Iron Gut");
-            t.assertTrue(Drinking.of(bob).left(Stomach.Effect.POISONED) > 0, "and in anyone else's");
+            t.assertValueEqual(Drinking.of(bob).left(Stomach.Effect.POISONED), 0.0, "and in Bob's, who has it too");
             level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(6)).forEach(Entity::discard);
-            level.getServer().getPlayerList().remove(ann);
-            level.getServer().getPlayerList().remove(bob);
+            leave(t, ann, bob);
             t.succeed();
         });
     }
@@ -1303,16 +1547,16 @@ public class PerkGameTest {
         with(t, 1, (server, players) -> {
             ServerPlayer ann = players.getFirst();
             ann.snapTo(aloft(t, 144), 0, 0);
-            Allies.leftRestRoom(ann);
-            t.assertTrue(Allies.helpersOf(ann).isEmpty(), "none without the perk");
+            Allies.leftRestRoom(List.of(ann));
+            t.assertTrue(Allies.helpers().isEmpty(), "none without the perk");
             PerkManager.take(ann, Perks.LITTLE_HELPERS);
             for (int i = 0; i < 6; i++) {
-                Allies.leftRestRoom(ann);
+                Allies.leftRestRoom(List.of(ann, ann));
             }
-            t.assertValueEqual(Allies.helpersOf(ann).size(), AllyRules.mostHelpers(1), "helpers after six rest rooms");
-            ArcanaEnemy helper = Allies.helpersOf(ann).getFirst();
+            t.assertValueEqual(Allies.helpers().size(), AllyRules.mostHelpers(1), "helpers after six rest rooms");
+            ArcanaEnemy helper = Allies.helpers().getFirst();
             t.assertValueEqual(helper.getHealth(), ann.getMaxHealth() * 2, "health of a helper");
-            Allies.helpersOf(ann).forEach(Entity::discard);
+            Allies.helpers().forEach(Entity::discard);
         });
     }
 
@@ -1419,11 +1663,10 @@ public class PerkGameTest {
         });
     }
 
-    @GameTest(maxTicks = 200, environment = "arcana_perks_gametest:alone")
+    @GameTest(maxTicks = 200, environment = "arcana_perks_gametest:alone_7")
     public void theStoneCallsTheSkyDown(GameTestHelper t) {
-        MinecraftServer server = t.getLevel().getServer();
         ServerLevel level = t.getLevel();
-        ServerPlayer ann = t.makeMockServerPlayerInLevel();
+        ServerPlayer ann = alone(t);
         ann.snapTo(aloft(t, 60), 0, 0);
         PerkManager.take(ann, Perks.SKYFALL_STONE);
         List<ItemEntity> stones = level.getEntitiesOfClass(ItemEntity.class, ann.getBoundingBox().inflate(2),
@@ -1443,7 +1686,7 @@ public class PerkGameTest {
             t.assertTrue(foe.getHealth() < 200, "and burned who stood there");
             t.assertTrue(SkyBeam.beams() == 0, "and is over");
             foe.discard();
-            server.getPlayerList().remove(ann);
+            leave(t, ann);
             t.succeed();
         });
     }
@@ -1462,7 +1705,7 @@ public class PerkGameTest {
             weaver.strike(level);
             t.assertTrue(foe.getHealth() < 200, "a bite hurts");
             foe.discard();
-            PerkManager.remove(ann, Perks.WEAVERS_COMPANY);
+            PerkManager.remove(server, Perks.WEAVERS_COMPANY);
             Weaver.keepCompany(ann);
             t.assertValueEqual(Weaver.of(ann).size(), 0, "weavers without the perk");
         });
@@ -1477,7 +1720,7 @@ public class PerkGameTest {
             run.reroll(2);
             Tag saved = RunData.RUN_CODEC.encodeStart(NbtOps.INSTANCE, run).getOrThrow();
             PerkRun back = RunData.RUN_CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
-            t.assertValueEqual(back.taken(), run.taken(), "everyone's perks");
+            t.assertTrue(back.picks().equals(run.picks()) && back.members().equals(run.members()), "the perks, and what each player had");
             t.assertTrue(back.seed() == run.seed() && back.altarNext() == run.altarNext()
                     && back.rerollNext() == run.rerollNext() && back.rerolls() == run.rerolls(), "and the offer list");
         });

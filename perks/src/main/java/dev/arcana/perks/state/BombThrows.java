@@ -37,7 +37,7 @@ public final class BombThrows {
         }
         CastManager.fireFrom(player, player.getEyePosition().add(player.getLookAngle().scale(0.5)), player.getLookAngle(),
                 spell);
-        int left = PocketBombs.usesAfter(spell, uses, PerkManager.inRun(player, Perks.ENDLESS_SPELLS));
+        int left = PocketBombs.usesAfter(spell, uses, PerkManager.has(player, Perks.ENDLESS_SPELLS));
         if (left != uses) {
             stack.set(ModComponents.SPELL_USES, left);
         }

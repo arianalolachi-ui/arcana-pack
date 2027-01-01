@@ -70,7 +70,13 @@ public record BoltParams(double speed, int lifetimeTicks, double damage, double 
         /** Buzzes round its caster, or after the foe nearest them within effectPower blocks if that isn't 0. */
         SWARM,
         /** An egg: something hatches where it breaks, a friend (cast/Thralls). */
-        HATCH
+        HATCH,
+        /** Where it ends a small rock stays with you, a friend. */
+        COBBLING,
+        /** Where it ends a ghost with a staff appears, a friend. */
+        WRAITH,
+        /** Everyone within effectPower blocks is a sheep for a while. */
+        SHEEP
     }
 
     public BoltParams(double speed, int lifetimeTicks, double damage, double gravity, int igniteSeconds,

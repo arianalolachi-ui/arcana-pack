@@ -35,6 +35,7 @@ fresh flat world, in first person, with no key held, the staff in the right hand
 | `window <width> <height>` | size of the game window. Last step only: on this PC the graphics driver connection is lost when the window grows again (2026-12-28) |
 | `drag <x> <y>` | drags from where the mouse is |
 | `button <text>`, `escape` | presses a button of a screen, closes the screen |
+| `camera` | from here on the log says whenever Minecraft moves the view by itself: the tilt of being hurt, the sway of walking, turns and jumps |
 | `quit <text>` | presses a button that leaves the world, and fails unless Minecraft goes for the title screen and the world is saved and closed. Last step only |
 | `friend <name>` | a second player joins, beside the first. Nobody plays them: `cmd execute as <name> at @s run ...` |
 | `dying allowed` | from here on the scenario goes on when the player dies |
@@ -51,3 +52,4 @@ New mods go into `gamecheck/build.gradle` as another `runtimeOnly project(...)`.
   The second game joins the first over a real connection, which only this PC can reach. `host <port>` opens the world,
   `await <name>` waits for someone, and a scenario that begins with `guest <port>` has no world of its own: it can only
   press keys and take pictures, and the host's commands move its player.
+  `-Pguest=<scenario>` picks another one than `two_guest`: `-Pscenario=perks_two_host -Pguest=perks_two_guest` or `flock_two_host` with `flock_two_guest` (no autostart).
