@@ -74,11 +74,16 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
 | SWARM_FLY, _FIREBUG, _WASP, FRIEND_FLY | Fly Swarm, Ember Swarm, Wasp Swarm, Faithful Fly (projectiles in Noita too, not creatures: they circle whoever cast them) | batch 11 |
 | TENTACLE_PORTAL, SUMMON_EGG | Vine Gate, Strange Egg (hatches one of four small enemies, on your side) | batch 11 |
 | RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE | Wild Shot, Wild Place | modifiers |
+| WORM_RAIN, BERSERK_FIELD | Wormfall (`cast/HugeBlasts` opens the ground, `cast/Thralls` brings the worms), Fury Field (`cast/Conditions`; the rage of the magic liquid, from `materials`) | batch 12 |
+| PEBBLE, SUMMON_WANDGHOST | Stone Friend, Armed Wraith (two friends of the bestiary's, through `cast/Thralls`) | batch 12 |
+| POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH | Fleece Field, Shifting Field, Great Flock (through `cast/Thralls` to the bestiary's `combat/Polymorph`, players `health/PlayerShape`) | batch 13 |
+| PROJECTILE_TRANSMUTATION_FIELD | Menagerie (bolts and enemies' shots, whoever's) | batch 13 |
 | CESSATION | Nowhere; what a long one does is in DESIGN section 9, "Messages from the gods" | modifiers |
 
 ## To do, by what they need
 
 - **Fields that need more:** BERSERK_FIELD needs a way for a creature to deal more damage with staves too.
+- **Others:** CASTER_CAST only moves the shot's bolts to the caster's middle, so it belongs with the modifiers.
 
 ## Waiting for something else
 
@@ -87,6 +92,8 @@ in blocks a tick; a Noita spark bolt's 800 px/s is our 1.6.
   staff), WORM_RAIN (large worms). A spell can already make a friend: `cast/Thralls`, as Strange Egg does.
 - **Changing creatures:** POLYMORPH_FIELD, CHAOS_POLYMORPH_FIELD, MASS_POLYMORPH, PROJECTILE_TRANSMUTATION_FIELD.
 - X_RAY needs a map to reveal.
+- **The staff engine** (the modifier chat's files): I_SHOT to HEXA_SHOT, BLOOD_MAGIC, MONEY_MAGIC, BLOOD_TO_POWER, RESET,
+  RANDOM_PROJECTILE, RANDOM_STATIC_PROJECTILE. X_RAY needs a map to reveal.
 
 ## How a spell is made
 

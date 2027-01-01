@@ -1323,6 +1323,7 @@ place. This is what the engine and item now do (section 3).
   |---|---|---|---|
   | Gritworm (`worm_tiny`) | 75 | bite, 7.5 | through the ground at 3 px a frame when it hunts; only stains it; up to three together in the snowy depths |
   | Delveworm (`worm`) | 500, 3000 in the temple | bite, 25 | 4 px a frame, eats a tunnel of 6 px radius; rare in the mines and the snowy depths |
+  | Gorgeworm (`worm_big`, built 2026-12-30) | 3500 | bite, 25 | 5 px a frame, turns even more slowly, eats 10 px; one place in twenty of the larger ones in the snowy depths |
   | Hexer (`shaman`) | 125 | two cursed orbs every 2.5 s, 15 each, speeding up, two bounces | the hit gets a rain cloud for 10 s; flees at 35 %; herd of the mages |
   | Stoker (`miner_fire`) | 50 | a bottle of fire every 2 s, blast 62 | takes 0.4 of explosions and 0.2 of fire; no melee |
   | Brewer (`alchemist`) | 75 | a flask every 1.3 s with one of 14 liquids, good or bad | hardly ever flees; no melee |
@@ -1332,8 +1333,51 @@ place. This is what the engine and item now do (section 3).
   at war with them except slimes, robots, spiders and bats.
   Ours obey the crystal of a rest room as well, and two perks change whom they come for (`bestiary/api/WormHooks`).
   **Different in ours:** worms are about half as fast; no drill resistance (we have no such kind of damage); bottles and
-  flasks don't stop being thrown when 15 lie around. The big worm of the snowy depths (3500 health) isn't built. **Needs an
-  in-game test:** whether a worm's body can be hit, or only its head (the engine decides; ours: the head).
+  flasks don't stop being thrown when 15 lie around. Minecraft lets nothing have more than 1024 health; the bestiary lifts
+  that, and before 2026-12-30 the temple's Delveworm had only those 1024. **Needs an in-game test:** whether a worm's body
+  can be hit, or only its head (the engine decides; ours: the head).
+- [x] **Polymorph** (2026-12-30, `effect_polymorph*.xml`, `polymorph_field.xml`, `chaos_polymorph_field.xml`,
+  `mass_polymorph.lua`, `projectile_transmutation.lua`, `sheep*.xml`, `duck.xml`, `genome_relations.csv`,
+  `null_room/check.lua`, the game's documentation for modders; what the engine decides is from the pages on noita.wiki.gg
+  about the spells, the liquid and the sheep, marked *wiki*).
+  - *What it is:* an effect of 600 frames (1200 from the unstable liquid). The engine packs up the whole creature, puts
+    another in its place with that one's own health, and unpacks it when the time is up. Whoever is changed can't be changed
+    again (*wiki*).
+  - *Into what:* a sheep, 2.5 health and very slow; sheep with a bat's wings (7.5) and a fly's (5) exist as well, and the
+    wiki sees them come from the mass spell. The chaotic kind makes nearly any creature. None of the sheep, nor the duck
+    (2.5), can hurt anyone or leaves gold; a chaotic shape leaves what its kind leaves.
+  - *Who eats them:* the herd of the helpless is liked by spiders, flowers, ghosts, healers and the player's friends;
+    hiisi don't care; everyone else hunts them.
+  - *The spells:* both fields reach 28 px and spare whoever cast them (*wiki*; the files say no friendly fire). The mass
+    spell turns everyone within 200 px into sheep at once, its caster too. Bosses, the guardians of the holy mountain and a
+    few mages are immune. The transmutation field (48 px) makes a duck or one of the three sheep of any shot, without its
+    blast.
+  - *A player:* is a sheep with a sheep's health, can't attack or use a wand (*wiki*), and dies if the sheep dies: there is a
+    line for it on the death screen. The perks altar's room notices: taking its perks away from someone polymorphed angers
+    the gods.
+
+  **Built for players too** (`health/PlayerShape`): it is the same player underneath, so staffs, spells, gold and perks stay;
+  health, size and speed are the sheep's, a walking sheep can't levitate, and nothing can be cast, kicked, used or picked up
+  with a key. The health they had is back afterwards. Enemies treat them as what they look like: raiders let a sheep be.
+
+  **Different in ours:** 200 ticks; no line of its own on the death screen; there are never more than 24 animals from shots near each other (then the shot is just
+  gone). **Needs an in-game test:** whether a player has the health
+  from before again (ours: yes); whether an enemy killed as a sheep pays its own gold (ours: no); whether an enemy comes
+  back as hurt as it was (ours: yes); how often a sheep has wings (ours: one in five).
+- [x] **Worm rain, berserk field and the two friends that spells call** (2026-12-30, `gun_actions.lua`, `worm_rain.xml`,
+  `worm_rain.lua`, `remove_ground.xml`, `berserk_field.xml`, `effect_berserk.xml`, `pebble_player*.xml`,
+  `wand_ghost_player.xml`, `base_wand_ghost.xml`, `wand_ghost.lua`; from the files).
+  - *Worm rain* works for 400 frames. All ground within 256 px goes at once, and every 40 frames one of the biggest worms
+    comes from 160 to 300 px above, up to 200 px to the side: ten in all, and they are nobody's friends.
+  - *Berserk field* (28 px) gives the same effect as the liquid, for 720 frames after leaving it.
+  - *Pebble:* the shot becomes a flying stone of the player's herd with 2.5 health, which throws itself at foes. Blows and
+    fire do nothing to it.
+  - *Wand ghost:* of the player's herd, 37.5 health, with a wand of the third level. It can't be kicked out of its hold,
+    is dropped when the ghost dies, and fires at whoever is within 50 px. A ghost without a wand dies at once.
+
+  **Different in ours:** the pit is 14 blocks wide each way, not 28, and there are never more than 12 of these worms near
+  each other; the stone does 4 damage a hit (in Noita its weight does it, by the physics); the ghost takes shocks in full,
+  not a tenth, as we have no such kind of damage. **Needs an in-game test:** whether the worms leave again (ours stay).
 - [ ] Enemy rosters of the biomes after that (jungle, vault, crypt: read, one or two each built), bosses and where they
   sit.
 - [ ] Secrets/easter eggs worth recreating (as original content).

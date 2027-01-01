@@ -89,6 +89,10 @@ final class Bolt implements AirBolt {
     private static final int RING_DOTS = 5;
     private static final int RING_REST = 7;
     private static final int SHIELD_DOTS = 40;
+    /** Radius of the pit that opens under a rain of worms. As far as a Last Dawn reaches. */
+    private static final double PIT = 14.0;
+    /** Ticks someone stays a sheep. */
+    private static final int CHANGED = 200;
     private static final double SWARM_JITTER = 0.07;
     private static final double SWARM_DRAG = 0.9;
     private static final double SWARM_PULL = 0.045;
@@ -327,6 +331,7 @@ final class Bolt implements AirBolt {
                 case SHIELD, RING -> guard(caster);
                 case STRIKE -> strike(spawned);
                 case LASH -> lash(caster, spawned);
+                case WORMS -> worms(caster);
                 case BEND -> {
                     for (OtherShots.Shot shot : CastManager.shots(level, this, pos, params.area().radius())) {
                         shot.send(shot.velocity().add(Areas.pull(pos, shot.pos(), params.area().radius(),
@@ -1183,12 +1188,30 @@ final class Bolt implements AirBolt {
         level.sendParticles(ParticleTypes.PORTAL, from.x, from.y + 1.0, from.z, 30, 0.3, 0.6, 0.3, 0.4);
     }
 
+    /** The ground opens, and one more worm comes down. */
+    private void worms(Entity caster) {
+        if (age == params.area().every()) {
+            HugeBlasts.open(level, caster, pos, PIT);
+        }
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double wide = params.area().radius();
+        double high = params.area().power();
+        Vec3 from = pos.add(r.nextDouble(-wide, wide), r.nextDouble(high * 0.55, high), r.nextDouble(-wide, wide));
+        if (level.isLoaded(BlockPos.containing(from))) {
+            Thralls.call(level, from, Thralls.Who.GREAT_WORM);
+        }
+    }
+
     /** The effects that reach far beyond the bolt. */
     private void great(Entity caster, Vec3 at) {
         switch (params.effect()) {
             case HUGE_BLAST -> HugeBlasts.start(level, caster, at, params.effectPower(),
                     mods.harmless() ? 0.0 : mods.damageMult() * mods.blastDamage());
-            case HATCH -> Thralls.hatch(level, at);
+            case HATCH -> Thralls.call(level, at, Thralls.Who.HATCHLING);
+            case COBBLING -> Thralls.call(level, at, Thralls.Who.COBBLING);
+            case WRAITH -> Thralls.call(level, at, Thralls.Who.WRAITH);
+            case SHEEP -> Areas.inside(level, at, params.effectPower()).forEach(
+                    e -> Thralls.change(e, Thralls.Shape.SHEEP, CHANGED));
             case ERASE -> {
                 for (LivingEntity e : Areas.inside(level, at, params.effectPower())) {
                     if (e != caster && !(e instanceof Player) && canHit(e) && !e.is(ConventionalEntityTypeTags.BOSSES)) {

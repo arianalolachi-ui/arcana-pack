@@ -1,5 +1,6 @@
 package dev.arcana.staves.rules;
 
+import dev.arcana.staves.cast.Thralls;
 import dev.arcana.staves.ArcanaStaves;
 import dev.arcana.staves.component.SpellStock;
 import dev.arcana.staves.item.SpellItem;
@@ -67,7 +68,7 @@ public final class PickUp {
     public static boolean take(ServerPlayer player, ItemEntity item) {
         ItemStack stack = item.getItem();
         if (!item.isAlive() || !player.isAlive() || item.level() != player.level() || !needsKey(player, stack)
-                || noRoom(player, stack)
+                || noRoom(player, stack) || Thralls.isChanged(player)
                 || ((ItemEntityAccessor) item).arcana$pickupDelay() == NEVER
                 || item.getBoundingBox().distanceToSqr(player.getEyePosition()) > (RANGE + LAG) * (RANGE + LAG)) {
             return false;

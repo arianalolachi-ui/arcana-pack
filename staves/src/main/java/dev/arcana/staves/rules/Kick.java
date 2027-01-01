@@ -1,6 +1,7 @@
 package dev.arcana.staves.rules;
 
 import dev.arcana.staves.cast.Absence;
+import dev.arcana.staves.cast.Thralls;
 import dev.arcana.staves.cast.CastManager;
 import dev.arcana.staves.cast.Curses;
 import dev.arcana.staves.engine.Curse;
@@ -119,7 +120,8 @@ public final class Kick {
 
     /** Starts a kick, unless the player is still finishing the last one. */
     public static void start(ServerPlayer player) {
-        if (player.isSpectator() || !player.isAlive() || player.isSleeping() || Absence.isAway(player)) {
+        if (player.isSpectator() || !player.isAlive() || player.isSleeping() || Absence.isAway(player)
+                || Thralls.isChanged(player)) {
             return;
         }
         int now = player.level().getServer().getTickCount();
@@ -196,6 +198,9 @@ public final class Kick {
                 || e instanceof VehicleEntity;
     }
 
+    /** Who keeps its staff when it is kicked. Another mod may set it. */
+    public static Predicate<Mob> holdsTight = mob -> false;
+
     private static void shove(ServerLevel level, ServerPlayer player, Entity e, Vec3 push, float damage) {
         if (e instanceof LivingEntity living) {
             living.hurtServer(level, level.damageSources().playerAttack(player),
@@ -203,7 +208,7 @@ public final class Kick {
             double grip = 1.0 - Math.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             living.push(push.scale(CREATURE_PUSH * grip));
             living.syncVelocity = true;
-            if (living instanceof Mob mob && mob.getMainHandItem().getItem() instanceof StaffItem) {
+            if (living instanceof Mob mob && !holdsTight.test(mob) && mob.getMainHandItem().getItem() instanceof StaffItem) {
                 ItemStack staff = mob.getMainHandItem().copy();
                 mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                 mob.spawnAtLocation(level, staff);
