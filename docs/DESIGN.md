@@ -219,7 +219,7 @@ shape follows Noita (section 9); the numbers are ours and wait for play-testing.
     orange-red glow that is nearly all in the corners. How strong and how long is decided in the engine, so `engine/HurtLook` has
     our own numbers: a hit of 30 points or more shows fully and is gone in half a second; the glow starts at 33 health, where the bar
     begins to blink, and grows until none is left. Pictures of our own (`tools/generate_bestiary_assets.py`).
-  - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod (a file in
+  - *The tilt* is Minecraft's option "Damage Tilt". `client/HurtScreen` sets it to 0 once, at the first start with the mod, unless the player had already changed it (a file in
     `config/arcana_bestiary` remembers that), so whoever wants it can turn it on again. The sway of walking stays.
   - Not done: absorption (golden apples) is not scaled or shown.
   - A staff's own blast has a damage type of its own that counts as an explosion (`arcana_staves:spell_blast`), so a Bomb
