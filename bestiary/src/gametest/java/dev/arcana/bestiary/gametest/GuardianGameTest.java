@@ -98,14 +98,18 @@ public class GuardianGameTest {
         }
         ServerPlayer player = TestPlayers.join(t, new Vec3(3.5, 12, 0.5));
         ArcanaEnemy wroth = Guardians.send(t.getLevel(), t.absoluteVec(new Vec3(1.5, 14, 3.5)), true);
+        boolean[] away = {false};
         t.onEachTick(() -> {
             player.setHealth(100);
-            if (t.getTick() == 80) {
+            // By its own clock, which may start late: it has been there long enough to see them.
+            if (!away[0] && wroth.tickCount >= 80) {
+                away[0] = true;
                 Vec3 off = t.absoluteVec(new Vec3(33.5, 14, 3.5));
                 player.teleportTo(off.x, off.y, off.z);
             }
             // No further than the wall: the chunk behind it may not be loaded.
-            if (t.getTick() > 80 && t.getBlockState(new BlockPos(7, 14, 3)).isAir() && wroth.getX() > t.absoluteVec(new Vec3(5, 0, 0)).x) {
+            // Any block of its way: each is spared by chance, now and then until it is past.
+            if (away[0] && BlockPos.betweenClosedStream(7, 12, 2, 7, 15, 5).anyMatch(p -> t.getBlockState(p).isAir()) && wroth.getX() > t.absoluteVec(new Vec3(5, 0, 0)).x) {
                 Guardians.clear(t.getLevel());
                 ShotsGameTest.end(t, player, () -> t.assertBlockPresent(Blocks.BEDROCK, new BlockPos(7, 18, 3)));
             }
