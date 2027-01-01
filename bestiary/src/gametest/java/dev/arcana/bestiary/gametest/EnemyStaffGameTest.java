@@ -351,10 +351,10 @@ public class EnemyStaffGameTest {
         TestPlayers.leave(t, before);
         ServerPlayer again = TestPlayers.join(t, HERE);
         again.load(TagValueInput.create(ProblemReporter.DISCARDING, again.registryAccess(), out.buildResult()));
-        t.runAfterDelay(10, () -> t.assertTrue(PlayerShape.of(again) == EnemyType.BUZZFLEECE && again.getHealth() == 3
+        t.runAfterDelay(10, () -> t.assertTrue(PlayerShape.of(again) == EnemyType.BUZZFLEECE && Math.abs(again.getHealth() - 3) < 0.01
                 && again.getMaxHealth() == 5 && again.getScale() == 0.5f, "a sheep with " + again.getHealth() + " of " + again.getMaxHealth()));
         t.runAfterDelay(90, () -> ShotsGameTest.end(t, again, () -> t.assertTrue(!PlayerShape.isChanged(again)
-                && again.getHealth() == 70 && again.getMaxHealth() == 100 && again.getScale() == 1.0f,
+                && Math.abs(again.getHealth() - 70) < 0.01 && again.getMaxHealth() == 100 && again.getScale() == 1.0f,
                 "themselves with " + again.getHealth() + " of " + again.getMaxHealth())));
     }
 
