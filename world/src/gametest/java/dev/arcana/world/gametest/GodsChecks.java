@@ -61,6 +61,7 @@ final class GodsChecks {
                 })
                 // Nothing flies in a chunk that is still asleep.
                 .thenWaitUntil(() -> t.assertTrue(level.isPositionEntityTicking(target(0)) && level.isPositionEntityTicking(target(3)), "awake"))
+                .thenWaitUntil(() -> DescentGameTest.there(t, eve))
                 .thenExecute(() -> {
                     for (int i = 0; i < TARGETS.size(); i++) {
                         BlockPos.betweenClosed(target(i).offset(-3, -1, -1), target(i).offset(-1, 1, 1))
@@ -113,6 +114,7 @@ final class GodsChecks {
                     breakWatched(1, 0);
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isDamaged(MAIN, 1), "it is noticed"))
+                .thenWaitUntil(() -> waits(1, EnemyType.KEEPER))
                 .thenExecute(() -> {
                     t.assertValueEqual(Gods.said(), "You have angered the Gods", "the first time");
                     waits(1, EnemyType.KEEPER);
@@ -126,12 +128,14 @@ final class GodsChecks {
                     kill(guardians().getFirst());
                     t.assertTrue(state().guardians() == 1 && Gods.said().isEmpty(), "one killed");
                     go(2);
-                    waits(2, EnemyType.KEEPER);
                     t.assertValueEqual(Gods.said(), "", "it waits there without a word");
                 })
                 .thenIdle(A_WHILE)
+                // A guardian too is listed only once its chunk is awake.
+                .thenWaitUntil(() -> waits(2, EnemyType.KEEPER))
                 .thenExecute(() -> breakWatched(2, 900))
                 .thenWaitUntil(() -> t.assertTrue(state().isDamaged(MAIN, 2), "noticed there too"))
+                .thenWaitUntil(() -> waits(2, EnemyType.KEEPER))
                 .thenExecute(() -> {
                     t.assertValueEqual(Gods.said(), "You have angered the Gods", "in the next room");
                     waits(2, EnemyType.KEEPER);
@@ -144,16 +148,17 @@ final class GodsChecks {
                     kill(Guardians.send(level, above(2), false));
                     t.assertValueEqual(Gods.said(), "The Gods are enraged", "and every one after it");
                     go(3);
-                    waits(3, EnemyType.WROTH_KEEPER);
                     crystal();
                 })
                 .thenIdle(A_WHILE)
+                .thenWaitUntil(() -> waits(3, EnemyType.WROTH_KEEPER))
                 .thenExecute(() -> {
                     t.assertTrue(!state().hasCrystal(MAIN, 3) && WormCrystals.near(level, crystalAt(3)) == null, "a broken crystal keeps nothing away");
                     t.assertValueEqual(Gods.said(), "", "the gods don't mind that");
                     breakWatched(3, 100);
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isDamaged(MAIN, 3), "noticed"))
+                .thenWaitUntil(() -> waits(3, EnemyType.WROTH_KEEPER))
                 .thenExecute(() -> {
                     t.assertValueEqual(Gods.said(), "The Gods are very angry with you", "after three deaths");
                     waits(3, EnemyType.WROTH_KEEPER);
@@ -185,6 +190,7 @@ final class GodsChecks {
                     breakWatched(5, 100);
                 })
                 .thenWaitUntil(() -> t.assertTrue(state().isDamaged(MAIN, 5), "noticed"))
+                .thenWaitUntil(() -> waits(5, EnemyType.WROTH_KEEPER))
                 .thenExecute(() -> {
                     t.assertValueEqual(Gods.said(), "The Gods are very angry with you", "without the perk again");
                     waits(5, EnemyType.WROTH_KEEPER);

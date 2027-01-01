@@ -39,6 +39,7 @@ wait 30
 distortion 0
 wait 10
 key use 1
+wait 2
 shot 11_off_a
 shot 12_off_b
 wait 20
