@@ -359,6 +359,11 @@ public final class PerkSelfTest {
         PerkRun run = new PerkRun(3);
         run.take("Ann", Perks.BURSTING_FOES);
         check(!run.canTake(Perks.BLASTPROOF), "l3: Bursting Foes makes Blastproof pointless");
+        run.take("Ann", Perks.INSULATED);
+        check(run.canTake(Perks.STORM_WITHIN), "l3: Storm Within is worth it with Insulated");
+        PerkRun storm = new PerkRun(3);
+        storm.take("Ann", Perks.STORM_WITHIN);
+        check(!storm.canTake(Perks.INSULATED), "l3: but not the other way round");
         PerkShots.Moment close = new PerkShots.Moment(false, true, false, 0.0);
         String bold = Perks.BOLD_STRIKES.id();
         check(near(fire(PerkShots.rules(List.of(bold, bold), false, close), "spark_bolt").emissions().getFirst().mods().critChance(), 0.8)

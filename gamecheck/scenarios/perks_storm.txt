@@ -1,0 +1,31 @@
+# Storm Within: the charge runs from the player through a pool and a strip of iron to the enemies in and on them.
+cmd gamemode survival
+cmd time set midnight
+cmd gamerule advance_time false
+cmd weather clear
+cmd perk newrun
+cmd clear @s
+cmd tp @s ~ ~ ~ 0 0
+cmd fill ~-7 ~-2 ~2 ~1 ~-1 ~10 smooth_stone
+cmd fill ~-6 ~-1 ~3 ~0 ~-1 ~9 arcana_materials:flowing_water
+cmd fill ~2 ~-1 ~0 ~2 ~-1 ~10 iron_block
+cmd summon husk ~-3 ~-1 ~7 {NoAI:1b,Rotation:[180f,0f],Tags:["a","arcana_bestiary.summoned"]}
+cmd summon husk ~2.5 ~ ~7 {NoAI:1b,Rotation:[180f,0f],Tags:["b","arcana_bestiary.summoned"]}
+look 0 20
+wait 30
+shot 01_before
+cmd perk give storm_within
+wait 12
+shot 02_charged
+wait 4
+shot 03_charged
+wait 4
+shot 04_charged
+wait 120
+shot 05_later
+check execute unless entity @e[tag=b,nbt={Health:20.0f}]
+check execute unless entity @e[tag=a,nbt={Health:20.0f}]
+# Standing in it does nothing to you.
+cmd tp @s ~ ~-1 ~4
+wait 60
+shot 06_in_the_pool

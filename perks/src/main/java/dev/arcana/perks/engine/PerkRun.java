@@ -224,6 +224,7 @@ public final class PerkRun {
     private static boolean comesWithAnother(List<String> ids, Perk perk) {
         return perk == Perks.BLASTPROOF && ids.contains(Perks.BURSTING_FOES.id())
                 || perk == Perks.FIREPROOF && ids.contains(Perks.OIL_VEINS.id())
+                || perk == Perks.INSULATED && ids.contains(Perks.STORM_WITHIN.id())
                 || perk == Perks.BLIGHTPROOF && ids.contains(Perks.FUME_VEINS.id());
     }
 

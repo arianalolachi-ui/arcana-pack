@@ -99,7 +99,8 @@ public final class PerkEffects {
                 || PerkManager.has(player, Perks.FUME_VEINS))) {
             return true;
         }
-        if (isLightning(source) && PerkManager.has(player, Perks.INSULATED)) {
+        if ((isLightning(source) || source.is(ModDamage.SHOCK))
+                && (PerkManager.has(player, Perks.INSULATED) || PerkManager.has(player, Perks.STORM_WITHIN))) {
             return true;
         }
         if (isBlow(source) && PerkManager.has(player, Perks.IRON_HIDE)) {
