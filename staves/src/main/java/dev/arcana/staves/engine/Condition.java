@@ -7,5 +7,7 @@ public enum Condition {
     OILY,
     BLOODY,
     OOZY,
-    BLIGHTED
+    BLIGHTED,
+    /** Covered in spirits. */
+    TIPSY
 }

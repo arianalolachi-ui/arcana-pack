@@ -126,6 +126,11 @@ public final class SpellMatterGameTests {
     }
 
     @GameTest(environment = "arcana_materials_gametest:spells", maxTicks = 40)
+    public void theTipsyExplode(GameTestHelper t) {
+        onStained(t, Stain.TIPSY, Mods.NONE.addExtra(Extra.SPIRIT_BLAST), 8.0f);
+    }
+
+    @GameTest(environment = "arcana_materials_gametest:spells", maxTicks = 40)
     public void anOilTrailCoversWhatItHits(GameTestHelper t) {
         ServerPlayer player = join(t);
         t.setBlock(3, 1, 4, Blocks.STONE);

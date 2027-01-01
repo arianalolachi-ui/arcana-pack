@@ -105,6 +105,9 @@ public enum Extra {
     /** A blast if the creature is covered in ooze. */
     OOZE_BLAST,
     OOZE_BLAST_GREAT,
+    /** A blast if the creature is covered in spirits. */
+    SPIRIT_BLAST,
+    SPIRIT_BLAST_GREAT,
 
     // Where it ends.
     COPIES_AT_END,

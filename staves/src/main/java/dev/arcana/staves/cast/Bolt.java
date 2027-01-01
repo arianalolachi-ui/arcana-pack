@@ -814,6 +814,18 @@ final class Bolt implements AirBolt {
         return true;
     }
 
+    /** Another mod's shot becomes a bolt on the same way. It stays its shooter's, so it can hurt you. */
+    boolean replace(OtherShots.Shot shot, BoltParams what, List<Bolt> out) {
+        if (!CastManager.hasRoom(out.size())) {
+            return false;
+        }
+        Entity from = shot.shooter();
+        out.add(new Bolt(level, from == null ? UUID.randomUUID() : from.getUUID(), shot.pos(), shot.velocity(),
+                BoltMotion.lifetime(what, Mods.NONE), what.damage(), what, TriggerKind.NONE, List.of(), Mods.NONE));
+        shot.stop();
+        return true;
+    }
+
     void strengthen(double by) {
         if (!mods.harmless()) {
             damage += by;
@@ -1291,6 +1303,11 @@ final class Bolt implements AirBolt {
             @Override
             public boolean by(UUID shooter) {
                 return casterId.equals(shooter);
+            }
+
+            @Override
+            public Entity shooter() {
+                return caster();
             }
 
             @Override
